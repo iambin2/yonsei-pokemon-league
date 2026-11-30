@@ -55,8 +55,8 @@ function begin(next, info) {
 }
 
 const handlers = {
-  start({ regulation, battleFormat, name, team, level }) {
-    const formatid = formatId(regulation, battleFormat);
+  start({ regulation, battleFormat, inverse = false, name, team, level }) {
+    const formatid = formatId(regulation, battleFormat, inverse);
     const p1 = team === "random" ? randomTeam(formatid) : team;
     const problems = validateTeam(formatid, p1);
     if (problems) throw Object.assign(new Error("파티가 규정에 맞지 않습니다."), { problems });

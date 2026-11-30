@@ -5,7 +5,7 @@ import Loader from "../../components/common/Loader.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
 import { Chips, Counter } from "../../components/common/Board.jsx";
 import { createBattleReader } from "../../services/battleLog.js";
-import { isDoubles, runGames } from "../../services/battleService.js";
+import { formatWord, isDoubles, runGames } from "../../services/battleService.js";
 import { listLiveBoards } from "../../services/battleWatch.js";
 import { listNormalizedBracketRuntimes } from "../../services/normalizedCompetitionService.js";
 import { freshRead } from "../../services/readCache.js";
@@ -79,7 +79,7 @@ export function useLabels(rows) {
   }, [official, streak]);
   return labels;
 }
-const context = (row, label) => [label, isDoubles(row.format_id) ? "더블" : "싱글"].filter(Boolean).join(", ");
+const context = (row, label) => [label, formatWord(row.format_id)].filter(Boolean).join(", ");
 
 export function LiveCard({ res, row, label, lead = false, onOpen }) {
   const { p1, p2, turn } = useMemo(() => sidesOf(res, row), [res, row]);

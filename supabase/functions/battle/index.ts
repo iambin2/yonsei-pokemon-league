@@ -451,9 +451,9 @@ async function seatSecond(battle: Record<string, any>, secret: Record<string, an
 const readOr = async (id: string) => { try { return await read(id); } catch (e) { if (e instanceof Refusal && e.status === 404) return null; throw e; } };
 
 const actions: Record<string, (body: Record<string, any>, again?: boolean, req?: Request) => Promise<unknown>> = {
-  async create({ regulation, battleFormat, name, team, room }, _again, req) {
+  async create({ regulation, battleFormat, inverse, name, team, room }, _again, req) {
     let formatid = "";
-    try { formatid = formatId(String(regulation), String(battleFormat)); } catch { refuse(400, "알 수 없는 규정입니다."); }
+    try { formatid = formatId(String(regulation), String(battleFormat), inverse === true); } catch { refuse(400, "알 수 없는 규정입니다."); }
     const made = await openBattle({ regulation: String(regulation), formatid, name: cleanName(name), team, room });
     seatAccount(req, made.id, "p1");
     return made;

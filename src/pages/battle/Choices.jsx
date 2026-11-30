@@ -8,6 +8,7 @@ import { fourMoves, josa, parseHP, revives, slotPasses, toID } from "../../servi
 import { STATUS, effLabel, effectiveness, nameOf } from "./Stage.jsx";
 import { SPEED_POWER, currentTypes, movePower, moveType } from "./battleWords.js";
 import { estimate, weaker } from "../../services/battleDamage.js";
+import { isInverse } from "../../services/battleService.js";
 import { MonCard, TeamPick } from "./Sets.jsx";
 
 export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () => "상대", beaten = () => [] }) {
@@ -87,6 +88,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   const root = useRef(null);
   const side = request.side;
   const foeSide = side.id === "p1" ? "p2" : "p1";
+  const inverse = isInverse(formatId);
   const [picks, setPicks] = useState([]);
   const [mega, setMega] = useState(false);
   const [sending, setSending] = useState(false);
@@ -188,7 +190,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
         const data = res.detail.moves[move.id] || {};
         const type = typeOf(move);
         // every foe now out, in the order they stand; shown only when one of them is not ×1
-        const marks = data.category && data.category !== "Status" ? foes.filter(Boolean).map(f => ({ f, m: effectiveness(type, f.types, move.id) })) : [];
+        const marks = data.category && data.category !== "Status" ? foes.filter(Boolean).map(f => ({ f, m: effectiveness(type, f.types, move.id, inverse) })) : [];
         const shown = marks.some(x => x.m !== 1) ? marks : [];
         /* how many hits it takes (battleDamage.js), one mark at the line's right end: the lower of the two foes in doubles; the range
            itself waits in the held card */
@@ -261,7 +263,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
       if (!fits(fieldSide, slot) || (standing.length && !typesAt(fieldSide, slot))) return null;
       const own = fieldSide === side.id;
       const types = typesAt(fieldSide, slot);
-      const mark = types && data.category !== "Status" ? effectiveness(type, types, move.id) : null;
+      const mark = types && data.category !== "Status" ? effectiveness(type, types, move.id, inverse) : null;
       // a power that turns on who it hits (로킥, 병상첨병) is said at each place
       const power = types ? powerOf(move, targetAt(fieldSide, slot)) : null;
       const ko = !own && types && data.category !== "Status" ? hitsOn(move, fieldSide, slot)?.mark : null;

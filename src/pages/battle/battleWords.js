@@ -28,14 +28,17 @@ export function effectWord(res, id) {
 
 /* a move against a typing, as the games mark it (×4, ×2, ×1, ×½, ×¼, ×0). Most moves are their type on the chart; a few are not
    (feedback 2026-11-06: 프리즈드라이 was marked as any Ice move): Freeze-Dry hits Water ×2, Flying Press adds Flying's matchup,
-   Thousand Arrows reaches a Flying type at ×1 */
+   Thousand Arrows reaches a Flying type at ×1. inverse: 거꾸로 배틀 (engine.mjs INVERSE), each cell turned over as Showdown's Inverse
+   Mod does (×2 to ×½, ×½ and ×0 to ×2), Freeze-Dry on Water left at ×2 */
 const cell = (type, target) => GEN.types.get(toID(type))?.effectiveness?.[target] ?? 1;
-export function effectiveness(moveType, types, moveId = "") {
+const turned = m => (m === 0 ? 2 : m === 1 ? 1 : 1 / m);
+export function effectiveness(moveType, types, moveId = "", inverse = false) {
   const id = toID(moveId);
+  const on = inverse ? (type, t) => turned(cell(type, t)) : cell;
   return types.reduce((p, t) => {
     if (id === "freezedry" && t === "Water") return p * 2;
     if (id === "thousandarrows" && t === "Flying") return p;
-    return p * cell(moveType, t) * (id === "flyingpress" ? cell("Flying", t) : 1);
+    return p * on(moveType, t) * (id === "flyingpress" ? on("Flying", t) : 1);
   }, 1);
 }
 export const effLabel = m => ({ 4: "×4", 2: "×2", 1: "×1", .5: "×½", .25: "×¼", 0: "×0" })[m] ?? `×${m}`;

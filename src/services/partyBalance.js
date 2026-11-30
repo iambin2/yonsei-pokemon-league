@@ -27,7 +27,9 @@ const NEAR = {
 const tables = new Map();
 function table(formatid) {
   if (tables.has(formatid)) return tables.get(formatid);
-  const from = [formatid, ...(NEAR[formatid] || [])].find(f => POWER[f]?.rating);
+  // 거꾸로 배틀(engine.mjs INVERSE)은 따로 재지 않았다: 같은 형식의 몫을 빌린다
+  const base = String(formatid).replace(/inverse$/, "");
+  const from = [base, ...(NEAR[base] || [])].find(f => POWER[f]?.rating);
   const rating = from ? POWER[from].rating : null;
   const sets = from && POWER[from].sets ? new Map(Object.entries(POWER[from].sets)) : null;
   let out = null;

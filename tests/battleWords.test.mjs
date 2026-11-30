@@ -101,3 +101,12 @@ test("Rage Fist counts the blows a Pokémon takes from moves, and a switch start
   r.read("|switch|p1a: Annihilape|Annihilape, L50|119/187 brn");
   assert.equal(r.state.sides.p1.active[0].hits, 0);
 });
+
+test("거꾸로 배틀 turns the marks over as the engine does: ×2 to ×½, ×½ and ×0 to ×2, Freeze-Dry on Water stays ×2", () => {
+  assert.equal(effectiveness("Ground", ["Ghost", "Poison"], "earthquake", true), 0.5);
+  assert.equal(effectiveness("Normal", ["Ghost", "Poison"], "fakeout", true), 2);
+  assert.equal(effectiveness("Fire", ["Electric", "Water"], "flareblitz", true), 2);
+  assert.equal(effectiveness("Fire", ["Grass", "Steel"], "flareblitz", true), 0.25);
+  assert.equal(effectiveness("Ice", ["Water"], "freezedry", true), 2);
+  assert.equal(effectiveness("Normal", ["Normal"], "tackle", true), 1);
+});

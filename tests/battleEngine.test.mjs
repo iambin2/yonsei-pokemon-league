@@ -191,3 +191,31 @@ test("a Mega brought with the Mega's own ability starts as its base form with a 
   battle.makeChoices("move 2 mega", "move 1");
   assert.equal(battle.p1.active[0].ability, "drought");
 });
+
+/* 거꾸로 배틀 (2026-11-30): the same format with Showdown's Inverse Mod. One hit each way, read off the engine's own log */
+const firstHit = (formatid, attacker, move, defender) => {
+  const battle = startBattle({ formatid, seed: [1, 2, 3, 4], p1: { name: "a", team: [set(attacker.species, attacker.item, attacker.ability, [move], "Hardy", {})] }, p2: { name: "b", team: [set(defender.species, defender.item, defender.ability, ["Swords Dance"], "Hardy", { spe: 0 })] } });
+  choose(battle, {}, "p1", "team 1"); choose(battle, { p1: "team 1" }, "p2", "team 1");
+  const saved = loadBattle(JSON.parse(JSON.stringify(battle.toJSON())));
+  choose(saved, {}, "p1", "move 1"); choose(saved, { p1: "move 1" }, "p2", "move 1");
+  const line = readout(saved).log.split("\n").find(l => /^\|-(supereffective|resisted|immune)\|p2a/.test(l));
+  return line ? line.split("|")[1] : "neutral";
+};
+test("거꾸로 배틀 inverts the type chart: weakness resists, resistance and type immunity hit ×2, an ability's immunity stands", () => {
+  const chomp = { species: "Garchomp", item: "Life Orb", ability: "Rough Skin" }, roar = { species: "Incineroar", item: "Life Orb", ability: "Blaze" };
+  const gengar = { species: "Gengar", item: "Leftovers", ability: "Cursed Body" }, rotom = { species: "Rotom-Wash", item: "Leftovers", ability: "Levitate" };
+  for (const kind of ["singles"]) {
+    const plain = formatId("m-c", kind), inverse = formatId("m-c", kind, true);
+    assert.equal(inverse, plain + "inverse");
+    assert.equal(firstHit(plain, chomp, "Earthquake", gengar), "-supereffective");
+    assert.equal(firstHit(inverse, chomp, "Earthquake", gengar), "-resisted");
+    assert.equal(firstHit(plain, roar, "Fake Out", gengar), "-immune");
+    assert.equal(firstHit(inverse, roar, "Fake Out", gengar), "-supereffective");
+    assert.equal(firstHit(inverse, roar, "Flare Blitz", rotom), "-supereffective");
+    assert.equal(firstHit(inverse, chomp, "Earthquake", rotom), "-immune", "Levitate is an ability, not the chart");
+  }
+  assert.equal(formatId("m-c", "doubles", true), "gen9championsvgc2026regmcinverse");
+  assert.equal(validateTeam(formatId("m-c", "doubles", true), TEAM), null);
+  assert.equal(randomTeam(formatId("m-b", "singles", true)).length, 6);
+  assert.ok(setPool(formatId("m-c", "singles", true)).length > 0);
+});

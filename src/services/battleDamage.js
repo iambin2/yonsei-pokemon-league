@@ -128,7 +128,7 @@ function compute({ detail, user, target, moveId, field, screens, doubles, format
   const { field: f, defenderSide: screened } = calcField(field, screens, doubles);
   const hit = (nature, sp) => {
     const side = { ability, item, nature, sp: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, ...sp }, boosts: { ...target.boosts }, status: target.status && target.status !== "fnt" ? target.status : "", hp: cur, conds: screened.conds };
-    return damageFor({ detailData: detail, attacker, defender: buildPokemon(detail, theirs, side), attackerSide, defenderSide: side, field: f, moveId: toID(moveId) });
+    return damageFor({ detailData: detail, attacker, defender: buildPokemon(detail, theirs, side), attackerSide, defenderSide: side, field: f, moveId: toID(moveId), inverse: /inverse$/.test(formatId) });
   };
   const bulky = hit(ALIGNMENTS.find(a => a.plus === stat && a.minus === "atk")?.id || "serious", { hp: 32, [stat]: 32 });
   const frail = hit(ALIGNMENTS.find(a => a.minus === stat && a.plus === "atk")?.id || "serious", {});

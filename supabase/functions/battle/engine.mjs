@@ -21,7 +21,29 @@ const FORMAT_IDS = {
   "m-c": { singles: "gen9championsbssregmc", doubles: "gen9championsvgc2026regmc" },
   "m-b": { singles: "gen9championsbssregmb", doubles: "gen9championsvgc2026regmb" },
 };
-const DEX_OF_FORMAT = Object.fromEntries(Object.entries(FORMAT_IDS).flatMap(([reg, ids]) => Object.values(ids).map(id => [id, DEX[reg]])));
+/* 거꾸로 배틀 (2026-11-30, a player's request; friendly battles only): every format again with Showdown's Inverse Mod, its id the
+   base's with "inverse" after it (gen9championsbssregmcinverse), so a battle's format_id alone says its rule and a replay, a rematch
+   and a computer record keep it. @pkmn/sim leaves Showdown's rule out, so it is written here as Showdown has it (data/rulesets.ts):
+   a weakness becomes a resistance, a resistance and a type immunity become a weakness; Freeze-Dry still hits Water ×2. It prints no
+   rule line, so no word of Showdown's reaches a player. */
+const INVERSE = "inverse";
+const INVERSE_RULE = {
+  effectType: "Rule",
+  name: "Inverse Mod",
+  onNegateImmunity: false,
+  onEffectivenessPriority: 1,
+  onEffectiveness(typeMod, target, type, move) {
+    if (move && move.id === "freezedry" && type === "Water") return;
+    if (move && !this.dex.getImmunity(move, type)) return 1;
+    return -typeMod;
+  },
+};
+for (const dex of [Dex, ...Object.values(DEX)]) dex.data.Rulesets.inversemod = INVERSE_RULE;
+for (const [reg, ids] of Object.entries(FORMAT_IDS)) {
+  const bases = Object.values(ids);
+  DEX[reg].formats.extend(DEX[reg].formats.all().filter(f => bases.includes(f.id)).map(f => ({ ...f, name: `${f.name} Inverse`, ruleset: [...f.ruleset, "Inverse Mod"] })));
+}
+const DEX_OF_FORMAT = Object.fromEntries(Object.entries(FORMAT_IDS).flatMap(([reg, ids]) => Object.values(ids).flatMap(id => [[id, DEX[reg]], [id + INVERSE, DEX[reg]]])));
 // Deserialization finds a format through the base Dex, so it must know the modded ones too.
 for (const dex of Object.values(DEX)) Dex.formats.extend(dex.formats.all().filter(f => DEX_OF_FORMAT[f.id] && !Dex.formats.get(f.id).exists));
 
@@ -35,10 +57,10 @@ Battle.prototype.win = function (side) {
   return ok;
 };
 
-export function formatId(regulation, battleFormat) {
+export function formatId(regulation, battleFormat, inverse = false) {
   const id = FORMAT_IDS[regulation]?.[battleFormat];
   if (!id) throw new Error(`unknown format: ${regulation} ${battleFormat}`);
-  return id;
+  return inverse ? id + INVERSE : id;
 }
 
 // A Mega or another battle-only form is brought as its base form and changes in battle, as in the game.
@@ -76,7 +98,7 @@ export function validateTeam(formatid, sets) {
    engine lets one Mega Evolve a battle (the same day, "메가진화를 하나만 허용하는 게 이해가 안 돼"). It is checked by the validator like
    any party, and drawn again in the rare case it is refused. meta draws the species by how often the ladder brings them (the computer's party), instead of
    every species alike. */
-const KIND_OF = Object.fromEntries(Object.entries(FORMAT_IDS).flatMap(([reg, ids]) => Object.entries(ids).map(([kind, id]) => [id, [reg, kind]])));
+const KIND_OF = Object.fromEntries(Object.entries(FORMAT_IDS).flatMap(([reg, ids]) => Object.entries(ids).flatMap(([kind, id]) => [[id, [reg, kind]], [id + INVERSE, [reg, kind]]])));
 export function shuffled(list, random) {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }

@@ -6,7 +6,7 @@ import Empty from "../../components/common/Empty.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
 import Loader from "../../components/common/Loader.jsx";
 import Pager from "../../components/common/Pager.jsx";
-import { battleHref, endedByLine, isDoubles, readSeat } from "../../services/battleService.js";
+import { battleHref, endedByLine, formatWord, readSeat } from "../../services/battleService.js";
 import { battleHistoryIds, forgetBattles, listBattlesById } from "../../services/battleWatch.js";
 import { mergeBattles, readMyBattles } from "../../services/accountTeams.js";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
@@ -78,7 +78,7 @@ export function downloadReplay({ row, log, res, perspective, names }) {
   const reader = createBattleReader({ text: res.text, moves: res.detail.moves, pokedex: res.detail.pokedex, perspective });
   const out = [
     `${names.p1} 대 ${names.p2}`,
-    `${row.kind === "official" ? "공식" : row.kind === "cpu" ? "컴퓨터와의" : "친선"} 배틀, ${isDoubles(row.format_id) ? "더블" : "싱글"}, ${formatDate(row.created_at)}`,
+    `${row.kind === "official" ? "공식" : row.kind === "cpu" ? "컴퓨터와의" : "친선"} 배틀, ${formatWord(row.format_id)}, ${formatDate(row.created_at)}`,
     row.winner === "tie" ? "무승부" : row.winner ? `${names[row.winner]} 승리` : "",
     // a battle with the computer has no page of its own to link to
     row.kind === "cpu" ? "" : new URL(battleHref(row.id), window.location.href).href,
@@ -96,7 +96,7 @@ export function downloadReplay({ row, log, res, perspective, names }) {
 }
 
 /* ---------- finding a battle again: the ones being played now, and the ones this device played or watched ---------- */
-const kindLine = b => [b.kind === "official" ? "공식" : "친선", isDoubles(b.format_id) ? "더블" : "싱글", formatDate(b.updated_at), b.turn ? `${b.turn}턴` : ""].filter(Boolean).join(", ");
+const kindLine = b => [b.kind === "official" ? "공식" : "친선", formatWord(b.format_id), formatDate(b.updated_at), b.turn ? `${b.turn}턴` : ""].filter(Boolean).join(", ");
 function result(b) {
   if (b.status === "waiting") return <span className="t12 dim">대기</span>;
   if (b.status === "active") return <Status live>진행 중</Status>;

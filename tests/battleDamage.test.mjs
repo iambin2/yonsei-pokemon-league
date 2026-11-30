@@ -55,3 +55,12 @@ test("a foe's ability and item stand in from the common set until shown", () => 
   assert.equal(typeof set.item, "string");
   assert.deepEqual(guess("Notamon", "m-c", "singles"), { ability: "", item: "" });
 });
+
+test("거꾸로 배틀's estimate counts the turned chart: Earthquake on Skarmory hits, Outrage on Dragonite falls to a resisted hit", () => {
+  const user = { species: "Garchomp", stats: { atk: 182, def: 115, spa: 100, spd: 105, spe: 122 }, maxhp: 183, hp: 183, ability: "roughskin", item: "", boosts: {}, status: "" };
+  const dragonite = { species: "Dragonite", hp: 100, maxhp: 100, ability: "Inner Focus", item: "Leftovers", boosts: {}, status: "" };
+  const plain = estimate({ detail, user, target: dragonite, moveId: "outrage", field: {}, formatId: "gen9championsbssregmc" });
+  const turned = estimate({ detail, user, target: dragonite, moveId: "outrage", field: {}, formatId: "gen9championsbssregmcinverse" });
+  assert.ok(Math.abs(turned.hi * 4 - plain.hi) < 2, `×2 became ×½: ${plain.hi} → ${turned.hi}`);
+  assert.ok(estimate({ detail, user, target: { ...dragonite, species: "Skarmory", ability: "Sturdy" }, moveId: "earthquake", field: {}, formatId: "gen9championsbssregmcinverse" })?.hi > 0, "an immunity is a weakness");
+});

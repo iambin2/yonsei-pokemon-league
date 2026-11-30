@@ -18,8 +18,8 @@ function keepSeat(id, seat) {
 
 /* room: "open" (on the list of open rooms) or "code" (entered with the four digits the opener passes on; docs/db/battle_rooms.sql).
    The code is kept with the seat, so the waiting screen can show it again after a reload. */
-export async function createBattle({ regulation, battleFormat, name, team, room }) {
-  const made = await callFunction("battle", { action: "create", regulation, battleFormat, name, team, room }, { account: true });
+export async function createBattle({ regulation, battleFormat, inverse = false, name, team, room }) {
+  const made = await callFunction("battle", { action: "create", regulation, battleFormat, inverse, name, team, room }, { account: true });
   keepSeat(made.id, { token: made.token, side: made.side, ...(made.code ? { code: made.code } : {}) });
   return made;
 }
@@ -341,6 +341,10 @@ export const battleForMatch = (battles, nodeKey, entries) => battlesForMatch(bat
 export const battleWinnerEntry = b => b?.winner === "p1" ? b.p1_entry_id : b?.winner === "p2" ? b.p2_entry_id : null;
 
 export const isDoubles = formatId => /vgc/.test(String(formatId));
+// 거꾸로 배틀 (engine.mjs INVERSE): the format's id ends in inverse
+export const isInverse = formatId => /inverse$/.test(String(formatId));
+// a battle's format as a line says it: 싱글, 더블, or either with 거꾸로 after it
+export const formatWord = formatId => `${isDoubles(formatId) ? "더블" : "싱글"}${isInverse(formatId) ? ", 거꾸로" : ""}`;
 
 // 끝난 배틀을 게시판에 올릴 때 넘기는 글 초안(제목과 리플레이 주소). 게시판이 열면서 한 번 읽고 지운다.
 export const BOARD_DRAFT_KEY = "ypl-board:incoming-draft:v1";

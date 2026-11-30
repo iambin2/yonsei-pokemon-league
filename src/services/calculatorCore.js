@@ -8,6 +8,20 @@ import { toID } from "./championsData.js";
 import { ALIGNMENTS, STAT_KEYS, calculatedStat } from "./teamBuilderCore.js";
 
 export const GEN = Generations.get(0);
+/* 거꾸로 배틀 (engine.mjs INVERSE): the same generation with every cell of the type chart turned over (×2 to ×½, ×½ and ×0 to ×2), as
+   Showdown's Inverse Mod turns it; the calculator reads the chart only through gen.types, and Freeze-Dry on Water stays its own ×2 */
+const turnedTypes = new Map();
+const INVERSE_TYPES = {
+  get(id) {
+    if (!turnedTypes.has(id)) {
+      const type = GEN.types.get(id);
+      turnedTypes.set(id, type && { ...type, effectiveness: Object.fromEntries(Object.entries(type.effectiveness).map(([t, m]) => [t, m === 0 ? 2 : m === 1 ? 1 : 1 / m])) });
+    }
+    return turnedTypes.get(id);
+  },
+  [Symbol.iterator]: () => GEN.types[Symbol.iterator](),
+};
+const INVERSE_GEN = new Proxy(GEN, { get: (gen, key) => (key === "types" ? INVERSE_TYPES : gen[key]) });
 export const BOOST_KEYS = ["atk", "def", "spa", "spd", "spe"];
 export const CALC_STORAGE_KEY = "ypl-calculator:v1";
 
@@ -175,7 +189,7 @@ export function koLabel(ko, hp, max) {
 }
 
 // One move from attacker to defender. Returns null for a move the engine cannot resolve.
-export function damageFor({ detailData, attacker, defender, attackerSide, defenderSide, field, moveId }) {
+export function damageFor({ detailData, attacker, defender, attackerSide, defenderSide, field, moveId, inverse = false }) {
   if (!attacker || !defender || !moveId) return null;
   const moveRecord = detailData?.moves?.[moveId];
   if (!moveRecord || !GEN.moves.get(moveId)) return null;
@@ -184,7 +198,7 @@ export function damageFor({ detailData, attacker, defender, attackerSide, defend
   if (move.category === "Status") return { ...summary, status: true };
   let result;
   try {
-    result = calculate(GEN, attacker, defender, move, buildField(field, attackerSide, defenderSide));
+    result = calculate(inverse ? INVERSE_GEN : GEN, attacker, defender, move, buildField(field, attackerSide, defenderSide));
   } catch (error) {
     return { ...summary, error: true };
   }

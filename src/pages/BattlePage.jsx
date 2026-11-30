@@ -23,7 +23,7 @@ import { sfx } from "./battle/sfx.js";
 import { useMusic } from "./battle/music.js";
 import { CHANNELS, audio, madeAudio, mixOf, onMix, setMix, setSoundOn, soundOn, whenAudio } from "./battle/cries.js";
 import { readRunState } from "../services/battleService.js";
-import { BOARD_DRAFT_KEY, battleHref, battlePollDelay, canRematch, cancelBattle, chooseInBattle, createBattle, recordCpuBattle, readCpuReplay, forfeitBattle, forgetSeat, isDoubles, joinBattle, listEventBattles, listOpenRooms, playerViewIsCurrent, readBattleRow, readBattleVersion, readSeat, rematchBattle, runGames, takeOfficialSeat, viewBattle, warmBattle } from "../services/battleService.js";
+import { BOARD_DRAFT_KEY, battleHref, battlePollDelay, canRematch, cancelBattle, chooseInBattle, createBattle, recordCpuBattle, readCpuReplay, forfeitBattle, forgetSeat, formatWord, isDoubles, isInverse, joinBattle, listEventBattles, listOpenRooms, playerViewIsCurrent, readBattleRow, readBattleVersion, readSeat, rematchBattle, runGames, takeOfficialSeat, viewBattle, warmBattle } from "../services/battleService.js";
 import { parseBoutKey } from "../services/teamBouts.js";
 import { watchBattleSignal } from "../services/battleSignal.js";
 import { SPEED_POWER, currentTypes, movePower, moveType, weatherSuppressed } from "./battle/battleWords.js";
@@ -47,6 +47,8 @@ import { Bench, Choices, tipFor } from "./battle/Choices.jsx";
    판정은 모두 쇼다운 엔진이 서버(battle 함수)에서 하고, 이 화면은 고른 것을 보내고 기록을 읽어 보여 줄 뿐이다. */
 const REGULATIONS = { "m-c": "M-C", "m-b": "M-B" };
 const FORMATS = [["singles", "싱글"], ["doubles", "더블"]];
+// 거꾸로 배틀 (2026-11-30, 시안 a): the type chart turned over, a friendly battle's own choice beside its format
+const RULES = [[false, "일반"], [true, "거꾸로"]];
 const NAME_KEY = "ypl-battle:name";
 // the hold's one-time hint (DESIGN.md "Battle", Information at hand)
 const HINT_KEY = "ypl-battle:hold-hint";
@@ -476,7 +478,7 @@ function CpuRoom({ res, say, go, onLeave, onRestart }) {
     const kept = readCpuBattle() || {};
     const doubles = isDoubles(state.row.format_id);
     const team = rematchTeam(kept.teamId, state.row.regulation, res);
-    const next = { regulation: state.row.regulation, battleFormat: doubles ? "doubles" : "singles", name: state.row.p1_name, team: team.send, level: kept.level };
+    const next = { regulation: state.row.regulation, battleFormat: doubles ? "doubles" : "singles", inverse: isInverse(state.row.format_id), name: state.row.p1_name, team: team.send, level: kept.level };
     earlyWorker?.terminate();
     earlyWorker = cpuWorker();
     earlyStart = startEarly(earlyWorker, next);
@@ -575,7 +577,7 @@ function RoomHall({ rooms, onOpen, onMake, onRetry }) {
         : <Empty title="기다리는 방이 없습니다." />)
       : <div className="stack bt-hall-list">
         {shown.map(r => { const secret = r.room === "code";
-          return <Row key={r.id} title={`${r.p1_name}의 방`} line={`${REGULATIONS[r.regulation] || ""} ${isDoubles(r.format_id) ? "더블" : "싱글"}, ${ago(r.created_at, now)}`}
+          return <Row key={r.id} title={`${r.p1_name}의 방`} line={`${REGULATIONS[r.regulation] || ""} ${formatWord(r.format_id)}, ${ago(r.created_at, now)}`}
             value={<span className={"bt-hall-kind t12" + (secret ? "" : " dim")}>{secret && <Icon n="lock" size={16} />}{secret ? "비밀" : "공개"}</span>}
             onClick={() => onOpen(r.id)} label={`${r.p1_name}의 ${secret ? "비밀 방" : "공개 방"}에 참가`} />; })}
       </div>}
@@ -632,6 +634,7 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
   const account = useAccount();
   useEffect(() => { if (account?.status === "approved" && account.requested_name) setName(n => n || account.requested_name); }, [account?.status]);
   const [format, setFormat] = useState("singles");
+  const [inverse, setInverse] = useState(false);
   const [foe, setFoe] = useState(firstFoe);
   const [room, setRoom] = useState("open");
   const [level, setLevel] = useState(DEFAULT_LEVEL);
@@ -652,7 +655,7 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
       setBusy(true);
       earlyWorker?.terminate();
       earlyWorker = cpuWorker();
-      const start = { regulation: team.regulationId, battleFormat: format, name: me, team: sendTeam(team, res), level };
+      const start = { regulation: team.regulationId, battleFormat: format, inverse, name: me, team: sendTeam(team, res), level };
       earlyStart = startEarly(earlyWorker, start);
       // going in (DESIGN.md "Battle", Going in): the court's Pokémon are called back and its lamps go down while the battle is drawn
       // and its pictures are taken, then the battle's screen lights
@@ -666,7 +669,7 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
     try {
       rememberName(me);
       // the key turns busy while the room is made; the waiting screen opens on it
-      const made = await createBattle({ regulation: team.regulationId, battleFormat: format, name: me, team: sendTeam(team, res), room });
+      const made = await createBattle({ regulation: team.regulationId, battleFormat: format, inverse, name: me, team: sendTeam(team, res), room });
       keepOpenTeam(made.id, team.id);
       onOpen(made.id);
     } catch (e) {
@@ -678,7 +681,7 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
   const roomRow = ROOMS.find(([key]) => key === room);
   return <Lobby res={res} teams={teams} teamId={teamId} setTeamId={setTeamId} name={name} setName={typeName} nameError={nameError} doubles={format === "doubles"} onEnter={submit}
     foe={foe === "cpu" ? "컴퓨터" : null} foeNote={foe === "cpu" ? `난이도 ${levelOf(level).label}` : ""} foeHint={roomRow[2]} foeLead={foe === "cpu" ? levelOf(level).species : null}
-    foeWord={FORMATS.find(([key]) => key === format)[1]}
+    foeWord={`${FORMATS.find(([key]) => key === format)[1]}${inverse ? ", 거꾸로" : ""}`}
     before={saved?.status === "active" && <Row className="bt-resume" title="컴퓨터와의 배틀" line={`난이도 ${levelOf(saved.level ?? saved.start?.level).label}`} lamp="진행 중" onClick={() => onOpen(CPU_ROOM)} label="컴퓨터와의 배틀 이어서 하기" />}
     foeSheet={<>
       <Question id="bt-foe" label="상대" group>
@@ -692,6 +695,9 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
       </Question>}
       <Question id="bt-format" label="형식" group>
         <Choice name="bt-format" options={FORMATS.map(([, label]) => label)} value={FORMATS.find(([key]) => key === format)[1]} onChange={label => setFormat(FORMATS.find(([, l]) => l === label)[0])} />
+      </Question>
+      <Question id="bt-rule" label="규칙" group>
+        <Choice name="bt-rule" options={RULES.map(([, label]) => label)} value={RULES.find(([key]) => key === inverse)[1]} onChange={label => setInverse(RULES.find(([, l]) => l === label)[0])} />
       </Question>
     </>}
     action={<Dock toast={error ? <Toast error>{error}</Toast> : null}>
@@ -876,7 +882,7 @@ export function Waiting({ row, res, team, code, rematch = false, onShare, onCanc
   const since = Date.parse(row.created_at || "") || now;
   const waited = Math.max(0, Math.floor((now - since) / 1000));
   const clock = `${Math.min(99, Math.floor(waited / 60))}:${String(waited % 60).padStart(2, "0")}`;
-  const rule = `${REGULATIONS[row.regulation] || ""} ${doubles ? "더블" : "싱글"}`;
+  const rule = `${REGULATIONS[row.regulation] || ""} ${formatWord(row.format_id)}`;
   const kind = rematch ? "다시하기" : official ? "공식 경기" : row.room === "open" ? "공개 방" : row.room === "code" ? "비밀 방" : "친선 배틀";
   return (
     <div className="bt-page">
@@ -1023,9 +1029,9 @@ function Join({ row, res, code: linkCode, onJoined, onRefresh }) {
   };
   const typeName = v => { setName(v); if (error === NAME_MISSING) setError(""); };
   return <Lobby res={res} teams={teams} teamId={teamId} setTeamId={setTeamId} name={name} setName={typeName} nameError={error === NAME_MISSING ? error : ""}
-    foe={row.p1_name} foeWord={doubles ? "더블" : "싱글"} doubles={doubles} onEnter={submit}
+    foe={row.p1_name} foeWord={formatWord(row.format_id)} doubles={doubles} onEnter={submit}
     below={<>
-      <Row title={`${REGULATIONS[row.regulation]} ${doubles ? "더블" : "싱글"} 친선 배틀`} lamp="참가 대기" />
+      <Row title={`${REGULATIONS[row.regulation]} ${formatWord(row.format_id)} 친선 배틀`} lamp="참가 대기" />
       {askCode && <Question id="bt-code" label="방 코드">
         <input id="bt-code" className="in" inputMode="numeric" autoComplete="off" maxLength={4} enterKeyHint="go" value={code} placeholder="숫자 4자리"
           onChange={e => { setCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 4)); if (error) setError(""); }}
