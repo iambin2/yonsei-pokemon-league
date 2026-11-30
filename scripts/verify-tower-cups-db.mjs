@@ -92,6 +92,8 @@ await pg.exec(readFileSync("docs/db/tower_cups_nickname.sql", "utf8"));
 await pg.exec(readFileSync("docs/db/tower_cups_nickname.sql", "utf8"));
 await pg.exec(readFileSync("docs/db/tower_cups_host_and_code.sql", "utf8"));
 await pg.exec(readFileSync("docs/db/tower_cups_host_and_code.sql", "utf8"));
+await pg.exec(readFileSync("docs/db/tower_cups_leader.sql", "utf8"));
+await pg.exec(readFileSync("docs/db/tower_cups_leader.sql", "utf8"));
 
 const users = {};
 for (const [key, name, status] of [["a", "이제빈", "approved"], ["b", "김선수", "approved"], ["c", "대기중", "pending"], ["d", "박도전", "approved"]]) {
@@ -179,6 +181,8 @@ try {
     assert.equal(last.url, `?view=battle&tab=streak&cup=${open.id}`);
     await win(runA);  // still first: no new alert
     assert.equal((await out()).length, now.length);
+    const listedLead = (await call(null, "select jsonb_agg(jsonb_build_array(c.leader_name, c.leader_wins)) as r from public.tower_cups() c where c.id = $1", [open.id])).r[0];
+    assert.deepEqual(listedLead, ["이제빈", 5], "the list names the cup's leader and streak");
   });
 
   await check("after the close nothing changes, and closing is the host's", async () => {

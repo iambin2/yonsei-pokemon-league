@@ -2,7 +2,7 @@
    counts the players' ordinary runs started in the window (docs/db/tower_cups.sql), so there is one tower and one way to climb it; a
    meet (정모) is one 등반전 opened for its evening. The tab lists them beside the month's board; one opened is its own screen, the big
    board a room puts on its projector, read again while it runs. */
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Button from "../../components/common/Button.jsx";
 import Icon from "../../components/common/Icon.jsx";
@@ -17,6 +17,7 @@ import { readBattleRow, readRunState } from "../../services/battleService.js";
 import { floorGame, gameWords, streakFloor, streakMaster } from "../../services/streak.js";
 import { closeTowerCup, createTowerCup, deleteTowerCup, joinTowerCup, joinTowerCupGuest, readCupGuestName, readTowerCup, readTowerCups, updateTowerCup } from "../../services/visitorAuth.js";
 import { formatDate } from "../../services/dateFormat.js";
+import { goOut, light } from "../../components/common/motion.js";
 import { sidesOf } from "./Live.jsx";
 import { Roster, rosterSaid } from "./Stage.jsx";
 import { RunHearts, TrackBar } from "./Streak.jsx";
@@ -27,6 +28,14 @@ const phaseOf = (cup, now = Date.now()) => (now < Date.parse(cup.starts_at) ? "s
 const lineOf = cup => {
   const phase = phaseOf(cup);
   return phase === "soon" ? `${when(cup.starts_at)} 시작` : phase === "on" ? `${when(cup.ends_at)} 마감` : "마감";
+};
+/* the list's grey line: who leads (once over, who won) with the streak, then when it closes; the host while nobody has won a game.
+   leader_name comes with docs/db/tower_cups_leader.sql; before it has run the line is the host's as it was */
+const listLine = cup => {
+  const phase = phaseOf(cup), lead = cup.leader_name && cup.leader_wins ? `${cup.leader_name} ${cup.leader_wins}연승` : "";
+  if (phase === "over") return lead ? `우승 ${lead}` : `${cup.host_name}, 마감`;
+  if (phase === "on" && lead) return `선두 ${lead}, ${lineOf(cup)}`;
+  return `${cup.host_name}, ${lineOf(cup)}`;
 };
 const limitWords = n => (n ? `처음 ${n}번` : "모든 도전");
 // the time left as a whole number of two digits at most: minutes under 100, hours under 48, then days (a cup is 31 days at most)
@@ -62,9 +71,9 @@ export function CupList({ cups, onCup, onMake, onRetry, boxRef = null, style }) 
       : !cups.length ? <div className="stack"><Row title="열린 등반전이 없습니다." /></div>
       : <div className="stack">{cups.map(c => {
         const phase = phaseOf(c), secret = c.room === "code";
-        return <Row key={c.id} title={c.title} line={`${c.host_name}, ${lineOf(c)}`}
+        return <Row key={c.id} title={c.title} line={listLine(c)}
           value={<span className="bt-hall-kind t15">{secret && <Icon n="lock" size={16} />}{c.players}명</span>}
-          lamp={phase === "on"} sig onClick={() => onCup(c.id)} label={`${c.title}, ${secret ? "비밀, " : ""}${lineOf(c)}, ${c.players}명`} />;
+          lamp={phase === "on"} sig onClick={() => onCup(c.id)} label={`${c.title}, ${secret ? "비밀, " : ""}${listLine(c)}, ${c.players}명`} />;
       })}</div>}
   </section>;
 }
@@ -75,6 +84,9 @@ const ROOMS = { 공개: "open", 코드: "code" };
 const LIMITS = { "모든 도전": null, "처음 1번": 1, "처음 3번": 3 };
 
 const limitLabel = n => (n === 1 ? "처음 1번" : n === 3 ? "처음 3번" : "모든 도전");
+// the sheet's own errors stand under the field they name (DESIGN.md Composing 24); a server's refusal stands in the toast
+const NO_TITLE = "등반전 이름을 입력해 주세요.", NO_NAME = "닉네임을 입력해 주세요.", END_FIRST = "마감은 시작보다 뒤여야 합니다.";
+const FIELD_ERRORS = [NO_TITLE, NO_NAME, END_FIRST];
 
 /* 등반전 열기/수정: its name, host nickname, when it opens and closes, who comes in, how many runs count. The sheet's one key opens or saves it */
 export function CupMake({ cup = null, defaultName = "", onClose, onMade }) {
@@ -91,9 +103,9 @@ export function CupMake({ cup = null, defaultName = "", onClose, onMade }) {
   const [error, setError] = useState("");
   const make = async () => {
     if (busy) return;
-    if (!title.trim()) { setError("등반전 이름을 입력해 주세요."); document.getElementById("cup-title")?.focus(); return; }
-    if (!nickname.trim()) { setError("닉네임을 입력해 주세요."); document.getElementById("cup-host-name")?.focus(); return; }
-    if (!(Date.parse(end) > Date.parse(start))) { setError("마감은 시작보다 뒤여야 합니다."); return; }
+    if (!title.trim()) { setError(NO_TITLE); document.getElementById("cup-title")?.focus(); return; }
+    if (!nickname.trim()) { setError(NO_NAME); document.getElementById("cup-host-name")?.focus(); return; }
+    if (!(Date.parse(end) > Date.parse(start))) { setError(END_FIRST); document.getElementById("cup-end")?.focus(); return; }
     setBusy(true); setError("");
     try {
       const payload = { title: title.trim(), nickname: nickname.trim(), startsAt: new Date(start).toISOString(), endsAt: new Date(end).toISOString(), room: ROOMS[room], limit: LIMITS[limit] };
@@ -102,23 +114,23 @@ export function CupMake({ cup = null, defaultName = "", onClose, onMade }) {
     } catch (e) { setError(e.message); setBusy(false); }
   };
   return <Modal title={editing ? "등반전 수정" : "등반전 열기"} onClose={onClose}>
-    <Question id="cup-title" label="이름" error={error === "등반전 이름을 입력해 주세요." ? error : ""}>
+    <Question id="cup-title" label="이름" error={error === NO_TITLE ? error : ""}>
       <input id="cup-title" className="in" maxLength={24} autoComplete="off" enterKeyHint="next" value={title} placeholder="11월 정모"
         onChange={e => { setTitle(e.target.value); if (error) setError(""); }} />
     </Question>
-    <Question id="cup-host-name" label="닉네임" error={error === "닉네임을 입력해 주세요." ? error : ""}>
+    <Question id="cup-host-name" label="닉네임" error={error === NO_NAME ? error : ""}>
       <input id="cup-host-name" className="in" maxLength={20} autoComplete="nickname" enterKeyHint="done" value={nickname} placeholder="트레이너 이름"
         onChange={e => { setNickname(e.target.value); if (error) setError(""); }} />
     </Question>
     <Question id="cup-start" label="시작">
-      <input id="cup-start" className="in" type="datetime-local" value={start} disabled={started} onChange={e => setStart(e.target.value)} />
+      <input id="cup-start" className="in" type="datetime-local" value={start} disabled={started} onChange={e => { setStart(e.target.value); if (error === END_FIRST) setError(""); }} />
     </Question>
-    <Question id="cup-end" label="마감">
-      <input id="cup-end" className="in" type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} />
+    <Question id="cup-end" label="마감" error={error === END_FIRST ? error : ""}>
+      <input id="cup-end" className="in" type="datetime-local" value={end} onChange={e => { setEnd(e.target.value); if (error === END_FIRST) setError(""); }} />
     </Question>
     <Question id="cup-room" label="입장" group><Choice name="cup-room" options={Object.keys(ROOMS)} value={room} onChange={setRoom} /></Question>
     <Question id="cup-limit" label="반영" group><Choice name="cup-limit" options={Object.keys(LIMITS)} value={limit} onChange={setLimit} /></Question>
-    {error && error !== "등반전 이름을 입력해 주세요." && error !== "닉네임을 입력해 주세요." && <Toast error>{error}</Toast>}
+    {error && !FIELD_ERRORS.includes(error) && <Toast error>{error}</Toast>}
     <div className="modal-actions"><Button variant="main" onClick={make} loading={busy}>{editing ? "저장" : "열기"}</Button></div>
   </Modal>;
 }
@@ -161,21 +173,76 @@ function castClock(ms) {
   return { value: h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`, unit: "" };
 }
 
-/* full-screen projector broadcast for a cup (시안 A — 연감 속보형): left 709 holds the 1st-place leader (with live party, track,
-   hearts if currently climbing) and up to 2 notable active runs; right 439 holds the live standings; bottom holds a 1-line feed. */
-function CupBroadcast({ id, res, cup, rawRows, onOpen, onClose, onRefresh }) {
+// the runs a cup's players spent in it, all together (its board's rows each carry their own)
+const runsOf = rows => (rows || []).reduce((n, r) => n + (r.runs || 0), 0);
+// the cast's ranking keeps to the stage: past this many rows the rest are counted in one line under it
+const CAST_ROWS = 7;
+
+/* the projector's board (2026-11-30, the owner's audit: at 1920 a third of the screen stood empty, the head broke onto two lines, a
+   closed cup said 현재 1위 and 도전을 기다리고 있습니다). From 860 it is one stage, the site's 1200 at 16 to 9, scaled whole to fill the
+   screen it is on (a projector at 1920 reads it 1.6 times as large); on a phone it is a page that scrolls. One head line: the mark and
+   the name at the left, the counters and 나가기 at the right. In the 1.618 the leader stands large with the run being played (its
+   party, track and hearts) and up to two other live runs under it; once over the leader is 우승 and the two under it are the second and
+   third places, the podium. In the 1 the rest of the ranking, then the ticker along the foot. Opened from its key it takes the whole
+   screen and keeps the screen awake as a watched match does (BattlePage 전체화면); f or the screen's own exit leaves the full screen,
+   Esc or 나가기 leaves the cast. It rises as a page lights and goes out as a screen being left. */
+function CupBroadcast({ res, cup, rawRows, onOpen, onClose, onRefresh }) {
   const [now, setNow] = useState(Date.now());
   const [liveMap, setLiveMap] = useState({});
   const [feed, setFeed] = useState(null);
   const prevRef = useRef(null);
+  const castRef = useRef(null), stageRef = useRef(null), leaving = useRef(false);
 
   const phase = cup ? phaseOf(cup, now) : null;
 
+  const leave = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    const out = goOut(castRef.current);
+    Promise.all(out.map(a => a.finished.catch(() => {}))).then(onClose);
+  };
+  const leaveRef = useRef(leave); leaveRef.current = leave;
+
   useEffect(() => {
-    const onKey = e => { if (e.key === "Escape") onClose(); };
+    const onKey = e => {
+      if (e.key === "Escape") leaveRef.current();
+      else if ((e.key === "f" || e.key === "F") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+        else document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    // the screen stays awake while the room reads it; a hidden page loses the lock, so it is asked again when the page comes back
+    let lock = null, gone = false;
+    const wake = () => {
+      if (document.visibilityState !== "visible" || lock) return;
+      navigator.wakeLock?.request("screen").then(l => {
+        if (gone) { l.release(); return; }
+        lock = l; l.addEventListener?.("release", () => { lock = null; });
+      }, () => {});
+    };
+    wake();
+    document.addEventListener("visibilitychange", wake);
+    return () => { gone = true; lock?.release(); window.removeEventListener("keydown", onKey); document.removeEventListener("visibilitychange", wake); };
+  }, []);
+
+  // the stage is scaled whole to the window from 860 up (transform only: nothing under it moves)
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return undefined;
+    const fit = () => {
+      if (window.innerWidth < 860) { stage.style.transform = ""; return; }
+      stage.style.transform = `scale(${Math.min(window.innerWidth / stage.offsetWidth, window.innerHeight / stage.offsetHeight)})`;
+    };
+    fit();
+    // the stage's own box is unscaled, so a ranking growing it is read again without a loop
+    const seen = new ResizeObserver(fit);
+    seen.observe(stage);
+    window.addEventListener("resize", fit);
+    return () => { seen.disconnect(); window.removeEventListener("resize", fit); };
+  }, []);
+  useLayoutEffect(() => { light(stageRef.current); }, []);
 
   useEffect(() => {
     if (!cup || phase === "over") return undefined;
@@ -229,6 +296,7 @@ function CupBroadcast({ id, res, cup, rawRows, onOpen, onClose, onRefresh }) {
   }, [rawRows]);
 
   const rows = rawRows || [];
+  const over = phase === "over";
   const leader = rows[0] || null;
   const leaderLive = leader?.live && leader.battle_id ? liveMap[leader.battle_id] : null;
   const leaderWins = leaderLive?.run?.wins ?? leader?.wins ?? 0;
@@ -238,25 +306,31 @@ function CupBroadcast({ id, res, cup, rawRows, onOpen, onClose, onRefresh }) {
     try { return sidesOf(res, leaderLive.battle).p1; } catch { return null; }
   }, [res, leaderLive?.battle]);
 
-  const hot = useMemo(() => {
-    return rows
-      .filter((r, i) => i > 0 && r.live && r.battle_id)
-      .map(r => {
-        const info = liveMap[r.battle_id];
-        const w = info?.run?.wins ?? r.wins ?? 0;
-        return { ...r, liveWins: w, lives: info?.run?.lives ?? null, gate: streakMaster(w) };
-      })
-      .sort((a, b) => Number(b.gate) - Number(a.gate) || b.liveWins - a.liveWins)
-      .slice(0, 2);
-  }, [rows, liveMap]);
+  // under the leader: while it runs, the live runs worth watching (a gatekeeper's game first); once over, the second and third places
+  const podium = over ? rows.slice(1, 3).filter(r => r.wins > 0) : [];
+  const hot = useMemo(() => (over ? [] : rows
+    .filter((r, i) => i > 0 && r.live && r.battle_id)
+    .map(r => {
+      const info = liveMap[r.battle_id];
+      const w = info?.run?.wins ?? r.wins ?? 0;
+      return { ...r, liveWins: w, lives: info?.run?.lives ?? null, gate: streakMaster(w) };
+    })
+    .sort((a, b) => Number(b.gate) - Number(a.gate) || b.liveWins - a.liveWins)
+    .slice(0, 2)), [rows, liveMap, over]);
 
-  const tableRows = rows.length > 1 ? rows.slice(1) : rows;
+  const rest = rows.slice(1 + podium.length);
+  const tableRows = rest.slice(0, CAST_ROWS);
+  const more = rest.length - tableRows.length;
   const liveCount = rows.filter(r => r.live).length;
   const targetMs = phase === "soon" ? Date.parse(cup.starts_at) : Date.parse(cup.ends_at);
-  const clock = phase === "over" ? { value: null, unit: "" } : castClock(targetMs - now);
+  const clock = over ? null : castClock(targetMs - now);
+  const ticker = over
+    ? (leader?.wins ? `${leader.trainer_name} 님이 ${leader.wins}연승으로 우승했습니다` : "등반전이 마감되었습니다")
+    : feed ? feed.text : liveCount > 0 ? `현재 ${liveCount}명이 탑을 오르고 있습니다` : "도전을 기다리고 있습니다";
 
   const openBattle = battleId => {
     if (!battleId) return;
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     onClose();
     onOpen(battleId);
   };
@@ -265,8 +339,8 @@ function CupBroadcast({ id, res, cup, rawRows, onOpen, onClose, onRefresh }) {
   if (!portalRoot || !cup) return null;
 
   return createPortal(
-    <div className="cup-cast" role="dialog" aria-modal="true" aria-label={`${cup.title} 중계 화면`}>
-      <div className="cup-cast-in">
+    <div ref={castRef} className="cup-cast" role="dialog" aria-modal="true" aria-label={`${cup.title} 중계 화면`}>
+      <div ref={stageRef} className="cup-cast-in">
         <header className="cup-cast-top">
           <div className="cup-cast-brand">
             <BrandMark size={32} />
@@ -280,26 +354,23 @@ function CupBroadcast({ id, res, cup, rawRows, onOpen, onClose, onRefresh }) {
               <h2 className="t32">{cup.title}</h2>
             </div>
           </div>
-          <div className="cup-cast-right">
-            <div className="cup-cast-counters">
-              <Counter label="참가" value={String(cup.players)} unit="명" />
-              {cup.code && <Counter label="코드" value={cup.code} keepZero />}
-              {phase === "over"
-                ? <Counter label="마감" value={null} />
-                : <Counter label={phase === "soon" ? "시작까지" : "마감까지"} lamp={phase === "on" ? "sig" : undefined} value={clock.value} unit={clock.unit} />}
-            </div>
-            <Button size="sm" onClick={onClose}>나가기</Button>
+          <div className="cup-cast-counters">
+            <Counter label="참가" value={String(cup.players)} unit="명" />
+            {cup.code && !over && <Counter label="코드" value={cup.code} keepZero />}
+            {over ? <Counter label="도전" value={String(runsOf(rows))} unit="회" />
+              : <Counter label={phase === "soon" ? "시작까지" : "마감까지"} lamp={phase === "on" ? "sig" : undefined} value={clock.value} unit={clock.unit} />}
           </div>
+          <Button size="sm" className="cup-cast-exit" onClick={leave}>나가기</Button>
         </header>
 
         <main className="cup-cast-main">
-          <section className="cup-cast-lead-col" aria-label="선두 현황">
+          <section className="cup-cast-lead-col" aria-label={over ? "시상대" : "선두 현황"}>
             {leader ? <>
               <div>
                 <div className="cup-cast-lead-head">
                   <span className="cup-cast-lead-tag t15">
                     {leader.live && <i className="lamp sig" aria-hidden="true" />}
-                    <span>현재 1위</span>
+                    <span>{over ? (leader.wins ? "우승" : "1위") : "현재 1위"}</span>
                   </span>
                   <span className="t15 dim">
                     {leader.live ? `${gameWords(leaderWins)} 진행 중` : `${leader.runs || 0}회 도전`}
@@ -310,15 +381,14 @@ function CupBroadcast({ id, res, cup, rawRows, onOpen, onClose, onRefresh }) {
                     {leader.live && leader.battle_id
                       ? <button type="button" className="cup-cast-lead-btn" onClick={() => openBattle(leader.battle_id)}><span className="t32">{leader.trainer_name}</span></button>
                       : <b className="t32">{leader.trainer_name}</b>}
-                    <div className="cup-cast-lead-sub t12 dim">
-                      {leader.live && <TrackBar at={floorGame(leaderWins)} playing />}
-                      {leader.live && <RunHearts lives={leaderLives} />}
-                      {leader.live && leaderLive?.battle?.turn > 0 && <span>{leaderLive.battle.turn}턴</span>}
-                      {!leader.live && <span>최고 연승 기록</span>}
-                    </div>
+                    {leader.live && <div className="cup-cast-lead-sub t12 dim">
+                      <TrackBar at={floorGame(leaderWins)} playing />
+                      <RunHearts lives={leaderLives} />
+                      {leaderLive?.battle?.turn > 0 && <span>{leaderLive.battle.turn}턴</span>}
+                    </div>}
                   </div>
                   <div className="cup-cast-lead-score">
-                    <Fig value={String(leader.wins)} h={120} label={`${leader.wins}연승`} />
+                    <Fig value={String(leaderWins)} h={120} label={`${leaderWins}연승`} />
                     <span className="t20 dim">연승</span>
                   </div>
                 </div>
@@ -334,13 +404,23 @@ function CupBroadcast({ id, res, cup, rawRows, onOpen, onClose, onRefresh }) {
                 </div>
               </div>}
 
-              {hot.length > 0 && <div className="cup-cast-hot">
-                <div className="cup-cast-hot-head t12 dim">주목할 도전</div>
+              {(hot.length > 0 || podium.length > 0) && <div className="cup-cast-hot">
+                <div className="cup-cast-hot-head t12 dim">{over ? "2위, 3위" : "주목할 도전"}</div>
                 <div className="cup-cast-hot-grid">
-                  {hot.map(h => <button key={h.trainer_name} type="button" className={"pn cup-cast-hot-item" + (h.gate ? " inv" : "")}
+                  {over ? podium.map(p => <div key={p.trainer_name} className="pn cup-cast-hot-item">
+                    <span className="cup-cast-hot-left">
+                      <b className="t20"><span>{p.trainer_name}</span></b>
+                      <span className="cup-cast-hot-info t12 dim">{p.place}위, {p.runs || 0}회 도전</span>
+                    </span>
+                    <span className="cup-cast-hot-right">
+                      <Fig value={String(p.wins)} h={40} label={`${p.wins}연승`} />
+                      <span className="t12 dim">연승</span>
+                    </span>
+                  </div>)
+                  : hot.map(h => <button key={h.trainer_name} type="button" className={"pn cup-cast-hot-item" + (h.gate ? " inv" : "")}
                     onClick={() => openBattle(h.battle_id)}>
                     <span className="cup-cast-hot-left">
-                      <b className="t20"><i className="lamp sig" aria-hidden="true" />{h.trainer_name}</b>
+                      <b className="t20"><i className="lamp sig" aria-hidden="true" /><span>{h.trainer_name}</span></b>
                       <span className="cup-cast-hot-info t12 dim">
                         <span>{gameWords(h.liveWins)}</span>
                         <RunHearts lives={h.lives} />
@@ -356,11 +436,11 @@ function CupBroadcast({ id, res, cup, rawRows, onOpen, onClose, onRefresh }) {
             </> : <div className="pn row"><span className="t15 dim">아직 참가자가 없습니다.</span></div>}
           </section>
 
-          <section className="cup-cast-board-col" aria-label="실시간 순위">
+          {tableRows.length > 0 && <section className={"cup-cast-board-col" + (over ? " over" : "")} aria-label={over ? "최종 순위" : "실시간 순위"}>
             <div className="cup-cast-st-head t12 dim" aria-hidden="true">
               <span>순위</span>
               <span>트레이너</span>
-              <span>진행</span>
+              {!over && <span>진행</span>}
               <span>연승</span>
             </div>
             <div className="cup-cast-st-list">
@@ -377,28 +457,26 @@ function CupBroadcast({ id, res, cup, rawRows, onOpen, onClose, onRefresh }) {
                   </span>
                   <span className="cup-cast-st-name">
                     <b className="t15">{r.trainer_name}</b>
-                    <span className="t12 dim">{r.live ? gameWords(w) : r.runs ? `${r.runs}회 도전` : "대기 중"}</span>
+                    <span className="t12 dim">{r.live ? gameWords(w) : r.runs ? `${r.runs}회 도전` : over ? "도전 없음" : "대기 중"}</span>
                   </span>
-                  <span className="cup-cast-st-state">
-                    {r.live ? <>
-                      <TrackBar at={floorGame(w)} playing mini />
-                      <RunHearts lives={lives} />
-                    </> : <span className="t12 mute">{r.wins > 0 ? "종료" : ""}</span>}
-                  </span>
-                  <span className={"cup-cast-st-pts" + (r.wins ? "" : " mute")}>
-                    <Fig value={String(r.wins)} h={32} label={`${r.wins}연승`} />
+                  {!over && <span className="cup-cast-st-state">
+                    {r.live && <><TrackBar at={floorGame(w)} playing mini /><RunHearts lives={lives} /></>}
+                  </span>}
+                  <span className={"cup-cast-st-pts" + (w ? "" : " mute")}>
+                    <Fig value={String(w)} h={32} label={`${w}연승`} />
                     <span className="t12 dim">연승</span>
                   </span>
                 </Box>;
               })}
             </div>
-          </section>
+            {more > 0 && <div className="cup-cast-more t12 dim">외 {more}명</div>}
+          </section>}
         </main>
 
         <footer className="cup-cast-ticker t15">
           <span className="cup-cast-ticker-main">
             {phase === "on" && <i className="lamp sig" aria-hidden="true" />}
-            <span>{feed ? feed.text : liveCount > 0 ? `현재 ${liveCount}명이 탑을 오르고 있습니다` : "도전을 기다리고 있습니다"}</span>
+            <span>{ticker}</span>
           </span>
           <span className="t12 mute">{cup.host_name} 님의 등반전</span>
         </footer>
@@ -408,8 +486,10 @@ function CupBroadcast({ id, res, cup, rawRows, onOpen, onClose, onRefresh }) {
   );
 }
 
-/* one cup's board: its name at 32, the ranking as the month's is drawn (the leader inverted at 84, live runs with their lamp and a
-   door to watch), and beside it the time left, the players and the facts. Read again every 15 seconds while it runs and is seen. */
+/* one cup's board: its name at 32, the ranking as the month's is drawn (the leader at 84, live runs with their lamp and a door to watch,
+   one's own row with 나), and beside it the counters and the facts. Once over its first three who won a game stand on the podium (the
+   records' trainers, DESIGN.md Composing 25) over the rest, and the counters say the players and the runs spent. A player in a cup that
+   counts its first runs only sees how many are left (남은 도전). Read again every 15 seconds while it runs and is seen. */
 export function CupBoard({ id, res = null, approved, defaultName = "", onOpen, onBack, onClimb, onClearGuest = null }) {
   const [got, setGot] = useState(undefined);
   const [asked, setAsked] = useState(0);
@@ -452,39 +532,61 @@ export function CupBoard({ id, res = null, approved, defaultName = "", onOpen, o
   const share = async () => {
     try { await navigator.clipboard.writeText(`${window.location.origin}/?view=battle&tab=streak&cup=${id}`); say("링크를 복사했습니다."); } catch { say("링크를 복사하지 못했습니다.", true); }
   };
-  const toggleCast = open => { showCupInAddress(id, open); setCasting(open); };
+  // the cast opened from its key takes the whole screen (a press is what the browser asks for it)
+  const toggleCast = open => {
+    if (open && !document.fullscreenElement && window.innerWidth >= 860) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
+    showCupInAddress(id, open); setCasting(open);
+  };
   useEffect(() => { if (!note) return undefined; const t = setTimeout(() => setNote(null), 3200); return () => clearTimeout(t); }, [note]);
 
   if (got === null) return <div className="cup-page"><BackLink to="도전의 탑" onClick={onBack} /><div className="stack"><Row title="등반전을 찾을 수 없습니다." /></div></div>;
   if (got === false) return <div className="cup-page"><BackLink to="도전의 탑" onClick={onBack} /><ErrorNote action="다시 불러오기" onRetry={() => setAsked(n => n + 1)}>등반전을 불러오지 못했습니다.</ErrorNote></div>;
-  const rows = got?.rows?.map(r => ({ rank: r.place, name: r.trainer_name, points: r.wins, live: r.live,
+  const over = phase === "over";
+  const all = got?.rows || null;
+  const podium = over && all ? all.slice(0, 3).filter(r => r.wins > 0) : [];
+  const rows = all?.slice(podium.length).map(r => ({ rank: r.place, name: r.trainer_name, points: r.wins, live: r.live, mine: r.mine,
     open: r.live && r.battle_id ? () => onOpen(r.battle_id) : null }));
-  const [left, unit] = cup ? leftOf(Date.parse(phase === "soon" ? cup.starts_at : cup.ends_at) - now) : [null, ""];
-  const keys = !cup || phase === "over" ? null
+  const mine = all?.find(r => r.mine);
+  const left_runs = cup?.joined && cup.run_limit && mine && !over ? Math.max(0, cup.run_limit - (mine.runs || 0)) : null;
+  const [left, unit] = cup && !over ? leftOf(Date.parse(phase === "soon" ? cup.starts_at : cup.ends_at) - now) : [null, ""];
+  const keys = !cup || over ? null
     : !cup.joined ? <Button variant="main" onClick={enter}>참가</Button>
     : !approved && phase === "soon" ? <Button variant="main" disabled>시작 전</Button>
+    : left_runs === 0 && !mine?.live ? <Button variant="main" disabled>도전 완료</Button>
     : <Button variant="main" onClick={() => onClimb({ id: cup.id, title: cup.title })}>도전하기</Button>;
   return <div className="cup-page">
     <BackLink to="도전의 탑" onClick={onBack} />
     {joining && <CupGuestJoin room={cup.room} initialName={approved ? defaultName : ""} onClose={() => setJoining(false)} onJoin={join} />}
     {editing && <CupMake cup={cup} onClose={() => setEditing(false)} onMade={() => { setEditing(false); setAsked(n => n + 1); }} />}
-    {/* two rows of the lobby's columns, so their top lines meet: the name beside the time left, then the ranking beside the facts,
-        held in view on a desktop as a notice's 439 is. On a phone the time left comes right under the name */}
+    {/* two rows of the lobby's columns, so their top lines meet: the name beside the counters, then the ranking beside the facts,
+        held in view on a desktop as a notice's 439 is. On a phone the counters come right under the name */}
     <div className="bt-lobby cup-top">
       <div className="cup-head">
-        <h2 className="t32">{cup?.title ?? " "}</h2>
-        <span className="t15 dim">{cup ? `${cup.host_name} 님의 등반전` : " "}</span>
+        <h2 className="t32">{cup?.title ?? " "}</h2>
+        <span className="t15 dim">{cup ? `${cup.host_name} 님의 등반전` : " "}</span>
       </div>
       <div className="cup-counters">
-        {phase === "over" ? <Counter label="마감" value={null} />
-          : <Counter label={phase === "soon" ? "시작까지" : "마감까지"} lamp={phase === "on" ? "sig" : undefined} value={left == null ? null : String(left)} unit={unit} />}
-        <Counter label="참가" value={cup ? String(cup.players) : null} unit="명" />
-        {cup?.code && <Counter label="코드" value={cup.code} keepZero />}
+        {over ? <>
+          <Counter label="참가" value={String(cup.players)} unit="명" />
+          <Counter label="도전" value={all ? String(runsOf(all)) : null} unit="회" />
+        </> : <>
+          <Counter label={phase === "soon" ? "시작까지" : "마감까지"} lamp={phase === "on" ? "sig" : undefined} value={left == null ? null : String(left)} unit={unit} />
+          <Counter label="참가" value={cup ? String(cup.players) : null} unit="명" />
+          {left_runs != null && <Counter label="남은 도전" value={String(left_runs)} unit="번" />}
+          {cup?.code && <div className="cup-code"><Counter label="코드" value={cup.code} keepZero /></div>}
+        </>}
       </div>
     </div>
     <div className="bt-lobby">
       <div className="bt-lobby-main">
-        {!rows ? <StandTable rows={null} /> : <StandTable rows={rows} placed open unit="연승" />}
+        {podium.length > 0 && <div className="rc-podium cup-podium" aria-label="시상대">
+          {podium.map(p => <div key={p.trainer_name} className="rc-pod" aria-label={`${p.place}위 ${p.trainer_name}${p.mine ? ", 나" : ""}, ${p.wins}연승, ${p.runs || 0}회 도전`}>
+            <Fig value={String(p.place)} h={150} className="rc-pod-rank" label={`${p.place}위`} />
+            <b className="rc-pod-name">{p.trainer_name}{p.mine && <span className="t12 dim rc-me">나</span>}</b>
+            <span className="rc-pod-line" aria-hidden="true"><b>{p.wins}</b>연승, <b>{p.runs || 0}</b>회 도전</span>
+          </div>)}
+        </div>}
+        {!rows ? <StandTable rows={null} /> : rows.length > 0 && <StandTable rows={rows} placed open unit="연승" lead={!podium.length} />}
         {(keys || note) && <Dock toast={note ? <Toast error={note.error}>{note.text}</Toast> : null}>
           {keys && <div className="bt-end-keys">{keys}<Button onClick={share}>링크 복사</Button></div>}
         </Dock>}
@@ -496,15 +598,16 @@ export function CupBoard({ id, res = null, approved, defaultName = "", onOpen, o
           <div className="pn spec-row"><span className="t12 dim">반영</span><span className="t15">{limitWords(cup.run_limit)}</span></div>
           <div className="pn spec-row"><span className="t12 dim">입장</span><span className="t15">{cup.room === "code" ? "코드" : "공개"}</span></div>
         </div>}
-        {cup && <Button onClick={() => toggleCast(true)}>중계 화면</Button>}
-        {cup?.hosting && <div className="bt-end-keys">
-          <Button onClick={() => setEditing(true)}>수정</Button>
-          {phase !== "over" && <Button onClick={close}>지금 마감</Button>}
-          <Button onClick={remove}>삭제</Button>
+        {/* the cast and the host's acts are used now and then: 44 keys as wide as their words, in one row (Composing 27, 28) */}
+        {cup && <div className="cup-side-keys">
+          <Button size="sm" onClick={() => toggleCast(true)}>중계 화면</Button>
+          {cup.hosting && <Button size="sm" onClick={() => setEditing(true)}>수정</Button>}
+          {cup.hosting && !over && <Button size="sm" onClick={close}>지금 마감</Button>}
+          {cup.hosting && <Button variant="link" onClick={remove}>삭제</Button>}
         </div>}
       </div>
     </div>
-    {casting && cup && <CupBroadcast id={id} res={res} cup={cup} rawRows={got?.rows} onOpen={onOpen}
+    {casting && cup && <CupBroadcast res={res} cup={cup} rawRows={got?.rows} onOpen={onOpen}
       onClose={() => toggleCast(false)} onRefresh={() => setAsked(n => n + 1)} />}
   </div>;
 }

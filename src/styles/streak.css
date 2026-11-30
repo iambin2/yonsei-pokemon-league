@@ -63,20 +63,35 @@
    on the seam, its facts as spec rows under them. The back link heads it as on every inner page. */
 .cup-page { display: grid; gap: var(--s5); }
 .cup-head { display: grid; gap: var(--s1); }
+/* two to a line on a phone, the last of an odd count across; on a desktop one line, the code's four cells taking the golden share */
 .cup-counters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--seam); }
-.cup-counters > :nth-child(3) { grid-column: 1 / -1; }
+.cup-counters > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cup-code { display: grid; }
 .cup-top { align-items: end; }
 @media (min-width: 860px) {
-  /* the code's four cells take the golden share; the time and the players hold two each */
-  .cup-counters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.618fr); }
-  .cup-counters:not(:has(> :nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cup-counters > :nth-child(3) { grid-column: auto; }
+  .cup-counters { display: flex; }
+  .cup-counters > * { flex: 1 1 0; min-width: 0; }
+  .cup-counters > .cup-code { flex-grow: 1.618; }
 }
+/* once over, the first three stand on the records' podium over the rest of the ranking, a table's distance (52) apart; in the 709 the
+   places stand at a counter's height (84), not the 1200's 150, so the podium leads without pushing the ranking a screen down */
+.cup-podium { margin-top: 0; }
+.cup-podium + .line-score { margin-top: calc(var(--s13) - var(--s3)); }
+@media (min-width: 860px) { .cup-podium .rc-pod-rank.fig { font-size: calc(var(--s21) / .72); margin-bottom: var(--s3); } }
+/* the cast and the host's acts: 44 keys as wide as their words, then 삭제 as a word, on one line */
+.cup-side-keys { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); }
+.cup-side-keys > .btn.btn--second { width: auto; }
 /* the tab's list stands under the tower's key, a section's distance down; on a desktop its rows take what is left of the column, so
    the two columns end on one line as the month's board does beside it */
 .streak-cups { display: grid; align-content: start; }
 /* on a phone it stands right under the tower, before the run and the month: a meet comes to it first; keep the top gap tight to the tower's plinth */
 @media (max-width: 859px) { .streak-cups { margin-top: 0; margin-bottom: calc(var(--s13) - var(--s5)); } }
+/* with no run's panel at all (signed out) its empty place keeps no gap, so the list and the month's board stand a section (52) apart
+   (2026-11-30: the empty place's 52 made it 72) */
+@media (max-width: 859px) {
+  .streak-run:empty { display: none; }
+  .streak-run:empty + section { margin-top: 0; }
+}
 @media (min-width: 860px) {
   .bt-lobby-main:has(> .streak-cups) > .dock { margin-top: 0; }
   .bt-lobby-main > .streak-cups { margin-top: calc(var(--s13) - var(--s3)); flex: 1 0 auto; display: flex; flex-direction: column; }
@@ -93,18 +108,26 @@
 .streak-mine-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--s3); }
 .streak-mine-pager { margin-top: var(--s3); }
 
-/* ---------- 등반전 중계 화면 (Cups.jsx CupBroadcast) ---------- */
+/* ---------- 등반전 중계 화면 (Cups.jsx CupBroadcast; DESIGN.md "Battle", 도전의 탑, 등반전) ----------
+   A page that scrolls on a phone; from 860 one stage, the site's 1200 at 16 to 9, centred and scaled whole to the screen by the script
+   (transform only). One head line, the 1.618 and the 1 under it, the ticker along the foot. */
 .cup-cast { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--ground); color: var(--lit); overflow-y: auto; }
-.cup-cast-in { max-width: var(--content); min-height: 100%; margin: 0 auto; padding: var(--s5); display: grid; grid-template-rows: auto 1fr auto; gap: var(--s5); }
-@media (min-width: 860px) { .cup-cast-in { padding: var(--s8) var(--s13); gap: var(--s8); } }
+.cup-cast-in { min-height: 100%; padding: var(--s5); display: grid; grid-template-rows: auto 1fr auto; gap: var(--s5); }
+@media (min-width: 860px) {
+  .cup-cast { display: grid; place-items: center; overflow: hidden; }
+  .cup-cast-in { width: var(--content); min-height: 0; aspect-ratio: 16 / 9; padding: var(--s8) var(--s13); gap: var(--s8); }
+}
 
-.cup-cast-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s5); padding-bottom: var(--s3); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
-.cup-cast-brand { display: flex; align-items: center; gap: var(--s5); min-width: 0; }
+/* the head: the mark and the name, then the counters and 나가기 on the same floor (on a phone the counters stand under them, across) */
+.cup-cast-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand exit" "counters counters"; align-items: end; gap: var(--s5); padding-bottom: var(--s3); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+@media (min-width: 860px) { .cup-cast-top { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand counters exit"; gap: var(--s8); } }
+.cup-cast-brand { grid-area: brand; display: flex; align-items: center; gap: var(--s5); min-width: 0; }
 .cup-cast-title-wrap { display: grid; gap: var(--s1); min-width: 0; }
+.cup-cast-title-wrap > h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cup-cast-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-.cup-cast-right { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s5); }
-.cup-cast-counters { display: flex; align-items: flex-end; gap: var(--s5); }
+.cup-cast-counters { grid-area: counters; display: flex; align-items: flex-end; gap: var(--s8); }
 .cup-cast-counters .counter { height: auto; padding: 0; gap: var(--s1); }
+.cup-cast-top > .cup-cast-exit { grid-area: exit; width: auto; }
 
 .cup-cast-main { display: grid; gap: var(--s8); min-height: 0; align-content: start; }
 @media (min-width: 860px) { .cup-cast-main { grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--s13); align-content: stretch; } }
@@ -129,7 +152,8 @@
 @media (min-width: 640px) { .cup-cast-hot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cup-cast-hot-item { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--band); text-align: left; }
 .cup-cast-hot-left { display: grid; gap: var(--s1); min-width: 0; }
-.cup-cast-hot-left > b { display: inline-flex; align-items: center; gap: var(--s2); }
+.cup-cast-hot-left > b { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.cup-cast-hot-left > b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cup-cast-hot-info { display: flex; align-items: center; gap: var(--s2); }
 .cup-cast-hot-right { display: flex; align-items: baseline; gap: var(--s1); flex: none; }
 
@@ -138,11 +162,14 @@
 .cup-cast-st-head > :last-child { text-align: right; }
 .cup-cast-st-list { display: grid; gap: var(--seam); }
 .cup-cast-st-row { display: grid; grid-template-columns: var(--s8) minmax(0, 1fr) auto var(--s21); gap: var(--s3); align-items: center; min-height: var(--h-row); padding: var(--s2) var(--band); text-align: left; }
+/* once over the run column goes: the place, the name, the streak */
+.cup-cast-board-col.over :is(.cup-cast-st-head, .cup-cast-st-row) { grid-template-columns: var(--s8) minmax(0, 1fr) var(--s21); }
 .cup-cast-st-rank { display: inline-flex; align-items: center; gap: var(--s2); }
 .cup-cast-st-name { display: grid; gap: var(--s1); min-width: 0; }
 .cup-cast-st-name > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cup-cast-st-state { display: inline-flex; align-items: center; gap: var(--s2); }
 .cup-cast-st-pts { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: var(--s1); }
+.cup-cast-more { padding: var(--s2) var(--band) 0; }
 
 .cup-cast-ticker { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); padding-top: var(--s3); box-shadow: inset 0 1px 0 var(--rule); font-weight: 600; }
 .cup-cast-ticker-main { display: inline-flex; align-items: center; gap: var(--s2); }

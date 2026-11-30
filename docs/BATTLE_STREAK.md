@@ -501,6 +501,7 @@ Any approved account can open a climbing cup (`등반전`) with a title, start a
 - Three tables (`tower_cups`: id, title, host_user, host_name, starts_at, ends_at, room, code, run_limit, created_at; `tower_cup_players`: cup_id, auth_user_id, trainer_name, joined_at; `tower_cup_runs`: cup_id, run_id, auth_user_id, nth, wins, reached_at), all locked against direct visitor reads and writes.
 - Two triggers on `streak_runs`: `tower_cup_enter` inserts a cup-run row on new runs for each matching active cup with attempts remaining; `tower_cup_climb` updates wins before deadline and queues leader notifications. Both catch errors and log warnings so cup issues never block a run.
 - RPCs: `tower_cup_create`, `tower_cup_join`, `tower_cup_close` (authenticated), plus `tower_cups` and `tower_cup_board` (public). Battle function stays unchanged. Deploy order is SQL then site; UI hides cups until SQL is applied.
+- Since `tower_cups_leader.sql` (2026-11-30), `tower_cups` also returns each cup's leader (`leader_name`, `leader_wins`: the best counted run, earliest to reach it, among runs with a win), so the tab's row says who leads or who won.
 - Verified with `node scripts/verify-tower-cups-db.mjs <pglite>`.
 
 ### 18.5 Screens

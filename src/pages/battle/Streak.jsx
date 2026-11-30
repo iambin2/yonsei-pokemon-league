@@ -586,7 +586,7 @@ export function StreakOpen({ res, onOpen, go, tabs, enter, goingIn, standUp, lea
     </div>
   </Modal>;
   // the board as the home's and the records' ranking reads it; a live run opens its game to watch
-  const placed = rows?.map(r => ({ rank: r.place, name: r.trainer_name, points: r.wins, live: r.live,
+  const placed = rows?.map(r => ({ rank: r.place, name: r.trainer_name, points: r.wins, live: r.live, mine: r.mine,
     open: r.live && r.battle_id ? () => onOpen(r.battle_id) : topRun(r) ? () => openRun(topRun(r)) : null }));
   // the other climbers on the tower, all of them, counted by floor there: this board's but one's own (one's own run is the path)
   const climbers = !back && rows ? rows.filter(r => !r.mine).map(r => ({ name: r.trainer_name, wins: r.wins, live: r.live })) : null;
@@ -951,7 +951,7 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
     </div>
     {board?.length > 0 && <section className="streak-break-board" aria-labelledby="streak-end-board">
       <SectionHead id="streak-end-board" title={`${monthOf(0).label} 순위`} />
-      <StandTable rows={board.slice(0, 3).map(r => ({ rank: r.place, name: r.trainer_name, points: r.wins, live: r.live }))} placed unit="연승" />
+      <StandTable rows={board.slice(0, 3).map(r => ({ rank: r.place, name: r.trainer_name, points: r.wins, live: r.live, mine: r.mine }))} placed unit="연승" />
     </section>}
   </section>;
   // the key goes from beat to beat, and from the next door into the game (2026-11-18)

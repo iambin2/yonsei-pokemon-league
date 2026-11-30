@@ -20,8 +20,9 @@ const SHOWN = 12;
    points as a thin large figure. A tie is the same place again (the label says 공동). rows are raw; they are ranked here, unless placed:
    도전의 탑's board comes ranked from the database. unit says what the points count (연승). A row's live run carries the amber lamp with
    도전 중, and its open is its door. rows null is the table's places standing at their size while the ranking is read (data-wait), so
-   nothing under it moves when the rows light into them. */
-export default function StandTable({ rows, total, onName, open = false, onMore, shown: limit = SHOWN, placed = false, unit = "점" }) {
+   nothing under it moves when the rows light into them. A row of one's own carries 나 after the name, as the records' table does. lead
+   false keeps the first row at a row's size (a ranking whose first places stand on a podium over it). */
+export default function StandTable({ rows, total, onName, open = false, onMore, shown: limit = SHOWN, placed = false, unit = "점", lead = true }) {
   // the head is the same element while the rows are read and after, and stands through their arrival (data-kept, motion.js light)
   const head = <div className="st-head t12 dim" aria-hidden="true" data-kept=""><span>순위</span><span>트레이너</span><span>{unit === "점" ? "점수" : unit}</span></div>;
   if (!rows) return <><div className="line-score st" aria-hidden="true" data-wait="">
@@ -32,7 +33,7 @@ export default function StandTable({ rows, total, onName, open = false, onMore, 
   const shown = open ? ranked : ranked.slice(0, limit);
   const per = new Map(); ranked.forEach((r) => per.set(r.rank, (per.get(r.rank) || 0) + 1));
   const tied = (r) => per.get(r.rank) > 1;
-  const solo = per.get(ranked[0].rank) === 1;
+  const solo = lead && per.get(ranked[0].rank) === 1;
   const seen = new Map();
   return (<>
     <div className="line-score st">
@@ -46,10 +47,10 @@ export default function StandTable({ rows, total, onName, open = false, onMore, 
         const go = r.open || (onName ? (e) => onName(r.name, e.currentTarget) : null);
         const Box = go ? "button" : "div";
         return <Box key={`${r.name}#${n}`} {...(go ? { type: "button", onClick: go } : {})} className={"pn st-row" + (first ? " st-first" : "") + (line ? " two" : "")}
-          aria-label={`${place} ${r.name}, ${pts}${unit}${line ? `, ${line}` : ""}${r.live ? ", 도전 중" : ""}`}>
+          aria-label={`${place} ${r.name}${r.mine ? ", 나" : ""}, ${pts}${unit}${line ? `, ${line}` : ""}${r.live ? ", 도전 중" : ""}`}>
           <span className="st-place">{r.live && <i className="lamp sig" aria-hidden="true" />}{r.rank}</span>
           <span className="st-main">
-            <b className={first ? "t32" : "t15"}>{r.name}{r.live && <span className="t12 st-live"> 도전 중</span>}</b>
+            <b className={first ? "t32" : "t15"}>{r.name}{r.mine && <span className="t12 dim rc-me">나</span>}{r.live && <span className="t12 st-live"> 도전 중</span>}</b>
             {line && <span className="t12 dim reg">{line}</span>}
           </span>
           <span className={"st-pts" + (pts ? "" : " mute")}>{first ? <Fig value={String(pts)} h={40} label={`${pts}${unit}`} /> : <span className="st-n">{koNumber(pts)}</span>}<span className="t12 dim">{unit}</span></span>

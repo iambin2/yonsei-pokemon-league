@@ -73,6 +73,7 @@ Log every file added after 2026-11-22 in the table below.
 | `tower_cups_manage.sql` | 2026-11-28 | Owner-applied in prod; verified locally via `verify-tower-cups-db.mjs` (`tower_cup_update`, `tower_cup_delete`, pre-start guest guard) |
 | `tower_cups_nickname.sql` | 2026-11-28 | Owner-applied in prod; verified locally via `verify-tower-cups-db.mjs` (`tower_cup_join` custom nickname, pending-user guest lookup) |
 | `tower_cups_host_and_code.sql` | 2026-11-28 | Owner-applied in prod; verified locally via `verify-tower-cups-db.mjs` (host nickname, code cups listed, 1000-9999 4-digit codes) |
+| `tower_cups_leader.sql` | Not yet (run after `tower_cups_host_and_code.sql`) | Verified locally via `verify-tower-cups-db.mjs` (`tower_cups` lists `leader_name`, `leader_wins`). Until it runs the list's grey line stays the host's |
 
 ## Schema snapshot
 
