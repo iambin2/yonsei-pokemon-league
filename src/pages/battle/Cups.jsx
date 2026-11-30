@@ -11,7 +11,6 @@ import ErrorNote from "../../components/common/ErrorNote.jsx";
 import Fig from "../../components/common/Fig.jsx";
 import { BackLink, Choice, Counter, Dock, Question, Row, SectionHead, Toast } from "../../components/common/Board.jsx";
 import StandTable from "../../components/common/StandTable.jsx";
-import { BrandMark } from "../../components/layout/SiteHeader.jsx";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
 import { readBattleRow, readRunState } from "../../services/battleService.js";
 import { floorGame, gameWords, streakFloor, streakMaster } from "../../services/streak.js";
@@ -179,9 +178,9 @@ const runsOf = rows => (rows || []).reduce((n, r) => n + (r.runs || 0), 0);
 const CAST_ROWS = 7;
 
 /* the projector's board (2026-11-30, the owner's audit: at 1920 a third of the screen stood empty, the head broke onto two lines, a
-   closed cup said 현재 1위 and 도전을 기다리고 있습니다). From 860 it is one stage, the site's 1200 at 16 to 9, scaled whole to fill the
-   screen it is on (a projector at 1920 reads it 1.6 times as large); on a phone it is a page that scrolls. One head line: the mark and
-   the name at the left, the counters and 나가기 at the right. In the 1.618 the leader stands large with the run being played (its
+   closed cup said 현재 1위 and 도전을 기다리고 있습니다). From 860 it is one stage, the site's 1200 as tall as what it holds, scaled whole
+   to fill the screen it is on (a projector at 1920 reads it 1.6 times as large); on a phone it is a page that scrolls. One head line: the
+   cup's name with its state over it at the left (no mark of the league), the counters and 나가기 at the right. In the 1.618 the leader stands large with the run being played (its
    party, track and hearts) and up to two other live runs under it; once over the leader is 우승 and the two under it are the second and
    third places, the podium. In the 1 the rest of the ranking, then the ticker along the foot. Opened from its key it takes the whole
    screen and keeps the screen awake as a watched match does (BattlePage 전체화면); f or the screen's own exit leaves the full screen,
@@ -342,17 +341,14 @@ function CupBroadcast({ res, cup, rawRows, onOpen, onClose, onRefresh }) {
     <div ref={castRef} className="cup-cast" role="dialog" aria-modal="true" aria-label={`${cup.title} 중계 화면`}>
       <div ref={stageRef} className="cup-cast-in">
         <header className="cup-cast-top">
-          <div className="cup-cast-brand">
-            <BrandMark size={32} />
-            <div className="cup-cast-title-wrap">
-              <div className="cup-cast-meta t12 dim">
-                {phase === "on" && <i className="lamp sig" aria-hidden="true" />}
-                <span>{phase === "soon" ? "시작 전" : phase === "on" ? "진행 중" : "마감"}</span>
-                {liveCount > 0 && <span>도전 중 {liveCount}명</span>}
-                <span>{limitWords(cup.run_limit)}</span>
-              </div>
-              <h2 className="t32">{cup.title}</h2>
+          <div className="cup-cast-title-wrap">
+            <div className="cup-cast-meta t12 dim">
+              {phase === "on" && <i className="lamp sig" aria-hidden="true" />}
+              <span>{phase === "soon" ? "시작 전" : phase === "on" ? "진행 중" : "마감"}</span>
+              {liveCount > 0 && <span>도전 중 {liveCount}명</span>}
+              <span>{limitWords(cup.run_limit)}</span>
             </div>
+            <h2 className="t32">{cup.title}</h2>
           </div>
           <div className="cup-cast-counters">
             <Counter label="참가" value={String(cup.players)} unit="명" />

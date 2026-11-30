@@ -109,20 +109,22 @@
 .streak-mine-pager { margin-top: var(--s3); }
 
 /* ---------- 등반전 중계 화면 (Cups.jsx CupBroadcast; DESIGN.md "Battle", 도전의 탑, 등반전) ----------
-   A page that scrolls on a phone; from 860 one stage, the site's 1200 at 16 to 9, centred and scaled whole to the screen by the script
-   (transform only). One head line, the 1.618 and the 1 under it, the ticker along the foot. */
+   A page that scrolls on a phone; from 860 one stage, the site's 1200 as tall as what it holds, centred and scaled whole to the screen
+   by the script (transform only), so what is left of the screen stands round the stage and never as a band inside it (2026-11-30, the
+   owner: a stage held at 16 to 9 opened a band of 136 between the winner and the second and third places, "빈 띠가 상당히 거슬리네").
+   One head line, the 1.618 and the 1 under it, the ticker along the foot. */
 .cup-cast { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--ground); color: var(--lit); overflow-y: auto; }
 .cup-cast-in { min-height: 100%; padding: var(--s5); display: grid; grid-template-rows: auto 1fr auto; gap: var(--s5); }
 @media (min-width: 860px) {
   .cup-cast { display: grid; place-items: center; overflow: hidden; }
-  .cup-cast-in { width: var(--content); min-height: 0; aspect-ratio: 16 / 9; padding: var(--s8) var(--s13); gap: var(--s8); }
+  .cup-cast-in { width: var(--content); min-height: 0; padding: var(--s8) var(--s13); gap: var(--s8); }
 }
 
-/* the head: the mark and the name, then the counters and 나가기 on the same floor (on a phone the counters stand under them, across) */
-.cup-cast-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand exit" "counters counters"; align-items: end; gap: var(--s5); padding-bottom: var(--s3); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
-@media (min-width: 860px) { .cup-cast-top { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand counters exit"; gap: var(--s8); } }
-.cup-cast-brand { grid-area: brand; display: flex; align-items: center; gap: var(--s5); min-width: 0; }
-.cup-cast-title-wrap { display: grid; gap: var(--s1); min-width: 0; }
+/* the head: the cup's name with its state over it, then the counters and 나가기 on the same floor (on a phone the counters stand under
+   them, across). No mark of the league: the name is the screen's subject (2026-11-30, the owner: "ypl 로고도 굳이 필요한가") */
+.cup-cast-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title exit" "counters counters"; align-items: end; gap: var(--s5); padding-bottom: var(--s3); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+@media (min-width: 860px) { .cup-cast-top { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "title counters exit"; gap: var(--s8); } }
+.cup-cast-title-wrap { grid-area: title; display: grid; gap: var(--s1); min-width: 0; }
 .cup-cast-title-wrap > h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cup-cast-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .cup-cast-counters { grid-area: counters; display: flex; align-items: flex-end; gap: var(--s8); }
@@ -132,7 +134,9 @@
 .cup-cast-main { display: grid; gap: var(--s8); min-height: 0; align-content: start; }
 @media (min-width: 860px) { .cup-cast-main { grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--s13); align-content: stretch; } }
 
-.cup-cast-lead-col { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s5); min-width: 0; }
+/* the leader's column stacks from its top, the party and the runs (or the podium) 32 under the leader: when the ranking beside it is
+   the longer, this column ends short rather than opening a band inside it (Composing 29) */
+.cup-cast-lead-col { display: flex; flex-direction: column; gap: var(--s8); min-width: 0; }
 .cup-cast-lead-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); padding-bottom: var(--s3); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 .cup-cast-lead-tag { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; color: var(--dim); }
 .cup-cast-lead-body { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s5); padding: var(--s5) 0 var(--s3); }
