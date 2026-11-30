@@ -37,6 +37,11 @@
 .streak-stake-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--pad); text-align: left; }
 .streak-stake-board { display: flex; align-items: flex-end; gap: var(--s2); }
 .streak-stake-board > .t15 { line-height: 1; }
+/* beside the stage on a wide window the game, its hearts and its streak are one line, the streak at 32, and the floor's track stands in
+   the head already, so the column's tabs start a card higher (2026-11-30, draft E6) */
+.bt-match[data-layout="wide"] .bt-side .streak-stake-head { flex-direction: row; align-items: center; justify-content: space-between; padding-block: var(--s2); }
+.bt-match[data-layout="wide"] .bt-side .streak-stake-head > .streak-named { align-self: center; justify-content: flex-start; }
+.bt-match[data-layout="wide"] .bt-side .streak-stake-track { display: none; }
 
 /* the run's hearts: on the line that names the game, at its right end, 4 apart (DESIGN.md 도전의 탑, The hearts): filled while left,
    outlined and dim once spent or not yet earned. Each is its dim outline with its lit fill over it, so a spent one empties in place

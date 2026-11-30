@@ -436,3 +436,10 @@ test("고대비 is a real high contrast on the platform's convention: every word
   assert.equal(p("hc-yellow").toUpperCase(), "#FFFF00");
   assert.equal((TOKENS.match(/--act:/g) || []).length, 2);
 });
+
+// The game's own files (STAGE) keep measures of their own, but no word in a battle or a 도전의 탑 run is under 12 (2026-11-30: the
+// plates' HP, statuses and marks stood at 10 and 11 on a phone; XAG 101, the four type sizes of DESIGN.md "Type")
+test("no word in the battle or a run is under 12 (Type)", () => {
+  const small = STAGE.flatMap(f => cssDecls(join(STYLES, f))).filter(d => d.prop === "font-size" && pxs(d.value).some(px => px < 12)).map(keyOf);
+  assert.deepEqual(small, [], `type under 12 in the battle's files:\n  ${small.join("\n  ")}`);
+});

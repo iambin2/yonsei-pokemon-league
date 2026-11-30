@@ -192,7 +192,6 @@
     /* up and down only: a scroll box scrolls both ways unless told, and a trackpad pushed it sideways (feedback 2026-11-06) */
     max-height: calc(100svh - var(--nav-height) - var(--s5) * 2); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin;
   }
-  .bt-side .bt-log { height: 320px; }
 }
 /* the head's keys: back to the battle page, and on a phone the menu */
 .bt-head-key { flex: none; display: grid; place-items: center; width: var(--h-row); min-height: var(--h-row); color: var(--lit); }
@@ -233,6 +232,9 @@
 /* what the match is (an event's long name and round) gives way first with an ellipsis; the watchers' count keeps its place */
 .bt-head-main > .status > .dim { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bt-head-main > .status > .bt-head-watch { flex: none; }
+/* the floor's unit beside its figure, so the floor and the turn never read as one count */
+.bt-win-fig { display: flex; align-items: flex-end; gap: var(--s1); }
+.bt-win-unit { font-size: var(--t12); line-height: var(--l12); font-weight: 700; color: var(--dim); }
 .bt-head-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t20); line-height: var(--l20); font-weight: 700; letter-spacing: var(--ls20); }
 /* on a phone the match is one line, so the stage and the moves under it come up: where it stands and the names, a row high */
 @media (max-width: 859px) {
@@ -334,14 +336,6 @@
 .bt-log::-webkit-scrollbar { display: none; }
 .bt-line { padding: var(--s2) var(--pad); font-size: var(--t15); line-height: var(--l15); font-weight: 600; }
 .bt-turn { display: flex; align-items: center; min-height: var(--h-strip); padding: 0 var(--pad); color: var(--dim); }
-/* the whole log behind a row-sized key: the word at 15 and a chevron that turns as it opens */
-.bt-logkey { display: flex; align-items: center; justify-content: space-between; min-height: var(--h-row); padding: 0 var(--pad); list-style: none; cursor: pointer; font-size: var(--t15); line-height: var(--l15); font-weight: 700; }
-.bt-logkey::-webkit-details-marker { display: none; }
-.bt-logkey > svg { transition: transform var(--move-tone); }
-.bt-logbox[open] > .bt-logkey > svg { transform: rotate(180deg); }
-.bt-logbox[open] > .bt-logkey { margin-bottom: var(--seam); }
-@media (hover: hover) { .bt-logkey:hover { background: var(--tint); } }
-.bt-logkey:focus-visible { outline: var(--line) solid var(--lit); outline-offset: calc(var(--line) * -1); }
 /* 기권: at the menu's end, a section apart from the rest, in its dark red again so it reads at once as the key that ends the match
    (2026-11-09, the user: "기권 버튼도 원래 빨간색이라 잘 보였는데 흰색으로 바뀌었네"); it stays far from the moves */
 /* the phone's menu is a sheet, whose own key rule (.sheet .btn.btn--second) outweighed this one and left 기권 grey (2026-11-10) */
@@ -350,7 +344,6 @@
 /* the match's choice rows (파티 정보, 연출 속도) share the column's width in equal cells: nothing in the match slides sideways */
 .bt-match .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
 .bt-match .chips > * { min-width: 0; min-height: var(--h-control); justify-content: center; }
-.bt-logbox > .bt-logsave { margin-top: var(--s2); }
 .bt-end-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--seam); }
 .bt-end-more:empty { display: none; }
 .bt-links { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -475,12 +468,12 @@
 .bt-sex.F { color: #FF8FB8; }
 :root[data-theme="light"] .bt-sex.M { color: #1F6FD1; }
 :root[data-theme="light"] .bt-sex.F { color: #D6338A; }
-.bt-plate-lv { flex: none; font-size: 11px; color: var(--dim); }
+.bt-plate-lv { flex: none; font-size: var(--t12); color: var(--dim); }
 .bt-plate-hp { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
 .bt-plate-hp > .bt-hp { flex: 1; min-width: 0; }
 .bt-plate-num { flex: none; font-size: var(--t12); line-height: var(--l12); font-weight: 700; font-variant-numeric: tabular-nums; }
 /* a status rides by the name, a square tag in its type's colour */
-.bt-st { flex: none; padding: 0 var(--s1); background: var(--type); color: #FFFFFF; font-size: 11px; line-height: 15px; font-weight: 700; }
+.bt-st { flex: none; padding: 0 var(--s1); background: var(--type); color: #FFFFFF; font-size: var(--t12); line-height: var(--l12); font-weight: 700; }
 /* HP: one square bar on its rule's track, going down as itself (stageFx.drain); on the plate's own ground a track of that ground let
    the HP drain over nothing (2026-11-24), so it is the --rule track the sheet's bar has */
 .bt-hp { position: relative; display: block; height: 6px; overflow: hidden; background: var(--rule); }
@@ -489,27 +482,42 @@
 .bt-hp.type-electric { --hp: #FAC000; }
 .bt-hp.type-fire { --hp: #E62829; }
 /* the marks: a rise lit, a fall dim, what clings to it plain */
-.bt-marks { display: flex; flex-wrap: nowrap; gap: var(--seam); overflow: hidden; }
-.bt-mark { display: inline-flex; align-items: center; height: 16px; padding: 0 var(--s1); box-shadow: none; font-size: 11px; line-height: 15px; font-weight: 600; white-space: nowrap; }
+/* one line whose width is the plate's, never its own (so a long run of marks never widens the plate); what does not fit folds into its
+   count at the end (Stage.jsx Marks, 2026-11-30, the owner's pick of draft D4 a) */
+.bt-marks { display: flex; flex-wrap: nowrap; gap: var(--seam); overflow: hidden; contain: inline-size; }
+.bt-marks > [hidden] { display: none; }
+.bt-mark { display: inline-flex; align-items: center; height: 18px; padding: 0 var(--s1); box-shadow: none; font-size: var(--t12); line-height: var(--l12); font-weight: 600; white-space: nowrap; }
+.bt-mark-more { flex: none; color: var(--dim); font-weight: 700; }
 .bt-mark.up { font-weight: 700; box-shadow: none; }
-.bt-plate-more { display: none; flex: none; align-items: center; height: 15px; padding: 0 var(--s1); box-shadow: none; color: var(--dim); font-size: 10px; line-height: 14px; font-weight: 700; }
+.bt-plate-more { display: none; flex: none; align-items: center; height: 18px; padding: 0 var(--s1); box-shadow: none; color: var(--dim); font-size: var(--t12); line-height: var(--l12); font-weight: 700; }
 .bt-mark.down { color: var(--dim); }
 
 /* on a phone the plates are lower, so two of ours and the foe's never meet in doubles */
 @media (max-width: 600px) {
   .bt-plate { gap: 3px; padding: 5px var(--s2) 6px; }
   .bt-plate-top { font-size: var(--t12); line-height: 15px; }
-  .bt-plate-num { font-size: 11px; line-height: 13px; }
+  .bt-plate-num { font-size: var(--t12); line-height: 14px; }
   .bt-hp { height: 4px; }
-  .bt-mark { height: 15px; font-size: 10px; line-height: 14px; }
-  .bt-st { font-size: 10px; line-height: 14px; }
-  .bt-hud.two :is(.bt-hud-plates, .bt-hud-own) > .bt-plate { width: 30%; min-width: 104px; }
+  .bt-mark { height: 16px; }
+  /* a plate keeps its third of the stage and grows past it only for a long name (메가한카리아스Z), up to 62%, so a name is never cut
+     and the HP bar never shrinks (2026-11-30: sized to the name alone, the bar of a short name was a few pixels) */
+  .bt-hud:not(.two) .bt-hud-plates > .bt-plate { width: max(30%, 120px); min-width: fit-content; max-width: 62%; }
+  .bt-hud:not(.two) .bt-hud-own > .bt-plate { width: max(32%, 132px); min-width: fit-content; max-width: 62%; }
+  /* in doubles the same up to 48%, so the two of a side still share the stage */
+  .bt-hud.two :is(.bt-hud-plates, .bt-hud-own) > .bt-plate { width: max(30%, 104px); min-width: fit-content; max-width: 48%; }
   .bt-hud-foe { top: var(--s2); left: var(--s2); right: var(--s2); }
   .bt-hud-own { left: var(--s2); right: var(--s2); }
   .bt-strip { --ball: 32px; min-height: var(--h-control); }
   .bt-strip-row { gap: var(--s2); }
-  .bt-hud.two .bt-plate-top { font-size: 11px; line-height: 14px; }
+  .bt-hud.two .bt-plate-top { font-size: var(--t12); line-height: 15px; }
   .bt-hud.two .bt-marks { display: none; }
+  /* in doubles our two plates stand one over the other: their two lines closer and the bar at 3, two thirds of the height they took,
+     so they no longer stand over our right Pokémon (2026-11-30, draft E1 c) */
+  .bt-hud.two .bt-hud-own { gap: 0; }
+  .bt-hud.two .bt-hud-own > .bt-plate { gap: 2px; padding: 3px var(--s2) 4px; }
+  .bt-hud.two .bt-hud-own > .bt-plate .bt-plate-top { line-height: 14px; }
+  .bt-hud.two .bt-hud-own > .bt-plate .bt-plate-num { line-height: 12px; }
+  .bt-hud.two .bt-hud-own > .bt-plate .bt-hp { height: 3px; }
   .bt-hud.two .bt-plate-more { display: inline-flex; }
   .bs-stage.hud { --say-h: 58px; }
   .bt-say > p { font-size: var(--t15); line-height: 20px; }
@@ -768,7 +776,7 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
 .bt-card > .bt-hp { height: 6px; }
 .bt-card-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--seam); }
 .bt-card-facts > span { display: grid; gap: 2px; min-width: 0; padding: 6px var(--s2); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); }
-.bt-card-facts small { font-size: 11px; line-height: 14px; color: var(--dim); font-weight: 600; }
+.bt-card-facts small { font-size: var(--t12); line-height: var(--l12); color: var(--dim); font-weight: 600; }
 .bt-card-facts b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; font-weight: 600; }
 .bt-card-facts b.unknown { color: var(--mute); font-weight: 400; }
 .bt-card-moves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--seam); }
@@ -777,7 +785,7 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
 .bt-cmove > i { flex: none; font-style: normal; font-size: 12px; font-weight: 600; opacity: .85; font-variant-numeric: tabular-nums; }
 .bt-card-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--seam); text-align: center; }
 .bt-card-stats > span { display: grid; padding: 3px 0 4px; box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); font-size: 13px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.bt-card-stats small { font-size: 10px; line-height: 13px; color: var(--dim); font-weight: 600; }
+.bt-card-stats small { font-size: var(--t12); line-height: var(--l12); color: var(--dim); font-weight: 600; }
 .bt-card-note { font-size: 13px; line-height: 18px; color: var(--dim); }
 /* what the ability and the item do, in the games' words, under the facts (Information at hand) */
 .bt-card-says { display: grid; gap: var(--s2); }
@@ -794,14 +802,31 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
 /* a run's stake over the foe's six: the game and the streak riding on it, a thick lit rule on a gatekeeper's game and under the
    gatekeeper's cell, which draws in from the start edge as the cell comes (tone; 2026-11-24, it stood in one frame) */
 .streak-band { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--h-row); padding: var(--s1) var(--pad); }
-.bt-preview:is(.keeper, :has(> .streak-band.inv)) .bt-foe-cell:first-child { position: relative; }
-.bt-preview:is(.keeper, :has(> .streak-band.inv)) .bt-foe-cell:first-child::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); background: var(--lit); transform-origin: 0 50%; pointer-events: none; animation: bt-draw var(--t-tone) var(--ease-out) var(--t-light) backwards; }
+:is(.bt-preview:is(.keeper, :has(> .streak-band.inv)), .bt-pv-strip.keeper) .bt-foe-cell:first-child { position: relative; }
+:is(.bt-preview:is(.keeper, :has(> .streak-band.inv)), .bt-pv-strip.keeper) .bt-foe-cell:first-child::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); background: var(--lit); transform-origin: 0 50%; pointer-events: none; animation: bt-draw var(--t-tone) var(--ease-out) var(--t-light) backwards; }
 @media (prefers-reduced-motion: reduce) { .bt-preview .bt-foe-cell::after { animation: none; } }
 /* beside the stage the cards are shorter: a smaller picture and name */
 .bt-card.compact { gap: var(--s2); }
 .bt-card.compact .bt-card-pic { width: 48px; height: 48px; }
 .bt-card.compact .bt-card-name { font-size: var(--t15); line-height: var(--l15); }
-.bt-info-panel { display: grid; gap: var(--s3); }
+/* the information column (docs/superpowers/specs/2026-11-30-battle-layout-reform-design.md, 6; Sets.jsx InfoPanel): its chips, then the
+   tab's body. Beside the stage on a wide window it takes what the head and the menu leave, never under 320, and its body scrolls inside
+   it, so 기권 and the parties never go under the window (the log at the column's foot stood under it at 1440 by 900, 2026-11-30) */
+.bt-info { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--s3); min-height: 0; }
+.bt-info-body { display: grid; min-height: 0; }
+.bt-info-body > * { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.bt-info-body > .bt-log { height: auto; max-height: none; contain: none; }
+.bt-match[data-layout="wide"] .bt-side { display: flex; flex-direction: column; }
+.bt-match[data-layout="wide"] .bt-side > * { flex: none; }
+.bt-match[data-layout="wide"] .bt-side > .bt-info { flex: 1 0 320px; }
+/* as a sheet (a tall or a short window, the head's key): the chips share the sheet's width as they do in the match, and the log keeps
+   its newest line in view at a height of its own */
+.bt-infosheet .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
+.bt-infosheet .chips > * { min-width: 0; min-height: var(--h-control); justify-content: center; }
+.bt-infosheet .bt-info-body > * { overflow: visible; }
+.bt-infosheet .bt-info-body > .bt-log { height: min(60dvh, 439px); overflow: hidden auto; }
+/* one height whichever tab stands, so the sheet's top never jumps as the tabs change (the menu is shorter than the log) */
+.bt-infosheet .bt-info-body { min-height: min(60dvh, 439px); align-content: start; }
 
 /* ---------- the team preview: the foe's six small along the top, ours large as the sets they are, chosen by a tap ---------- */
 .bt-preview { display: grid; gap: var(--s5); align-content: start; }
@@ -823,7 +848,7 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
   .bt-card-facts, .bt-card-moves, .sheet-cards { grid-template-columns: minmax(0, 1fr); }
   .bt-cmove { min-height: 28px; font-size: 12px; }
   .bt-card-stats > span { font-size: 12px; }
-  .bt-card-types > .tb-type { height: 18px; padding: 0 4px; font-size: 11px; gap: 4px; }
+  .bt-card-types > .tb-type { height: 18px; padding: 0 4px; font-size: var(--t12); gap: 4px; }
   /* a type that does not fit goes under, never cut */
   .bt-card-types { flex-wrap: wrap; }
   /* a card chosen from (the team preview): the pick's number stands beside the name only, and the types run under both, so choosing
@@ -1009,29 +1034,117 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
   .bt-match.cast .bt-castlog .bt-log { height: calc(var(--h-row) * 4 + var(--seam) * 3); max-height: none; }
 }
 
-/* 전체화면 (2026-11-21, the user: "유튜브에서 배틀 영상을 보듯이 더 생생하고 보는 맛이 있게"): the match leaves the page and takes the
-   screen, the head on top as the broadcast's board (what it is, 관전 N, the names, the turn), both strips round the stage, and the
-   stage all that is left. The message window and the clock come back on a phone (the log band steps away): the words are read on the
-   picture as a broadcast's captions. The replay keys stand over the foot of the screen on the ground and step away (opacity only)
-   once nothing has moved for a moment, the pointer with them; a pointer, a touch or a key brings them back, and a key in focus or the
-   end's keys keep them */
-.bt-match.theater .bt-main {
-  position: fixed; inset: 0; z-index: calc(var(--z-header) + var(--z-raised)); display: flex; flex-direction: column; gap: 0;
+/* 전체화면 (2026-11-21, the user: "유튜브에서 배틀 영상을 보듯이 더 생생하고 보는 맛이 있게"; a state, not a layout, since 2026-11-30):
+   the match leaves the page and takes the screen in the layout the window has, the site's bars under it. Nothing stands over the
+   stage: the deck stands under it as in the page (its keys floated over the stage's foot and hid the message window and our strip, and
+   stepped away while still, 2026-11-30 audit A3), and on a wide window the information column stands beside it the screen's height,
+   as a broadcast keeps the parties and the log beside the picture. The message window and the clock come back on a phone (the log
+   band steps away): the words are read on the picture as a broadcast's captions */
+.bt-match.theater {
+  position: fixed; inset: 0; z-index: calc(var(--z-header) + var(--z-raised)); overflow: hidden;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: var(--ground);
 }
+.bt-match.theater .bt-main { position: relative; top: auto; height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 0; }
 .bt-match.theater .bt-main > .bt-head { flex: none; padding-top: 0; }
 .bt-match.theater .bt-stagebox { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 .bt-match.theater .bt-stagebox > .bt-arena { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 .bt-match.theater .bs-stage.hud { flex: 1 1 auto; width: 100%; aspect-ratio: auto; min-height: 0; max-height: none; }
 .bt-match.theater .bt-castlog { display: none; }
-.bt-match.theater .bt-deck {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky); min-height: 0 !important;
-  padding: var(--s3) calc(var(--s3) + env(safe-area-inset-right, 0px)) calc(var(--s3) + env(safe-area-inset-bottom, 0px)) calc(var(--s3) + env(safe-area-inset-left, 0px));
-  background: var(--ground); transition: opacity var(--move-tone);
+.bt-match.theater .bt-deck { flex: none; padding: var(--s3); }
+.bt-match.theater[data-layout="wide"] { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 0; }
+.bt-match.theater[data-layout="wide"] .bt-side { position: relative; top: 0; height: 100%; max-height: none; padding: var(--s3) var(--s3) var(--s3) var(--s5); box-shadow: inset var(--hair) 0 0 var(--rule); }
+
+/* a tablet on its side and a narrow desktop window (860 to 1099): the deck beside the 336 column is under 600 wide, and four keys across
+   cut a long move's power and PP (2026-11-30 audit B1, 1024 by 768: 특수 :, 특수 9…). The four stand two by two at a two-line row's
+   height, and the stage gives up the second row's height so the bench still stands in the window */
+@media (min-width: 860px) and (max-width: 1099px) {
+  .bt-match[data-layout="wide"] .bt-deck .bt-moves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bt-match[data-layout="wide"] .bt-deck .bt-moves.with-mega { grid-template-columns: repeat(2, minmax(0, 1fr)) calc(var(--h-row) + var(--s3) - var(--seam)); }
+  .bt-match[data-layout="wide"] .bt-moves.with-mega > .bt-mega { grid-column: 3; grid-row: 1 / span 2; }
+  .bt-match[data-layout="wide"] .bt-deck .bt-move { min-height: var(--h-row2); }
+  .bt-match[data-layout="wide"]:not(.theater) .bs-stage.hud {
+    max-height: max(220px, 100svh - var(--nav-height) - var(--s5) * 2 - var(--h-row2) * 2 - var(--s3) - (var(--h-row2) * 2 + var(--seam) + var(--s5) + var(--h-row)));
+  }
 }
-.bt-match.theater.idle .bt-main { cursor: none; }
-.bt-match.theater.idle .bt-deck:not(:has(:focus-visible, .bt-end)) { opacity: 0; pointer-events: none; }
+
+/* ---------- a short window (layout.js: on its side and lower than 680; docs/superpowers/specs/2026-11-30-battle-layout-reform-design.md, 7)
+   Two columns, as 포켓몬 챔피언스 on a phone holds the stage the screen's height with the choices in a column of their own: at the left the
+   stage the window's height (the foe's strip, the stage, ours), at the right the head and the deck. The right column is never empty
+   (2026-11-30, the owner: "기술들 위 빈 공간이 너무 많아서 부자연스러운데"): the four moves one to a line fill it to the bench row, on the
+   team preview the foe's six fill it over the pick's key, at the end the result stands between the replay's keys and the end's. The
+   site's bars step away, as Android keeps its top bar off a window of compact height ---------- */
+.ypl:has(.bt-match[data-layout="short"]) { --tab-height: 0px; }
+.ypl:has(.bt-match[data-layout="short"]) :is(.topbar, .tabbar, .admin-dock, .site-foot, .live-strip) { display: none; }
+.page.page--battle:has(.bt-match[data-layout="short"]) { width: 100%; max-width: none; min-height: 100dvh; margin-inline: 0; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
+.bt-match[data-layout="short"] { display: block; }
+.bt-match[data-layout="short"] .bt-main {
+  position: static; display: grid; height: 100dvh; min-height: 0; gap: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 40vw, 460px); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "stage head" "stage deck";
+}
+.bt-match.theater[data-layout="short"] .bt-main { display: grid; height: 100%; }
+.bt-match[data-layout="short"] .bt-main > .bt-head { grid-area: head; min-height: var(--h-row); padding-top: 0; box-shadow: inset var(--hair) 0 0 var(--rule); }
+.bt-match[data-layout="short"] .bt-head-main { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s3); align-items: center; padding: var(--s1) var(--pad); }
+.bt-match[data-layout="short"] .bt-head-main > .status > .dim { display: none; }
+/* the column is 300 to 460 wide: the two names were cut to 이제빈 대 … at every short size (measured 2026-11-30), and the strips over and
+   under the stage name both sides, so the head keeps its lamp and its word, as a run's game does on a phone */
+.bt-match[data-layout="short"] .bt-head-names { display: none; }
+.bt-match[data-layout="short"] .bt-win { padding: var(--s1) var(--s2); }
+.bt-match[data-layout="short"] .bt-win-floor .fig { font-size: calc(var(--s8) / .72); line-height: var(--s8); }
+.bt-match[data-layout="short"] .bt-stagebox { grid-area: stage; display: flex; flex-direction: column; justify-content: flex-start; min-height: 0; height: 100%; }
+.bt-match[data-layout="short"] .bt-stagebox > .bt-arena { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-start; min-height: 0; }
+.bt-match[data-layout="short"] .bt-stagebox .bs-stage.hud { flex: 1 1 auto; width: 100%; aspect-ratio: auto; min-height: 0; max-height: none; }
+.bt-match[data-layout="short"] .bt-strip { --ball: 32px; min-height: var(--h-control); }
+.bt-match[data-layout="short"] .bt-hud:not(.two) .bt-hud-plates > .bt-plate { width: max(30%, 120px); min-width: fit-content; max-width: 62%; }
+.bt-match[data-layout="short"] .bt-hud:not(.two) .bt-hud-own > .bt-plate { width: max(32%, 132px); min-width: fit-content; max-width: 62%; }
+/* in doubles the two plates of a side share the stage: each grows for a long name up to 48%, so 장크로다일 is never 장크… (667 by 375) */
+.bt-match[data-layout="short"] .bt-hud.two :is(.bt-hud-plates, .bt-hud-own) > .bt-plate { width: max(28%, 108px); min-width: fit-content; max-width: 48%; }
+.bt-match[data-layout="short"] .bt-hud.two .bt-hud-own { gap: 0; }
+.bt-match[data-layout="short"] .bt-hud.two .bt-hud-own > .bt-plate { gap: 2px; padding: 3px var(--s2) 4px; }
+.bt-match[data-layout="short"] .bt-hud.two .bt-hud-own > .bt-plate .bt-plate-top { line-height: 14px; }
+.bt-match[data-layout="short"] .bt-hud.two .bt-hud-own > .bt-plate .bt-hp { height: 3px; }
+/* the deck: the column under the head, as tall as it is; the choices fill it, the moves one to a line, the bench row at its foot */
+.bt-match[data-layout="short"] .bt-deck { grid-area: deck; position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: var(--s3); min-height: 0; overflow: hidden auto; padding: var(--s3); box-shadow: inset var(--hair) 0 0 var(--rule); }
+.bt-match[data-layout="short"] .bt-deck > .bt-console { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.bt-match[data-layout="short"] .bt-deck .bt-choices { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr) auto; gap: var(--s3); min-height: 0; }
+.bt-match[data-layout="short"] .bt-deck .bt-moves { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(var(--h-control), 1fr); min-height: 0; }
+.bt-match[data-layout="short"] .bt-deck .bt-targets { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(var(--h-control), 1fr); }
+.bt-match[data-layout="short"] .bt-deck :is(.bt-move, .bt-target) { min-height: var(--h-control); padding-block: var(--s1); }
+.bt-match[data-layout="short"] .bt-deck .bt-moves.with-mega { grid-template-columns: minmax(0, 1fr) var(--h-row); }
+.bt-match[data-layout="short"] .bt-deck .bt-moves.with-mega > .bt-mega { grid-column: 2; grid-row: 1 / span 4; width: auto; margin-left: 0; }
+.bt-match[data-layout="short"] .dock { position: static; min-height: 0; margin-top: 0; padding: 0; background: none; box-shadow: none; }
+/* the team preview: our six two across in the stage's place (the court folds away), the foe's six filling the column over the key */
+.bt-match[data-layout="short"] .bt-stagebox > .bt-preview { flex: 1 1 auto; min-height: 0; padding: var(--s2) var(--s3) 0; overflow: hidden; }
+.bt-match[data-layout="short"] .bt-preview .bt-pv-stage { flex: none; }
+.bt-match[data-layout="short"] .bt-preview .bt-pv-room { display: none; }
+/* the cards' names whole in two columns: the name at 15, the picture at 40 (2026-11-30, draft E3 a: 대쓰… at 667 by 375) */
+.bt-match[data-layout="short"] .bt-preview .bt-card { gap: var(--s1); padding: var(--s2); }
+.bt-match[data-layout="short"] .bt-preview .bt-card-name { font-size: var(--t15); line-height: var(--l15); overflow: visible; text-overflow: clip; }
+.bt-match[data-layout="short"] .bt-preview .bt-card-pic { width: 40px; height: 40px; }
+.bt-match[data-layout="short"] .bt-preview .bt-cards { flex: 1 1 auto; min-height: 0; overflow: hidden auto; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+.bt-match[data-layout="short"] .bt-deck > .bt-pv-strip.foe { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 0; }
+.bt-match[data-layout="short"] .bt-deck > .bt-pv-strip.foe .bt-pv-six { flex: 1 1 auto; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--seam); min-height: 0; }
+.bt-match[data-layout="short"] .bt-deck > .bt-pv-strip.foe .bt-foe-cell > img { width: auto; height: 100%; max-height: var(--s21); object-fit: contain; }
+/* the end: the replay's keys under the head, then the result filling what is left, the keys at the foot */
+.bt-match[data-layout="short"] .bt-deck > .bt-result-aside { flex: 1 1 auto; display: grid; align-content: center; gap: var(--s3); min-height: 0; padding: var(--s3) var(--s2); }
+.bt-match[data-layout="short"] .bt-result-aside .bt-result-sides { justify-items: start; }
+.bt-match[data-layout="short"] .bt-result-aside .bt-result-main > b { font-size: var(--t32); line-height: 1.15; }
+.bt-match[data-layout="short"] .bt-deck > .bt-end { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; }
+.bt-match[data-layout="short"] .bt-deck > .bt-result-aside + .bt-end { flex: none; }
+.bt-match[data-layout="short"] .bt-end-row { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--seam); }
+.bt-match[data-layout="short"] .bt-end-head { flex: 1 1 auto; height: auto; align-content: center; }
+.bt-match[data-layout="short"] .bt-end-row .bt-end-keys > .btn { min-height: var(--h-row); }
+/* the replay's keys fit the column: 44 wide each (the touch floor) and the turn closer to them; at 52 the full screen key stood past
+   the column's edge at 667 by 375 (2026-11-30) */
+.bt-match[data-layout="short"] .bt-rkey:not(.bt-rlive) { width: var(--h-control); }
+.bt-match[data-layout="short"] .bt-replay-turn { padding: 0 var(--s2); }
+/* one watching: the log band fills the column under the replay's keys */
+.bt-match[data-layout="short"] .bt-deck > .bt-castlog { flex: 1 1 auto; display: grid; min-height: 0; }
+.bt-match[data-layout="short"] .bt-castlog .bt-log { height: 100%; max-height: none; }
+/* a run's break stands in the stage's place; the trades keep their rows whole and scroll there */
+.bt-match[data-layout="short"] .streak-break:has(> .streak-swap) { grid-template-rows: auto; align-content: start; }
+.bt-match[data-layout="short"] .streak-break > .streak-swap { height: auto; max-height: none; }
+.bt-match[data-layout="short"] .streak-break > .streak-swap > .streak-trades { height: auto; grid-auto-rows: minmax(var(--h-control), auto); }
 
 /* reduced motion (DESIGN.md "Motion"): everything appears at once and only tone remains, in a battle as on every page */
 @media (prefers-reduced-motion: reduce) {
@@ -1062,6 +1175,10 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
 .bt-pv-order { display: flex; gap: var(--s1); min-width: 0; margin: 0; padding: 0; list-style: none; }
 .bt-pv-order > li { display: grid; place-items: center; width: var(--s13); height: var(--h-control); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--rule); }
 .bt-pv-order > li.on { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+/* an empty place says which it is, its number muted (2026-11-30, draft E3 6: three bare hairlines read as nothing) */
+.bt-pv-order { counter-reset: pick; }
+.bt-pv-order > li { counter-increment: pick; }
+.bt-pv-order > li:not(.on)::before { content: counter(pick); color: var(--mute); font-size: var(--t15); line-height: var(--l15); font-weight: 700; }
 .bt-pv-order img { width: 40px; height: 40px; object-fit: contain; }
 /* a chosen card only takes its rule: its order is the strip's line */
 .bt-preview.board .bt-card-order { display: none; }
@@ -1090,4 +1207,3 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
 :root[data-contrast="more"] :is(.bt-move-kind > span, .bt-move-pp) { opacity: 1; }
 :root[data-contrast="more"] .bt-eff { color: var(--white); }
 :root[data-contrast="more"] .bt-eff.none { color: var(--hc-ink-2); }
-:root[data-contrast="more"] .bt-logkey:focus-visible { outline-color: var(--hl); }

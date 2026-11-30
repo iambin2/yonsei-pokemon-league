@@ -21,10 +21,10 @@
 /* on a phone a side is 165 wide, and its name was cut at four letters (한카리…, 가라르 …): the mark's column and the side's padding step
    down so five letters stand whole, and a longer name takes a second line at its space, which the taller row holds */
 @media (max-width: 639px) {
-  /* a phone's stage is short: the break's parts meet on the seam, and the doors keep their names and what they give, leaving out the
-     six (20 high there) so the trades' last row is not under the fold (2026-11-11) */
+  /* a phone's stage is short: the break's parts meet on the seam. The doors keep their six (left out from 2026-11-11 to keep the
+     trades' last row over the fold; back 2026-11-30, the owner's pick of draft D2 a: a door's six are what it is chosen by, so the two
+     doors are compared in place, never one tap apart) */
   .streak-break { gap: var(--seam); }
-  .streak-break .streak-door-six { display: none; }
   .streak-break .streak-trades { grid-template-columns: minmax(0, 1fr) var(--s5) minmax(0, 1fr); }
   /* on a phone a Pokémon to take is its picture alone, its name read out (and opened by its set over the table once chosen) */
   .streak-break .streak-take { justify-content: center; padding: 0; }
@@ -180,6 +180,8 @@
 /* a draft card's six stand under its moves inside the card's rule, dim with it when it stands off */
 .streak-pick-stats { padding: 0 var(--s3) var(--s3); }
 .streak-pick > .streak-pick-stats { cursor: pointer; }
+/* a chosen-from card's six lines a little closer on a phone, so the third card ends over the docked key (2026-11-30, draft E5) */
+@media (max-width: 859px) { .streak-draft-row .streak-stat { line-height: 14px; } .streak-draft-row .streak-stats { gap: 0; } }
 /* the two not chosen go off */
 .streak-pick.off { opacity: var(--opacity-disabled); transition: opacity var(--move-leave); }
 @media (max-width: 639px) {
@@ -192,14 +194,14 @@
   .streak-slot > img { width: var(--s8); height: var(--s8); }
   .streak-pick-stats { padding: 0 var(--s2) var(--s2); }
 }
-/* up to a tablet a chosen-from card says its ability and item on one line, "특성, 도구", cut by an ellipsis, so the third card's six
-   stand above the dock (2026-11-23 audit, P-05: the two facts took a cell each and the six ran 32 under the dock at 390) */
+/* up to a tablet a chosen-from card says its ability and item a line each, without their labels (2026-11-23 audit, P-05: the two facts
+   took a labelled cell each and the six ran 32 under the dock at 390); never one line cut by an ellipsis, which cut the item away
+   (2026-11-30 audit B5: 깨어진갑옷, 기…) */
 @media (max-width: 859px) {
-  .streak-draft-row .bt-card-facts { display: block; padding: var(--s1) var(--s2); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; font-weight: 600; }
-  .streak-draft-row .bt-card-facts > span { display: inline; padding: 0; background: none; }
+  .streak-draft-row .bt-card-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--s1) var(--s2); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); font-size: 13px; line-height: 18px; font-weight: 600; }
+  .streak-draft-row .bt-card-facts > span { display: block; min-width: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; }
   .streak-draft-row .bt-card-facts small { display: none; }
   .streak-draft-row .bt-card-facts b { display: inline; }
-  .streak-draft-row .bt-card-facts > span + span::before { content: ", "; }
 }
 /* the doors: two side by side, or the gatekeeper's one; each its name, what it gives under its name (보상 then 하트 +1 and 교환 승급,
    or 없음 muted), and the six behind it small along its foot; the chosen door over the 2px rule of its hue, the gatekeeper's over the
@@ -229,8 +231,7 @@
 .streak-door-six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--seam); }
 /* each of the six its picture alone (2026-11-18: the type ticks under them said nothing a door's choice needs) */
 .streak-door-mon { display: grid; justify-items: center; min-width: 0; }
-.streak-door-mon > img { width: 100%; max-width: var(--h-strip); height: var(--s5); object-fit: contain; }
-@media (min-width: 640px) { .streak-door-mon > img { height: var(--h-strip); } }
+.streak-door-mon > img { width: 100%; max-width: var(--h-strip); height: var(--h-strip); object-fit: contain; }
 .streak-door:focus-visible { outline: var(--line) solid currentColor; outline-offset: calc(var(--line) * -1); }
 @media (hover: hover) { .streak-door:not(.on):hover { background: var(--tint); } }
 /* a gatekeeper's game is decided where its line stands (the stake in the menu, the band on the team preview, the break's name plate):
@@ -242,3 +243,29 @@
   .streak-break { animation: none; }
   .streak-pick::after, .streak-door::after, :is(.streak-trade, .streak-trades-mark, .streak-take)::after { transition: none; }
 }
+
+/* ---------- the draft on a short window (layout.js; docs/superpowers/specs/2026-11-30-battle-layout-reform-design.md, 9): the battle's two
+   columns. At the left the three to choose from, the window's height, each saying its ability and item a line each; at the right the
+   title, the six places filling the column two across, and the key at its foot. The page's name, tabs and the site's bars step away, so
+   the cards are never under a docked key (2026-11-30 audit A1: at 844 by 390 the key and the tab bar took a third of the window) ---------- */
+.ypl:has(.streak-draft[data-layout="short"]) { --tab-height: 0px; }
+.ypl:has(.streak-draft[data-layout="short"]) :is(.topbar, .tabbar, .admin-dock, .site-foot, .live-strip) { display: none; }
+.page:has(.streak-draft[data-layout="short"]) { width: 100%; max-width: none; margin: 0; padding: 0; }
+.bt-page:has(.streak-draft[data-layout="short"]) {
+  position: fixed; inset: 0; z-index: var(--z-raised); display: grid; width: 100%; max-width: none; margin: 0;
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 40vw, 460px); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; background: var(--ground);
+}
+.bt-page:has(.streak-draft[data-layout="short"]) > :is(.page-title, .bt-tabs) { display: none; }
+.bt-page:has(.streak-draft[data-layout="short"]) :is(.bt-lobby, .bt-lobby-main, .streak-scene, .streak-draft) { display: contents; }
+.bt-page:has(.streak-draft[data-layout="short"]) :is(.streak-cups, .bt-lobby-set) { display: none; }
+/* three cards side by side are narrow here: the moves one to a line and the types onto a second line, never cut (draft E4) */
+.streak-draft[data-layout="short"] .streak-draft-row .bt-card-moves { grid-template-columns: minmax(0, 1fr); }
+.streak-draft[data-layout="short"] .streak-draft-row .bt-card-types { flex-wrap: wrap; }
+.streak-draft[data-layout="short"] .streak-draft-row .bt-card-name { overflow: visible; text-overflow: clip; }
+.streak-draft[data-layout="short"] .streak-draft-rows { grid-column: 1; grid-row: 1 / -1; min-height: 0; overflow: hidden auto; padding: var(--s2); }
+.streak-draft[data-layout="short"] .streak-trades-title { grid-column: 2; grid-row: 1; box-shadow: inset var(--hair) 0 0 var(--rule); }
+.streak-draft[data-layout="short"] .streak-party { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); align-content: stretch; gap: var(--seam); min-height: 0; padding: var(--s2) var(--s3); box-shadow: inset var(--hair) 0 0 var(--rule); }
+.streak-draft[data-layout="short"] .streak-party > .streak-slot { height: auto; min-height: 0; }
+.streak-draft[data-layout="short"] .streak-party > .streak-slot > img:not(.streak-mega-mark) { max-height: 100%; }
+.bt-page:has(.streak-draft[data-layout="short"]) .bt-lobby-main > .dock { grid-column: 2; grid-row: 3; position: static; min-height: 0; margin: 0; padding: var(--s3); background: none; box-shadow: inset var(--hair) 0 0 var(--rule); }

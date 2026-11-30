@@ -551,14 +551,42 @@ function Plate({ slotKey: key, mon, own, res, onInfo }) {
         <Gauge share={share} />
         <span className="bt-plate-num">{gone ? "쓰러짐" : exact ? `${hp}/${mon.maxhp}` : `${hp}%`}</span>
       </span>
-      {(boosts.length > 0 || vols.length > 0) && <span className="bt-marks">
-        {/* a stage as the games show it, an arrow and its count (2026-11-18: 방어 ×1.5 read as a calculator's figure); the multiplier
-            stays in the Pokémon's card, where its stats are */}
-        {boosts.map(([k, v]) => <span key={k} className={"bt-mark " + (v > 0 ? "up" : "down")}>{`${STAT[k] || k} ${v > 0 ? "▲" : "▼"}${Math.abs(v)}`}</span>)}
-        {vols.map(v => <span key={v} className="bt-mark">{effectWord(res, v)}</span>)}
-      </span>}
+      {/* a stage as the games show it, an arrow and its count (2026-11-18: 방어 ×1.5 read as a calculator's figure); the multiplier
+          stays in the Pokémon's card, where its stats are */}
+      {(boosts.length > 0 || vols.length > 0) && <Marks items={[
+        ...boosts.map(([k, v]) => ({ key: k, cls: "bt-mark " + (v > 0 ? "up" : "down"), text: `${STAT[k] || k} ${v > 0 ? "▲" : "▼"}${Math.abs(v)}` })),
+        ...vols.map(v => ({ key: v, cls: "bt-mark", text: effectWord(res, v) })),
+      ]} />}
     </button>
   );
+}
+/* a plate's marks on one line (2026-11-30, the owner's pick of draft D4 a): what does not fit folds into its count, +N, at the line's
+   end, never cut unsaid; the Pokémon's card (a tap on the plate) lists them all. Folded by measure, in the DOM only, so a mark coming or
+   going never draws the stage again */
+function Marks({ items }) {
+  const box = useRef(null);
+  const sig = items.map(m => m.text).join("|");
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const fold = () => {
+      const marks = [...el.children], more = marks.pop();
+      marks.forEach(m => { m.hidden = false; });
+      more.hidden = true;
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      more.hidden = false;
+      let shown = marks.length;
+      while (shown > 0 && el.scrollWidth > el.clientWidth + 1) { marks[--shown].hidden = true; more.textContent = `+${marks.length - shown}`; }
+    };
+    fold();
+    const watch = new ResizeObserver(fold);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [sig]);
+  return <span className="bt-marks" ref={box}>
+    {items.map(m => <span key={m.key} className={m.cls}>{m.text}</span>)}
+    <span className="bt-mark bt-mark-more" hidden />
+  </span>;
 }
 const plates = (side, scene, own, doubles, res, onInfo) => (doubles ? [0, 1] : [0]).map(slot => {
   const key = slotKey(side, slot);
@@ -671,13 +699,17 @@ function Tags({ tags }) {
    watcher reads; over the hairline when the seat lost), how it went under it at 15, and at its right each side's name with the
    Pokémon it brought, a fallen one grey. It rises 12 into the window as the strips say the end, one beat (battle.css .bt-result).
    { title, line, won, sides: [{ name, mons: [{ species, out }] }] } */
-export function Say({ said: box, ask, result = null, res = null }) {
-  const said = useBox(box);
-  if (result) return <div className={"bt-say bt-result" + (result.won ? " inv" : "")} role="status">
+// the result band's body: in the message window (tall, wide) or, on a short window, in the column beside the stage (BattlePage)
+export function ResultBand({ result, res, className = "bt-say bt-result" }) {
+  return <div className={className + (result.won ? " inv" : "")} role="status">
     <div className="bt-result-main"><b>{result.title}</b><span>{result.line}</span></div>
     <div className="bt-result-sides">{result.sides.map(s => <span key={s.name} className="bt-result-side"><small>{s.name}</small>
       <span className="bt-result-mons">{s.mons.map((m, i) => <img key={`${m.species}${i}`} className={m.out ? "out" : ""} src={spriteUrl(m.species)} alt={`${nameOf(res, m.species)}${m.out ? ", 쓰러짐" : ""}`} draggable="false" onError={onSpriteError()} />)}</span></span>)}</div>
   </div>;
+}
+export function Say({ said: box, ask, result = null, res = null }) {
+  const said = useBox(box);
+  if (result) return <ResultBand result={result} res={res} />;
   const shown = ask ? [...said.slice(-1), ask] : said;
   return <div className="bt-say" aria-live="polite">{shown.map((line, i) => <p key={`${line}-${i}-${shown.length}`}>{line}</p>)}</div>;
 }

@@ -143,7 +143,18 @@ export function packedCards(res, inputLog, side) {
    the lead chosen first (two in doubles) is thrown out of its ball onto our side as in a battle, and a lead that gives its place up is
    called back. A card's whole set is behind its i key. onInfo: the i key's sheet; stake: a run's band over the stage; keeper: a 도전의 탑
    gatekeeper's game, whose gatekeeper's cell inverts */
-export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, locked, picks, setPicks, onInfo = null, stake = null, keeper = false }) {
+// the foe's six on the team preview: over the court, or on a short window filling the column beside it (BattlePage)
+// keeper: a 도전의 탑 gatekeeper's game, whose gatekeeper's cell is decided wherever the six stand
+export function FoeSix({ res, foe, foeName, keeper = false }) {
+  return <div className={"bt-pv-strip foe" + (keeper ? " keeper" : "")}>
+    <span className="bt-pv-six" role="img" aria-label={`${foeName}의 파티, ${foe.map(sp => nameOf(res, sp)).join(", ")}`}>
+      {foe.map((sp, i) => <span key={sp + i} className="bt-foe-cell"><img src={spriteUrl(sp)} alt="" draggable="false" onError={onSpriteError()} /></span>)}
+    </span>
+  </div>;
+}
+
+// aside: the foe's six stand in the column beside the stage (a short window), not over the court
+export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, locked, picks, setPicks, onInfo = null, stake = null, keeper = false, aside = false }) {
   const n = Math.min(count, pokemon.length);
   const toggle = i => setPicks(list => list.includes(i) ? list.filter(x => x !== i) : list.length < n ? [...list, i] : list);
   const cards = ownCards(res, pokemon);
@@ -151,11 +162,7 @@ export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, l
   return <div className={"bt-preview board" + (keeper ? " keeper" : "")}>
     {stake}
     <div className="bt-pv-stage">
-      <div className="bt-pv-strip foe">
-        <span className="bt-pv-six" role="img" aria-label={`${foeName}의 파티, ${foe.map(sp => nameOf(res, sp)).join(", ")}`}>
-          {foe.map((sp, i) => <span key={sp + i} className="bt-foe-cell"><img src={spriteUrl(sp)} alt="" draggable="false" onError={onSpriteError()} /></span>)}
-        </span>
-      </div>
+      {!aside && <FoeSix res={res} foe={foe} foeName={foeName} />}
       <div className="bt-pv-room">
         <LobbyStage ball res={res} leads={leads} doubles={doubles} label={leads.length ? `경기장, 선두 ${leads.map(sp => nameOf(res, sp)).join(", ")}` : "경기장"} />
       </div>
@@ -198,17 +205,23 @@ export function PickDock({ res, pokemon, count, picks, setPicks, onSend, toast, 
   </div>;
 }
 
-/* the party, beside the stage through the battle (Showdown's tooltips, laid open): one side at a time, our sets or what the foe has
-   shown. The side out now first, then the rest in order */
-export function TeamInfo({ res, sides, initial }) {
-  const [side, setSide] = useState(initial || sides[0]?.key);
-  const shown = sides.find(s => s.key === side) || sides[0];
+/* a side's party (Showdown's tooltips, laid open): our sets or what the foe has shown, the side out now first, then the rest in order.
+   sheet: in the information sheet, the cards that explain; beside the stage, the compact ones */
+export function PartyCards({ res, cards, sheet = false }) {
+  const list = [...cards].sort((a, b) => Number(b.out) - Number(a.out));
+  return <div className={"stack bt-cards " + (sheet ? "sheet-cards" : "one")}>
+    {list.map(({ key, ...c }) => <MonCard key={key} res={res} {...c} compact={!sheet} explain={sheet} />)}
+  </div>;
+}
+
+/* the information column (docs/superpowers/specs/2026-11-30-battle-layout-reform-design.md, 6): the log and both parties, and on a
+   phone the menu, behind one row of chips. The same parts on every layout: laid open beside the stage on a wide window, a sheet from
+   the head's key on a tall or short one. tabs: [{ key, label, body }] */
+export function InfoPanel({ tabs, tab, onTab }) {
+  const shown = tabs.find(t => t.key === tab) || tabs[0];
   if (!shown) return null;
-  const cards = [...shown.cards].sort((a, b) => Number(b.out) - Number(a.out));
-  return <section className="bt-info-panel">
-    <Chips label="파티 정보" value={shown.key} onChange={setSide} options={sides.map(s => [s.key, s.label])} />
-    <div className="stack bt-cards one">
-      {cards.map(({ key, ...c }) => <MonCard key={key} res={res} {...c} compact />)}
-    </div>
+  return <section className="bt-info">
+    {tabs.length > 1 && <Chips label="정보" value={shown.key} onChange={onTab} options={tabs.map(t => [t.key, t.label])} />}
+    <div className="bt-info-body">{shown.body}</div>
   </section>;
 }

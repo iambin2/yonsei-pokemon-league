@@ -17,7 +17,7 @@ import { championsData } from "../services/index.js";
 import { onSpriteError, spriteUrl } from "../services/teamBuilderCore.js";
 import { readSavedTeams, showdownTeam } from "../services/battleTeams.js";
 import { createBattleReader, fourMoves, josa, parseHP, requestKey, revives, slotPasses, toID } from "../services/battleLog.js";
-import { LobbyArena, LobbyStage, STATUS, Stage, effLabel, effectiveness, nameOf, other, sceneOf, typesOf, useBox, useStageTape } from "./battle/Stage.jsx";
+import { LobbyArena, LobbyStage, ResultBand, STATUS, Stage, effLabel, effectiveness, nameOf, other, sceneOf, typesOf, useBox, useStageTape } from "./battle/Stage.jsx";
 import { goIn, prewarm, setSpeed as setStageSpeed } from "./battle/stageFx.js";
 import { sfx } from "./battle/sfx.js";
 import { useMusic } from "./battle/music.js";
@@ -34,7 +34,8 @@ import { shareLink } from "../services/communityStore.js";
 import { logUpTo, nextStop, prevStop, replayStops, secondsLeft, turnStop } from "../services/battleReplay.js";
 import { claimTimeout, expireStreakGame, rememberBattle } from "../services/battleWatch.js";
 import { BattleLists, ReplayBar, downloadReplay, replayKey } from "./battle/Replay.jsx";
-import { MonCard, PickDock, TeamInfo, TeamPick, WatchPick, ownCards, packedCards, seenCards } from "./battle/Sets.jsx";
+import { FoeSix, InfoPanel, PartyCards, PickDock, TeamPick, WatchPick, ownCards, packedCards, seenCards } from "./battle/Sets.jsx";
+import { firstInfoTab, useLayout } from "./battle/layout.js";
 import { StreakBand, StreakEnd, StreakOpen, StreakStake, TrackBar, floorCall, useAccount } from "./battle/Streak.jsx";
 import { liftArrive, towerDrop } from "./battle/tower.js";
 import { floorGame, runTrack, streakFloor, streakMaster } from "../services/streak.js";
@@ -51,8 +52,6 @@ const NAME_KEY = "ypl-battle:name";
 const HINT_KEY = "ypl-battle:hold-hint";
 // a phone (under 860): the battle takes the window and the deck stands at its foot (DESIGN.md "Battle", The play screen)
 const NARROW = "(max-width: 859px)";
-// from 860 the column beside the stage holds the pick; under it the pick stands right under the cards
-const WIDE = "(min-width: 860px)";
 function useNarrow(query = NARROW) {
   const [on, setOn] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
@@ -1070,14 +1069,7 @@ function SoundSheet() {
   })}</div>;
 }
 
-const LogBox = React.memo(function LogBox({ box }) {
-  const [open, setOpen] = useState(false);
-  return <details className="bt-logbox" onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary className="pn bt-logkey"><span>전체 기록</span><Icon n="chev" size={20} /></summary>
-    {open ? <Log box={box} /> : <div className="stack bt-log" />}
-  </details>;
-});
-// live: the watcher's log band, always open (no details round it)
+// live: always following its newest line (the watcher's band, the information column's 기록 tab); else only inside an open <details>
 function Log({ box, live = false }) {
   const lines = useBox(box);
   const ref = useRef(null);
@@ -1293,10 +1285,11 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
       if (SPEEDS[i]) setSpeedChoice(SPEEDS[i][0]);
     }
   };
-  /* 전체화면 (2026-11-21, the user: "유튜브에서 배틀 영상을 보듯이 더 생생하고 보는 맛이 있게"): the stage takes the whole screen with
-     both strips, the head over its top and the replay keys over its foot, which step away while nothing moves (as a video player's
-     do) and come back with the pointer, a touch or a key. The browser's own full screen where it has one; where it has none (an
-     iPhone) the match still fills the window. A run's next game keeps it (theaterKept), leaving the battle ends it */
+  /* 전체화면 (2026-11-21, the user: "유튜브에서 배틀 영상을 보듯이 더 생생하고 보는 맛이 있게"): a state, not a layout (2026-11-30,
+     docs/superpowers/specs/2026-11-30-battle-layout-reform-design.md, 7): the site's bars step away and the match fills the screen in
+     the layout the window has, nothing laid over the stage and nothing stepping away while still (the replay keys over the stage's foot
+     hid the message window and our strip). The browser's own full screen where it has one; where it has none (an iPhone) the match
+     still fills the window. A run's next game keeps it (theaterKept), leaving the battle ends it */
   const [theater, setTheater] = useState(() => theaterKept);
   const toggleTheater = () => setTheater(on => !on);
   useEffect(() => {
@@ -1319,16 +1312,6 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     theaterKept = false;
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   }), []);
-  const [idle, setIdle] = useState(false);
-  useEffect(() => {
-    if (!theater) { setIdle(false); return undefined; }
-    let timer = null;
-    const wake = () => { setIdle(false); clearTimeout(timer); timer = setTimeout(() => setIdle(true), 2600); };
-    wake();
-    const on = ["pointermove", "pointerdown", "keydown"];
-    on.forEach(t => window.addEventListener(t, wake, { passive: true }));
-    return () => { clearTimeout(timer); on.forEach(t => window.removeEventListener(t, wake)); };
-  }, [theater]);
   const keysOn = Boolean(bar && bar.stops.length > 1 && (ended || watching));
   useEffect(() => {
     if (!keysOn) return undefined;
@@ -1511,11 +1494,15 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   const maxpp = useRef({});
   for (const slot of request?.active || []) for (const m of slot.moves || []) if (m.maxpp != null) maxpp.current[m.id] = m.maxpp;
   const [picks, setPicks] = useState([]);
-  const [partyOpen, setPartyOpen] = useState(false);
-  // a side whose party sheet stands open from its strip (the foe's on a phone; either side for a watcher)
-  const [foeOpen, setFoeOpen] = useState(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const narrow = useNarrow();
+  /* the information column (docs/superpowers/specs/2026-11-30-battle-layout-reform-design.md, 6): its tab, and on a tall or short
+     window whether its sheet stands open (from the head's key, or a strip opening its party's tab) */
+  const [infoTab, setInfoTab] = useState(null);
+  const [infoOpen, setInfoOpen] = useState(false);
+  /* the play screen's layout (layout.js): tall (a phone upright), short (a window on its side lower than 680) or wide. Tall and short
+     give the battle the window and keep the information column as a sheet; wide stands it open beside the stage */
+  const layout = useLayout();
+  const narrow = layout !== "wide";
+  const short = layout === "short";
   /* 중계 (2026-11-16, the owner's draft 3-B; 2026-11-18, the user: "데스크톱 중계 화면이 필요 없이 널찍하게 되어 있어. 배틀이 끝나면
      화면 비율이 급격하게 바뀌어"). On a phone the log band takes the message window's place. From 860 one watching stands in the
      player's own frame, the stage at 16 to 9 with the column beside it (head, both parties, the other battles, the log): with no
@@ -1526,11 +1513,14 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   if (watching) castOf.current = row.id;
   const cast = castOf.current === row.id;
   const compact = narrow;
-  const wide = useNarrow(WIDE);
+  const wide = !narrow;
   /* both heights are told by the browser when they change (useHeight), never read after a draw: read in every draw of the match they
      forced a layout for each line the stage played, twice (2026-11-10, measured at a phone's speed). The deck's floor only rises: with
      it set the deck stands at least as tall, so its height is the most it has stood */
-  const deckOn = narrow && (started || ended);
+  /* not in the full screen: it is a state of its own, entered once, and the floor left an empty band of 120 over a replay's keys there.
+     And not once the end stands: the end's row is shorter than the moves, and the floor kept a band of 100 between our strip and the
+     replay's keys; the stage takes it as the result rises (2026-11-30, the owner's pick of draft E2 b) */
+  const deckOn = layout === "tall" && !theater && (started || ended) && !shownEnded;
   useLayoutEffect(() => { const el = deckRef.current; if (el) el.style.minHeight = deckOn && el.dataset.most ? `${el.dataset.most}px` : ""; }, [deckOn]);
   useHeight(deckRef, deckOn, h => {
     const el = deckRef.current;
@@ -1595,7 +1585,6 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   };
   const pressClick = e => { if (pressing.current?.fired) { e.preventDefault(); e.stopPropagation(); pressing.current = null; } };
   const pressMenu = e => { if (e.target.closest?.("[data-info]")) e.preventDefault(); };
-  const openParty = seat && party.current ? () => setPartyOpen(true) : null;
   const ownList = () => ownCards(res, party.current || [], {
     active: request?.active || [], maxpp: maxpp.current, field: moveField,
     used: Object.fromEntries((scene?.[perspective]?.roster || []).filter(m => m.name).map(m => [m.name, m.ppUsed])),
@@ -1710,11 +1699,12 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
           desktop (2026-11-24, the owner: 그냥 없애줘), so only 도전의 탑 stands, where the place is not known */}{row.kind === "streak" && gameAt == null && <span className="dim">도전의 탑</span>}{!ended && watchers > 0 && <span className="dim bt-head-watch">{`관전 ${watchers}`}</span>}</span>
       <b className="bt-head-names">{`${names[perspective]} 대 ${names[foe]}`}</b>
     </div>
-    {/* the floor as its track: its number over its five games, this one lit (2026-11-09: the stair glyph went with the stairs) */}
-    {gameAt != null && <span className="pn bt-win bt-win-floor"><Fig value={String(streakFloor(gameAt))} h={40} label={`${streakFloor(gameAt)}층`} /><TrackBar at={floorGame(gameAt)} playing={!ended} mini /></span>}
+    {/* the floor as its track: its number with its unit (2026-11-30: two bare figures side by side, the floor's and the turn's, read as
+        one count) over its five games, this one lit (2026-11-09: the stair glyph went with the stairs) */}
+    {gameAt != null && <span className="pn bt-win bt-win-floor"><span className="bt-win-fig"><Fig value={String(streakFloor(gameAt))} h={40} label={`${streakFloor(gameAt)}층`} /><span className="bt-win-unit" aria-hidden="true">층</span></span><TrackBar at={floorGame(gameAt)} playing={!ended} mini /></span>}
     {/* the turn: a muted dash through the opening (it stood as a big 0), then the figure switches in place and brightens once (Fig) */}
     {started && <span className="pn bt-win"><Fig value={shownTurn > 0 ? String(Math.min(99, shownTurn)) : ""} h={40} label={shownTurn > 0 ? `${shownTurn}턴` : "턴 시작 전"} /></span>}
-    {compact && <button type="button" className="pn bt-head-key" onClick={() => setMenuOpen(true)} aria-label="메뉴" aria-haspopup="dialog"><Icon n="more" size={24} /></button>}
+    {compact && <button type="button" className="pn bt-head-key" onClick={() => setInfoOpen(true)} aria-label="정보와 메뉴" aria-haspopup="dialog"><Icon n="more" size={24} /></button>}
   </div>;
   /* the pick stands until the team preview goes, locked once it is sent (2026-11-09, measured: it vanished in the frame 선출 확정 was
      pressed and the menu jumped up into its place), and sinks with the cards */
@@ -1739,19 +1729,17 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     sides: [perspective, foe].map(side => ({ name: names[side], mons: broughtOf(side).map(m => ({ species: m.species, out: m.fainted })) })),
   };
   const speedLabel = (SPEEDS.find(([v]) => v === speed) || SPEEDS[1])[1];
-  const logBox = <LogBox box={tape.lines} />;
   // the menu (The play screen): what is set once and what leaves, a sheet on a phone and standing open beside the stage on a desktop
   const menu = <div className="stack bt-menu">
     <Question id="bt-speed" label="연출" group>
       <Choice name="bt-speed" options={SPEEDS.map(([, label]) => label)} value={speedLabel} onChange={label => setSpeedChoice(SPEEDS.find(([, l]) => l === label)[0])} />
     </Question>
     <Row className="bt-sound" title="소리" value={<span className="t15 dim">{sound ? "켬" : "끔"}</span>} label={`소리 ${sound ? "켬" : "끔"}, 음량 조절`}
-      onClick={() => { setMenuOpen(false); setSoundOpen(true); }} />
+      onClick={() => { setInfoOpen(false); setSoundOpen(true); }} />
     {(!seat || ended) && <Question id="bt-pov" label="시점" group>
       <Choice name="bt-pov" options={[names.p1, names.p2]} value={names[perspective]} onChange={who => turnTo(who === names.p1 ? "p1" : "p2")} />
     </Question>}
-    {row.kind === "streak" && seat && !ended && <StreakStake wins={seat.wins ?? 0} lives={seat.lives} />}
-    {narrow && logBox}
+    {row.kind === "streak" && seat && !ended && <StreakStake wins={seat.wins ?? 0} lives={seat.lives} line={!compact} />}
     {/* the links' row stands only when it holds a link: empty, it kept a row of the menu's grid and doubled the gap over 기권 (2026-11-23) */}
     {/* keys of one kind joined on the seam, not words floating on the ground (2026-11-24, the owner) */}
     {(!seat || ended || official) && <div className="stack bt-links">
@@ -1761,15 +1749,31 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
       {ended && log && <Button size="sm" onClick={() => downloadReplay({ row, log, res, perspective, names })}>기록 내려받기</Button>}
     </div>}
     {/* 기권 stands here and nowhere else: a key that ends the match is never one slip from the moves (2026-11-09) */}
-    {seat && !ended && <Button className="bt-forfeit" onClick={() => { setMenuOpen(false); giveUp(); }}>기권</Button>}
+    {seat && !ended && <Button className="bt-forfeit" onClick={() => { setInfoOpen(false); giveUp(); }}>기권</Button>}
   </div>;
+  /* the information column's tabs: 기록, the parties (a seat reads the foe's first, its own last), and on a sheet the menu. A strip opens
+     its side's tab; on a wide window the column stands open, so it only turns to it */
+  const partyTabs = ownView ? [...infoSides].sort((x, y) => Number(x.key === "own" || x.key === perspective) - Number(y.key === "own" || y.key === perspective)) : infoSides;
+  const foeKey = ownView ? partyTabs[0]?.key : partyTabs.find(t => t.key === foe)?.key;
+  const ownKey = ownView ? partyTabs[partyTabs.length - 1]?.key : partyTabs.find(t => t.key === perspective)?.key;
+  const tabs = [
+    { key: "log", label: "기록", body: <Log box={tape.lines} live /> },
+    ...partyTabs.map(t => ({ key: t.key, label: t.label, body: <PartyCards res={res} cards={t.cards} sheet={compact} /> })),
+    ...(compact ? [{ key: "menu", label: "메뉴", body: <>{menu}{cast && othersBox}</> }] : []),
+  ];
+  const firstTab = firstInfoTab({ seated: Boolean(seat), ended: shownEnded, theater }) === "foe" && foeKey ? foeKey : "log";
+  const tabNow = tabs.some(t => t.key === infoTab) ? infoTab : firstTab;
+  const openInfo = key => { if (key) setInfoTab(key); if (compact) setInfoOpen(true); };
+  const info = <InfoPanel tabs={tabs} tab={tabNow} onTab={setInfoTab} />;
+  // the team preview on a short window: the foe's six fill the column beside the court, over the pick's key
+  const previewing = !started && !ended && Boolean(seat && previewParty.current);
   // the information bay (desktop) and the sheet a long press opens (phone): what the key, the card or the bench cell is
   const tipView = key => tipFor(key, { res, own: () => ownList(), picks: () => (previewParty.current ? ownCards(res, previewParty.current) : []),
     foeCards: () => (scene ? seenCards(res, scene[foe].roster, moveField) : []), foeAt: slot => nameAt(foe, slot),
     // a won 도전의 탑 game's beaten six are known whole (2026-11-18), so a trade's foe opens its whole set
     beaten: () => (readSeat(row.id)?.beaten || []).map((m, i) => ({ key: m.species + i, species: m.species, ability: m.ability, item: m.item, moves: (m.moves || []).map(id => ({ id: toID(id), pp: "" })) })) });
   return (
-    <div className={"bt-page bt-match" + (cast ? " cast" : "") + (theater ? " theater" : "") + (theater && idle ? " idle" : "")} onPointerDown={pressStart} onPointerMove={pressEnd} onPointerUp={pressEnd} onPointerCancel={pressEnd}
+    <div className={"bt-page bt-match" + (cast ? " cast" : "") + (theater ? " theater" : "")} data-layout={layout} onPointerDown={pressStart} onPointerMove={pressEnd} onPointerUp={pressEnd} onPointerCancel={pressEnd}
       onClickCapture={pressClick} onContextMenu={pressMenu}>
       <div className="bt-main">
         {(compact || theater) && head}
@@ -1778,11 +1782,11 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
               board saying who plays, never on the team preview (2026-11-07, the user: "처음에 선택 창이 미묘하게 보이는 문제") */}
           {started || ended
             ? <Stage scene={scene} stageRef={tape.stageRef} perspective={perspective} doubles={doubles} res={res} names={names} clock={left ?? pausedLeft} held={pausedLeft != null} mine={Boolean(seat && !waiting)} dark={Boolean(opening?.play)}
-                said={tape.said} ask={boxAsk} known={ownView ? known.current : []} onParty={cast && narrow && scene ? () => setFoeOpen(perspective) : openParty} onFoeParty={compact && scene ? () => setFoeOpen(foe) : null} result={endBand} />
+                said={tape.said} ask={boxAsk} known={ownView ? known.current : []} onParty={scene && ownKey ? () => openInfo(ownKey) : null} onFoeParty={compact && scene && foeKey ? () => openInfo(foeKey) : null} result={short ? null : endBand} />
             : seat && previewParty.current
             ? <TeamPick res={res} foe={preview[foe].preview} foeName={names[foe]} pokemon={previewParty.current} count={pickCount.current}
                 locked={!choosing || !request?.teamPreview} picks={picks} setPicks={setPicks} doubles={doubles} onInfo={i => setSheetTip(`pick:${i}`)}
-                stake={row.kind === "streak" && narrow ? <StreakBand wins={seat.wins ?? 0} lives={seat.lives} /> : null} keeper={row.kind === "streak" && streakMaster(seat.wins ?? 0)} />
+                stake={row.kind === "streak" && narrow ? <StreakBand wins={seat.wins ?? 0} lives={seat.lives} /> : null} keeper={row.kind === "streak" && streakMaster(seat.wins ?? 0)} aside={short} />
             : <WatchPick res={res} foe={preview[foe].preview} own={preview[perspective].preview} foeName={names[foe]} ownName={names[perspective]} />}
           {/* the end (2026-11-16, the owner's draft 3-C): once the replay stands at its end, both parties' sets side by side in the stage's
               place, for the players and anyone watching; stepping back into the replay gives the stage back */}
@@ -1792,7 +1796,13 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
           sound={sound} awake={awake} onSound={soundKey} full={theater} onFull={toggleTheater} />}
         {watching && started && liveStops && liveStops.stops.length > 1 && <ReplayBar stops={liveStops.stops} at={at} playing={autoplay} onJump={jump} onStep={stepOn} onPlay={play}
           sound={sound} awake={awake} onSound={soundKey} live={cue == null} onLive={() => jump(Infinity)} full={theater} onFull={toggleTheater} />}
+        {short && previewing && <FoeSix res={res} foe={preview[foe].preview} foeName={names[foe]} keeper={row.kind === "streak" && streakMaster(seat.wins ?? 0)} />}
         {cast && narrow && started && <div className="bt-castlog"><Log box={tape.lines} live /></div>}
+        {/* a finished battle's replay on a short window: until the result stands, the log fills the column under the replay's keys, which
+            stood over an empty column there (2026-11-30) */}
+        {short && !cast && shownEnded && !endBand && row.kind !== "streak" && <div className="bt-castlog"><Log box={tape.lines} live /></div>}
+        {/* a short window's result stands here, between the replay's keys and the end's, so the stage keeps its court whole */}
+        {short && endBand && <ResultBand result={endBand} res={res} className="bt-result bt-result-aside" />}
         {shownEnded && <section className="bt-end" aria-label="배틀 결과">
           {/* the end's words wait for the end: a replay played from its start showed 다음 판을 기다리는 중… and 나가기 through its opening
               (2026-11-18, docs/BATTLE_TRANSITIONS.md T8). The keys keep their room unseen meanwhile: left out, the deck grew a row at the
@@ -1851,19 +1861,12 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
         {menu}
         {/* the party right under the head, where the eye already is (it took the information bay's place, 2026-11-09). A finished
             battle has it from the start: mounted with the first lead, it landed under the opening's board as a stop of its own (2026-11-07) */}
-        {(started || (ended && scene)) && <TeamInfo key={ownView ? "seat" : `watch${perspective}`} res={res} sides={infoSides} />}
+        {(started || (ended && scene)) && info}
         {/* the other battles being played, so a watcher goes from one to the next without the lobby: the same event's first */}
         {othersBox}
-        {logBox}
       </div>}
-      {compact && menuOpen && <Modal title="메뉴" onClose={() => setMenuOpen(false)}>{menu}{cast && othersBox}</Modal>}
+      {compact && infoOpen && <Modal title="정보" onClose={() => setInfoOpen(false)} className="wide bt-infosheet">{info}</Modal>}
       {soundOpen && <Modal title="소리" onClose={() => setSoundOpen(false)}><SoundSheet /></Modal>}
-      {partyOpen && party.current && <Modal title="내 파티" onClose={() => setPartyOpen(false)} className="wide">
-        <div className="stack bt-cards sheet-cards">{ownList().map(({ key, ...c }) => <MonCard key={key} res={res} {...c} explain />)}</div>
-      </Modal>}
-      {foeOpen && scene && <Modal title={`${names[foeOpen]}의 파티`} onClose={() => setFoeOpen(null)} className="wide">
-        <div className="stack bt-cards sheet-cards">{seenCards(res, scene[foeOpen].roster, moveField).map(({ key, ...c }) => <MonCard key={key} res={res} {...c} explain />)}</div>
-      </Modal>}
       {/* a sheet never opens on nothing: a key whose thing cannot be told (a party not read after a reload) opens none */}
       {sheetTip && tipView(sheetTip) && <Modal label="설명" className="bt-tipsheet" onClose={() => setSheetTip(null)}>{tipView(sheetTip)}</Modal>}
     </div>

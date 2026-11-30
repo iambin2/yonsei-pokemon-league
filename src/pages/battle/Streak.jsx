@@ -31,6 +31,7 @@ import { ALIGNMENTS, STAT_KEYS, calculatedStat, onSpriteError, spriteUrl } from 
 import { josa, toID } from "../../services/battleLog.js";
 import { drawTower, standTower, towerBreak, towerDive, towerDrop, towerShow } from "./tower.js";
 import { MonCard } from "./Sets.jsx";
+import { useLayout } from "./layout.js";
 import { centreInk } from "../../components/common/inkCentre.js";
 import { useAccount } from "../../components/common/useMe.js";
 import { CupBoard, CupList, CupMake, askedCup, showCupInAddress, useCups } from "./Cups.jsx";
@@ -284,7 +285,9 @@ export function DraftBoard({ res, draft, picks, onPick }) {
     </span>;
   });
   const done = picks.filter(Boolean).length;
-  return <section className="streak-draft" aria-labelledby="streak-draft-title">
+  // a short window (layout.js) gives the draft the window in two columns, as the battle has it (tower-play.css)
+  const layout = useLayout();
+  return <section className="streak-draft" data-layout={layout} aria-labelledby="streak-draft-title">
     <div ref={head} className="pn streak-trades-title"><b id="streak-draft-title">파티 고르기</b><span className="t12 dim">{done} / {draft.length}</span></div>
     <div className="stack streak-party" ref={strip}>
       {draft.map((_, k) => {
@@ -348,14 +351,15 @@ export function DoorPick({ res, doors, value, onChange, at = 0 }) {
 /* a game of a run, beside it while it is played (the menu): which game, the streak riding on it as a figure of 52 with its unit, and
    the floor's track joined under it. A floor's gatekeeper is decided: its 2px lit rule draws in from the left as it comes (.inv
    keeps the name). wins: the games won before it */
-export function StreakStake({ wins, lives = null }) {
+// line: beside the stage on a wide window, where it stands as one line and its figure at 32 (streak.css)
+export function StreakStake({ wins, lives = null, line = false }) {
   const master = streakMaster(wins), head = useRef(null);
   heldLives = lives;
   useLayoutEffect(() => { if (master) drawRule(head.current); }, []);
   return <div className="stack streak-stake">
     <div ref={head} className={(master ? "inv" : "pn") + " streak-stake-head"}>
       <span className="t12 dim streak-named">{gameWords(wins)}<RunHearts lives={lives} /></span>
-      <span className="streak-stake-board"><Fig value={String(wins)} h={52} label={`${wins}연승`} /><span className="t15">연승</span></span>
+      <span className="streak-stake-board"><Fig value={String(wins)} h={line ? 32 : 52} label={`${wins}연승`} /><span className="t15">연승</span></span>
     </div>
     <div className="pn streak-stake-track"><FloorTrack wins={wins} playing /></div>
   </div>;
