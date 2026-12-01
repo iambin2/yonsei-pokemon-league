@@ -105,3 +105,8 @@
   .nw-form-aside > .nw-form-facts { order: 1; } .nw-form-aside > .nw-form-act { order: 2; } .nw-form-aside > .nw-form-resp { order: 3; }
   .nw-form-aside .dock { margin-top: 0; }
 }
+
+/* the facts' labels in English and Japanese (Submit team, パーティ提出) are longer than Korean's 72: a wider label column and a gap
+   between it and the value, the same rows otherwise */
+:is(:lang(en), :lang(ja)) .nw-spec .spec-row { grid-template-columns: var(--s21) minmax(0, 1fr); column-gap: var(--s3); }
+@media (min-width: 860px) { :is(:lang(en), :lang(ja)) .nw-spec .spec-row { grid-template-columns: calc(var(--s21) + var(--s8)) minmax(0, 1fr); } }

@@ -26,8 +26,9 @@ const SHOWN = 12;
    language (src/i18n/t.js); unit is the points' own word, 점 when none is given. */
 export default function StandTable({ rows, total, onName, open = false, onMore, shown: limit = SHOWN, placed = false, unit: own, lead = true }) {
   const unit = own ?? t("점");
+  // the unit doubles as the column's head, which English starts with a capital (wins → Wins)
   // the head is the same element while the rows are read and after, and stands through their arrival (data-kept, motion.js light)
-  const head = <div className="st-head t12 dim" aria-hidden="true" data-kept=""><span>{t("순위")}</span><span>{t("트레이너")}</span><span>{own ?? t("점수")}</span></div>;
+  const head = <div className="st-head t12 dim" aria-hidden="true" data-kept=""><span>{t("순위")}</span><span>{t("트레이너")}</span><span>{own == null ? t("점수") : own.charAt(0).toLocaleUpperCase() + own.slice(1)}</span></div>;
   if (!rows) return <><div className="line-score st" aria-hidden="true" data-wait="">
     {head}<div className="pn st-row st-first" />{[1, 2, 3, 4].map(i => <div key={i} className="pn st-row" />)}
   </div></>;

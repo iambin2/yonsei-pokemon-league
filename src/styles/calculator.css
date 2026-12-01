@@ -130,6 +130,9 @@
 .calc-base-row { display: grid; grid-template-columns: var(--s5) minmax(0, 1fr) var(--s8) calc(var(--s21) - var(--s5)); align-items: center; gap: var(--s3); min-height: var(--h-strip); }
 /* on desktop the range (183 ~ 215) keeps one line */
 @media (min-width: 860px) { .calc-base-row { grid-template-columns: var(--s5) minmax(0, 1fr) var(--s8) var(--s21); } .calc-base-row > :last-child { white-space: nowrap; } }
+/* English names the stats in words (SpA, Spe): their column is 32, not the letters' 20 */
+:lang(en) .calc-base-row { grid-template-columns: var(--s8) minmax(0, 1fr) var(--s8) calc(var(--s21) - var(--s5)); }
+@media (min-width: 860px) { :lang(en) .calc-base-row { grid-template-columns: var(--s8) minmax(0, 1fr) var(--s8) var(--s21); } }
 .calc-base-row > b { text-align: right; font-variant-numeric: tabular-nums; }
 .calc-base-row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .calc-matchup { display: grid; grid-template-columns: var(--s13) minmax(0, 1fr); align-items: center; gap: var(--s3); min-height: var(--h-row); padding: var(--s2) 0; }

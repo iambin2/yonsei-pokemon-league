@@ -24,6 +24,8 @@ test("a tight row reads digits and dots, with the weekday beside and a clock whe
   assert.deepEqual(dotDate("2026-11-07"), { day: "11.07", weekday: "토", clock: "" });
   assert.deepEqual(dotDate("2026.11.07 13:00"), { day: "11.07", weekday: "토", clock: "13:00" });
   assert.equal(dotDate("2026.08"), null);
+  assert.equal(dotDate("2026-11-07", "ja").weekday, "(土)");
+  assert.equal(dotDate("2026-11-07", "en").weekday, "Sat");
 });
 
 test("dates in each language", () => {

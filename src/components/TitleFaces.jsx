@@ -22,6 +22,8 @@ const useGround = () => useSyncExternalStore(onGround, groundNow, () => "");
 
 /* a partner's medal takes its Pokémon's first type and its picture (the silhouette on it): read from the records' Pokémon directory, once */
 let partnerFacts = null;
+// a partner kept by its Korean name, said in the reader's language (the directory's localName); Korean, or a name it lacks, as written
+export const partnerName = name => partnerFacts?.get(name)?.localName || name;
 export function usePokemonLookup() {
   const [map, setMap] = useState(partnerFacts);
   useEffect(() => {
@@ -123,7 +125,7 @@ export function TrainerTitles({ champions = [], titles = [] }) {
     ...TITLE_TYPES.filter(type => types.has(type.id)).map(type => ({ key: `y${type.id}`, on: true, name: t("{0} 엑스퍼트", [typeWord(type.id)]), spec: typeMedal(type.id) })),
     ...REGIONS.filter(([r]) => regions.has(r)).map(([r]) => ({ key: `r${r}`, on: true, name: t("{0} 엘리트", [regionName(r)]), spec: regionMedal(r) })),
     ...own.map((title, i) => title.key === "partner"
-      ? { key: `p${i}`, on: true, name: t("{0} 파트너", [title.pokemon]), label: t("{0}의 파트너||a trainer's partner Pokémon read aloud", [title.pokemon]), spec: partnerMedalOf ? partnerMedalOf(title.pokemon) : null }
+      ? { key: `p${i}`, on: true, name: t("{0} 파트너", [partnerName(title.pokemon)]), label: t("{0}의 파트너||a trainer's partner Pokémon read aloud", [partnerName(title.pokemon)]), spec: partnerMedalOf ? partnerMedalOf(title.pokemon) : null }
       : { key: `t${i}`, on: true, name: titleWord(title.name), spec: ownMedal(title, ownOpts) }),
   ];
   const lamps = (label, items, has) => { const n = items.filter(([key]) => has(key)).length; return <div className="tl-lampset">

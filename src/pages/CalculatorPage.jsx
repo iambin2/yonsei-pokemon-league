@@ -62,6 +62,7 @@ import Button from "../components/common/Button.jsx";
 import { reduced } from "../components/common/motion.js";
 import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
+import { lang } from "../i18n/lang.js";
 
 const REGULATION = REGULATIONS[DEFAULT_REGULATION_ID];
 // read where they are drawn, in the reader's language
@@ -107,7 +108,8 @@ function Toggle({ on, onChange, children }) {
 
 /* the points a side has spent, read like the draft's "H 32, B 0": only the ones that are not 0 */
 const spLine = side => STAT_KEYS.filter(key => side.sp[key]).map(key => `${STAT_LETTERS[key]} ${side.sp[key]}`).join(sep()) || t("포인트 없음");
-const STAT_LETTERS = { hp: "H", atk: "A", def: "B", spa: "C", spd: "D", spe: "S" };
+const STAT_LETTERS = { get hp() { return t("H||a stat's letter"); }, get atk() { return t("A||a stat's letter"); }, get def() { return t("B||a stat's letter"); },
+  get spa() { return t("C||a stat's letter"); }, get spd() { return t("D||a stat's letter"); }, get spe() { return t("S||a stat's letter"); } };
 
 function Stepper({ value, min, max, onChange, label }) {
   return (
@@ -151,7 +153,7 @@ function ResultBoard({ result, detailData }) {
 
 function ResultRow({ result, detailData, chosen, onChoose }) {
   const name = moveName(detailData, result.moveId);
-  const meta = `${TYPE_KO[result.type] || result.type} ${CATEGORY_KO[result.category] || ""}${result.basePower ? `, ${t("위력 {0}", [result.basePower])}` : ""}`;
+  const meta = `${TYPE_KO[result.type] || result.type} ${CATEGORY_KO[result.category] || ""}${result.basePower ? `${sep()}${t("위력 {0}", [result.basePower])}` : ""}`;
   const quiet = result.status || result.error || !result.max;
   const value = result.status ? t("변화 기술") : result.error ? t("계산할 수 없음") : result.max ? `${result.minPct} ~ ${result.maxPct}%` : result.koText;
   return <Row className={"calc-result" + (chosen ? " inv" : "") + (quiet ? " quiet" : "")} title={name} line={meta} value={value} onClick={quiet ? undefined : onChoose} />;
@@ -167,7 +169,7 @@ function MovePicks({ side, pokemon, detailData, onChange }) {
     const korean = moveName(detailData, id);
     return {
       value: id, label: korean,
-      sub: `${TYPE_KO[move?.type] || move?.type || ""} ${CATEGORY_KO[move?.category] || ""}${move?.category !== "Status" && move?.basePower ? `, ${t("위력 {0}", [move.basePower])}` : ""}`,
+      sub: `${TYPE_KO[move?.type] || move?.type || ""} ${CATEGORY_KO[move?.category] || ""}${move?.category !== "Status" && move?.basePower ? `${sep()}${t("위력 {0}", [move.basePower])}` : ""}`,
       trailing: move?.category === "Status" ? null : move?.basePower || null,
       search: `${korean}${moveEnglishName(detailData, id)}`.toLowerCase().replace(/\s+/g, ""),
     };
@@ -460,7 +462,7 @@ function SpeedView({ sides, engines, pokemons, pool, detailData, display, field,
                 <b className="t15">{row.speed}</b>
                 <span className="stand calc-tier-mon"><i className="floor" aria-hidden="true" /><Mon src={spriteUrl(row.pokemon.name)} small loading="lazy" /></span>
                 <span className="calc-tier-copy"><strong className="t15">{display(row.pokemon)}</strong></span>
-                <span className="t12 reg dim">{t("종족값 {0}", [row.base])}{me != null && row.speed === me ? `, ${t("동속")}` : ""}</span>
+                <span className="t12 reg dim">{t("종족값 {0}", [row.base])}{me != null && row.speed === me ? `${sep()}${t("동속")}` : ""}</span>
               </li>
             </React.Fragment>
           ))}
@@ -508,7 +510,7 @@ function DexView({ pokemon, detailData, display, openPicker, onUse }) {
         <div className="pn stand calc-fig calc-dex-fig"><Mon src={spriteUrl(pokemon.name)} /><span className="floor" aria-hidden="true" /></div>
         <div className="pn calc-dex-copy">
           <h2 className="t20">{display(pokemon)}</h2>
-          <span className="t12 reg dim">{display(pokemon) !== record.name ? `${record.name}, ` : ""}{t("전국도감 {0}", [String(record.num).padStart(4, "0")])}{weight != null ? `, ${t("{0}kg (안다리걸기 위력 {1})", [weight, weightMovePower(weight)])}` : ""}</span>
+          <span className="t12 reg dim">{lang() === "ko" && display(pokemon) !== record.name ? `${record.name}${sep()}` : ""}{t("전국도감 {0}", [String(record.num).padStart(4, "0")])}{weight != null ? `${sep()}${t("{0}kg (안다리걸기 위력 {1})", [weight, weightMovePower(weight)])}` : ""}</span>
           <TypeBadges types={record.types} />
           <span className="t12 reg dim">{t("특성 {0}", [record.abilities.map(ability => abilityName(ability)).join(sep())])}</span>
         </div>
@@ -683,7 +685,7 @@ export default function CalculatorPage() {
       const label = display(member.pokemon);
       return {
         value: `team:${team.id}:${index}`, member, label, img: spriteUrl(member.pokemon.name), group: t("내 팀"),
-        sub: `${team.name}${member.item ? `, ${itemName(detailData, member.item)}` : ""}`,
+        sub: `${team.name}${member.item ? `${sep()}${itemName(detailData, member.item)}` : ""}`,
         badges: <TypeBadges types={dexRecord(detailData, member.pokemon)?.types || []} />,
         search: `${label}${member.pokemon.name}${team.name}`.toLowerCase().replace(/\s+/g, ""),
       };

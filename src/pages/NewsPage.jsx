@@ -221,7 +221,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     return (<section className="nw nw-art">
       <header className="nw-art-head">
         <BackLink to={t("공지")} onClick={closeArticle}/>
-        <p className="t12 dim reg nw-date">{a.pinned&&`${t("고정")}, `}{formatDate(a.date)}</p>
+        <p className="t12 dim reg nw-date">{a.pinned&&`${t("고정")}${sep()}`}{formatDate(a.date)}</p>
         <h1 className="t32 nw-title" data-vt={"n-"+a.id}>{a.title}</h1>
       </header>
       <aside className="nw-aside">

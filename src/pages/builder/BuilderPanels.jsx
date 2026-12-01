@@ -14,7 +14,9 @@ export function TypeBadges({ types = [] }) {
 }
 
 /* Showdown 목록처럼 행마다 여섯 종족값과 합계. 한국 커뮤니티의 HABCDS 표기, 정렬 중인 값은 굵고 밝게. */
-export const STAT_LETTERS = { hp: "H", atk: "A", def: "B", spa: "C", spd: "D", spe: "S", get bst() { return t("합||BST"); } };
+// English has no HABCDS: it reads the stats' own short names (HP Atk Def SpA SpD Spe), as the tower's draft does
+export const STAT_LETTERS = { get hp() { return t("H||a stat's letter"); }, get atk() { return t("A||a stat's letter"); }, get def() { return t("B||a stat's letter"); },
+  get spa() { return t("C||a stat's letter"); }, get spd() { return t("D||a stat's letter"); }, get spe() { return t("S||a stat's letter"); }, get bst() { return t("합||BST"); } };
 export function BaseStatStrip({ stats, sortId }) {
   if (!stats) return null;
   const values = { ...stats, bst: STAT_KEYS.reduce((sum, key) => sum + (stats[key] || 0), 0) };
@@ -156,7 +158,7 @@ export const TypeMatchups = memo(function TypeMatchups({ team, detailData, displ
           exposed.length ? <><span className="t12 dim">{t("약점이 내성보다 많은 타입")}</span>{tags(exposed)}</> : <span className="t12 reg dim">{t("약점이 내성보다 많은 타입이 없습니다.")}</span>)}
         {board("offence", sides[1], t("상대 타입"), t("타입별로 기술이 주는 가장 큰 대미지 배율과 2배로 칠 수 있는 포켓몬 수"),
           [[t("2배"), row => row.hits, () => true]],
-          row => row.offence.map(cell => [cell?.m, cell ? `${multiplierMark(cell.m) || "×1"}, ${moveName(detailData, cell.move.id)}` : ""]),
+          row => row.offence.map(cell => [cell?.m, cell ? `${multiplierMark(cell.m) || "×1"}${sep()}${moveName(detailData, cell.move.id)}` : ""]),
           !anyMove ? null
             : gaps.length ? <><span className="t12 dim">{t("2배로 칠 기술이 없는 타입")}</span>{tags(gaps)}</> : <span className="t12 reg dim">{t("모든 타입을 2배로 칠 기술이 있습니다.")}</span>)}
       </div>

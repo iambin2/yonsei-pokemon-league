@@ -19,7 +19,7 @@ import { displaySeasonLabel, generationText } from "../services/seasonLabel.js";
 import { freshRead, peekRead } from "../services/readCache.js";
 import { CHAMPIONS_MAX_AGE_MS } from "../components/home/homeFacts.js";
 import { useItemTitle } from "../components/layout/title.js";
-import { t } from "../i18n/t.js";
+import { sep, t } from "../i18n/t.js";
 
 /* ============================== CHAMPIONS ==============================
    (DESIGN.md "Titles and hall of fame") 전당은 계보다(2026-11-24, 연감). 위: 현 챔피언의 항목, 세대가 356(폰 136)의 가는 숫자로 서고
@@ -70,7 +70,7 @@ export default function ChampionsPage({ data, admin, setModal, normTeam = normal
     if (c) url.searchParams.set("gen", reignKey(c)); else url.searchParams.delete("gen");
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
   };
-  useItemTitle(pop ? `${pop.name}, ${generationWord(pop.gen) || t("챔피언")}` : null);
+  useItemTitle(pop ? `${pop.name}${sep()}${generationWord(pop.gen) || t("챔피언")}` : null);
   const restored = useRef(false);
   useEffect(() => {
     if (restored.current || !champs.length) return;

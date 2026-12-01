@@ -1149,8 +1149,8 @@ function RankingHub({ snapshot, data, admin, setModal, save, onName }) {
   const seasonOrder = (normalizedMode ? seasons.map((x, i) => i) : seasons.map((x, i) => i).reverse());
   const current = seasonOrder[0];
   const views = [
-    ...seasonOrder.map((i) => ({ id: `s:${i}`, label: seasons[i].name, season: seasons[i] })),
-    ...eras.map((era, i) => ({ id: `e:${era.key}`, label: i === 0 ? t("누적 랭킹") : t("{0} 누적", [era.label]), era })),
+    ...seasonOrder.map((i) => ({ id: `s:${i}`, label: displaySeasonLabel(seasons[i].name), season: seasons[i] })),
+    ...eras.map((era, i) => ({ id: `e:${era.key}`, label: i === 0 ? t("누적 랭킹") : t("{0} 누적", [displaySeasonLabel(era.label)]), era })),
   ];
   const primary = [views.find((v) => v.id === `s:${current}`), views.find((v) => v.era)].filter(Boolean);
   const [sel, setSel] = useState(null);

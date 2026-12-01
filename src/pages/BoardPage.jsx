@@ -30,6 +30,8 @@ const PAGE_SIZE = 8;
 const BODY_MAX = 8000;
 /* 닉네임은 한 번 쓰면 이 브라우저가 기억한다: 글, 댓글, 소개글, 사설 대진표가 같은 이름을 쓴다 */
 const NICK_KEY="ypl-board-nick";
+// the board kept 트레이너 as the name of a post left without one: that is the site's word, so it is said in the reader's language
+const nickOf=x=>x?.nick==="트레이너"?t("트레이너"):x?.nick; // i18n-keep: the stored default name, compared
 const savedNick=()=>{ try{return localStorage.getItem(NICK_KEY)||"";}catch{return "";} };
 const keepNick=nick=>{ try{ localStorage.setItem(NICK_KEY,nick); }catch{ /* 기억 못 해도 된다 */ } };
 
@@ -213,7 +215,7 @@ function CommentForm({ onSubmit, label=t("댓글"), second=false }){
 function Comments({ comments=[], onAdd, onEdit, onDel, second=false }){
   const [replying,setReplying]=useState(null);
   const one=(c,root)=>(<div className={"pn bd-cmt"+(c.id===root?"":" reply")} key={c.id}>
-    <div className="bd-cmt-top"><b className="t15">{c.nick}</b><span className="t12 dim num"><DT iso={c.createdAt}/></span><Edited at={c.editedAt}/>
+    <div className="bd-cmt-top"><b className="t15">{nickOf(c)}</b><span className="t12 dim num"><DT iso={c.createdAt}/></span><Edited at={c.editedAt}/>
       <button className="bd-act t12" aria-expanded={replying===root} onClick={()=>setReplying(replying===root?null:root)}>{t("답글")}</button>
       <button className="bd-act t12" onClick={()=>onEdit(c)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>onDel(c)}>{t("삭제")}</button></div>
     <div className="read bd-cmt-body">{c.body}{c.link&&<MediaEmbed url={c.link}/>}</div>
@@ -279,7 +281,7 @@ function FreeBoard({ admin, flash, tabs }){
         <header className="bd-art-head">
           <BackLink to={t("게시판")} onClick={closePost}/>
           <h1 className="t32 bd-title-h" data-vt={"b-"+p.id}>{p.title||p.body||t("(제목 없음)")}</h1>
-          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[p.secret&&t("관리자 전용"),p.nick].filter(Boolean).join(sep())}{p.createdAt&&<>, <DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><button className="bd-act t12" onClick={()=>editPost(p)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>delPost(p)}>{t("삭제")}</button>{reportOn&&<button className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}</p>
+          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[p.secret&&t("관리자 전용"),nickOf(p)].filter(Boolean).join(sep())}{p.createdAt&&<>{sep()}<DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><button className="bd-act t12" onClick={()=>editPost(p)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>delPost(p)}>{t("삭제")}</button>{reportOn&&<button className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}</p>
         </header>
         {(p.body||p.link)&&<div className="bd-body">
           {p.body&&<Prose text={p.body}/>}
@@ -307,7 +309,7 @@ function FreeBoard({ admin, flash, tabs }){
         : <Empty title={t("아직 글이 없습니다.")}/>)}
       {shown.map(p=>{ const cc=(p.comments||[]).length; const d=dotDay(p.createdAt);
         return <Row key={p.id} title={<span data-vt={"b-"+p.id}>{p.title||p.body||t("(제목 없음)")}</span>}
-          line={<>{p.nick}{d&&<>, <span className="num">{d.day}</span> {d.weekday}</>}</>}
+          line={<>{nickOf(p)}{d&&<>{sep()}<span className="num">{d.day}</span> {d.weekday}</>}</>}
           /* a post for the operators says so in lit words at the row's end (2026-11-24, the owner: 눈에 잘 띄게) */
           value={p.secret||cc>0?<span className="bd-ends">{p.secret&&<span className="t12 bd-secret">{t("관리자 전용")}</span>}{cc>0&&<span className="t12 dim">{t("댓글 {0}",[cc])}</span>}</span>:undefined} onClick={()=>openPost(p.id)} href={viewHref("board",{post:p.id})}/>;})}
     </div>
@@ -445,7 +447,7 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
   const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE)); const cur=Math.min(page,pages);
   const shown=list.slice((cur-1)*PAGE_SIZE,cur*PAGE_SIZE);
   const p=article?(posts||[]).find(x=>x.id===article):null;
-  useItemTitle(p?(p.title||p.nick||"").slice(0,40):null);
+  useItemTitle(p?(p.title||nickOf(p)||"").slice(0,40):null);
   const display=useTeamDisplay(Boolean(p));
 
   // 글을 여는 것은 기록 한 칸: 폰의 뒤로 가기가 목록으로 돌아온다
@@ -468,7 +470,7 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
   const saveEdit=async v=>{ const next=editing.cap?{...v,body:v.body.slice(0,BODY_MAX)}:v; if(await run(()=>patchCommunityItem(SHOWCASE_KEY,editing.id,{...next,editedAt:new Date().toISOString()},{pin:editing.pin}),t("수정했습니다."))) setEditing(null); };
   const [imageBusy,setImageBusy]=useState(false);
   const saveImage=async(post,sheet)=>{ if(imageBusy)return; setImageBusy(true);
-    try{ const r=await saveTeamSheetImage(sheet,{title:post.title,meta:[FORMAT_LABEL[formatOf(post)],ruleSummary(post.team),t("{0}마리",[sheet.length])].join(sep()),author:post.nick,date:new Date(post.createdAt)}); if(r==="downloaded")flash(t("이미지를 저장했습니다.")); }
+    try{ const r=await saveTeamSheetImage(sheet,{title:post.title,meta:[FORMAT_LABEL[formatOf(post)],ruleSummary(post.team),t("{0}마리",[sheet.length])].join(sep()),author:nickOf(post),date:new Date(post.createdAt)}); if(r==="downloaded")flash(t("이미지를 저장했습니다.")); }
     catch(error){ siteAlert(t("이미지를 만들지 못했습니다."),error?.message||t("잠시 뒤 다시 시도해 주세요.")); } finally{ setImageBusy(false); } };
   const share=async(post)=>{ const r=await shareLink({view:"board",tab:post.kind,...(formatOf(post)==="double"&&{format:"double"}),post:post.id},post.title); if(r==="copied")flash(t("주소를 복사했습니다.")); };
 
@@ -484,7 +486,7 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
         <header className="bd-art-head">
           <BackLink to={label} onClick={closePost}/>
           <h1 className="t32 bd-title-h" data-vt={"s-"+p.id}>{p.title}</h1>
-          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[label,FORMAT_LABEL[formatOf(p)],ruleSummary(p.team),p.nick].filter(Boolean).join(sep())}{p.createdAt&&<>, <DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><button className="bd-act t12" onClick={()=>editPost(p)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>delPost(p)}>{t("삭제")}</button>{reportOn&&<button className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}</p>
+          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[label,FORMAT_LABEL[formatOf(p)],ruleSummary(p.team),nickOf(p)].filter(Boolean).join(sep())}{p.createdAt&&<>{sep()}<DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><button className="bd-act t12" onClick={()=>editPost(p)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>delPost(p)}>{t("삭제")}</button>{reportOn&&<button className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}</p>
         </header>
         {!one&&<div className="bd-six">{(p.team?.members||[]).map((m,i)=>{ const name=(sheet[i]?.name)||m.pokemonName;
           return <button type="button" className="pn stand bd-cell" key={i} onClick={()=>toCase(i)} aria-label={t("{0} 세팅 보기",[name])}><Mon src={spriteUrl(m.pokemonName)}/><span className="floor bd-band"><b className="t15">{name}</b></span></button>; })}</div>}
@@ -524,10 +526,10 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
         ? <Empty title={t("검색 결과가 없습니다.")}/>
         : <Empty title={t("아직 {0} {1} 글이 없습니다.",[FORMAT_LABEL[format],label])}/>)}
       {shown.map(post=>{ const cc=(post.comments||[]).length; const d=dotDay(post.createdAt);
-        const by=[post.nick,kind==="party"?REGULATIONS[post.team?.regulationId]?.shortName:post.names?.[0]].filter(Boolean).join(sep());
+        const by=[nickOf(post),kind==="party"?REGULATIONS[post.team?.regulationId]?.shortName:post.names?.[0]].filter(Boolean).join(sep());
         // 기록의 파티 줄과 같은 꼴: 제목과 회색 줄, 그리고 그림(파티는 여섯, 샘플은 한 마리를 앞에)
         return <button type="button" className={"pn bd-post"+(kind==="sample"?" one":"")} key={post.id} onClick={()=>openPost(post.id)} aria-label={[post.title,by,d&&`${d.day} ${d.weekday}`,cc>0&&t("댓글 {0}",[cc])].filter(Boolean).join(sep())}>
-          <span className="bd-post-top"><b className="t15" data-vt={"s-"+post.id}>{post.title}</b><span className="t12 dim reg">{by}{by&&d&&", "}{d&&<><span className="num">{d.day}</span> {d.weekday}</>}</span></span>
+          <span className="bd-post-top"><b className="t15" data-vt={"s-"+post.id}>{post.title}</b><span className="t12 dim reg">{by}{by&&d&&sep()}{d&&<><span className="num">{d.day}</span> {d.weekday}</>}</span></span>
           <span className="bd-minis" aria-hidden="true">{(post.team?.members||[]).map((m,i)=><span className="stand bd-mini" key={i}><i className="floor"/><Mon src={spriteUrl(m.pokemonName)} small/></span>)}</span>
           {cc>0&&<span className="bd-post-cc"><span className="t12 dim">{t("댓글 {0}",[cc])}</span></span>}
         </button>; })}

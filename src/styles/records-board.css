@@ -68,6 +68,10 @@
    words, shorter than the rows, and did not part the podium from the table): the dim heads stand in a 44 band under it, closed by a hairline */
 .rc-th { min-height: var(--h-control); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
 .rc-th > :nth-child(n + 3), .rc-tr > .rc-n { text-align: right; }
+/* a column head never breaks inside its word (Rank, ベスト4) */
+/* and the heads longer than Korean's get the room: Japanese ベスト4 at the end, English Rank and Japanese 順位 at the start on desktop (their 15 type) */
+:lang(ja) .rc-table { grid-template-columns: var(--s13) minmax(0, 1fr) repeat(3, var(--s13)) calc(var(--s13) + var(--s5)); }
+.rc-th > *, .st-head > * { white-space: nowrap; }
 .rc-tr { width: 100%; height: var(--h-row); text-align: left; }
 @media (hover: hover) { .rc-tr.pn:hover:not(:disabled) { background: none; } }
 .rc-tr-place { font-family: var(--font-fig); font-variant-numeric: tabular-nums; font-size: var(--t15); font-weight: 400; color: var(--mute); }
@@ -81,6 +85,7 @@
   .rc-pod-rank.fig { font-size: calc((var(--s21) + var(--s13) + var(--s3) + var(--seam)) / .72); margin-bottom: var(--s5); }
   .rc-pod:first-child .rc-pod-name { font-size: var(--s13); line-height: calc(var(--s13) + var(--s2)); }
   .rc-table { grid-template-columns: var(--s13) minmax(0, 1fr) repeat(4, calc(var(--s21) + var(--s8) + var(--s1))); }
+  :is(:lang(en), :lang(ja)) .rc-table { grid-template-columns: calc(var(--s13) + var(--s5)) minmax(0, 1fr) repeat(4, calc(var(--s21) + var(--s8) + var(--s1))); }
 }
 
 /* the ranking: one season choice, a head strip, rows of 52 (64 with the record line) */
@@ -106,6 +111,8 @@
    on the line under its name in the grey of a line */
 .r2-res { display: grid; }
 .r2-line { display: grid; grid-template-columns: var(--s21) minmax(0, 1fr); align-items: baseline; padding: var(--s1) 0; }
+/* English places (Runner-up) fill the 84: a gap keeps them off the name */
+:lang(en) .r2-line { column-gap: var(--s3); }
 .r2-rk { font-size: var(--t12); line-height: var(--l12); font-weight: 600; color: var(--dim); white-space: nowrap; }
 .r2-names { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); font-size: var(--t15); line-height: var(--l15); font-weight: 700; }
 .r2-line.win .r2-name { font-size: var(--t20); line-height: var(--l20); letter-spacing: var(--ls20); }
@@ -125,7 +132,8 @@
 .rc-mon .mon { left: 0; right: 0; height: calc(100% - var(--floor) - var(--s5)); margin-inline: auto; }
 .rc-mon-rank { position: absolute; top: var(--s2); left: 0; z-index: var(--z-raised); font-family: var(--font-fig); font-variant-numeric: tabular-nums; font-size: var(--t20); line-height: var(--l20); font-weight: 300; letter-spacing: var(--ls-fig); color: var(--dim); }
 @media (min-width: 860px) { .rc-mon-rank { font-size: var(--t32); line-height: var(--l32); font-weight: 200; } }
-.rc-mon .rc-band { padding: 0; }
+/* a name as wide as its cell stops short of the next one */
+.rc-mon .rc-band { padding: 0 var(--s2) 0 0; }
 .rc-band { display: grid; align-content: center; gap: var(--s1); padding: 0 var(--s3); }
 .rc-band > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

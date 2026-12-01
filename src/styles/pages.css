@@ -164,7 +164,8 @@
 .ab-sec > .sh { padding-inline: 0; }
 /* the season's flow: four words on one line under the rule, an arrow before every step but the first */
 .ab-flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
-.ab-flow > li { display: flex; align-items: center; gap: var(--s2); min-height: var(--h-counter); white-space: nowrap; }
+/* a step longer than its half (Champions Series, チャンピオンズシリーズ) wraps under itself, beside its arrow */
+.ab-flow > li { display: flex; align-items: center; gap: var(--s2); min-width: 0; min-height: var(--h-counter); }
 .ab-flow > li + li::before { content: "→"; font-weight: 400; color: var(--dim); }
 .ab-flow > li:nth-child(3)::before { content: none; }
 /* the history: four stops, the current one under the thick rule */

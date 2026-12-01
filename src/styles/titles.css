@@ -36,15 +36,15 @@
 }
 
 /* ---------- each group as its kind reads (2026-11-24, draft C) ---------- */
-.tl-gen { display: flex; align-items: flex-end; gap: var(--s1); flex: none; }
+.tl-gen { display: flex; align-items: flex-end; gap: var(--s1); flex: none; white-space: nowrap; }
 .tl-rmain { display: grid; gap: var(--s2); min-width: 0; }
 .tl-names { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
 .tl-chip { font-weight: 600; }
 .off .tl-rmain > b, .tl-tick.off > b { color: var(--mute); }
 /* the champions, newest first: the reigning one stands largest at the top */
 .tl-crow { display: flex; align-items: center; text-align: left; gap: var(--s3); padding: var(--s5) 0; }
-.tl-crow > .tl-gen { width: var(--s13); }
-.tl-crow.now > .tl-gen { width: var(--s21); }
+.tl-crow > .tl-gen { min-width: var(--s13); }
+.tl-crow.now > .tl-gen { min-width: var(--s21); }
 .tl-crow > .tl-medal { flex: none; width: 84px; }
 .tl-crow.now > .tl-medal { width: 132px; }
 /* the regions in their generations' order, the generation over each */
@@ -63,7 +63,7 @@
 .tl-trow > .tl-medal { flex: none; width: 84px; }
 @media (min-width: 860px) {
   .tl-crow { gap: var(--s5); }
-  .tl-crow > .tl-gen, .tl-crow.now > .tl-gen { width: calc(var(--s21) + var(--s13)); }
+  .tl-crow > .tl-gen, .tl-crow.now > .tl-gen { min-width: calc(var(--s21) + var(--s13)); }
   .tl-crow > .tl-medal { width: 120px; }
   .tl-crow.now > .tl-medal { width: 204px; }
   .tl-regions { grid-template-columns: repeat(5, minmax(0, 1fr)); }

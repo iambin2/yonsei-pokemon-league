@@ -10,6 +10,7 @@ import { STAGGER, place } from "../components/common/motion.js";
 import { dotDate, formatDate } from "../services/dateFormat.js";
 import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
+import { lang } from "../i18n/lang.js";
 import { CUP_RULES, DEFAULT_REGULATION_ID, KO, REGULATIONS, TYPE_OPTIONS, resolveRegulationId } from "../data/index.js";
 import { championsData, findSubmissionRegistration, getEvent, getSubmissionWriteGate, listRegistrationSubmissions, submitEventTeamSnapshot } from "../services/index.js";
 import {
@@ -1025,7 +1026,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       const korean = moveName(detailData, id);
       return {
         value: id, label: korean,
-        sub: `${TYPE_KO[move?.type] || move?.type || ""} ${CATEGORY_KO[move?.category] || ""}${move?.category !== "Status" && move?.basePower ? `, ${t("위력 {0}", [move.basePower])}` : ""}`,
+        sub: `${TYPE_KO[move?.type] || move?.type || ""} ${CATEGORY_KO[move?.category] || ""}${move?.category !== "Status" && move?.basePower ? `${sep()}${t("위력 {0}", [move.basePower])}` : ""}`,
         trailing: move?.category === "Status" ? null : move?.basePower || null,
         search: `${korean}${moveEnglishName(detailData, id)}`,
       };
@@ -1066,7 +1067,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     setImageBusy(true);
     try {
       const sheet = buildTeamSheet(team, { detailData, displayPokemon });
-      const result = await saveTeamSheetImage(sheet, { title: teamTitle, meta: `${regulationName(regulation)}, ${currentCupRuleSummary}, ${t("{0}마리", [team.length])}` });
+      const result = await saveTeamSheetImage(sheet, { title: teamTitle, meta: [regulationName(regulation), currentCupRuleSummary, t("{0}마리", [team.length])].join(sep()) });
       if (result === "downloaded") flash?.(t("이미지를 저장했습니다."));
     } catch (error) {
       siteAlert(t("이미지를 만들지 못했습니다."), error?.message || t("잠시 뒤 다시 시도해 주세요."));
@@ -1173,7 +1174,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       <div className="cells tb-rules-line">
         <Cell label={`${t("레귤레이션")}${eventId ? t(" (대회 기준)") : ""}`}>
           <Dropdown className="tb-dd" value={regulationId} onChange={switchRegulation} disabled={Boolean(eventId)} locked={Boolean(eventId)} ariaLabel={t("레귤레이션")}
-            options={Object.values(REGULATIONS).map(reg => ({ value: reg.id, label: `${regulationName(reg)}, ${reg.status === "current" ? t("현행") : t("이전")}` }))} />
+            options={Object.values(REGULATIONS).map(reg => ({ value: reg.id, label: `${regulationName(reg)}${sep()}${reg.status === "current" ? t("현행") : t("이전")}` }))} />
         </Cell>
         <Cell label={`${t("파이컵 추가 룰")}${eventId ? t(" (대회 기준)") : ""}`}>
           <Dropdown className="tb-dd" value={cupRuleId} onChange={switchCupRule} disabled={Boolean(eventId)} locked={Boolean(eventId)} ariaLabel={t("파이컵 추가 룰")}
@@ -1184,7 +1185,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
         <div className="tb-rule-group">
           <p className="t12 dim">{t("레귤레이션")}{eventId ? t(" (대회 기준)") : ""}</p>
           <OptionRows name="tb-regulation" value={regulationId} onChange={switchRegulation} disabled={Boolean(eventId)}
-            options={Object.values(REGULATIONS).map(reg => ({ value: reg.id, title: regulationName(reg), line: `${reg.status === "current" ? t("현행") : t("이전")}, ${periodText(reg.period)}` }))} />
+            options={Object.values(REGULATIONS).map(reg => ({ value: reg.id, title: regulationName(reg), line: `${reg.status === "current" ? t("현행") : t("이전")}${sep()}${periodText(reg.period)}` }))} />
         </div>
         <div className="tb-rule-group">
           <p className="t12 dim">{t("파이컵 추가 룰")}{eventId ? t(" (대회 기준)") : ""}</p>
@@ -1341,7 +1342,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
               <>
                 <div className="tb-editor-head">
                   <h2 className="t20">{displayPokemon(selectedMember.pokemon)}</h2>
-                  {(displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name || selectedDetails?.num != null) && <span className="t12 reg dim">{[displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name && selectedMember.pokemon.name, selectedDetails?.num != null && t("전국도감 #{0}", [String(selectedDetails.num).padStart(4, "0")])].filter(Boolean).join(sep())}</span>}
+                  {((lang() === "ko" && displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name) || selectedDetails?.num != null) && <span className="t12 reg dim">{[lang() === "ko" && displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name && selectedMember.pokemon.name, selectedDetails?.num != null && t("전국도감 #{0}", [String(selectedDetails.num).padStart(4, "0")])].filter(Boolean).join(sep())}</span>}
                   <TypeBadges types={selectedDetails?.types || []} />
                 </div>
 
@@ -1513,7 +1514,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
               <div className={"tb-saved " + (open ? "inv" : "pn")} key={saved.id}>
                 <button type="button" className="tb-saved-open" onClick={() => loadSavedTeam(saved)} aria-label={t("{0} 불러오기", [saved.name])}>
                   <span className="tb-saved-head"><b className="t15">{saved.name}</b>{open ? <span className="t12 tb-saved-mark">{t("열린 팀")}</span> : day && <span className="t12 reg dim">{t("저장 {0}", [day])}</span>}</span>
-                  <span className="t12 reg dim">{`${savedReg?.shortName || saved.regulationId}${saved.cupRuleId !== "none" ? `, ${(cupRuleWords(CUP_RULES[saved.cupRuleId]).shortName || t("룰"))}${type ? ` (${typeName(type)})` : ""}` : ""}, ${t("{0}/6마리", [saved.members.length])}`}</span>
+                  <span className="t12 reg dim">{`${savedReg?.shortName || saved.regulationId}${saved.cupRuleId !== "none" ? `${sep()}${(cupRuleWords(CUP_RULES[saved.cupRuleId]).shortName || t("룰"))}${type ? ` (${typeName(type)})` : ""}` : ""}${sep()}${t("{0}/6마리", [saved.members.length])}`}</span>
                   <span className="tb-saved-six">{saved.members.map((member, index) => <span key={index} className="stand"><i className="floor" aria-hidden="true" /><Mon src={spriteUrl(member.pokemonName)} loading="lazy" onError={onSpriteError()} /></span>)}</span>
                 </button>
                 <span className="tb-saved-actions">

@@ -5,7 +5,7 @@ import Empty from "../components/common/Empty.jsx";
 import Button from "../components/common/Button.jsx";
 import Modal from "../components/common/Modal.jsx";
 import Fig from "../components/common/Fig.jsx";
-import { LitBoard, Medal, MedalBoard, bigMedal, useDesk, usePartnerMedal, usePokemonLookup } from "../components/TitleFaces.jsx";
+import { LitBoard, Medal, MedalBoard, bigMedal, partnerName, useDesk, usePartnerMedal, usePokemonLookup } from "../components/TitleFaces.jsx";
 import { medalUrl } from "../components/titleMedal.js";
 import { displaySeasonLabel, generationText } from "../services/seasonLabel.js";
 import { REGIONS, TITLE_TYPES, championMedal, generationOfTitle, ownMedal, regionMedal, regionName, regionOfTitle, titleWord, typeMedal, typeOfTitle, typeWord } from "../services/titleLooks.js";
@@ -64,7 +64,7 @@ function PartnerShelves({ items, medals, open }) {
     <span className="tl-tname"><b className="t20">{item.name}</b><span className="t12 dim">{t("파트너 {0}||how many partners a trainer has", [holdersOf(item).length])}</span></span>
     <span className="tl-shelf" role="list" aria-label={t("{0}의 파트너", [item.name])}>{holdersOf(item).map(p => { const m = medals.find(x => x.key === p);
       return <button type="button" key={p} role="listitem" className="tl-shelf-cell" aria-label={m?.label || p} onClick={() => open(item, { pokemon: p, trainers: m?.trainers || [item.name] })}>
-        <Medal spec={m?.spec} /><b className="t12">{p}</b></button>; })}</span>
+        <Medal spec={m?.spec} /><b className="t12">{partnerName(p)}</b></button>; })}</span>
   </div>)}</LitBoard>;
 }
 
@@ -102,8 +102,8 @@ function groupMedals(group, items, open, champions, partnerMedalOf, ownOpts) {
     /* 파트너는 거꾸로 적힌다: 항목의 이름이 트레이너, holders 가 포켓몬. 같은 포켓몬은 메달 하나에 그 트레이너들이 함께 선다. */
     const by = new Map();
     items.forEach(item => holdersOf(item).forEach(p => { const g = by.get(p) || { item, trainers: [] }; g.trainers.push(item.name); by.set(p, g); }));
-    return [...by].map(([p, g]) => ({ key: p, item: g.item, trainers: g.trainers, on: true, n: g.trainers.length, name: p, onClick: open(g.item, { pokemon: p, trainers: g.trainers }),
-      spec: partnerMedalOf ? partnerMedalOf(p) : null, label: t("{0}의 파트너 {1}", [g.trainers.join(sep()), p]) }));
+    return [...by].map(([p, g]) => ({ key: p, item: g.item, trainers: g.trainers, on: true, n: g.trainers.length, name: partnerName(p), onClick: open(g.item, { pokemon: p, trainers: g.trainers }),
+      spec: partnerMedalOf ? partnerMedalOf(p) : null, label: t("{0}의 파트너 {1}", [g.trainers.join(sep()), partnerName(p)]) }));
   }
   return items.map(item => medal(item, { key: item.name, name: titleWord(item.name), spec: ownMedal(item, ownOpts), label: `${titleWord(item.name)}${holdersOf(item).length ? `, ${holdersOf(item).join(sep())}` : `, ${t("없음")}`}` }));
 }
@@ -113,7 +113,7 @@ function groupMedals(group, items, open, champions, partnerMedalOf, ownOpts) {
 function TitleSheet({ group, item, spec, partner, go, onClose }) {
   const holders = partner ? partner.trainers : holdersOf(item);
   // a champion's medal and a trainer's sheet say 1대 챔피언; the record keeps its own name (초대 챔피언)
-  const title = partner ? t("파트너 {0}||a partner title named by its Pokémon", [partner.pokemon]) : group.key === "champion" ? championOfLabel(item.name) : titleWord(item.name);
+  const title = partner ? t("파트너 {0}||a partner title named by its Pokémon", [partnerName(partner.pokemon)]) : group.key === "champion" ? championOfLabel(item.name) : titleWord(item.name);
   const record = name => go ? () => { onClose(); go("records", { trainer: name }); } : undefined;
   return <Modal title={title} hint={titleWord(partner ? group.desc : item.desc || group.desc)} className="tl-sheet" onClose={onClose}>
     {spec && <div className="tl-sheet-face"><Medal spec={spec} off={!holders.length} big /></div>}
@@ -134,7 +134,7 @@ export default function TitlesPage({ data, admin, setModal, go }) {
   // the group and the medal open are in the address (?tab=, ?title=), so a reload or a shared link opens the same medal
   const [openKey, setOpenKey] = useState(() => { const asked = param("tab"); return groups.some(x => x.key === asked) ? asked : groups.length ? groups[0].key : null; });
   const [sheet, setSheet] = useState(null);
-  useItemTitle(sheet ? (sheet.partner ? t("파트너 {0}||a partner title named by its Pokémon", [sheet.partner.pokemon]) : titleWord(sheet.item?.name)) : null);
+  useItemTitle(sheet ? (sheet.partner ? t("파트너 {0}||a partner title named by its Pokémon", [partnerName(sheet.partner.pokemon)]) : titleWord(sheet.item?.name)) : null);
   const choose = key => { setOpenKey(key); setParams({ tab: key, title: null }); };
   const close = () => { setSheet(null); setParams({ title: null }); };
   const partnerMedalOf = usePartnerMedal();

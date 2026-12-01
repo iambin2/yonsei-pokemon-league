@@ -292,7 +292,7 @@ function Lobby({ res, teams, teamId, setTeamId, name, setName, nameError = "", f
           {/* the court for every party (2026-11-06, the user: one look for a random party and a saved team): a random party's leads are
               not drawn yet, so our floor stands empty until they come out. The strips are the menu (2026-11-18, draft B) */}
           <LobbyArena res={res} foe={foe || foeHint} foeMuted={!foe} foeNote={foeNote} foeWord={foeWord} six={six}
-            oursWord={random ? `${t("무작위 여섯 마리")}, ${reg}` : ""} onFoe={foeSheet && !laid ? () => setSheet("foe") : null} onOurs={laid ? null : () => setSheet("party")}
+            oursWord={random ? `${t("무작위 여섯 마리")}${sep()}${reg}` : ""} onFoe={foeSheet && !laid ? () => setSheet("foe") : null} onOurs={laid ? null : () => setSheet("party")}
             ours={/* a field on the strip, its line always drawn and the edit mark after it, so it never reads as a caption (2026-11-09) */
               <label className="bt-name-field"><input id="bt-name" className="bt-name" aria-label={t("내 이름")} value={name} maxLength={20} autoComplete="nickname" enterKeyHint="go" placeholder={t("내 이름")}
                 aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? "bt-name-error" : undefined}

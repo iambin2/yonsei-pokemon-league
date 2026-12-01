@@ -12,7 +12,7 @@
    champion added is one row more and the oldest stands as large as the newest ---------- */
 /* a failed or empty read stands where the crown would */
 .hof > :is(.ypl-empty, .error-note) { margin-top: var(--s5); }
-.hof-gen { display: inline-flex; align-items: flex-end; gap: var(--s2); }
+.hof-gen { display: inline-flex; align-items: flex-end; gap: var(--s2); white-space: nowrap; }
 /* the crown: no panel. 현 챔피언 over the giant generation, then the thick rule the name, the season and the links stand under */
 .hof-crown { display: grid; gap: var(--s8); margin-top: var(--s8); }
 .hof-crown-who { display: grid; justify-items: stretch; align-content: space-between; gap: var(--s5); min-width: 0; }
