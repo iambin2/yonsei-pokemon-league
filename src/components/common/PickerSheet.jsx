@@ -89,7 +89,7 @@ export function PickField({ label, value, placeholder, typeId, typeLabel, onOpen
     <div className="pick-field">
       <button type="button" className={"dd-btn" + (value ? "" : " ph")} onClick={onOpen} disabled={disabled} aria-label={label}>
         <span>{value || placeholder}</span>
-        {typeLabel ? <span className={`pick-type type-${typeId}`}>{typeLabel}</span> : !onClear || !value ? <Icon n="chev" size={16} className="dd-chev" /> : null}
+        {typeLabel ? <span className={`pick-type type-${typeId}`} title={typeLabel}>{typeLabel}</span> : !onClear || !value ? <Icon n="chev" size={16} className="dd-chev" /> : null}
       </button>
       {value && onClear && !disabled && <button type="button" className="tb-clear pick-clear" aria-label={t("{0} 지우기", [label])} onClick={onClear}><Icon n="x" size={16} /></button>}
     </div>

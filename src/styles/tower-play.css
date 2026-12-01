@@ -259,9 +259,8 @@
 .bt-page:has(.streak-draft[data-layout="short"]) > :is(.page-title, .bt-tabs) { display: none; }
 .bt-page:has(.streak-draft[data-layout="short"]) :is(.bt-lobby, .bt-lobby-main, .streak-scene, .streak-draft) { display: contents; }
 .bt-page:has(.streak-draft[data-layout="short"]) :is(.streak-cups, .bt-lobby-set) { display: none; }
-/* three cards side by side are narrow here: the moves one to a line and the types onto a second line, never cut (draft E4) */
+/* three cards side by side are narrow here: the moves one to a line (draft E4); the types already stand one to a row (battle.css) */
 .streak-draft[data-layout="short"] .streak-draft-row .bt-card-moves { grid-template-columns: minmax(0, 1fr); }
-.streak-draft[data-layout="short"] .streak-draft-row .bt-card-types { flex-wrap: wrap; }
 .streak-draft[data-layout="short"] .streak-draft-row .bt-card-name { overflow: visible; text-overflow: clip; }
 .streak-draft[data-layout="short"] .streak-draft-rows { grid-column: 1; grid-row: 1 / -1; min-height: 0; overflow: hidden auto; padding: var(--s2); }
 .streak-draft[data-layout="short"] .streak-trades-title { grid-column: 2; grid-row: 1; box-shadow: inset var(--hair) 0 0 var(--rule); }

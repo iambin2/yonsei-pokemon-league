@@ -636,7 +636,8 @@
 .bt-move-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: var(--t15); line-height: var(--l15); }
 /* the second line: the type in its own square, the category and power (and accuracy or priority when they matter), the PP at the end */
 .bt-move-line { display: flex; align-items: center; gap: var(--s2); min-width: 0; white-space: nowrap; font-size: 12px; line-height: 16px; }
-.bt-move-type { flex: none; padding: 0 var(--s1); background: #050D1F66; font-weight: 700; }
+/* a move key is already its type's colour: the symbol on it stands in the key's white words, with nothing under it */
+.bt-move-type { --type-mark: #FFFFFF; flex: none; font-weight: 700; }
 /* the accuracy or priority shows only when it fits whole: what does not fit wraps onto a hidden second line, never cut mid-word */
 .bt-move-kind { display: flex; flex-wrap: wrap; column-gap: var(--s1); height: 1lh; min-width: 0; overflow: hidden; }
 .bt-move-kind > span { opacity: .85; }
@@ -749,9 +750,9 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
 .bt-card-pic > img { width: 92%; height: 92%; object-fit: contain; }
 .bt-card-id { display: grid; gap: var(--s1); flex: 1; min-width: 0; }
 .bt-card-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t20); line-height: var(--l20); font-weight: 700; letter-spacing: var(--ls20); }
-.bt-card-types { display: flex; flex-wrap: nowrap; gap: var(--seam); min-width: 0; overflow: hidden; }
-.bt-card-types > .tb-type { flex: 0 1 auto; min-width: 0; gap: 5px; height: 20px; padding: 0 6px; font-size: 12px; line-height: 16px; }
-.bt-card-types > .tb-type::before { width: 6px; height: 6px; }
+/* a card's types stand on one line, one symbol each (team-builder.css: a type is its symbol), so a single and a double type are the same
+   shape and the line under them starts at the same height on every card, in every language, at every width */
+.bt-card-types { display: flex; flex-wrap: nowrap; gap: var(--s1); min-width: 0; }
 .bt-card-order { display: grid; place-items: center; flex: none; align-self: flex-start; width: 40px; height: 40px; box-shadow: none; color: var(--lit); font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 400; }
 .bt-card.on .bt-card-order { box-shadow: none; font-weight: 600; }
 /* the pick's order on a card (2026-11-10, the user: "포켓몬을 선택했을 때 뜨는 숫자가 포켓몬 이미지를 가리는데. 타입 깨지는 걸 방지하면서
@@ -848,9 +849,6 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
   .bt-card-facts, .bt-card-moves, .sheet-cards { grid-template-columns: minmax(0, 1fr); }
   .bt-cmove { min-height: 28px; font-size: 12px; }
   .bt-card-stats > span { font-size: 12px; }
-  .bt-card-types > .tb-type { height: 18px; padding: 0 4px; font-size: var(--t12); gap: 4px; }
-  /* a type that does not fit goes under, never cut */
-  .bt-card-types { flex-wrap: wrap; }
   /* a card chosen from (the team preview): the pick's number stands beside the name only, and the types run under both, so choosing
      never takes width from the types and never moves the card (2026-11-09: two types beside the number went to two lines the moment
      a card was chosen). The name's line keeps the number's height chosen or not. Under 380 the types take the card's whole width */
@@ -864,7 +862,8 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
 }
 
 @media (max-width: 379px) {
-  button.bt-card > .bt-card-head { grid-template-rows: auto auto; grid-template-areas: "pic name end" "types types types"; }
+  /* the types are two symbols now, narrow enough to stand under the name beside the picture even here */
+  button.bt-card > .bt-card-head { grid-template-rows: auto auto; grid-template-areas: "pic name end" "pic types types"; }
   /* the third row of cards above the dock at 375 by 667 (2026-11-23 audit, E-09): at 8 the third row still ran 5 under the dock
      (measured in the computer battle's pick, T-100), at 4 it stands 12 above it and the page no longer scrolls */
   .bt-card.short { padding-block: var(--s1); }

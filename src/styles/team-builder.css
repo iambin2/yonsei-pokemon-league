@@ -111,6 +111,31 @@
 }
 .tb-type::before, .pick-type::before { content: ""; width: var(--s2); height: var(--s2); flex: none; background: var(--type); }
 .tb-type-opt .tb-type { color: inherit; }
+/* a type is its symbol (2026-12-01, the owner: "이 아이디어를 타입을 묘사하는 모든 곳에 적용", "굳이 글로 서술하지 않고, 직관적으로 알아볼 수
+   있도록", then "네모 배경 없이 아이콘을 타입 색상으로 칠하는 건 어때?"): the games' own symbol (public/brand/type-symbols.webp, as the
+   title medals draw it), 20 square, drawn in the type's colour on the ground with nothing under it (a filled square stood louder than the
+   name and the Pokémon beside it). A colour that reads under 3:1 on a ground takes the least of the words' colour that lifts it there
+   (--type-mark: electric and ice on white, ghost and dark on navy, measured on both grounds), so every symbol reads in both themes. Its name stays in the tag for a screen reader and in its title for a pointer, but is not shown, so a type is the same
+   width in every language and two types never part over a long word (불꽃 고스트, Fire Ghost, ほのお ゴースト). A tag that is not a type
+   (the bracket's 나) keeps its words: only a tag carrying a type's class is a symbol */
+:is(.tb-type, .pick-type)[class*=" type-"], .bt-move-type {
+  /* the square fills the tag and the name runs past it, out of sight: hidden from the eye, still read aloud */
+  /* clip, not hide: the symbol may run 4 past the square (the sheet leaves a wide margin round each symbol, so a symbol drawn to the
+     square alone stood 8 to 15 tall), while the name past it stays out of sight */
+  position: relative; flex: none; width: var(--s5); height: var(--s5); gap: 0; padding: 0; overflow: clip; overflow-clip-margin: var(--s1); color: transparent;
+}
+:is(.tb-type, .pick-type)[class*=" type-"]::before, .bt-move-type::before { content: ""; width: var(--s5); height: var(--s5); flex: none; background: none; }
+:is(.tb-type, .pick-type)[class*=" type-"]::after, .bt-move-type::after {
+  content: ""; position: absolute; inset: calc(var(--s1) * -1); background: var(--type-mark, var(--type));
+  -webkit-mask: url("/brand/type-symbols.webp") var(--sym) / 600% 300% no-repeat; mask: url("/brand/type-symbols.webp") var(--sym) / 600% 300% no-repeat;
+}
+.tb-types { gap: var(--s1); }
+/* the least of the words' colour each type needs to read at 3:1 on both grounds (tokens' --ground in dark and light) */
+.type-ground{--type-mark:color-mix(in srgb, var(--type) 92%, var(--lit))} .type-ghost{--type-mark:color-mix(in srgb, var(--type) 85%, var(--lit))} .type-dark{--type-mark:color-mix(in srgb, var(--type) 85%, var(--lit))} .type-normal{--type-mark:color-mix(in srgb, var(--type) 89%, var(--lit))} .type-electric{--type-mark:color-mix(in srgb, var(--type) 68%, var(--lit))} .type-ice{--type-mark:color-mix(in srgb, var(--type) 68%, var(--lit))} .type-fighting{--type-mark:color-mix(in srgb, var(--type) 88%, var(--lit))} .type-flying{--type-mark:color-mix(in srgb, var(--type) 77%, var(--lit))} .type-bug{--type-mark:color-mix(in srgb, var(--type) 95%, var(--lit))} .type-rock{--type-mark:color-mix(in srgb, var(--type) 84%, var(--lit))} .type-steel{--type-mark:color-mix(in srgb, var(--type) 95%, var(--lit))} .type-fairy{--type-mark:color-mix(in srgb, var(--type) 88%, var(--lit))}
+/* where the sheet sits on each type's cell (6 by 3) */
+.type-normal{--sym:0% 0%} .type-fire{--sym:20% 0%} .type-water{--sym:40% 0%} .type-electric{--sym:60% 0%} .type-grass{--sym:80% 0%} .type-ice{--sym:100% 0%}
+.type-fighting{--sym:0% 50%} .type-poison{--sym:20% 50%} .type-ground{--sym:40% 50%} .type-flying{--sym:60% 50%} .type-psychic{--sym:80% 50%} .type-bug{--sym:100% 50%}
+.type-rock{--sym:0% 100%} .type-ghost{--sym:20% 100%} .type-dragon{--sym:40% 100%} .type-dark{--sym:60% 100%} .type-steel{--sym:80% 100%} .type-fairy{--sym:100% 100%}
 /* the colours themselves live in tokens.css (content colours); each type names its own, and the words that read on it */
 .type-normal{--type:var(--type-normal);--type-ink:var(--on-type-dark)}.type-fire{--type:var(--type-fire);--type-ink:var(--on-type-light)}
 .type-water{--type:var(--type-water);--type-ink:var(--on-type-dark)}.type-electric{--type:var(--type-electric);--type-ink:var(--on-type-dark)}

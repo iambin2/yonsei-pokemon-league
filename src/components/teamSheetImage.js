@@ -5,7 +5,7 @@ import { sep, t } from "../i18n/t.js";
 
 /* 팀 시트 한 장을 PNG로 그린다(쇼다운 팀 이미지와 같은 쓰임). 사이트와 같은 토큰, 같은 글꼴과 워드마크,
    지금 보고 있는 테마 그대로, 리그 연감의 꼴로: 판 없이 바탕 위에, 포켓몬마다 굵은 줄 하나로 열고 항목은 가는 줄로 나눈다.
-   타입 색은 사이트처럼 네모 하나로만 쓴다(타입 색은 내용). 스프라이트는 같은 출처라 캔버스가 오염되지 않는다. */
+   타입은 사이트처럼 제 색 네모 위의 게임 문양으로 쓴다(타입 색은 내용). 스프라이트와 문양은 같은 출처라 캔버스가 오염되지 않는다. */
 // the Japanese face after Freesentation, as the page's --font has it: Korean draws exactly as before, kana and kanji in Noto
 const FONT = '"Albert Sans", "Freesentation", "YPL Noto JP", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const FIG = '"Albert Sans", sans-serif';
@@ -47,16 +47,25 @@ async function fontsReady() {
   try { await Promise.all(["700 32px", "600 16px", "400 16px"].map(f => document.fonts.load(`${f} "Freesentation"`, "가") // i18n-keep: a Hangul sample that wakes the Korean face
     .then(() => document.fonts.load(`${f} "Albert Sans"`)).then(() => ja && document.fonts.load(`${f} "YPL Noto JP"`, "あ")))); await document.fonts.ready; } catch { /* system font */ }
 }
-/* a type's mark: an 8 square in its colour, centred on the 12 line it stands in (the page's type tag, DESIGN.md) */
-function tick(ctx, x, y, color) {
-  ctx.fillStyle = color; ctx.fillRect(Math.round(x + 2), Math.round(y + 2), 8, 8);
-}
-function typePill(ctx, c, x, y, type) {
-  ctx.font = `700 13px ${FONT}`;
-  const w = ctx.measureText(type.label).width + 26;
-  tick(ctx, x - 2, y + 6, TYPE_DOT[type.id] || c.fg3);
-  ctx.fillStyle = c.fg; ctx.textBaseline = "middle"; ctx.fillText(type.label, x + 14, y + 12.5); ctx.textBaseline = "alphabetic";
-  return w;
+/* a type is its symbol, as on the page (team-builder.css, DESIGN.md): the games' own symbol, 20 square, in the type's colour with nothing
+   under it, lifted toward the words' colour by the same share the page uses where it would read under 3:1 (--type-mark). The sheet of
+   symbols is 6 by 3 cells of 384, in the order below; it is read once per picture */
+const SYMBOL_ORDER = ["normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground", "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy"];
+const LIFT = { ground: 8, ghost: 15, dark: 15, normal: 11, electric: 32, ice: 32, fighting: 12, flying: 23, bug: 5, rock: 16, steel: 5, fairy: 12 }; // percent of the words' colour, as team-builder.css --type-mark
+const toRgb = hex => { if (/^rgb/i.test(String(hex).trim())) return String(hex).match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); const h = String(hex).trim().replace("#", ""); const f = h.length === 3 ? h.split("").map(x => x + x).join("") : h.slice(0, 6); return [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16)); };
+const lift = (hex, words, share) => { if (!share) return hex; const a = toRgb(hex), b = toRgb(words); return `rgb(${a.map((v, i) => Math.round(v * (100 - share) / 100 + b[i] * share / 100)).join(",")})`; };
+const SYMBOLS = `${import.meta.env?.BASE_URL ?? "/"}brand/type-symbols.webp`, CELL = 384;
+let symbolSheet = null;
+function typeSymbol(ctx, x, y, id, words) {
+  const size = 20, i = SYMBOL_ORDER.indexOf(id);
+  if (!symbolSheet || i < 0) return size;
+  const off = document.createElement("canvas"); off.width = off.height = size * 4;
+  const o = off.getContext("2d"); o.imageSmoothingQuality = "high";
+  o.drawImage(symbolSheet, (i % 6) * CELL, Math.floor(i / 6) * CELL, CELL, CELL, 0, 0, off.width, off.height);
+  o.globalCompositeOperation = "source-in"; o.fillStyle = lift(TYPE_DOT[id] || "#9FA19F", words, LIFT[id] || 0); o.fillRect(0, 0, off.width, off.height);
+  // the sheet leaves a wide margin round each symbol: drawn 4 past the square on each side, as the page does (team-builder.css)
+  ctx.drawImage(off, Math.round(x) - 4, Math.round(y) - 4, size + 8, size + 8);
+  return size;
 }
 
 function drawCard(ctx, c, x, y, row, sprite) {
@@ -72,7 +81,7 @@ function drawCard(ctx, c, x, y, row, sprite) {
   ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`;
   const sub = [row.english !== row.name ? row.english : "", row.num != null ? `No. ${String(row.num).padStart(4, "0")}` : ""].filter(Boolean).join("   ");
   ctx.fillText(clip(ctx, sub, tw), tx, top + 52);
-  let px = tx + 2; for (const type of row.types) px += typePill(ctx, c, px, top + 66, type) + 12;
+  let px = tx; for (const type of row.types) px += typeSymbol(ctx, px, top + 68, type.id, c.fg) + 4;
 
   // 특성, 도구, 성격: 항목마다 가는 줄 아래
   let cy = top + 102 + 30;
@@ -113,11 +122,11 @@ function drawCard(ctx, c, x, y, row, sprite) {
     const mx = ix + (i % 2) * (mw + 20), my = cy + Math.floor(i / 2) * 52;
     rule(ctx, mx, my + 43, mw, 1, c.line);
     if (!move) { ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`; ctx.fillText(t("기술 없음"), mx, my + 27); continue; }
-    tick(ctx, mx - 2, my + 16, TYPE_DOT[move.type?.id] || c.fg3);
-    const cat = [move.type?.label, move.category].filter(Boolean).join(" ");
+    if (move.type?.id) typeSymbol(ctx, mx, my + 12, move.type.id, c.fg);
+    const cat = move.category || "";
     ctx.font = `400 13px ${FONT}`; const cw = ctx.measureText(cat).width;
     ctx.fillStyle = c.fg3; ctx.textAlign = "right"; ctx.fillText(cat, mx + mw, my + 27); ctx.textAlign = "left";
-    ctx.fillStyle = c.fg; ctx.font = `700 16px ${FONT}`; ctx.fillText(clip(ctx, move.name, mw - 30 - cw), mx + 16, my + 27);
+    ctx.fillStyle = c.fg; ctx.font = `700 16px ${FONT}`; ctx.fillText(clip(ctx, move.name, mw - 40 - cw), mx + 28, my + 27);
   }
 }
 
@@ -140,7 +149,8 @@ export async function renderTeamSheetCanvas(sheet, { title = "", meta = "", auth
   ctx.fillText(clip(ctx, meta, W - L * 2), L, PAD + 62);
   rule(ctx, L, H - FOOT_H - PAD + 28, W - L * 2, 1, c.line);
 
-  const sprites = await Promise.all(sheet.map(row => loadImage(row.sprite)));
+  const [sprites, sheetOfSymbols] = await Promise.all([Promise.all(sheet.map(row => loadImage(row.sprite))), loadImage(SYMBOLS)]);
+  symbolSheet = sheetOfSymbols;
   sheet.forEach((row, i) => drawCard(ctx, c, PAD + (i % cols) * (CARD_W + GAP), HEAD_H + Math.floor(i / cols) * (CARD_H + GAP), row, sprites[i]));
 
   const fy = H - PAD + 4;

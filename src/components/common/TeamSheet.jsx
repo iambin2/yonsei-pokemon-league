@@ -48,7 +48,7 @@ export default function TeamSheet({ sheet, idPrefix = "" }) {
       </header>
       <div className="case-win sc-win">
         <img src={row.sprite} alt="" onError={onSpriteError()} />
-        <div className="tb-types">{row.types.map(t => <span key={t.id} className={`tb-type type-${t.id}`}>{t.label}</span>)}</div>
+        <div className="tb-types">{row.types.map(t => <span key={t.id} className={`tb-type type-${t.id}`} title={t.label}>{t.label}</span>)}</div>
       </div>
       <div className="sc-spec">
         {row.unresolved && <p className="bk-hint">{t("지금 데이터에서 확인할 수 없는 포켓몬입니다.")}</p>}
@@ -72,7 +72,7 @@ export default function TeamSheet({ sheet, idPrefix = "" }) {
         </div>
         <ul className="sc-moves">{Array.from({ length: 4 }, (_, k) => {
           const mv = row.moves[k];
-          return <li key={k} className={mv ? "" : "empty"}>{mv ? <><b>{mv.name}</b><span className="sc-move-line">{mv.type?.label && <span className={`tb-type type-${mv.type?.id || ""}`}>{mv.type.label}</span>}{mv.category && <small>{mv.category}</small>}</span></> : <small>{t("기술 없음")}</small>}</li>;
+          return <li key={k} className={mv ? "" : "empty"}>{mv ? <><b>{mv.name}</b><span className="sc-move-line">{mv.type?.label && <span className={`tb-type type-${mv.type?.id || ""}`} title={mv.type.label}>{mv.type.label}</span>}{mv.category && <small>{mv.category}</small>}</span></> : <small>{t("기술 없음")}</small>}</li>;
         })}</ul>
       </div>
     </article>))}</div>;
@@ -87,7 +87,7 @@ export function SampleCase({ row, actions }) {
       <img className="mon" src={row.sprite} alt="" onError={onSpriteError()} />
       <div className="floor sc-one-band">
         <span className="sc-one-who"><b className="t20">{row.name}</b><span className="t12 dim">{row.num != null ? `No. ${String(row.num).padStart(4, "0")}` : ""}</span></span>
-        <span className="tb-types">{row.types.map(t => <span key={t.id} className={`tb-type type-${t.id}`}>{t.label}</span>)}</span>
+        <span className="tb-types">{row.types.map(t => <span key={t.id} className={`tb-type type-${t.id}`} title={t.label}>{t.label}</span>)}</span>
       </div>
     </div>
     <div className="sc-one-set">
@@ -111,7 +111,7 @@ export function SampleCase({ row, actions }) {
       </div>
       <ul className="sc-one-moves">{Array.from({ length: 4 }, (_, k) => {
         const mv = row.moves[k];
-        return <li key={k} className={"pn" + (mv ? "" : " empty")}>{mv ? <><b className="t15">{mv.name}</b><span className="sc-move-line">{mv.type?.label && <span className={`tb-type type-${mv.type?.id || ""}`}>{mv.type.label}</span>}{mv.category && <small className="t12 dim">{mv.category}</small>}</span></> : <small className="t12 mute">{t("기술 없음")}</small>}</li>;
+        return <li key={k} className={"pn" + (mv ? "" : " empty")}>{mv ? <><b className="t15">{mv.name}</b><span className="sc-move-line">{mv.type?.label && <span className={`tb-type type-${mv.type?.id || ""}`} title={mv.type.label}>{mv.type.label}</span>}{mv.category && <small className="t12 dim">{mv.category}</small>}</span></> : <small className="t12 mute">{t("기술 없음")}</small>}</li>;
       })}</ul>
     </div>
   </div>;

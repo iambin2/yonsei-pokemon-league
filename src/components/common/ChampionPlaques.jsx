@@ -15,7 +15,7 @@ export default function ChampionPlaques({ sets, regulationId, fallback }) {
     <span className="stand hof-plaque-pic"><i className="floor" aria-hidden="true" /><Mon src={row.sprite} /></span>
     <div className="hof-plaque-who">
       <b className="t20">{row.name}</b>
-      {row.types.length > 0 && <span className="hof-types">{row.types.map(type => <span key={type.id} className={`tb-type type-${type.id}`}>{type.label}</span>)}</span>}
+      {row.types.length > 0 && <span className="hof-types">{row.types.map(type => <span key={type.id} className={`tb-type type-${type.id}`} title={type.label}>{type.label}</span>)}</span>}
       <dl className="hof-spec">
         <div><dt>{t("도구")}</dt><dd>{row.item || t("없음")}</dd></div>
         <div><dt>{t("특성")}</dt><dd>{row.ability || t("없음")}</dd></div>
@@ -25,7 +25,7 @@ export default function ChampionPlaques({ sets, regulationId, fallback }) {
     <ul className="hof-moves" aria-label={t("{0} 기술", [row.name])}>{Array.from({ length: 4 }, (_, k) => {
       const mv = row.moves[k];
       return <li key={k} className={mv ? undefined : "empty"}>{mv
-        ? <><b className="t15">{mv.name}</b>{mv.type && <span className={`tb-type type-${mv.type.id}`}>{mv.type.label}</span>}</>
+        ? <><b className="t15">{mv.name}</b>{mv.type && <span className={`tb-type type-${mv.type.id}`} title={mv.type.label}>{mv.type.label}</span>}</>
         : <span className="t12">{t("기술 없음")}</span>}</li>;
     })}</ul>
   </article>)}</div>;

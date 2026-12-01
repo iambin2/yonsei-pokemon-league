@@ -40,7 +40,7 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
       [t("명중"), data.accuracy === true ? t("필중") : String(data.accuracy || "")], data.priority ? [t("우선도"), `${data.priority > 0 ? "+" : ""}${data.priority}`] : null,
       pp ? ["PP", pp] : null].filter(Boolean);
     return <div className="bt-tip">
-      <div className="bt-tip-head"><b className="bt-tip-name">{res.text.moves[id]?.name || data.name || id}</b><span className={`tb-type type-${toID(type || data.type || "Normal")}`}>{res.text.types[type || data.type] || type}</span></div>
+      <div className="bt-tip-head"><b className="bt-tip-name">{res.text.moves[id]?.name || data.name || id}</b><span className={`tb-type type-${toID(type || data.type || "Normal")}`} title={res.text.types[type || data.type] || type}>{res.text.types[type || data.type] || type}</span></div>
       {ranges.map(([slot, lo, hi, cur, n, sure]) => <div key={slot} className="bt-dmg">
         <div className="bt-dmg-top">
           <span><b>{`${lo}~${hi}%`}</b><small>{`${foeAt(slot)} HP ${cur}%`}</small></span>
@@ -58,7 +58,7 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
     const form = Object.values(res.detail.pokedex || {}).find(p => /^Mega/.test(p.forme) && toID(p.requiredItem) === toID(item));
     const ability = form?.abilities?.[0];
     return <div className="bt-tip">
-      <div className="bt-tip-head"><b className="bt-tip-name">{t("{0} 메가진화", [nameOf(res, species)])}</b>{form && <span className="tb-types">{form.types.map(t => <span key={t} className={`tb-type type-${toID(t)}`}>{res.text.types[t] || t}</span>)}</span>}</div>
+      <div className="bt-tip-head"><b className="bt-tip-name">{t("{0} 메가진화", [nameOf(res, species)])}</b>{form && <span className="tb-types">{form.types.map(t => <span key={t} className={`tb-type type-${toID(t)}`} title={res.text.types[t] || t}>{res.text.types[t] || t}</span>)}</span>}</div>
       {why && <p className="bt-tip-say">{why}</p>}
       {ability && <div className="pn2 bt-tip-fact"><small>{t("특성")}</small><b>{res.text.abilities[toID(ability)]?.name || ability}</b>{res.info?.abilities?.[toID(ability)] && <span>{res.info.abilities[toID(ability)]}</span>}</div>}
     </div>;
@@ -218,7 +218,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
             {shown.length > 0 && <span className="bt-effs" aria-hidden="true">{shown.map(x => <span key={x.f.slot} className={effClass(x.m)}>{effLabel(x.m)}</span>)}</span>}
           </span>
           <span className="bt-move-line" aria-hidden="true">
-            <span className="bt-move-type">{res.text.types[type] || type}</span>
+            <span className="bt-move-type" title={res.text.types[type] || type}>{res.text.types[type] || type}</span>
             {/* the power it goes out with now; lit when that is not its book power (feedback 2026-11-07: 어시스트파워, 웨더볼) */}
             <span className="bt-move-kind"><span>{KEY_CATEGORY()[data.category] || ""}{power > 0 && !moved ? ` ${power}` : ""}</span>{power > 0 && moved && <b className="bt-move-pow">{power}</b>}{foot && <span>{foot}</span>}</span>
             {/* a move locked in (Outrage, a charging move) is asked without its PP */}

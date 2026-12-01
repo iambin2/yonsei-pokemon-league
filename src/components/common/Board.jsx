@@ -306,7 +306,7 @@ export function TypeGrid({ value, onChange, types, label, all, disabled = false 
   return (
     <div className={"stack tb-type-grid" + (all ? " has-all" : "")} role="radiogroup" aria-label={label} ref={ref}>
       {all && cell("", all, " all")}
-      {types.map(type => cell(type.id, <span className={`tb-type type-${type.id}`}>{type.korean}</span>))}
+      {types.map(type => cell(type.id, <span className={`tb-type type-${type.id}`} title={type.korean}>{type.korean}</span>))}
     </div>
   );
 }

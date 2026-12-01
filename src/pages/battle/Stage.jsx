@@ -900,7 +900,7 @@ function MonInfo({ res, mon, own, onClose }) {
   const dex = res.detail.pokedex[toID(mon.species)] || {};
   const types = currentTypes(res, mon);
   const weak = defensiveMatchups(types);
-  const typeTag = t => <span key={t} className={`tb-type type-${toID(t)}`}>{res.text.types[t] || t}</span>;
+  const typeTag = t => <span key={t} className={`tb-type type-${toID(t)}`} title={res.text.types[t] || t}>{res.text.types[t] || t}</span>;
   const abilityName = a => res.text.abilities[toID(a)]?.name || a;
   const [lo, hi] = dex.baseStats ? statRange(dex.baseStats.spe, "spe") : [0, 0];
   const share = mon.maxhp ? mon.hp / mon.maxhp : 0;

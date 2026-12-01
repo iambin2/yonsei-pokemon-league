@@ -1003,7 +1003,7 @@ function BarRow({ name, tag, note, share, value, top = false, keyed = false, onC
     </Box>
   );
 }
-const typeTag = (type) => type ? <span className={`tb-type type-${type.toLowerCase()}`}>{TYPE_KO[type] || type}</span> : null;
+const typeTag = (type) => type ? <span className={`tb-type type-${type.toLowerCase()}`} title={TYPE_KO[type] || type}>{TYPE_KO[type] || type}</span> : null;
 /* a ranking as bars: its label, then the rows ([{ key, name, tag, note, count, rate }], most first); columns runs them down two columns */
 function BarGroup({ label, rows, total, unit = "%", columns = 1 }) {
   const lead = rows.length > 1 && rows[0].count > rows[1].count;

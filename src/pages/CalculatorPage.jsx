@@ -98,7 +98,7 @@ function readSavedTeams() {
 }
 
 function TypeBadges({ types = [] }) {
-  return <div className="tb-types">{types.map(type => <span key={type} className={`tb-type type-${toID(type)}`}>{TYPE_KO[type] || type}</span>)}</div>;
+  return <div className="tb-types">{types.map(type => <span key={type} className={`tb-type type-${toID(type)}`} title={TYPE_KO[type] || type}>{TYPE_KO[type] || type}</span>)}</div>;
 }
 
 function Toggle({ on, onChange, children }) {
@@ -571,7 +571,7 @@ function DexView({ pokemon, detailData, display, openPicker, onUse }) {
               {moves.map(move => (
                 <tr key={move.id}>
                   <td><strong>{move.korean}</strong>{move.name && move.name !== move.korean && <small>{move.name}</small>}</td>
-                  <td><span className={`tb-type type-${toID(move.type)}`}>{TYPE_KO[move.type] || move.type}</span></td>
+                  <td><span className={`tb-type type-${toID(move.type)}`} title={TYPE_KO[move.type] || move.type}>{TYPE_KO[move.type] || move.type}</span></td>
                   <td>{CATEGORY_KO[move.category] || move.category}</td>
                   <td className="num">{move.category === "Status" || !move.basePower ? "" : move.basePower}</td>
                   <td className="num">{move.accuracy === true || move.accuracy == null ? "" : move.accuracy}</td>
