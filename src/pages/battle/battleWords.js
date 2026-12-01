@@ -1,5 +1,6 @@
 import { Generations } from "@smogon/calc";
 import { toID } from "../../services/battleLog.js";
+import { L } from "../../services/battleLang.js";
 
 /* 배틀 화면의 말과 상성 (DESIGN.md "Battle"). The stage, the plates, the sheet and the move keys read these; plain JS, so the battle
    tests (tests/battleWords.test.mjs, scripts/battle-fuzz.mjs) check them against the engine as the screen shows them. */
@@ -9,15 +10,23 @@ const GEN = Generations.get(9);
    as the engine's champions mod counts it (calculatePP). The foe's PP is read as this less what it was seen to spend.
    ponytail: the few moves PP never raises (noPPBoosts) are not in the data; they read a little high here */
 export const maxPP = (res, id) => { const pp = res.detail.moves[toID(id)]?.pp; return pp ? (pp / 5 + 1) * 4 : null; };
-export const STATUS = { brn: "화상", par: "마비", slp: "잠듦", frz: "얼음", psn: "독", tox: "맹독" };
-export const STAT = { atk: "공격", def: "방어", spa: "특공", spd: "특방", spe: "스피드", accuracy: "명중", evasion: "회피" };
-const VOLATILE = { confusion: "혼란", substitute: "대타출동", taunt: "도발", encore: "앙코르", leechseed: "씨뿌리기", attract: "헤롱헤롱", torment: "트집", disable: "사슬묶기", healblock: "회복봉인", yawn: "하품", perishsong: "멸망의노래", curse: "저주", focusenergy: "기충전", magnetrise: "전자부유", ingrain: "뿌리박기", aquaring: "아쿠아링", saltcure: "소금절이", partiallytrapped: "속박", smackdown: "떨어뜨리기", throatchop: "지옥찌르기", tarshot: "타르샷", charge: "충전", stockpile: "비축", laserfocus: "일점집중", typechange: "타입 변화", dynamax: "다이맥스" };
+/* a table of words read in the battle's language at the moment it is read: { key: ["한국어", "English"] } in, an object whose
+   every key reads as one string (STATUS.brn, `k in STATUS`, Object.entries(STATUS)) out */
+export const wordTable = words => new Proxy({}, {
+  get: (_, k) => (Object.hasOwn(words, k) ? L(...words[k]) : undefined),
+  has: (_, k) => Object.hasOwn(words, k),
+  ownKeys: () => Reflect.ownKeys(words),
+  getOwnPropertyDescriptor: (_, k) => (Object.hasOwn(words, k) ? { enumerable: true, configurable: true, value: L(...words[k]) } : undefined),
+});
+export const STATUS = wordTable({ brn: ["화상", "Burned"], par: ["마비", "Paralyzed"], slp: ["잠듦", "Asleep"], frz: ["얼음", "Frozen"], psn: ["독", "Poisoned"], tox: ["맹독", "Badly poisoned"] });
+export const STAT = wordTable({ atk: ["공격", "Attack"], def: ["방어", "Defense"], spa: ["특공", "Sp. Atk"], spd: ["특방", "Sp. Def"], spe: ["스피드", "Speed"], accuracy: ["명중", "Accuracy"], evasion: ["회피", "Evasion"] });
+const VOLATILE = wordTable({ confusion: ["혼란", "Confusion"], substitute: ["대타출동", "Substitute"], taunt: ["도발", "Taunt"], encore: ["앙코르", "Encore"], leechseed: ["씨뿌리기", "Leech Seed"], attract: ["헤롱헤롱", "Attract"], torment: ["트집", "Torment"], disable: ["사슬묶기", "Disable"], healblock: ["회복봉인", "Heal Block"], yawn: ["하품", "Yawn"], perishsong: ["멸망의노래", "Perish Song"], curse: ["저주", "Curse"], focusenergy: ["기충전", "Focus Energy"], magnetrise: ["전자부유", "Magnet Rise"], ingrain: ["뿌리박기", "Ingrain"], aquaring: ["아쿠아링", "Aqua Ring"], saltcure: ["소금절이", "Salt Cure"], partiallytrapped: ["속박", "Trapped"], smackdown: ["떨어뜨리기", "Smack Down"], throatchop: ["지옥찌르기", "Throat Chop"], tarshot: ["타르샷", "Tar Shot"], charge: ["충전", "Charge"], stockpile: ["비축", "Stockpile"], laserfocus: ["일점집중", "Laser Focus"], typechange: ["타입 변화", "Type change"], dynamax: ["다이맥스", "Dynamax"] });
 // a changed typing is shown as the typing itself (currentTypes), never as an effect
 export const HIDDEN_VOLATILES = new Set(["typechange", "typeadd"]);
 
 /* an effect's name as the screen says it. Some come with a count in their id (Supreme Overlord's fallen2, Perish Song's perish3,
    Stockpile's stockpile2): the count is said as a number, never the id (feedback 2026-11-06: "fallen2" stood on the plate) */
-const COUNTED = [[/^fallen(\d)$/, n => `쓰러진 동료 ${n}`], [/^perish(\d)$/, n => `멸망의노래 ${n}`], [/^stockpile(\d)$/, n => `비축 ${n}`]];
+const COUNTED = [[/^fallen(\d)$/, n => L(`쓰러진 동료 ${n}`, `Fallen allies ${n}`)], [/^perish(\d)$/, n => L(`멸망의노래 ${n}`, `Perish Song ${n}`)], [/^stockpile(\d)$/, n => L(`비축 ${n}`, `Stockpile ${n}`)]];
 // a side's condition is the move that laid it (독압정 poison, 스텔스록 rock, 리플렉터 psychic), so its tag takes that move's type
 export const effectType = id => toID(GEN.moves.get(id)?.type || "normal");
 

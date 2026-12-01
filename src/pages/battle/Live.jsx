@@ -12,16 +12,17 @@ import { freshRead } from "../../services/readCache.js";
 import { matchStage } from "../../services/recordsAnalytics.js";
 import { gameWords, runTrack } from "../../services/streak.js";
 import { Roster, rosterSaid, sceneOf } from "./Stage.jsx";
+import { L, trainerName } from "../../services/battleLang.js";
 
 /* 중계 (DESIGN.md "Battle", 중계, 2026-11-07): every battle being played now, on a page of its own beside 방 목록. A match is shown,
    not listed: each is the arena's own frame without its stage, a head (the amber lamp, what it is, the turn) over the two strips,
    the foe's side on top and the first player's under it, each Pokémon on its floor lit as the strips light it (out lit, bench dim,
    not shown yet muted, fainted grey). The official matches come first, then the 연승 도전 games, then friendly battles; the first
    official match leads, across the page. The list is read again every 15 seconds while the page is in view, as 방 목록 is. */
-const KINDS = [["all", "전체"], ["official", "공식"], ["streak", "도전의 탑"], ["friendly", "친선"]];
-const FORMATS = [["all", "전체"], ["singles", "싱글"], ["doubles", "더블"]];
+const KINDS = () => [["all", L("전체", "All")], ["official", L("공식", "Official")], ["streak", L("도전의 탑", "Challenge Tower")], ["friendly", L("친선", "Friendly")]];
+const FORMATS = () => [["all", L("전체", "All")], ["singles", L("싱글", "Singles")], ["doubles", L("더블", "Doubles")]];
 const ORDER = { official: 0, streak: 1, friendly: 2 };
-const KIND_WORD = { official: "공식 경기", streak: "도전의 탑", friendly: "친선" };
+const KIND_WORD = () => ({ official: L("공식 경기", "Official match"), streak: L("도전의 탑", "Challenge Tower"), friendly: L("친선", "Friendly") });
 
 // [rows, again]: rows null until the first read, false when it failed (a list once read stays through a later failed read)
 export function useLiveBoards(wanted = true) {
@@ -40,7 +41,7 @@ export function useLiveBoards(wanted = true) {
 
 // the two sides as the strips show them, read from the public log (no hidden set reaches it)
 export function sidesOf(res, row) {
-  const reader = createBattleReader({ text: res.text, moves: res.detail.moves, pokedex: res.detail.pokedex, perspective: "p1" });
+  const reader = createBattleReader({ text: res.text, moves: res.detail.moves, pokedex: res.detail.pokedex, trainerName, perspective: "p1" });
   for (const line of String(row.spectator_log || "").split("\n")) { try { reader.read(line); } catch { /* a line it cannot read is left out */ } }
   const scene = sceneOf(reader.state);
   const side = id => scene[id].roster.map(m => ({
@@ -84,14 +85,14 @@ const context = (row, label) => [label, formatWord(row.format_id)].filter(Boolea
 export function LiveCard({ res, row, label, lead = false, onOpen }) {
   const { p1, p2, turn } = useMemo(() => sidesOf(res, row), [res, row]);
   const strip = (name, list, foe) => <div className={"bt-strip" + (foe ? " foe" : " own")}>
-    <span className="bt-strip-row"><b className="bt-trainer">{name}</b><Roster list={list} slots={6} label={`${name}의 파티, ${rosterSaid(res, list)}`} /></span>
+    <span className="bt-strip-row"><b className="bt-trainer">{name}</b><Roster list={list} slots={6} label={L(`${name}의 파티, ${rosterSaid(res, list)}`, `${name}'s team, ${rosterSaid(res, list)}`)} /></span>
   </div>;
   return <button type="button" className={"bt-arena bt-live" + (lead ? " bt-live-lead" : "")} onClick={() => onOpen(row.id)}
-    aria-label={`${KIND_WORD[row.kind] || ""} ${row.p1_name} 대 ${row.p2_name}, ${turn}턴, 관전`}>
+    aria-label={L(`${KIND_WORD()[row.kind] || ""} ${row.p1_name} 대 ${row.p2_name}, ${turn}턴, 관전`, `${KIND_WORD()[row.kind] || ""} ${row.p1_name} vs ${row.p2_name}, Turn ${turn}, Watch`)}>
     <span className="bt-live-head">
       <i className="lamp sig" aria-hidden="true" />
-      <span className="bt-live-say"><b>{KIND_WORD[row.kind] || "친선"}</b><span>{context(row, label)}</span></span>
-      {turn > 0 && <span className="bt-win"><Fig value={String(Math.min(99, turn))} h={32} label={`${turn}턴`} /></span>}
+      <span className="bt-live-say"><b>{KIND_WORD()[row.kind] || L("친선", "Friendly")}</b><span>{context(row, label)}</span></span>
+      {turn > 0 && <span className="bt-win"><Fig value={String(Math.min(99, turn))} h={32} label={L(`${turn}턴`, `Turn ${turn}`)} /></span>}
     </span>
     {strip(row.p2_name, p2, true)}
     {strip(row.p1_name, p1, false)}
@@ -105,21 +106,21 @@ export function LiveHall({ res, rows, onOpen, onRetry }) {
   const list = all.filter(r => (kind === "all" || r.kind === kind) && (format === "all" || (format === "doubles") === isDoubles(r.format_id)));
   const count = n => (rows ? String(n) : null);
   const labels = useLabels(rows);
-  if (rows === false) return <ErrorNote action="다시 불러오기" onRetry={onRetry}>관전할 배틀을 불러오지 못했습니다.</ErrorNote>;
+  if (rows === false) return <ErrorNote action={L("다시 불러오기", "Reload")} onRetry={onRetry}>{L("관전할 배틀을 불러오지 못했습니다.", "Could not load the battles to watch.")}</ErrorNote>;
   return <>
     <div className="stack bt-hall-counts">
-      <Counter label="진행 중" value={count(all.length)} lamp={all.length > 0 ? "sig" : false} />
-      <Counter label="공식 경기" value={count(all.filter(r => r.kind === "official").length)} />
-      <Counter label="도전의 탑" value={count(all.filter(r => r.kind === "streak").length)} />
+      <Counter label={L("진행 중", "Live")} value={count(all.length)} lamp={all.length > 0 ? "sig" : false} />
+      <Counter label={L("공식 경기", "Official match")} value={count(all.filter(r => r.kind === "official").length)} />
+      <Counter label={L("도전의 탑", "Challenge Tower")} value={count(all.filter(r => r.kind === "streak").length)} />
     </div>
     <div className="bt-hall-filters">
-      {[["종류", kind, setKind, KINDS], ["형식", format, setFormat, FORMATS]].map(([label, value, set, options]) =>
+      {[[L("종류", "Type"), kind, setKind, KINDS()], [L("형식", "Format"), format, setFormat, FORMATS()]].map(([label, value, set, options]) =>
         <span key={label} className="bt-hall-filter"><span className="t12 dim" aria-hidden="true">{label}</span><Chips value={value} onChange={set} label={label} options={options} /></span>)}
     </div>
     {!rows ? <Loader />
       : !list.length ? (all.length
-        ? <Empty title="조건에 맞는 배틀이 없습니다." />
-        : <Empty title="지금 진행 중인 배틀이 없습니다." />)
+        ? <Empty title={L("조건에 맞는 배틀이 없습니다.", "No battles match these filters.")} />
+        : <Empty title={L("지금 진행 중인 배틀이 없습니다.", "No battles are live right now.")} />)
       : <div className="stack bt-live-list">
         {list.map((r, i) => <LiveCard key={r.id} res={res} row={r} label={labels[r.id]} lead={i === 0 && r.kind === "official"} onOpen={onOpen} />)}
       </div>}

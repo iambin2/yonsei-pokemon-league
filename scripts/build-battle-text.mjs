@@ -14,6 +14,10 @@ import { KO } from "../src/data/teamBuilderLocalization.js";
 export const SHOWDOWN_COMMIT = "035c1a1f3c2ed286cda4c0d8623800699cd2c1c0";
 const BASE = `https://raw.githubusercontent.com/smogon/pokemon-showdown/${SHOWDOWN_COMMIT}/data/text`;
 const OUTPUT = new URL("../src/data/battle-text-ko.json", import.meta.url);
+// the same messages in Showdown's own English, for a player who switches the battle to English (src/services/battleLang.js),
+// and what each move, ability and item does in its English short description (the Korean side is battle-info-ko.json)
+const OUTPUT_EN = new URL("../src/data/battle-text-en.json", import.meta.url);
+const INFO_EN = new URL("../src/data/battle-info-en.json", import.meta.url);
 const DROP = new Set(["desc", "shortDesc", "flavor"]);
 const CHAMPIONS = new URL("../src/data/champions-data.json", import.meta.url);
 
@@ -126,6 +130,23 @@ export function buildBattleText(files, champions = { pokedex: {}, speciesNames: 
   });
 }
 
+// English: Showdown's English as it is, no Korean under it
+export function buildBattleTextEn(files) {
+  const en = name => Object.values(evaluate(files[`en/${name}`]))[0];
+  const names = evaluate(files["en/names"]);
+  const pokedex = Object.fromEntries(Object.entries(merge(en("pokedex"))).map(([id, row]) => [id, row.name]));
+  return {
+    commit: SHOWDOWN_COMMIT,
+    default: merge(en("default")), moves: merge(en("moves")), abilities: merge(en("abilities")), items: merge(en("items")),
+    pokedex, stats: { ...names.StatNames }, types: { ...names.TypeNames },
+  };
+}
+export function buildBattleInfoEn(files) {
+  const en = name => Object.values(evaluate(files[`en/${name}`]))[0];
+  const said = table => Object.fromEntries(Object.entries(en(table)).map(([id, row]) => [id, row?.shortDesc || row?.desc]).filter(([, d]) => typeof d === "string" && d));
+  return { moves: said("moves"), abilities: said("abilities"), items: said("items") };
+}
+
 export function validateBattleText(data) {
   const problems = [];
   if (!/^\{POKEMON\}의 \*\*\{MOVE\}\*\*!$/.test(data.default?.default?.move || "")) problems.push("the move message is not the Korean one");
@@ -148,4 +169,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const json = JSON.stringify(validateBattleText(buildBattleText(files, JSON.parse(readFileSync(CHAMPIONS, "utf8")))));
   writeFileSync(OUTPUT, json);
   console.log(`${fileURLToPath(OUTPUT)}: ${(json.length / 1024).toFixed(0)} KB`);
+  const english = buildBattleTextEn(files);
+  if (english.moves?.flamethrower?.name !== "Flamethrower" || english.pokedex?.charizard !== "Charizard") throw new Error("the English battle text failed validation");
+  writeFileSync(OUTPUT_EN, JSON.stringify(english));
+  writeFileSync(INFO_EN, JSON.stringify(buildBattleInfoEn(files)));
+  console.log(`${fileURLToPath(OUTPUT_EN)}, ${fileURLToPath(INFO_EN)}`);
 }

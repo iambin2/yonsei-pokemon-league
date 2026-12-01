@@ -4,10 +4,11 @@
    2026-11-24 사용자: "난이도도 직관적이게 상중하로", 대표 포켓몬도 그 세기에 어울리게(하 이브이, 중 루카리오, 상 한카리아스).
    id(porygon…)는 저장된 배틀과 도전의 탑이 읽는 이름이라 그대로 둔다.
    로비(화면)와 워커(컴퓨터)가 함께 읽으므로 무거운 것을 들이지 않는다. 세기는 docs/BATTLE_COMPUTER.md 5장에 잰 대로다: 폴리곤2는 폴리곤Z에 100판 34%, 폴리곤은 폴리곤2에 60판 32%. */
+import { L } from "./battleLang.js";
 export const LEVELS = {
-  porygon: { label: "하", species: "Eevee", options: { reads: false, rollout: false, budgetMs: 300, slack: 0.6, mistake: 0.3 } },
-  porygon2: { label: "중", species: "Lucario", options: { reads: false, budgetMs: 500, slack: 0.35, mistake: 0.18 } },
-  porygonz: { label: "상", species: "Garchomp", options: {} },
+  porygon: { get label() { return L("하", "Easy"); }, species: "Eevee", options: { reads: false, rollout: false, budgetMs: 300, slack: 0.6, mistake: 0.3 } },
+  porygon2: { get label() { return L("중", "Normal"); }, species: "Lucario", options: { reads: false, budgetMs: 500, slack: 0.35, mistake: 0.18 } },
+  porygonz: { get label() { return L("상", "Hard"); }, species: "Garchomp", options: {} },
 };
 export const LEVEL_IDS = Object.keys(LEVELS);
 // a battle kept from before the levels (or with an unknown one) is played at the computer's full strength, as it was started

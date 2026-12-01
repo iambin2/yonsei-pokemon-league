@@ -2,6 +2,7 @@
    scripts/build-cries.py가 public/cries/<도감 번호>.m4a로 받아 둔 것이고, Web Audio로 튼다. 브라우저는 손길 없이 소리를 내지 않으므로
    첫 탭이 소리를 깨운다. 그 전이나 파일이 없으면 조용히 넘어가고, 무대는 울음이 끝날 때까지 기다린다(cry가 그때 풀린다). */
 import CRY_DB from "./cryLevels.js";
+import { L } from "../../services/battleLang.js";
 
 const AC = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
 let ctx = null;
@@ -32,7 +33,9 @@ export function primeAudio(idle = () => Promise.resolve()) {
 /* the sound sheet (BattlePage.jsx SoundSheet, 2026-11-20): 전체 and four channels, each a level 0 to 1 and a mute, remembered on the
    device. 배경음악 (music.js), 울음소리 (cry below), 기술 효과음 and 알림음 (sfx.js: the keys, the clock, the turn, the lamps and the result
    are 알림음, every other sound 기술 효과음). Each channel is one gain into 전체's, made on the live context as a sound first needs it */
-export const CHANNELS = [["all", "전체"], ["music", "배경음악"], ["cry", "울음소리"], ["fx", "기술 효과음"], ["ui", "알림음"]];
+// each label is read as it is drawn ([key, label] destructuring reads the getter), so the sheet follows the battle's language
+export const CHANNELS = [["all", "전체", "All"], ["music", "배경음악", "Music"], ["cry", "울음소리", "Cries"], ["fx", "기술 효과음", "Move effects"], ["ui", "알림음", "Alerts"]]
+  .map(([k, ko, en]) => Object.defineProperty([k], 1, { get: () => L(ko, en), enumerable: true }));
 const MIX_KEY = "ypl-battle:mix";
 const MIX_DEFAULT = { all: 1, music: .5, cry: 1, fx: 1, ui: 1 };
 let mix = (() => {

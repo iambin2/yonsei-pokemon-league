@@ -21,10 +21,12 @@ const SHOWN = 12;
    도전의 탑's board comes ranked from the database. unit says what the points count (연승). A row's live run carries the amber lamp with
    도전 중, and its open is its door. rows null is the table's places standing at their size while the ranking is read (data-wait), so
    nothing under it moves when the rows light into them. A row of one's own carries 나 after the name, as the records' table does. lead
-   false keeps the first row at a row's size (a ranking whose first places stand on a podium over it). */
-export default function StandTable({ rows, total, onName, open = false, onMore, shown: limit = SHOWN, placed = false, unit = "점", lead = true }) {
+   false keeps the first row at a row's size (a ranking whose first places stand on a podium over it). en: the battle's tables read in
+   English when the battle is switched to it (src/services/battleLang.js); every other page passes nothing and stays Korean. */
+export default function StandTable({ rows, total, onName, open = false, onMore, shown: limit = SHOWN, placed = false, unit = "점", lead = true, en = false }) {
+  const W = (ko, english) => (en ? english : ko);
   // the head is the same element while the rows are read and after, and stands through their arrival (data-kept, motion.js light)
-  const head = <div className="st-head t12 dim" aria-hidden="true" data-kept=""><span>순위</span><span>트레이너</span><span>{unit === "점" ? "점수" : unit}</span></div>;
+  const head = <div className="st-head t12 dim" aria-hidden="true" data-kept=""><span>{W("순위", "Rank")}</span><span>{W("트레이너", "Trainer")}</span><span>{unit === "점" ? W("점수", "Points") : unit}</span></div>;
   if (!rows) return <><div className="line-score st" aria-hidden="true" data-wait="">
     {head}<div className="pn st-row st-first" />{[1, 2, 3, 4].map(i => <div key={i} className="pn st-row" />)}
   </div></>;
@@ -42,21 +44,21 @@ export default function StandTable({ rows, total, onName, open = false, onMore, 
         const n = (seen.get(r.name) || 0) + 1; seen.set(r.name, n);
         const first = i === 0 && solo;
         const pts = r.points || 0;
-        const place = `${tied(r) ? "공동 " : ""}${r.rank}위`;
+        const place = W(`${tied(r) ? "공동 " : ""}${r.rank}위`, `${tied(r) ? "tied " : ""}#${r.rank}`);
         const line = r.note || "";
         const go = r.open || (onName ? (e) => onName(r.name, e.currentTarget) : null);
         const Box = go ? "button" : "div";
         return <Box key={`${r.name}#${n}`} {...(go ? { type: "button", onClick: go } : {})} className={"pn st-row" + (first ? " st-first" : "") + (line ? " two" : "")}
-          aria-label={`${place} ${r.name}${r.mine ? ", 나" : ""}, ${pts}${unit}${line ? `, ${line}` : ""}${r.live ? ", 도전 중" : ""}`}>
+          aria-label={`${place} ${r.name}${r.mine ? W(", 나", ", me") : ""}, ${pts}${W("", " ")}${unit}${line ? `, ${line}` : ""}${r.live ? W(", 도전 중", ", climbing") : ""}`}>
           <span className="st-place">{r.live && <i className="lamp sig" aria-hidden="true" />}{r.rank}</span>
           <span className="st-main">
-            <b className={first ? "t32" : "t15"}>{r.name}{r.mine && <span className="t12 dim rc-me">나</span>}{r.live && <span className="t12 st-live"> 도전 중</span>}</b>
+            <b className={first ? "t32" : "t15"}>{r.name}{r.mine && <span className="t12 dim rc-me">{W("나", "me")}</span>}{r.live && <span className="t12 st-live">{W(" 도전 중", " climbing")}</span>}</b>
             {line && <span className="t12 dim reg">{line}</span>}
           </span>
-          <span className={"st-pts" + (pts ? "" : " mute")}>{first ? <Fig value={String(pts)} h={40} label={`${pts}${unit}`} /> : <span className="st-n">{koNumber(pts)}</span>}<span className="t12 dim">{unit}</span></span>
+          <span className={"st-pts" + (pts ? "" : " mute")}>{first ? <Fig value={String(pts)} h={40} label={`${pts}${W("", " ")}${unit}`} /> : <span className="st-n">{koNumber(pts)}</span>}<span className="t12 dim">{unit}</span></span>
         </Box>;
       })}
     </div>
-    {!open && ranked.length > limit && onMore && <div className="rank-more"><Button variant="second" line onClick={onMore}>{total || ranked.length}명 전체 보기</Button></div>}
+    {!open && ranked.length > limit && onMore && <div className="rank-more"><Button variant="second" line onClick={onMore}>{W(`${total || ranked.length}명 전체 보기`, `See all ${total || ranked.length}`)}</Button></div>}
   </>);
 }

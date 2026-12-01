@@ -89,8 +89,8 @@ const newMon = (side, name, slot) => ({ ident: `${side}: ${name}`, side, name, s
 const GUARDS = new Set(["protect", "detect", "spikyshield", "kingsshield", "banefulbunker", "silktrap", "burningbulwark", "obstruct", "maxguard", "wideguard", "quickguard"]);
 
 /* text: battle-text-ko.json. moves: champions-data.json의 기술 표(분류, 타입, 대상). pokedex: 같은 파일의 포켓몬 표(폼이 바뀔 때의 특성).
-   perspective: 이 화면의 주인(p1 또는 p2). */
-export function createBattleReader({ text, moves = {}, pokedex = {}, perspective = "p1" }) {
+   perspective: 이 화면의 주인(p1 또는 p2). trainerName: a trainer's name as the screen says it (the battle's language names the computer). */
+export function createBattleReader({ text, moves = {}, pokedex = {}, perspective = "p1", trainerName = name => name }) {
   const state = newBattleState();
   const tables = { move: text.moves, ability: text.abilities, item: text.items };
 
@@ -148,7 +148,9 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
       if (modifiers.endsWith(":directional") && source[at + whole.length] === "로") word = word.slice(0, -1);
       return word;
     });
-    const said = out.replace(/\*\*/g, "").trim();
+    const trimmed = out.replace(/\*\*/g, "").trim();
+    // Showdown's English begins a line in lower case ("the opposing Garchomp used…"), as its own client capitalises it
+    const said = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
     // a line in brackets is Showdown's own note, never the game's ("(비가 계속 내리고 있다)", Roost's lost Flying type)
     return said.startsWith("(") ? null : said;
   };
@@ -238,7 +240,7 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
     }
 
     switch (cmd) {
-      case "player": if (args[1]) state.players[args[0]] = args[1]; break;
+      case "player": if (args[1]) state.players[args[0]] = trainerName(args[1]); break;
       case "gametype": state.gameType = args[0]; break;
       case "poke": state.sides[args[0]].preview.push(parseDetails(args[1]).species); break;
       // Roost's grounding lasts the turn it was used: it goes with the turn's upkeep (a switch asked for after it comes before the next turn)

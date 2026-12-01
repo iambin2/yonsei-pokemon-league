@@ -17,6 +17,7 @@ export { STATUS, effLabel, effectWord, effectiveness };
 import Fig from "../../components/common/Fig.jsx";
 import { Bar, Mon } from "../../components/common/Board.jsx";
 import Icon from "../../components/common/Icon.jsx";
+import { L, trainerName } from "../../services/battleLang.js";
 
 /* 배틀 무대 (DESIGN.md "Battle", The stage). 경기장 위에 두 편이 마주 서고, 각 포켓몬 머리 위에 쇼다운처럼 상태 막대가 뜬다.
    날씨, 필드, 룸, 벽, 설치기는 무대 위에 그대로 남아 보이고, 기록 한 줄마다 stageFx.js의 연출이 돈다.
@@ -59,7 +60,7 @@ function turnsLeft(id, since, turn) {
   const base = LASTS[id] || STRETCH[id];
   if (!base || since == null) return "";
   const left = Math.max(1, Math.min(base, base - (turn - since)));
-  return STRETCH[id] ? `${left}~${left + 3}턴` : `${left}턴`;
+  return STRETCH[id] ? L(`${left}~${left + 3}턴`, `${left}~${left + 3} turns`) : L(`${left}턴`, `${left} turn${left === 1 ? "" : "s"}`);
 }
 const multiplier = (stat, n) => {
   const b = stat === "accuracy" || stat === "evasion" ? 3 : 2;
@@ -143,6 +144,8 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
   const done = useRef(0);
   const running = useRef(false);
   const seenEpoch = useRef(epoch);
+  // the language the log was read in: a switch reads it again from the start in the other one
+  const seenText = useRef(res.text);
   const latest = useRef({ log, epoch });
   latest.current = { log, epoch };
   const stageRef = useRef(null);
@@ -156,14 +159,14 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
   // the newest log, read when a run ends: lines that came while it played are played next, not left until the log moves again
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const reset = () => { reader.current = createBattleReader({ text: res.text, moves: res.detail.moves, pokedex: res.detail.pokedex, perspective }); done.current = 0; };
+  const reset = () => { reader.current = createBattleReader({ text: res.text, moves: res.detail.moves, pokedex: res.detail.pokedex, trainerName, perspective }); done.current = 0; };
   if (!reader.current) reset();
 
   useEffect(() => {
     if (running.current || log == null) return;
     const all = String(log).split("\n");
-    if (epoch !== seenEpoch.current || all.length < done.current) {
-      seenEpoch.current = epoch; reset(); lines.set([]); said.set([]);
+    if (epoch !== seenEpoch.current || all.length < done.current || seenText.current !== res.text) {
+      seenEpoch.current = epoch; seenText.current = res.text; reset(); lines.set([]); said.set([]);
       // what a cut-off run left on the stage (a Mega Evolution's dark, the opening's hidden leads and plates) goes back first
       if (stageRef.current) { fx.clearFinal(stageRef.current); fx.settle(stageRef.current); stageRef.current.classList.remove("bs-intro"); }
     }
@@ -206,7 +209,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
       const own = key => key.startsWith(perspective);
       // the cry of the one standing in a slot (DESIGN.md "Battle", Cries): its own as it comes out, lower as it falls
       const cryOf = (key, rate = 1) => { const mon = R.state.sides[key.slice(0, 2)].active[key.charCodeAt(2) - 97]; return cry(cryKey(res, mon?.species), rate); };
-      const word = key => { const mon = R.state.sides[key.slice(0, 2)].active[key.charCodeAt(2) - 97]; return mon ? `${own(key) ? "" : "상대 "}${R.speciesName(mon.species)}` : ""; };
+      const word = key => { const mon = R.state.sides[key.slice(0, 2)].active[key.charCodeAt(2) - 97]; return mon ? `${own(key) ? "" : L("상대 ", "Opposing ")}${R.speciesName(mon.species)}` : ""; };
       // the blow being played: who struck with what, and what the lines after it said about each target
       const freshBlow = () => ({ from: "", type: "", crit: new Set(), strong: new Set(), weak: new Set(), hit: new Set(), hits: {}, on: false });
       let blow = freshBlow();
@@ -271,7 +274,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
         chained = chain;
         const stage = stageRef.current;
         const k = event?.ident ? keyOf(event.ident) : "";
-        if (reveal) { fx.popup(stage, keyOf(reveal.ident), `${word(keyOf(reveal.ident))}의 특성`, reveal.ability, own(keyOf(reveal.ident))); await fx.wait(420); }
+        if (reveal) { fx.popup(stage, keyOf(reveal.ident), L(`${word(keyOf(reveal.ident))}의 특성`, `${word(keyOf(reveal.ident))}'s ability`), reveal.ability, own(keyOf(reveal.ident)), "ability"); await fx.wait(420); }
         // lines the reader keeps as words alone still show on the stage
         const raw = part(line, 1), rk = keyOf(part(line, 2));
         if (raw === "-activate" && /confusion/i.test(part(line, 3))) await fx.sway(stage, rk);
@@ -446,8 +449,8 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
             if (!event.on && blow.on) { fx.shatter(stage, event.side === perspective, event.id); await fx.wait(100); show(); break; }
             show(); await fx.wait(420); break;
           case "protect": await fx.shield(stage, k, event.id); break;
-          case "ability": fx.popup(stage, k, `${word(k)}의 특성`, event.name, own(k)); await fx.wait(420); show(); break;
-          case "item": fx.popup(stage, k, `${word(k)}의 도구`, event.name, own(k)); await fx.wait(420); show(); break;
+          case "ability": fx.popup(stage, k, L(`${word(k)}의 특성`, `${word(k)}'s ability`), event.name, own(k), "ability"); await fx.wait(420); show(); break;
+          case "item": fx.popup(stage, k, L(`${word(k)}의 도구`, `${word(k)}'s item`), event.name, own(k), "item"); await fx.wait(420); show(); break;
           case "volatile":
             // the doll put up or gone (broken, or the move that made it failed): the one standing sinks and the other rises in its place;
             // a Pokémon already out of its doll to use a move only stays out. A broken doll waits under its words a moment first, as in
@@ -505,7 +508,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
       if (latest.current.log !== log || latest.current.epoch !== epoch) setKick(n => n + 1);
       else setPlaying(false);
     })();
-  }, [log, kick, epoch]);
+  }, [log, kick, epoch, res.text]);
 
   // read: how many lines of the log the stage has taken in, so a replay knows when a turn has finished playing
   return { scene, lines, said, playing, stageRef, read: done.current, ready: () => warming.current || Promise.resolve(), state: reader.current.state, speciesName: reader.current.speciesName };
@@ -537,7 +540,7 @@ function Plate({ slotKey: key, mon, own, res, onInfo }) {
   const name = nameOf(res, mon.species);
   return (
     <button type="button" className={"bt-plate" + (own ? " own" : "") + (gone ? " out" : "")} data-bar={key} onClick={onInfo}
-      aria-label={`${own ? "" : "상대 "}${name} 정보, ${mon.fainted ? "쓰러짐" : `HP ${hp}${exact ? ` / ${mon.maxhp}` : "%"}`}`}>
+      aria-label={L(`${own ? "" : "상대 "}${name} 정보, ${mon.fainted ? "쓰러짐" : `HP ${hp}${exact ? ` / ${mon.maxhp}` : "%"}`}`, `${own ? "" : "Opposing "}${name} info, ${mon.fainted ? "fainted" : `HP ${hp}${exact ? ` / ${mon.maxhp}` : "%"}`}`)}>
       <span className="bt-plate-top" key={mon.name}>
         <b className="bt-plate-name">{name}</b>
         {mon.gender && <i className={`bt-sex ${mon.gender}`} aria-hidden="true">{mon.gender === "M" ? "♂" : "♀"}</i>}
@@ -549,7 +552,7 @@ function Plate({ slotKey: key, mon, own, res, onInfo }) {
       </span>
       <span className="bt-plate-hp">
         <Gauge share={share} />
-        <span className="bt-plate-num">{gone ? "쓰러짐" : exact ? `${hp}/${mon.maxhp}` : `${hp}%`}</span>
+        <span className="bt-plate-num">{gone ? L("쓰러짐", "Fainted") : exact ? `${hp}/${mon.maxhp}` : `${hp}%`}</span>
       </span>
       {/* a stage as the games show it, an arrow and its count (2026-11-18: 방어 ×1.5 read as a calculator's figure); the multiplier
           stays in the Pokémon's card, where its stats are */}
@@ -632,7 +635,7 @@ export function Roster({ list, slots = 0, label }) {
     {Array.from({ length: Math.max(0, slots - list.length) }, (_, i) => <span key={`e${i}`} className="stand bt-rm none"><i className="floor" /><b className="bt-rm-q">?</b></span>)}
   </span>;
 }
-export const rosterSaid = (res, list) => list.map(m => `${nameOf(res, m.species)}${m.light === "off" ? " 쓰러짐" : m.light === "lit" ? " 나와 있음" : m.light === "mute" ? " 아직 나오지 않음" : ""}${m.status ? ` ${STATUS[m.status]}` : ""}`).join(", ");
+export const rosterSaid = (res, list) => list.map(m => `${nameOf(res, m.species)}${m.light === "off" ? L(" 쓰러짐", " fainted") : m.light === "lit" ? L(" 나와 있음", " in battle") : m.light === "mute" ? L(" 아직 나오지 않음", " not seen yet") : ""}${m.status ? ` ${STATUS[m.status]}` : ""}`).join(", ");
 
 /* own: our side, whose brought Pokémon (known) we know before they come out; the ones a team preview left at home are not shown, as
    the games show only the party brought. A player opens their own party's sets from it (onParty): the strip itself is the key, its
@@ -649,12 +652,12 @@ function Strip({ side, scene, name, res, known, onParty }) {
   }));
   const Tag = onParty ? "button" : "div";
   return (
-    <Tag {...(onParty ? { type: "button", onClick: onParty, "aria-label": `${name}의 파티 열기` } : {})} className={"bt-strip" + (own ? " own" : " foe") + (onParty ? " key" : "")}>
+    <Tag {...(onParty ? { type: "button", onClick: onParty, "aria-label": L(`${name}의 파티 열기`, `Open ${name}'s team`) } : {})} className={"bt-strip" + (own ? " own" : " foe") + (onParty ? " key" : "")}>
       <span className="bt-strip-row">
       <b className="bt-trainer">{name}</b>
       {/* a battle without a team preview shows a foe only once it comes out: the rest of the six wait as bare floors */}
-      <Roster list={list} slots={own || s?.roster?.length >= SIX ? 0 : SIX} label={`${name}의 파티, ${rosterSaid(res, list)}`} />
-      {onParty && <span className="bt-strip-more" aria-hidden="true"><Icon n="chevr" size={16} />{own ? "내 파티" : "파티"}</span>}
+      <Roster list={list} slots={own || s?.roster?.length >= SIX ? 0 : SIX} label={L(`${name}의 파티, ${rosterSaid(res, list)}`, `${name}'s team, ${rosterSaid(res, list)}`)} />
+      {onParty && <span className="bt-strip-more" aria-hidden="true"><Icon n="chevr" size={16} />{own ? L("내 파티", "My team") : L("파티", "Team")}</span>}
       </span>
     </Tag>
   );
@@ -704,7 +707,7 @@ export function ResultBand({ result, res, className = "bt-say bt-result" }) {
   return <div className={className + (result.won ? " inv" : "")} role="status">
     <div className="bt-result-main"><b>{result.title}</b><span>{result.line}</span></div>
     <div className="bt-result-sides">{result.sides.map(s => <span key={s.name} className="bt-result-side"><small>{s.name}</small>
-      <span className="bt-result-mons">{s.mons.map((m, i) => <img key={`${m.species}${i}`} className={m.out ? "out" : ""} src={spriteUrl(m.species)} alt={`${nameOf(res, m.species)}${m.out ? ", 쓰러짐" : ""}`} draggable="false" onError={onSpriteError()} />)}</span></span>)}</div>
+      <span className="bt-result-mons">{s.mons.map((m, i) => <img key={`${m.species}${i}`} className={m.out ? "out" : ""} src={spriteUrl(m.species)} alt={`${nameOf(res, m.species)}${m.out ? L(", 쓰러짐", ", fainted") : ""}`} draggable="false" onError={onSpriteError()} />)}</span></span>)}</div>
   </div>;
 }
 export function Say({ said: box, ask, result = null, res = null }) {
@@ -723,7 +726,7 @@ function Clock({ left, mine, held = false }) {
   if (left == null) return null;
   const share = Math.max(0, Math.min(1, left / CLOCK));
   const tone = held ? " held" : left <= 10 ? " hot" : left <= 30 ? " warm" : "";
-  return <div className={"bt-clock" + tone + (mine ? " mine" : "")} role="timer" aria-label={held ? `시계 멈춤, ${left}초 남음` : `${mine ? "내 선택" : "선택"}까지 ${left}초`}>
+  return <div className={"bt-clock" + tone + (mine ? " mine" : "")} role="timer" aria-label={held ? L(`시계 멈춤, ${left}초 남음`, `Clock paused, ${left}s left`) : L(`${mine ? "내 선택" : "선택"}까지 ${left}초`, `${left}s to ${mine ? "your choice" : "choose"}`)}>
     <Fig value={String(left)} h={32} label="" />
     <i aria-hidden="true"><b style={{ "--f": share }} /></i>
   </div>;
@@ -859,13 +862,13 @@ export function LobbyStage({ leads: asked, doubles, label, awaiting = false, ran
 export function LobbyArena({ res, foe, foeNote = "", foeMuted = false, waiting = false, ours, six = [], foeWord = "", oursWord = "", onFoe = null, onOurs = null, children }) {
   const list = six.map(species => ({ species, light: "lit", share: null }));
   const who = <>{waiting && <i className="lamp sig" aria-hidden="true" />}<b className={"bt-trainer" + (foeMuted ? " mute" : "")}>{foe}</b>{foeNote && <span className="bt-who-note">{foeNote}</span>}</>;
-  const party = list.length ? <Roster list={list} label={`내 파티, ${rosterSaid(res, list)}`} /> : oursWord ? <span className="bt-strip-word">{oursWord}</span> : null;
+  const party = list.length ? <Roster list={list} label={L(`내 파티, ${rosterSaid(res, list)}`, `My team, ${rosterSaid(res, list)}`)} /> : oursWord ? <span className="bt-strip-word">{oursWord}</span> : null;
   /* the arena lights as one thing with the page (data-rise, motion.js light): its strips stood lit in the first frame beside panels
      still dark, and the court's box stood black for the frame before its picture was drawn (2026-11-10, coming back from a battle) */
   return <div className="bt-arena bt-lobby-arena" data-rise="">
     <div className="bt-strip foe">
       <span className="bt-strip-row">
-        {onFoe ? <button type="button" className="bt-who bt-strip-key" onClick={onFoe} aria-haspopup="dialog" aria-label={`상대 바꾸기, ${foe} ${foeNote} ${foeWord}`}>
+        {onFoe ? <button type="button" className="bt-who bt-strip-key" onClick={onFoe} aria-haspopup="dialog" aria-label={L(`상대 바꾸기, ${foe} ${foeNote} ${foeWord}`, `Change opponent, ${foe} ${foeNote} ${foeWord}`)}>
           {foeWord && <span className="bt-strip-word">{foeWord}</span>}{who}<Icon n="chevr" size={16} /></button>
           : <span className="bt-who">{who}</span>}
         {!onFoe && foeWord && <span className="bt-strip-word">{foeWord}</span>}
@@ -875,7 +878,7 @@ export function LobbyArena({ res, foe, foeNote = "", foeMuted = false, waiting =
     <div className="bt-strip own">
       <span className="bt-strip-row">
         {ours}
-        {onOurs ? <button type="button" className="bt-strip-key bt-party-key" onClick={onOurs} aria-haspopup="dialog" aria-label={`파티 바꾸기, ${list.length ? rosterSaid(res, list) : oursWord}`}>
+        {onOurs ? <button type="button" className="bt-strip-key bt-party-key" onClick={onOurs} aria-haspopup="dialog" aria-label={L(`파티 바꾸기, ${list.length ? rosterSaid(res, list) : oursWord}`, `Change team, ${list.length ? rosterSaid(res, list) : oursWord}`)}>
           {party}<Icon n="chevr" size={16} /></button> : party}
       </span>
     </div>
@@ -889,7 +892,7 @@ const STAT_KEYS = ["hp", "atk", "def", "spa", "spd", "spe"];
    has left, and a muted cell for each move not yet seen), what it carries (특성, 도구), how strong it is (base stats as bars, the
    stage's changes beside them, the Lv50 speed range), and what hits it (약점 and 무효 as type tags). Lit is what is known, dim what
    is not. */
-const STAT_SHORT = { hp: "HP", atk: "공격", def: "방어", spa: "특공", spd: "특방", spe: "스피드" };
+const STAT_SHORT = k => (k === "hp" ? "HP" : STAT[k]);
 function MonInfo({ res, mon, own, onClose }) {
   if (!mon) return null;
   const dex = res.detail.pokedex[toID(mon.species)] || {};
@@ -907,24 +910,24 @@ function MonInfo({ res, mon, own, onClose }) {
   const effects = (mon.volatiles || []).filter(v => !HIDDEN_VOLATILES.has(v));
   const mark = k => { const v = mon.boosts?.[k]; return v ? <span className={"bt-mark " + (v > 0 ? "up" : "down")}>{multiplier(k, v)}</span> : null; };
   return (
-    <Modal title={`${own ? "" : "상대 "}${nameOf(res, mon.species)}`} onClose={onClose}>
+    <Modal title={`${own ? "" : L("상대 ", "Opposing ")}${nameOf(res, mon.species)}`} onClose={onClose}>
       <div className="bt-info">
         <div className="pn stand bt-info-hero">
           <span className="floor" />
           <Mon src={spriteUrl(mon.species)} className="bt-info-mon" onError={onSpriteError()} />
           <span className="bt-info-id">
             <span className="tb-types">{types.map(typeTag)}</span>
-            <span className="t12 dim">{[`Lv${mon.level || 50}`, mon.gender === "M" ? "수컷" : mon.gender === "F" ? "암컷" : ""].filter(Boolean).join(", ")}</span>
+            <span className="t12 dim">{[`Lv${mon.level || 50}`, mon.gender === "M" ? L("수컷", "Male") : mon.gender === "F" ? L("암컷", "Female") : ""].filter(Boolean).join(", ")}</span>
           </span>
           <span className="bt-info-hp">
             {status && <span className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status]}</span>}
-            <b>{mon.fainted ? "쓰러짐" : hp}</b>
+            <b>{mon.fainted ? L("쓰러짐", "Fainted") : hp}</b>
           </span>
           <span className="bt-info-bar"><Gauge share={share} /></span>
         </div>
 
-        <section className="bt-info-block" aria-label={own ? "기술" : "보인 기술"}>
-          <span className="t12 dim">{own ? "기술" : `보인 기술 ${moves.length}/4`}</span>
+        <section className="bt-info-block" aria-label={own ? L("기술", "Moves") : L("보인 기술", "Seen moves")}>
+          <span className="t12 dim">{own ? L("기술", "Moves") : L(`보인 기술 ${moves.length}/4`, `Seen moves ${moves.length}/4`)}</span>
           <div className="bt-info-moves">
             {moves.map(m => {
               const data = res.detail.moves[toID(m)] || {}, max = maxPP(res, m), used = mon.ppUsed?.[toID(m)] || 0;
@@ -932,20 +935,20 @@ function MonInfo({ res, mon, own, onClose }) {
                 <b>{res.text.moves[toID(m)]?.name || m}</b>{max && <i>{`${Math.max(0, max - used)}/${max}`}</i>}
               </span>;
             })}
-            {Array.from({ length: unseen }, (_, i) => <span key={`u${i}`} className="bt-info-unseen">모름</span>)}
+            {Array.from({ length: unseen }, (_, i) => <span key={`u${i}`} className="bt-info-unseen">{L("모름", "Unknown")}</span>)}
           </div>
         </section>
 
         <div className="bt-info-facts">
-          <span className="pn"><small>특성</small><b className={mon.ability ? "" : "unknown"}>{mon.ability ? abilityName(mon.ability) : (dex.abilities || []).map(abilityName).join(" 또는 ")}</b></span>
-          <span className="pn"><small>도구</small><b className={mon.item ? "" : "unknown"}>{mon.item ? res.text.items[toID(mon.item)]?.name || mon.item : "모름"}</b></span>
+          <span className="pn"><small>{L("특성", "Ability")}</small><b className={mon.ability ? "" : "unknown"}>{mon.ability ? abilityName(mon.ability) : (dex.abilities || []).map(abilityName).join(L(" 또는 ", " or "))}</b></span>
+          <span className="pn"><small>{L("도구", "Item")}</small><b className={mon.item ? "" : "unknown"}>{mon.item ? res.text.items[toID(mon.item)]?.name || mon.item : L("모름", "Unknown")}</b></span>
         </div>
 
-        {dex.baseStats && <section className="bt-info-block" aria-label="종족값">
-          <span className="t12 dim">종족값</span>
+        {dex.baseStats && <section className="bt-info-block" aria-label={L("종족값", "Base stats")}>
+          <span className="t12 dim">{L("종족값", "Base stats")}</span>
           <div className="pn bt-info-stats">
             {STAT_KEYS.map(k => <span key={k} className="bt-info-stat">
-              <small>{STAT_SHORT[k]}</small>
+              <small>{STAT_SHORT(k)}</small>
               <Bar value={dex.baseStats[k] / 200} />
               <b>{dex.baseStats[k]}</b>
               <span className="bt-info-stat-side">{k === "spe" ? <>{mark(k)}<span className="t12 dim">{`${lo}~${hi}`}</span></> : mark(k)}</span>
@@ -958,10 +961,10 @@ function MonInfo({ res, mon, own, onClose }) {
           {effects.map(v => <span key={v} className="bt-mark">{effectWord(res, v)}</span>)}
         </div>}
 
-        {(["4", "2", "0"].some(m => weak[m]?.length)) && <section className="bt-info-block" aria-label="상성">
-          <span className="t12 dim">받는 상성</span>
+        {(["4", "2", "0"].some(m => weak[m]?.length)) && <section className="bt-info-block" aria-label={L("상성", "Matchups")}>
+          <span className="t12 dim">{L("받는 상성", "Weaknesses")}</span>
           <div className="stack bt-info-match">
-            {[["4", "약점 ×4"], ["2", "약점 ×2"], ["0", "무효"]].map(([m, label]) => weak[m]?.length > 0 && <span key={m} className="pn">
+            {[["4", L("약점 ×4", "Weak ×4")], ["2", L("약점 ×2", "Weak ×2")], ["0", L("무효", "Immune")]].map(([m, label]) => weak[m]?.length > 0 && <span key={m} className="pn">
               <small>{label}</small><span className="tb-types">{weak[m].map(typeTag)}</span>
             </span>)}
           </div>

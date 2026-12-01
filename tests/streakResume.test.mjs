@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 const store = new Map();
 globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 const source = readFileSync(new URL("../src/services/battleService.js", import.meta.url), "utf8")
-  .replace('import { callFunction, supa } from "../storage.js";', "const callFunction = null, supa = null;");
+  .replace('import { callFunction, supa } from "../storage.js";', "const callFunction = null, supa = null;")
+  .replace("from \"./battleLang.js\"", `from "${new URL("../src/services/battleLang.js", import.meta.url).href}"`);
 const { keepStreakResume, readStreakDraft, currentStreakGame, readSeat } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 
 test("a run picked elsewhere replaces this device's stale draft with its game and seat", () => {

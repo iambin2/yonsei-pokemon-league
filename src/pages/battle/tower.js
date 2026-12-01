@@ -12,6 +12,7 @@
      4. that ground (.tw-veil) outlives the screen, moves by transform alone to the next screen's stage, and clears. */
 import { DUR, EASE_IN, EASE_OUT, INOUT, STAGGER, reduced } from "../../components/common/motion.js";
 import { sfx } from "./sfx.js";
+import { L } from "../../services/battleLang.js";
 import {
   FLOOR_H, ND, buildModel, cameraOf, mixView, modelBuilt, paletteOf, prebuildModel, refreshFontAtlas, render, rightEdgeOf, topOf, viewOf, warmTower,
 } from "./towerGL.js";
@@ -202,8 +203,8 @@ function computeClimbers(tw) {
   }
   const html = kept.map(k =>
     `<span class="tw-tag${k.on ? " on" : ""}" style="left:${f1(col)}px;top:${f1(k.ly)}px">`
-    + `<b>${k.it.live ? `<i class="lamp sig" aria-hidden="true"></i>` : ""}${escapeHTML(`${k.it.f}층`)}</b>`
-    + `<span>${k.it.n}<small>명</small></span></span>`
+    + `<b>${k.it.live ? `<i class="lamp sig" aria-hidden="true"></i>` : ""}${escapeHTML(L(`${k.it.f}층`, `Floor ${k.it.f}`))}</b>`
+    + `<span>${k.it.n}<small>${L("명", k.it.n === 1 ? " player" : " players")}</small></span></span>`
   ).join("");
   return { leads, html };
 }
