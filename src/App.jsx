@@ -20,6 +20,8 @@ import AdminModeBar from "./admin/AdminModeBar.jsx";
 import { STORAGE_MODE, onAdminSessionLost, restoreAdmin, signOutAdmin } from "./storage.js";
 import LazyContent from "./components/common/LazyContent.jsx";
 import Loader, { Busy } from "./components/common/Loader.jsx";
+import { lang } from "./i18n/lang.js";
+import { catalogReady, loadCatalog } from "./i18n/t.js";
 import { Arrived, LiveStrip } from "./components/common/Board.jsx";
 import { warmChampions } from "./components/home/homeFacts.js";
 import { setPageTitle } from "./components/layout/title.js";
@@ -97,6 +99,9 @@ export default function App() {
   // 시드는 저장소가 비었을 때만 쓰므로 첫 번들에서 뺐다. 재방문은 지난 사본으로 이미 그렸다: 같은 값이면 그대로 두고, 읽지 못하면 사본을 둔다.
   // the server's copy failed with no copy of our own: the seed is drawn, and the home says the records were not read (2026-11-23 audit, R-01)
   const [siteFailed,setSiteFailed]=useState(false);
+  // a reader of English or Japanese waits on the loader until that catalog is read, so the first screen is already in their language
+  const [langReady,setLangReady]=useState(catalogReady);
+  useEffect(()=>{ if(!langReady) loadCatalog(lang()).then(()=>setLangReady(true),()=>setLangReady(true)); },[]);
   useEffect(()=>{(async()=>{
     const fresh=await loadSiteData();
     if(fresh===seenSiteData()&&fresh) return;
@@ -306,7 +311,7 @@ export default function App() {
         moreOpen={Boolean(more)} onMore={toggleMore}/>
 
       <div className="wrap"><main className={"page"+(data?"":" page--wait")+(going?" is-going":"")} id="ypl-main" tabIndex={-1} key={view}>
-        {!data ? <Loader/> : <LazyContent>
+        {!data||!langReady ? <Loader/> : <LazyContent>
         <Arrived onArrive={firstLight}/>
         {live&&view!=="home"&&view!=="bracket"&&<LiveStrip name={live.name} onGo={()=>go("bracket")}/>}
         {view==="home"&&<HomePage data={shown} go={go} admin={admin} siteFailed={siteFailed} onRetrySite={refresh}/>}
