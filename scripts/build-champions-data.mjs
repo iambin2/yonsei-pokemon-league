@@ -46,7 +46,8 @@ export function buildDirectoryJson(data) {
     koreanByEnglish: new Map(Object.entries(data.speciesNames.koreanByEnglish)),
   };
   const rows = {};
-  for (const [id, r] of buildRecordsPokemonDirectory(data, names)) rows[id] = [r.dexNumber, r.canonicalName, r.baseSpecies, r.forme, r.displayName, r.type];
+  // the seventh column is the species' Japanese name, which the records page sets its form words around for a Japanese reader
+  for (const [id, r] of buildRecordsPokemonDirectory(data, names)) rows[id] = [r.dexNumber, r.canonicalName, r.baseSpecies, r.forme, r.displayName, r.type, data.speciesNames.japaneseById?.[r.dexNumber] || ""];
   return JSON.stringify(rows);
 }
 

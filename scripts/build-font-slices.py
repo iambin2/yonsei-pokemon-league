@@ -11,7 +11,8 @@ and core is written last, so its syllables never fetch rest.
 Japanese is Noto Sans JP (public/fonts/noto-sans-jp/NotoSansJP-wght.woff2, the variable font from google/fonts, OFL),
 instanced at 400, 600 and 700 and cut the same way under the family "YPL Noto JP", third in --font. Its core holds every kana,
 the CJK punctuation and the ideographs of the Japanese copy and game data (JA_TEXT); the other ideographs come in rest
-chunks of JA_CHUNK, so one stray kanji in a nickname fetches one small file. It never claims Hangul, and Freesentation
+chunks of JA_CHUNK (fixed, the core's kanji in them too, so they never change with the copy), so one stray kanji in a nickname
+fetches one small file. It never claims Hangul, and Freesentation
 never claims kana or ideographs. Punctuation both fonts have (「」『』【】〜, fullwidth ！（）？) goes to Freesentation: it
 is earlier in --font and its range is unchanged, so a Korean page stays exactly as it was; Noto fills the rest (、。・).
 Its core is preloaded only when the stored language (localStorage "ypl:lang:v1") is ja, by a script inside the markers.
@@ -127,13 +128,14 @@ def ja_faces():
     missing = sorted(c for c in used if c not in cmap)
     print(f"ja core missing: {len(missing)}" + (" " + "".join(map(chr, missing)) if missing else ""))
     core = sorted(c for c in cmap if within(c, KANA) or within(c, JA_PUNCTUATION) or c in used)
-    rest = sorted(c for c in cmap if within(c, IDEOGRAPHS) and c not in used)
-    # core comes last so it is checked first, as with Freesentation: a rest range may run over core's kanji, which keeps
-    # tokens.css short; Hangul breaks every run, so no range spans it
+    # rest is every ideograph of the font in fixed chunks, the core's kanji included, so the rest files are the same bytes whatever
+    # the copy says and a change of copy rewrites only the core (a run in which rest followed core rewrote some 15 MB each time);
+    # core comes last so it is checked first, as with Freesentation, and its kanji never fetch rest. Hangul breaks every run.
+    rest = sorted(c for c in cmap if within(c, IDEOGRAPHS))
     slices = [(f"rest{i // JA_CHUNK + 1}", rest[i:i + JA_CHUNK]) for i in range(0, len(rest), JA_CHUNK)] + [("core", core)]
     hangul = (HANGUL, range(0x1100, 0x1200), range(0x3130, 0x3190), range(0xA960, 0xA980), range(0xD7B0, 0xD800), range(0xFFA0, 0xFFDD))
     breaks = set().union(*hangul)
-    ranges = {tag: runs(cps, (set(cmap) if tag == "core" else set(cmap) - set(core)) | breaks) for tag, cps in slices}
+    ranges = {tag: runs(cps, set(cmap) | breaks) for tag, cps in slices}
     assert not any(within(c, hangul) for rs in ranges.values() for a, b in rs for c in range(a, b + 1)), "a Japanese slice claims Hangul"
     variable.flavor = None
     ttf = io.BytesIO()

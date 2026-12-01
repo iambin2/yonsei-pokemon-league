@@ -8,7 +8,7 @@ import { formatDate } from "../services/dateFormat.js";
 import { buildNormalizedRecordsProjection } from "../services/normalizedRecordsProjection.js";
 import { ALIGNMENTS, STAT_KEYS, STAT_LABELS, TYPE_KO, abilityName, dexRecord, itemName, moveName, natureName, spriteUrl } from "../services/teamBuilderCore.js";
 import { loadRecordsPokemonDirectory } from "../services/recordsPokemon.js";
-import { buildHallOfFameArtworkLookup, resolveHallOfFameArtwork } from "../services/hallOfFamePresentation.js";
+import { buildHallOfFameArtworkLookup, championOfLabel, generationWord, resolveHallOfFameArtwork } from "../services/hallOfFamePresentation.js";
 import { freshRead, peekRead } from "../services/readCache.js";
 import { buildIndividualPartyPreviewRows, buildTeamPartyPreviewRows, pokemonSamples, sampleUsage, trainerLeague } from "../services/recordsPresentation.js";
 import {
@@ -276,7 +276,7 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
 
 /* 트레이너 시트의 머리 아래 한 줄: 참가 횟수와 가진 챔피언 세대 */
 function trainerHint(profile) {
-  return [trainerLeague(profile) === "master" ? t("마스터") : t("루키"), t("참가 {0}회", [profile.history.length]), ...profile.champions.map((c) => t("{0} 챔피언", [generationText(c.gen)]))].join(", ");
+  return [trainerLeague(profile) === "master" ? t("마스터") : t("루키"), t("참가 {0}회", [profile.history.length]), ...profile.champions.map((c) => championOfLabel(c.gen))].join(", ");
 }
 
 /* 주소의 한 칸을 쓰거나 지운다. 지금 기록 항목을 바꿀 뿐 새 항목을 쌓지 않는다. */
@@ -1128,7 +1128,7 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
           <section className="rc-sec" aria-labelledby="rc-pk-ch-h">
             <SectionHead id="rc-pk-ch-h" title={t("역대 챔피언 엔트리")} />
             <div className="stack">
-              {pokemon.champions.map((item, index) => <Row key={`${item.gen}:${index}`} title={`${generationText(item.gen)} ${item.name}`} line={item.season} onClick={door(item.name)} />)}
+              {pokemon.champions.map((item, index) => <Row key={`${item.gen}:${index}`} title={`${generationWord(item.gen)} ${item.name}`} line={item.season} onClick={door(item.name)} />)}
             </div>
           </section>
         )}

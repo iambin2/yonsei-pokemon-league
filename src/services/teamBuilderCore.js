@@ -748,14 +748,15 @@ const speciesNameKey = name => String(name || "").toLowerCase().replace(/’/g, 
 export function localizedPokemonName(pokemon, koreanNames) {
   if (!pokemon) return "";
   const base = canonicalBaseName(pokemon.name);
-  const ko = koreanNames?.get?.(speciesNameKey(base));
+  // English has no table of its own: the base species' Showdown name takes the forms' English words ("Alolan Raichu", not "Raichu [Alolan Form]")
+  const ko = koreanNames?.get?.(speciesNameKey(base)) || (lang() === "en" ? base : null);
   if (!ko) return pokemon.name;
   const mega = pokemon.name.match(MEGA_NAME);
   // Show X/Y/Z next to the name and keep Meowstic’s two starting forms distinct.
   if (mega) {
     const [, , gender, variant] = mega;
     const genderLabel = gender ? (gender.toUpperCase() === "F" ? t(" (암컷)") : t(" (수컷)")) : "";
-    return t("메가{0}{1}{2}", [ko, variant?.toUpperCase() || "", genderLabel]);
+    return t("메가{0}{1}{2}", [ko, variant?.toUpperCase() || "", genderLabel]).replace(/ {2,}/g, " ").trim();
   }
   if (pokemon.name.endsWith("[Alolan Form]")) return t("알로라 {0}", [ko]);
   if (pokemon.name.endsWith("[Hisuian Form]")) return t("히스이 {0}", [ko]);

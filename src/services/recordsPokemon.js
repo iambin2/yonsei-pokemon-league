@@ -1,3 +1,5 @@
+import { lang } from "../i18n/lang.js";
+import { t } from "../i18n/t.js";
 import { REGULATIONS } from "../data/index.js";
 import { canonicalBaseName, localizedPokemonName, pokemonPoolForRegulation, resolveCanonicalPokemonId } from "./teamBuilderCore.js";
 
@@ -65,7 +67,7 @@ export function resolveRecordsPokemonName(pokemonId, snapshotName, directory) {
   const fallback = clean(snapshotName);
   const canonical = directory?.get?.(clean(pokemonId));
   if (!canonical) return fallback;
-  return clean(canonical.displayName || canonical.canonicalName || fallback) || fallback;
+  return clean(canonical.localName || canonical.displayName || canonical.canonicalName || fallback) || fallback;
 }
 
 function isSpriteName(value) {
@@ -79,6 +81,24 @@ export function resolveRecordsSpriteName(pokemonId, snapshotName, directory) {
   return clean(directory?.get?.(clean(pokemonId))?.canonicalName);
 }
 
+/* the name as the reader's language says it (src/i18n/lang.js): Korean is the built displayName; English and Japanese set the base species'
+   name (Showdown's English, or the Japanese column) in the form words the team builder uses (localizedPokemonName). A form with no
+   words of its own stands after the name in brackets. displayName itself stays Korean: the admin keeps partners' names by it. */
+const MEGA = /^(?:(F|M)-)?Mega(?:-([XYZ]))?$/;
+const REGIONAL = { Alola: b => t("알로라 {0}", [b]), Galar: b => t("가라르 {0}", [b]), Hisui: b => t("히스이 {0}", [b]) };
+const ROTOM = { Heat: b => t("히트{0}", [b]), Wash: b => t("워시{0}", [b]), Frost: b => t("프로스트{0}", [b]), Fan: b => t("스핀{0}", [b]), Mow: b => t("커트{0}", [b]) };
+function localName(baseSpecies, forme, displayName, japanese) {
+  if (lang() === "ko") return displayName;
+  const base = lang() === "ja" && japanese ? japanese : baseSpecies;
+  if (!base) return displayName;
+  if (!forme) return base;
+  const mega = MEGA.exec(forme);
+  if (mega) return t("메가{0}{1}{2}", [base, mega[2] || "", ""]).replace(/ {2,}/g, " ").trim();
+  if (REGIONAL[forme]) return REGIONAL[forme](base);
+  if (ROTOM[forme] && baseSpecies === "Rotom") return ROTOM[forme](base);
+  return t("{0} ({1})||form", [base, forme.replace(/-/g, " ")]);
+}
+
 // 사전은 이름만 쓰므로 822KB 배틀 데이터 대신 데이터 빌드가 미리 잘라 둔 작은 파일(records-pokemon.json, 압축 28KB)을 받는다.
 // 홈의 챔피언 그림이 이 사전을 기다린다. 받은 글은 함께 쓰고, 사전(Map)은 부를 때마다 새로 만들어 부른 쪽마다 따로 갖는다.
 const DIRECTORY_URL = new URL("../data/records-pokemon.json", import.meta.url).href;
@@ -88,6 +108,8 @@ export async function loadRecordsPokemonDirectory() {
     .then(response => { if (!response.ok) throw new Error(`${response.status} ${DIRECTORY_URL}`); return response.text(); })
     .catch(error => { sourcePromise = null; throw error; });
   const rows = JSON.parse(await source);
-  return new Map(Object.entries(rows).map(([id, [dexNumber, canonicalName, baseSpecies, forme, displayName, type = ""]]) =>
-    [id, { pokemonId: id, dexNumber, canonicalName, baseSpecies, forme, displayName, type }]));
+  return new Map(Object.entries(rows).map(([id, [dexNumber, canonicalName, baseSpecies, forme, displayName, type = "", japanese = ""]]) =>
+    // localName is read when it is asked for (and is not one of the entry's own fields), so a directory kept from before a change of
+    // language answers in the new one
+    [id, Object.defineProperty({ pokemonId: id, dexNumber, canonicalName, baseSpecies, forme, displayName, type }, "localName", { get: () => localName(baseSpecies, forme, displayName, japanese) })]));
 }
