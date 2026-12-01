@@ -9,6 +9,7 @@ import { championsOperationsEnabled, fetchNormalizedChampionsHallOfFame } from "
 import {
   mergeHallOfFame,
   loadHallOfFameArtworkLookup,
+  hallPokemonName,
   resolveHallOfFameArtwork,
   championOfLabel,
   generationUnit,
@@ -83,7 +84,7 @@ export default function ChampionsPage({ data, admin, setModal, normTeam = normal
   const genLabel = c => championOfLabel(c.gen);
   const seasonLabel = c => displaySeasonLabel(c.slabel) || t("시즌 {0}", [c.season]);
   const partyOf = c => normTeam(c.team).filter(m => m.name || m.img || m.pokemonId).slice(0, 6)
-    .map(m => ({ name: m.name || "", img: resolveHallOfFameArtwork(m, artworkLookup) }));
+    .map(m => ({ name: hallPokemonName(m, artworkLookup), img: resolveHallOfFameArtwork(m, artworkLookup) }));
   const genNo = c => c.generationNumber > 0 ? c.generationNumber : 0;
   const title = c => t("{0} 우승", [seasonLabel(c)]);
 

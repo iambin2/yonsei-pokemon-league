@@ -103,20 +103,34 @@ export function showdownSpriteUrl(record = {}) {
 
 export function buildHallOfFameArtworkLookup(directory) {
   const lookup = new Map();
-  const add = (candidate, image) => {
+  // the same keys find the record too, so a party member kept by its Korean name is said in the reader's language (hallPokemonName)
+  const records = new Map();
+  const add = (candidate, image, record) => {
     // First record wins, so a shared Korean name stays on the base form.
-    if (key(candidate) && !lookup.has(key(candidate))) lookup.set(key(candidate), image);
+    if (key(candidate) && !lookup.has(key(candidate))) { lookup.set(key(candidate), image); records.set(key(candidate), record); }
   };
   for (const [pokemonId, record] of directory || []) {
     const image = showdownSpriteUrl(record);
     if (!image) continue;
-    for (const candidate of [pokemonId, record?.pokemonId, record?.canonicalName, record?.displayName]) add(candidate, image);
+    for (const candidate of [pokemonId, record?.pokemonId, record?.canonicalName, record?.displayName]) add(candidate, image, record);
   }
   for (const [name, pokemonId] of Object.entries(LEGACY_FORM_IDS)) {
     const record = directory?.get?.(pokemonId);
-    if (record) lookup.set(key(name), showdownSpriteUrl(record));
+    if (record) { lookup.set(key(name), showdownSpriteUrl(record)); records.set(key(name), record); }
   }
+  Object.defineProperty(lookup, "records", { value: records });
   return lookup;
+}
+
+/* a party member's name as the reader's language says it: the stored name (often Korean, typed by an operator) finds its record,
+   whose localName follows the language; a name no record knows stays as it was written */
+export function hallPokemonName(member = {}, lookup) {
+  if (lang() === "ko") return member?.name || ""; // Korean shows the name exactly as it was written
+  for (const candidate of [member?.pokemonId, member?.pokemon_id, member?.id, member?.name]) {
+    const record = lookup?.records?.get?.(key(candidate));
+    if (record?.localName) return record.localName;
+  }
+  return member?.name || "";
 }
 
 let artworkLookupPromise = null;

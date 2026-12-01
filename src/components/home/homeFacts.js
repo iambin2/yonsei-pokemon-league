@@ -1,6 +1,6 @@
 /* 홈의 실제 기록. 무거운 조각이라 첫 그림 뒤에 불러온다(홈의 첫 번들에 넣지 않는다).
    이미 첫 번들에 있는 모듈(전당 그림, 시즌 이름, 읽기 캐시, 기록 집계, 순위 표)은 그대로 가져온다: 동적으로 불러도 따로 떨어지지 않는다. */
-import { generationWord, loadHallOfFameArtworkLookup, mergeHallOfFame, resolveHallOfFameArtwork } from "../../services/hallOfFamePresentation.js";
+import { generationWord, hallPokemonName, loadHallOfFameArtworkLookup, mergeHallOfFame, resolveHallOfFameArtwork } from "../../services/hallOfFamePresentation.js";
 import { displaySeasonLabel } from "../../services/seasonLabel.js";
 import { freshRead } from "../../services/readCache.js";
 import { t } from "../../i18n/t.js";
@@ -42,7 +42,7 @@ export async function loadChampions(data, admin = false) {
     key: `${c.gen}-${c.name}-${i}`, name: c.name, generation: c.generationNumber || 0, label: generationWord(c.gen),
     line: championLine(c), slabel: c.slabel ?? "", season: c.season,
     party: (c.team || []).map(member).filter(m => m.name || m.img || m.pokemonId).slice(0, 6)
-      .map(m => ({ name: m.name, img: resolveHallOfFameArtwork(m, lookup) || "" })),
+      .map(m => ({ name: hallPokemonName(m, lookup), img: resolveHallOfFameArtwork(m, lookup) || "" })),
     // 그날의 세부 값(챔피언 시트의 명판): 세부 값을 받은 뒤의 우승에만 있다
     sets: c.sets || [], regulationId: c.regulationId || "",
   }));
