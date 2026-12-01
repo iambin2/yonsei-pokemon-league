@@ -6,7 +6,7 @@
    승패는 음악의 팡파르로 지은 마디가 알린다(J). Kenney와 Lentikula의 CC0 팩에서 고른 것을 scripts/build-sfx.py가 public/sfx/sprite.m4a 하나에 이어 두고(sfxSprite.js가 자리),
    여기서 그 조각을 무대의 그림과 같은 시각에 튼다(at: 무대의 ms). 연출 속도를 따르고, 건너뛰기는 조용하고, 소리 시트의 채널(기술 효과음,
    알림음)을 따른다. 왼쪽은 우리, 오른쪽은 상대: 소리가 나는 자리를 따라 좌우로 놓이고, 경기장의 울림(짧은 잔향)이 뒤에 깔린다. */
-import { channel, duck, heard, madeAudio, primeAudio } from "./cries.js";
+import { channel, duck, heard, madeAudio, primeAudio, whenAudio } from "./cries.js";
 import SPRITE from "./sfxSprite.js";
 
 const LEVEL = .5; // the stage under the cries, never startling
@@ -59,10 +59,21 @@ function ensureBus(ctx, ch) {
   if (!buses || wireCtx !== ctx) { buses = {}; wireCtx = ctx; }
   return buses[ch] ||= strip(ctx, channel(ctx, ch));
 }
+/* the buses are built for the context once it is made (cries.js makes it a moment after the first touch, so asking before then built
+   nothing and the first sound built them in its scene); a context not yet running takes them as well */
+let wired = false;
 function warmWire() {
-  const ctx = madeAudio();
-  if (!ctx || ctx.state !== "running") return;
-  const idle = typeof requestIdleCallback === "function" ? requestIdleCallback : f => setTimeout(f, 0);
+  if (wired) return;
+  wired = true;
+  whenAudio(warmBuses);
+}
+function warmBuses(ctx) {
+  /* each bus is a 50-80ms task on a phone (its room), so it waits for a stretch with no frames to draw: an idle moment between the
+     frames of a scene (2026-12-01, recorded: the tower's door dive, often the session's first sound, stuttered three times on it);
+     a screen that never rests (a stage drawing every frame) has it after 3s */
+  const idle = (f, t0 = performance.now()) => (typeof requestIdleCallback === "function"
+    ? requestIdleCallback(d => (d.timeRemaining() >= 40 || performance.now() - t0 > 3000 ? f() : idle(f, t0)))
+    : setTimeout(f, 0));
   idle(() => { ensureBus(ctx, "ui"); idle(() => ensureBus(ctx, "fx")); });
 }
 

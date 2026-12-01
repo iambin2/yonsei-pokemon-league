@@ -80,3 +80,16 @@ User feedback: "다음 배틀을 할 때 굳이굳이 끝난 배틀 창으로 �
 | Exit, retry (run end) | The battle view vanished in one frame, the tower rendered at battle width (390 px) before page margins returned (350 px), and the entrance camera computed from the initial width jumped to the new width at 1385 ms | The view exits over 260 ms before the tab appears (`leaveNow`, matching the header back button). Tower entrance and approach recalculate camera bounds against the current box every frame |
 
 Remaining note: after walking into the tower door, about 500 ms of darkness (background with header only) sits before team preview fades in. Desktop 1440 px and real phones were not recorded in this pass.
+
+## 7. Going in through the tower's door (2026-12-01)
+
+User feedback: "애니메이션 자체는 좋은데, 뭔가 묘하게 번쩍이거나 끊기는 것 같은 느낌이 들어". Recorded the tab's going in (door lights, align, dive) at 390 px with 4x CPU throttle, every compositor frame plus a per-frame trace of the tower's state, Chrome traces and CPU profiles, in dark and light, on a regular door and the gatekeeper's.
+
+| Cause | Measured | Fix |
+|---|---|---|
+| The next door lighting to live tweened its value 0.382 to 2 through the won band (0.75 to 1.05) | One frame of the door in the won white between amber and amber | Next and live meet in their own lane (3 next, 2 live; `tower.js lane`, `towerGL.js`), the inset and the full light added, not maxed (max dimmed it to brown halfway) |
+| An animation's clock started when it was asked, not on its first frame | The dive's first frame came 67 ms late and skipped the start of its curve | `animate` starts `t0` on the first frame drawn |
+| The align eased out3 from a camera at rest | Eye 9.24 to 4.28 in 70 ms: the tower leapt at the eye | The align eases in and out |
+| The dive's swoosh was the session's first sound on the silent tab, so the effect buses (a convolver each) were built in the scene, or by an idle warm-up that landed mid-dive | 50 to 78 ms long tasks during the dive, two or three a run (`sfx.js strip`) | The tab warms the sound (`warmSound` in `useWarm`); `warmWire` waits for the context instead of giving up before it is made, and builds a bus only in an idle stretch of 40 ms or more (or after 3 s) |
+
+After: six runs with sound on, no long task and no frame over 25 ms from the door lighting to the dark. Not recorded: the real tab through the PGlite harness, desktop 1440, a real phone, and the handoff of the dark to team preview (`liftArrive`).

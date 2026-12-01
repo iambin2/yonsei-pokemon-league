@@ -459,7 +459,7 @@ void main() {
   int dId = int(aM.z + 0.5);
   float v = aM.z >= -0.5 ? uDoor[dId] : 0.0;
   if (aM.x > 6.5 && aM.x < 7.5) {
-    float open = smoothstep(0.45, 1.0, abs(v));
+    float open = smoothstep(0.45, 1.0, v > 2.0 ? 3.0 - v : abs(v));
     p.x += aM.w * open * 0.34;
   }
   float ord = clamp((aM.y + 1.0) / max(1.0, uTop + 1.0), 0.0, 1.0);
@@ -521,9 +521,11 @@ void main() {
     c = mix(uFaceLit, uTread, 0.72 + 0.28 * edgeHighlight);
   } else if (mat < 5.5) {
     // Recessed portal interior plane: locked void, won monolith, or sculpted active doorway
-    float isLive = v < -0.01 ? clamp(-v, 0.0, 1.0) : smoothstep(1.05, 1.95, v);
-    float isNext = (v > 0.1 && v < 0.8) ? smoothstep(0.05, 0.38, v) : 0.0;
-    float isWon = smoothstep(0.75, 1.0, v) * (1.0 - isLive);
+    // v in (2, 3]: the next door lighting to live (3 next, 2 live), never through the won band between them (tower.js lane)
+    float toLive = v > 2.0 ? clamp(v - 2.0, 0.0, 1.0) : 0.0;
+    float isLive = v < -0.01 ? clamp(-v, 0.0, 1.0) : v > 2.0 ? 1.0 - toLive : smoothstep(1.05, 1.95, v);
+    float isNext = v > 2.0 ? toLive : (v > 0.1 && v < 0.8) ? smoothstep(0.05, 0.38, v) : 0.0;
+    float isWon = v > 2.0 ? 0.0 : smoothstep(0.75, 1.0, v) * (1.0 - isLive);
     c = mix(uRecess, uWon, isWon);
 
     float activeAmt = max(isLive, isNext);
@@ -538,18 +540,15 @@ void main() {
       float insetMask = inX * inY;
       // Subtle vertical architectural light gradient inside the illuminated doorway (brighter toward threshold)
       vec3 portalCol = mix(uSignal, mix(uSignal, uWon, 0.18), (1.0 - vU.y) * (uHC > 0.5 ? 0.0 : 0.65));
-      if (isLive > 0.05) {
-        c = mix(c, portalCol, isLive * mix(0.85, 1.0, insetMask));
-      } else {
-        // Resting active door: clean inset illuminated monolith inside the recessed cavity
-        c = mix(c, portalCol, insetMask * isNext);
-      }
+      // live fills the doorway; the resting next door is a clean inset illuminated monolith inside the cavity
+      c = mix(c, portalCol, min(1.0, isLive * mix(0.85, 1.0, insetMask) + insetMask * isNext));
     }
   } else if (mat < 6.5) {
     // Deep 3D portal jambs, ceiling soffit, and threshold sill
-    float isLive = v < -0.01 ? clamp(-v, 0.0, 1.0) : smoothstep(1.05, 1.95, v);
-    float isNext = (v > 0.1 && v < 0.8) ? smoothstep(0.05, 0.38, v) : 0.0;
-    float isWon = smoothstep(0.75, 1.0, v) * (1.0 - isLive);
+    float toLive = v > 2.0 ? clamp(v - 2.0, 0.0, 1.0) : 0.0;
+    float isLive = v < -0.01 ? clamp(-v, 0.0, 1.0) : v > 2.0 ? 1.0 - toLive : smoothstep(1.05, 1.95, v);
+    float isNext = v > 2.0 ? toLive : (v > 0.1 && v < 0.8) ? smoothstep(0.05, 0.38, v) : 0.0;
+    float isWon = v > 2.0 ? 0.0 : smoothstep(0.75, 1.0, v) * (1.0 - isLive);
     float isSill = vM.w;
     float depth = clamp(vU.x, 0.0, 1.0);
     // Right-facing inner jamb catches directional key light; left-facing jamb sits in deeper shadow
@@ -569,11 +568,11 @@ void main() {
   } else if (mat < 7.5) {
     // Gatekeeper twin sliding monolith doors
     c = mix(uFaceDeep, uGateLeaf, (0.76 + 0.24 * ndl) * ao);
-    if (smoothstep(0.45, 1.0, abs(v)) > 0.96) discard;
+    if (smoothstep(0.45, 1.0, v > 2.0 ? 3.0 - v : abs(v)) > 0.96) discard;
   } else if (mat < 8.5) {
     // Gatekeeper central parting seam
-    if (abs(v) > 0.5) discard;
-    c = mix(uFaceDeep, uSignal, smoothstep(0.05, 0.38, v));
+    if ((v > 2.0 ? 3.0 - v : abs(v)) > 0.5) discard;
+    c = mix(uFaceDeep, uSignal, v > 2.0 ? 1.0 : smoothstep(0.05, 0.38, v));
   } else if (mat < 9.5) {
     // Thin Albert Sans floor numerals on pylon
     float a = texture(uNumTex, vU).r;

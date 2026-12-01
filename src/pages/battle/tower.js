@@ -70,6 +70,9 @@ function doorsOf(st) {
   if (st.at >= 1 && st.at <= 5 && !st.hold) v[k] = st.live ? 2 : NEXT;
   return v;
 }
+/* a door's value in the lane between next and live (towerGL.js: 3 next, 2 live); negative live is live too */
+const isNext = x => x > 0.1 && x < 0.8;
+const lane = x => (isNext(x) ? 2 + Math.min(1, x / NEXT) : x <= -0.99 ? 2 : x);
 
 /* ---------- rendering & 0fps-at-rest frame loop ---------- */
 function paint(el, draw = true) {
@@ -132,7 +135,8 @@ function run(el) {
 function animate(el, dur, step, ease = inout) {
   const tw = el.tower;
   if (!tw) return Promise.resolve();
-  return new Promise(done => { tw.anims.add({ t0: performance.now(), dur, step, ease, done }); run(el); });
+  // t0 is the first frame drawn, so a late first frame (the dive's start, 67ms on a phone) never skips the curve's start
+  return new Promise(done => { tw.anims.add({ t0: null, dur, step, ease, done }); run(el); });
 }
 
 function finish(el) {
@@ -145,12 +149,18 @@ function finish(el) {
 function tweenTo(el, st, dur = DUR.tone) {
   const tw = el.tower;
   if (!tw) return Promise.resolve();
-  const from = tw.doors.slice(), to = doorsOf({ ...tw.st, ...st });
+  const to = doorsOf({ ...tw.st, ...st });
   tw.st = { ...tw.st, ...st };
   tw.curFloor = tw.st.floor - 1;
   tw.activeDoor = doorOf(tw.st);
   if (reduced()) { tw.doors = to; paint(el); return Promise.resolve(); }
-  return animate(el, dur, e => { for (let i = 0; i < to.length; i++) tw.doors[i] = from[i] + (to[i] - from[i]) * e; }, out3);
+  // next and live meet in their own lane (2..3), so the door never passes through the won white between them
+  const a = Float32Array.from(tw.doors, (x, i) => (to[i] === 2 ? lane(x) : x));
+  const b = Float32Array.from(to, (x, i) => (isNext(x) && lane(tw.doors[i]) === 2 ? 3 : x));
+  const doors = tw.doors;
+  return animate(el, dur, e => {
+    for (let i = 0; i < to.length; i++) doors[i] = e >= 1 ? to[i] : a[i] + (b[i] - a[i]) * e;
+  }, out3);
 }
 
 /* ---------- climbers' architectural dimension lines (rendered in WebGL, labels in DOM — zero SVG) ---------- */
@@ -537,7 +547,7 @@ export async function towerDive() {
     const startV = tw.cam || viewOf(tw.kind, tw.s, tw.m, top);
     const alignV = viewOf("align", door, tw.m, top);
     const diveV = viewOf("dive", door, tw.m, top);
-    const d0 = tw.doors[door];
+    const d0 = lane(tw.doors[door]);
     for (const x of marksOf(el)) void fade(x, 1, 0, DUR.tone, { easing: EASE_IN });
     tw.leadAlpha = 0;
     tw.lift = { door, mix: 0 };
@@ -547,7 +557,8 @@ export async function towerDive() {
     await animate(el, total, e => {
       if (e < split) {
         const a = e / split;
-        tw.cam = mixView(startV, alignV, out3(a));
+        // from rest, so it eases out of rest: out3 started at full speed and the tower leapt at the eye in the first frames
+        tw.cam = mixView(startV, alignV, inout(a));
         tw.doors[door] = d0 + (2 - d0) * a;
         tw.diveDim = smooth(0.1, 1.0, a) * 0.76;
         tw.lift = { door, mix: 0 };

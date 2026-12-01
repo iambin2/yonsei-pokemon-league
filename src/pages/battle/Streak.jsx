@@ -30,6 +30,7 @@ import { DUR, EASE_IN, EASE_OUT, STAGGER, climb, forgetLine, place, reduced, sli
 import { ALIGNMENTS, STAT_KEYS, calculatedStat, onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { toID } from "../../services/battleLog.js";
 import { drawTower, standTower, towerBreak, towerDive, towerDrop, towerShow } from "./tower.js";
+import { warmSound } from "./sfx.js";
 import { MonCard } from "./Sets.jsx";
 import { useLayout } from "./layout.js";
 import { centreInk } from "../../components/common/inkCentre.js";
@@ -388,7 +389,8 @@ export function StreakBand({ wins, lives = null }) {
 function useWarm(on) {
   useEffect(() => {
     if (!on) return undefined;
-    const warm = () => { if (document.visibilityState === "visible") void warmBattle(); };
+    // the tab is silent, so the dive through the door would be the first sound and build the sound's buses mid-scene (sfx.js warmSound)
+    const warm = () => { if (document.visibilityState === "visible") { void warmBattle(); warmSound(); } };
     warm();
     const timer = setInterval(warm, 45_000);
     return () => clearInterval(timer);
