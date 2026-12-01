@@ -371,7 +371,7 @@
 }
 .bt-arena {
   /* the strips sit flush on the stage: a seam here read as a stray black line under the party (the user, 2026-11-06) */
-  display: grid; background: var(--ground); color: var(--lit);
+  display: grid; grid-template-columns: minmax(0, 1fr); background: var(--ground); color: var(--lit);
 }
 
 /* each trainer's strip (The strips, redrawn 2026-11-07: a row of squares with a picture in each read as a plain list): the name,

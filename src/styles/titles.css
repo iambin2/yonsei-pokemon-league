@@ -47,6 +47,10 @@
 .tl-crow.now > .tl-gen { min-width: var(--s21); }
 .tl-crow > .tl-medal { flex: none; width: 84px; }
 .tl-crow.now > .tl-medal { width: 132px; }
+/* on a phone under 390 the reigning seal gives way before the champion's name does, down to the past seals' 84: the name keeps 72, or at
+   320 it has 40 and runs off the screen (2026-12-01) */
+.tl-crow.now > .tl-medal { flex-shrink: 1; min-width: 84px; }
+.tl-crow.now > .tl-rmain { flex: 1 1 0; min-width: calc(var(--s13) + var(--s5)); }
 /* the regions in their generations' order, the generation over each */
 .tl-regions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tl-tick { display: flex; flex-direction: column; align-items: center; gap: var(--s1); min-width: 0; padding: var(--s3) var(--s2) var(--s5); text-align: center; }

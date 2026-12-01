@@ -456,8 +456,9 @@ body {
 }
 /* Japanese has no spaces between words: keep-all would hold a whole sentence on one line past the edge, so it breaks between characters,
    with the strict rules that keep 。、ー and small kana off a line's start (2026-12-01, the site in Japanese); where the browser can, it breaks
-   between phrases instead (auto-phrase), so a name or a word such as わざわいのたま never parts in the middle (the final native check) */
-html:lang(ja) body { word-break: normal; word-break: auto-phrase; line-break: strict; }
+   between phrases instead (auto-phrase), so a name or a word such as わざわいのたま never parts in the middle (the final native check); a phrase longer than its line still breaks (anywhere), or a grid cell grows to
+   the phrase and pushes the page past the screen (the About page's ポケモンセンター延世店の at 390) */
+html:lang(ja) body { word-break: normal; word-break: auto-phrase; line-break: strict; overflow-wrap: anywhere; }
 /* a Japanese page sets Japanese in the Japanese face, its punctuation too (2026-12-01, the final native check: Freesentation drew ！ and ？
    half as wide as Japanese sets them, "繰り出した!"). Noto comes before Freesentation here; Hangul (a trainer's name) is not in Noto's
    ranges, so it still falls to Freesentation, and Latin and digits stay Albert Sans */
@@ -520,7 +521,7 @@ label:has(input) { cursor: pointer; }
 
 /* ---------- entries (the almanac, 2026-11-24): what was a panel is an entry on the page, closed by a hairline under it ---------- */
 .pn, .pn2 { background: transparent; box-shadow: inset 0 -1px 0 var(--rule); }
-.stack { display: grid; gap: var(--seam); }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--seam); } /* a stack is as wide as its page, never its widest row (English at 320) */
 /* the decided, current or chosen one: lit, with the thick rule under it instead of a hairline. Inside it the ground's colour reads as
    the lit one, so every word and mark a part once set in the ground's colour on the inverted panel stays readable. */
 .inv { --ground: var(--lit); background: transparent; color: var(--lit); box-shadow: inset 0 -2px 0 var(--lit); }
