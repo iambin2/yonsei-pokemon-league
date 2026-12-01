@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../src/services/bracketSchedule.js", import.meta.url), "utf8")
-  .replace('import { supa } from "../storage.js";', "const supa = globalThis.__fakeSupa;");
+  .replace('import { supa } from "../storage.js";', "const supa = globalThis.__fakeSupa;")
+  .replace('from "../i18n/t.js"', `from "${new URL("../src/i18n/t.js", import.meta.url).href}"`);
 if (source.includes("../storage.js")) throw new Error("bracketSchedule.js no longer imports storage.js the way this test replaces it");
 
 // a supabase-js stand-in: each table answers { data, error } for whatever filter chain is asked of it

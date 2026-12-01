@@ -9,7 +9,7 @@ import { BYE, collectGraphMatches, evalGraph } from "./bracketWinnerPlan.js";
 const real = x => x && x !== BYE;
 const band = (better, ids, label) => ids.map(participantId => ({
   participantId, rank_min: better + 1, rank_max: better + ids.length,
-  placement_label: label || (ids.length > 1 ? `공동 ${better + 1}위` : `${better + 1}위`),
+  placement_label: label || (ids.length > 1 ? `공동 ${better + 1}위` : `${better + 1}위`), // i18n-keep: 저장되는 결과 라벨
 }));
 
 function fromGraph(g) {
@@ -30,7 +30,7 @@ function fromGraph(g) {
     // the final and the semifinals are elimResult's; a round of M matches seats its losers from M+1
     for (let i = g.rounds.length - 3; i >= 0; i--) {
       const M = g.rounds[i].length;
-      rows.push(...band(M, g.rounds[i].map(m => lose[m.id]).filter(real), `${M * 2}강`));
+      rows.push(...band(M, g.rounds[i].map(m => lose[m.id]).filter(real), `${M * 2}강`)); // i18n-keep: 저장되는 결과 라벨
     }
   }
   return { rows, count: players.size };

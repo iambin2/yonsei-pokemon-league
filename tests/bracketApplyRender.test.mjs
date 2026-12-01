@@ -7,6 +7,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getIndividualPlacementPointPolicy, getTeamPlacementPointPolicy } from "../src/services/bracketRankingAwardSnapshot.js";
 import * as bracketWinnerPlan from "../src/services/bracketWinnerPlan.js";
+import * as i18n from "../src/i18n/t.js";
 
 const require = createRequire(import.meta.url);
 const { transformSync } = createRequire(require.resolve("vite"))("esbuild");
@@ -41,6 +42,8 @@ test("completed bracket opens record application with the supplied save callback
       : name.endsWith("historicalBracketReadModel.js") ? { buildBracketPageList: rows => rows }
       // the graph helpers are pure and shared with the battle server: the real ones
       : name.endsWith("bracketWinnerPlan.js") ? bracketWinnerPlan
+      // the screen's words: the real t(), which says the Korean source here
+      : name.endsWith("i18n/t.js") ? i18n
       : name.endsWith("components/index.js") ? { Button: "button", ErrorNote: "div", Field: "div", FormError: "p", Icon: "span", Loader: "div" }
       // the page's one hook from the shared parts: the list's arrival light, a ref that never lights here
       // the tab's title (layout/title.js) names the open bracket in the browser; nothing to name here

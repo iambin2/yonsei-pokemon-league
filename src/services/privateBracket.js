@@ -1,5 +1,6 @@
 import { deterministicDoubleGraph, shuffle } from "./bracketProjection.js";
 import { PIN_DENIED } from "./communityItems.js";
+import { t } from "../i18n/t.js";
 const newCommunityId = () => Math.random().toString(36).slice(2, 10);
 
 /* 사설 대진표: 누구나 만드는 연습용 토너먼트. 공식 대진표와 같은 그래프 모양(rounds, lb, gf, reset)이라
@@ -7,7 +8,7 @@ const newCommunityId = () => Math.random().toString(36).slice(2, 10);
 export const PRIVATE_BRACKET_MAX = 64;
 
 export function buildPrivateBracketPatch(current, expectedUpdatedAt, change) {
-  if(!current)throw new Error("삭제되었거나 찾을 수 없는 대진표입니다.");
+  if(!current)throw new Error(t("삭제되었거나 찾을 수 없는 대진표입니다."));
   if((current.updatedAt??null)!==(expectedUpdatedAt??null))throw new Error(PIN_DENIED.stale);
   return change(current);
 }
@@ -25,8 +26,8 @@ export function parseParticipantNames(text = "") {
    "input" 은 적은 순서대로 1번과 2번, 3번과 4번이 만나며 부전승은 뒤쪽 경기에 간다. */
 export function buildPrivateGraph(participantIds, { double = false, order = "random", random = Math.random } = {}) {
   const ids = [...participantIds];
-  if (ids.length < 2) throw new Error("참가자가 2명 이상 필요합니다.");
-  if (ids.length > PRIVATE_BRACKET_MAX) throw new Error(`참가자는 ${PRIVATE_BRACKET_MAX}명까지 넣을 수 있습니다.`);
+  if (ids.length < 2) throw new Error(t("참가자가 2명 이상 필요합니다."));
+  if (ids.length > PRIVATE_BRACKET_MAX) throw new Error(t("참가자는 {0}명까지 넣을 수 있습니다.", [PRIVATE_BRACKET_MAX]));
   let size = 2;
   while (size < ids.length) size *= 2;
   const matchCount = size / 2;
@@ -49,7 +50,7 @@ export function createPrivateBracket({ name, host, names, double = false, order 
   const participants = names.map(n => ({ id: newCommunityId(), name: n }));
   return {
     id: newCommunityId(),
-    name: String(name || "").trim().slice(0, 40) || "사설 대진표",
+    name: String(name || "").trim().slice(0, 40) || "사설 대진표", // i18n-keep: 저장되는 값
     host: String(host || "").trim().slice(0, 20),
     note: String(note || "").trim().slice(0, 1000),
     createdAt: now.toISOString(),

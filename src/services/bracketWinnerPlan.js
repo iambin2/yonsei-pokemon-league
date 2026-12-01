@@ -114,18 +114,18 @@ export function projectRuntimeFacts(runtime, event, {
   registrations: registrationsResult,
 }) {
   const eventId = runtime.event_id;
-  if (!event) throw new Error("대진표의 대회를 찾을 수 없습니다.");
+  if (!event) throw new Error("대진표의 대회를 찾을 수 없습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   const failed = [slotsResult, entriesResult, participantsResult, matchesResult].find(result => result.error);
-  if (failed) fail(failed.error, "대진표 기준 데이터를 불러오지 못했습니다.");
+  if (failed) fail(failed.error, "대진표 기준 데이터를 불러오지 못했습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
 
   if (!["single_elimination", "double_elimination", GROUP_TOPOLOGY].includes(runtime.topology_kind) || runtime.projection_version !== 1) {
-    throw new Error("지원하지 않는 대진표 구조나 버전입니다.");
+    throw new Error("지원하지 않는 대진표 구조나 버전입니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   }
   const registrationIds = new Set((participantsResult.data || []).map(row => row.registration_id).filter(Boolean));
-  if (registrationIds.size && registrationsResult.error) fail(registrationsResult.error, "대진표 참가자 이름을 불러오지 못했습니다.");
+  if (registrationIds.size && registrationsResult.error) fail(registrationsResult.error, "대진표 참가자 이름을 불러오지 못했습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   const registrations = registrationIds.size ? (registrationsResult.data || []).filter(row => registrationIds.has(row.id)) : [];
   if ((matchesResult.data || []).some(row => row?.source !== "normalized_bracket_runtime")) {
-    throw new Error("대진표에 다른 출처의 경기가 있어 동기화를 중단했습니다.");
+    throw new Error("대진표에 다른 출처의 경기가 있어 동기화를 중단했습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   }
   const registrationNames = new Map((registrations || []).map(row => [row.id, row.registration_name]));
   const entryParticipants = (participantsResult.data || []).map(row => ({
@@ -186,7 +186,7 @@ export function guardQualifierRows(event, participants, desiredRows, previousRow
   const previousByNode = new Map(previousRows.filter(row => row.match_kind === "bracket").map(row => [row.source_node_key, row]));
   const startsNewPlayedMatch = desiredRows.some(row => row.match_kind === "bracket" && row.winner_entry_id && !previousByNode.get(row.source_node_key)?.winner_entry_id);
   if (currentState.aliveCount <= currentState.targetCount && startsNewPlayedMatch) {
-    throw new Error("본선 진출 인원이 확정되어 선발전 경기를 더 진행할 수 없습니다.");
+    throw new Error("본선 진출 인원이 확정되어 선발전 경기를 더 진행할 수 없습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   }
   const desiredState = deriveQualifierSurvivorState({ entries: qualifierEntries, matches: desiredRows.filter(row => row.match_kind === "bracket"), qualificationSlots: event.qualification_slots, competitionFormat: event.competition_format });
   return desiredState.readyToFinalize
@@ -201,26 +201,26 @@ export function guardQualifierRows(event, participants, desiredRows, previousRow
    loserEntryId 를 주면 상대도 확인한다: 앞 경기가 바뀌어 같은 자리에 다른 상대가 서 있으면 배틀의 승자를 넣지 않는다. */
 export function planMatchWinner(facts, sourceNodeKey, winnerEntryId, nowIso, loserEntryId = null) {
   const { bracket, event, runtime, matches } = facts;
-  if (event.is_team_event) throw new Error("팀전 경기는 배틀 결과로 정하지 않습니다.");
+  if (event.is_team_event) throw new Error("팀전 경기는 배틀 결과로 정하지 않습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   const groupMatch = bracket.groups?.flatMap(group=>[...group.matches,...(group.playoffs||[])]).find(m=>m.id===sourceNodeKey);
   if (groupMatch) {
     const a=groupMatch.a.pid,b=groupMatch.b.pid;
     if (groupMatch.winner || ![a,b].includes(winnerEntryId) ||
-        (loserEntryId && loserEntryId !== (winnerEntryId===a?b:a))) throw new Error("조별 경기의 두 선수 또는 결과가 바뀌었습니다.");
+        (loserEntryId && loserEntryId !== (winnerEntryId===a?b:a))) throw new Error("조별 경기의 두 선수 또는 결과가 바뀌었습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
     const previous=matches.find(m=>m.source_node_key===sourceNodeKey);
-    if(!previous) throw new Error("확정된 조별 경기를 찾을 수 없습니다.");
+    if(!previous) throw new Error("확정된 조별 경기를 찾을 수 없습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
     return {mode:"double",runtimeId:runtime.id,eventId:event.id,sourceNodeKey,winnerEntryId,
       updates:[{id:previous.id,payload:{...previous,winner_entry_id:winnerEntryId,resolution:"played",played_at:nowIso}}],
       inserts:[],deleteIds:[]};
   }
   const graph = bracket.knockout || bracket.graph;
   const match = collectGraphMatches(graph).find(m => m.id === sourceNodeKey);
-  if (!match) throw new Error("대진표에서 이 경기를 찾을 수 없습니다.");
-  if (match.winner) throw new Error("이미 승자가 정해진 경기입니다.");
+  if (!match) throw new Error("대진표에서 이 경기를 찾을 수 없습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
+  if (match.winner) throw new Error("이미 승자가 정해진 경기입니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   const { sp } = evalGraph(graph);
   const side = sp(match.a) === winnerEntryId ? "a" : sp(match.b) === winnerEntryId ? "b" : null;
   const other = side === "a" ? sp(match.b) : sp(match.a);
-  if (!side || sp(match.a) === BYE || sp(match.b) === BYE || (loserEntryId && other !== loserEntryId)) throw new Error("이 경기의 두 선수가 배틀의 두 선수와 다릅니다.");
+  if (!side || sp(match.a) === BYE || sp(match.b) === BYE || (loserEntryId && other !== loserEntryId)) throw new Error("이 경기의 두 선수가 배틀의 두 선수와 다릅니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   if (runtime.topology_kind === "single_elimination") {
     return { mode: "single", runtimeId: runtime.id, eventId: event.id, sourceNodeKey, winnerEntryId };
   }
@@ -231,7 +231,7 @@ export function planMatchWinner(facts, sourceNodeKey, winnerEntryId, nowIso, los
   desiredRows = guardQualifierRows(event, participants, desiredRows, previousRows);
   const plan = buildBracketMatchSyncPlan(previousRows.filter(row => row.match_kind === "bracket"), desiredRows.filter(row => row.match_kind === "bracket"), nowIso);
   const decided = desiredRows.find(row => row.source_node_key === sourceNodeKey);
-  if (decided?.winner_entry_id !== winnerEntryId) throw new Error("승자를 반영한 대진이 예상과 다릅니다.");
+  if (decided?.winner_entry_id !== winnerEntryId) throw new Error("승자를 반영한 대진이 예상과 다릅니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   return { mode: "double", runtimeId: runtime.id, eventId: event.id, sourceNodeKey, winnerEntryId, updates: plan.updates, inserts: plan.inserts, deleteIds: plan.deleteIds };
 }
 
@@ -240,16 +240,16 @@ export function planMatchWinner(facts, sourceNodeKey, winnerEntryId, nowIso, los
    시리즈 검사(출전 선수, 모든 판의 승자, 동점이면 에이스)는 운영진 입력과 같은 buildTeamMatchSeries 가 한다. 어긋나면 던진다(fail closed). */
 export function planTeamSeries(facts, parentKey, series, winnerSide, nowIso, entries) {
   const { bracket, event, runtime, matches } = facts;
-  if (!event.is_team_event) throw new Error("개인전 경기는 팀전 시리즈로 정하지 않습니다.");
+  if (!event.is_team_event) throw new Error("개인전 경기는 팀전 시리즈로 정하지 않습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   const graph = bracket.graph;
   const match = collectGraphMatches(graph).find(m => m.id === parentKey);
-  if (!match) throw new Error("대진표에서 이 경기를 찾을 수 없습니다.");
-  if (match.winner) throw new Error("이미 승자가 정해진 경기입니다.");
+  if (!match) throw new Error("대진표에서 이 경기를 찾을 수 없습니다."); // i18n-keep: 관리자와 배틀 함수만 봄
+  if (match.winner) throw new Error("이미 승자가 정해진 경기입니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   const { sp } = evalGraph(graph);
-  if (sp(match.a) !== entries?.[0] || sp(match.b) !== entries?.[1]) throw new Error("이 경기의 두 팀이 배틀의 두 팀과 다릅니다.");
+  if (sp(match.a) !== entries?.[0] || sp(match.b) !== entries?.[1]) throw new Error("이 경기의 두 팀이 배틀의 두 팀과 다릅니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   const team = side => (bracket.participants || []).find(p => p.id === sp(match[side]));
   const checked = buildTeamMatchSeries(team("a"), team("b"), series);
-  if (checked.winnerSide !== winnerSide) throw new Error("판의 결과와 시리즈의 승자가 다릅니다.");
+  if (checked.winnerSide !== winnerSide) throw new Error("판의 결과와 시리즈의 승자가 다릅니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   const previous = (matches || []).filter(row => row.source === NORMALIZED_BRACKET_RUNTIME_SOURCE);
   const previousParents = previous.filter(row => row.match_kind === "bracket");
   const desired = buildEventBracketMatchSnapshot(withSeries(bracket, parentKey, checked.series, checked.winnerSide));
@@ -257,6 +257,6 @@ export function planTeamSeries(facts, parentKey, series, winnerSide, nowIso, ent
   const children = buildBracketMatchSyncPlan(previous.filter(row => row.match_kind !== "bracket"),
     resolveBracketMatchParentIds(desired.filter(row => row.match_kind !== "bracket"), previousParents), nowIso);
   const winnerEntryId = winnerSide === "a" ? entries[0] : entries[1];
-  if (desired.find(row => row.source_node_key === parentKey)?.winner_entry_id !== winnerEntryId) throw new Error("승자를 반영한 대진이 예상과 다릅니다.");
+  if (desired.find(row => row.source_node_key === parentKey)?.winner_entry_id !== winnerEntryId) throw new Error("승자를 반영한 대진이 예상과 다릅니다."); // i18n-keep: 관리자와 배틀 함수만 봄
   return { runtimeId: runtime.id, eventId: event.id, parentKey, winnerEntryId, parents, children };
 }

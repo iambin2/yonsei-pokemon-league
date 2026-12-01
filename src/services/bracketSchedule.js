@@ -2,6 +2,7 @@
    테이블(matches.table_label). 그 SQL을 실행하기 전에는 열이 없어 읽기가 실패한다: null을 돌려주고, 화면은 시각과 테이블을
    보이지 않는다 (점수와 불참의 readMatchOutcomes 와 같은 길). */
 import { supa } from "../storage.js";
+import { t } from "../i18n/t.js";
 
 const DATA_SCHEMA = import.meta.env?.VITE_YPL_DATA_SCHEMA || "public";
 const SOURCE = "normalized_bracket_runtime";
@@ -24,7 +25,7 @@ export function scheduleFrom(roundSchedule, matchRows) {
 }
 
 // what a box's head strip says: the site writes numbers, read as 3번 테이블
-export const tableWord = label => (/^\d+$/.test(label) ? `${label}번 테이블` : label);
+export const tableWord = label => (/^\d+$/.test(label) ? t("{0}번 테이블", [label]) : label);
 
 // a time typed for the event's day (HH:MM) as the instant it is in Korea; empty clears the round
 export const roundStartIso = (day, time) => (/^\d{4}-\d{2}-\d{2}$/.test(day || "") && /^\d{2}:\d{2}$/.test(time || "") ? `${day}T${time}:00+09:00` : null);
@@ -43,11 +44,11 @@ export async function readBracketSchedule({ eventId, runtimeId } = {}) {
 // the whole schedule at once (the RPC replaces it), so 되돌리기 is the earlier schedule sent again
 export async function setRoundSchedule({ eventId, runtimeId, rounds }) {
   const { data, error } = await supa.schema(DATA_SCHEMA).rpc("set_normalized_round_schedule", { p_runtime_id: runtimeId, p_event_id: eventId, p_schedule: rounds || {} });
-  if (error) throw new Error(error.message || "경기 일정을 저장하지 못했습니다.");
+  if (error) throw new Error(error.message || "경기 일정을 저장하지 못했습니다."); // i18n-keep: 관리자만 봄
   return data || {};
 }
 
 export async function setMatchTable({ eventId, sourceNodeKey, label = null }) {
   const { error } = await supa.schema(DATA_SCHEMA).rpc("set_normalized_match_table", { p_event_id: eventId, p_source_node_key: sourceNodeKey, p_table_label: label || null });
-  if (error) throw new Error(error.message || "테이블을 저장하지 못했습니다.");
+  if (error) throw new Error(error.message || "테이블을 저장하지 못했습니다."); // i18n-keep: 관리자만 봄
 }

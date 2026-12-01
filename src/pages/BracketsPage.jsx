@@ -4,7 +4,7 @@ import { splitTeams } from "../services/teamSplit.js";
 import { flushSync } from "react-dom";
 import { backWith, popHandlers, pushHistory } from "../components/layout/history.js";
 import { formatDate } from "../services/dateFormat.js";
-import { josa } from "../services/josa.js";
+import { t } from "../i18n/t.js";
 import { Button, Dropdown, Empty, ErrorNote, Field, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Prose, STAGGER, Segmented, siteAlert, siteConfirm, sitePrompt, transition } from "../components/index.js";
 import { BackLink, Counter, Dock, Lead, Mon, Row, SectionHead, Status, Steps, TabsLine, Toast, useArrival } from "../components/common/Board.jsx";
 import { reduced } from "../components/common/motion.js";
@@ -43,6 +43,9 @@ import BracketWizard from "./brackets/BracketWizard.jsx";
 import BracketApply from "./brackets/BracketApply.jsx";
 
 const uid = () => Math.random().toString(36).slice(2, 9);
+// a bracket's status and a group row's reason as values to compare, said through t() where they are drawn
+const ONGOING="진행 중"; // i18n-keep: 비교하는 값
+const HEAD_TO_HEAD="승자승"; // i18n-keep: groupBracketCore의 reason 값
 
 /* ============================== 대진표 (Bracket) ============================== */
 const nextPow2=n=>{let p=1;while(p<n)p*=2;return p;};
@@ -96,7 +99,7 @@ const BKM=BKF;
 let BKC=null;
 function bkInks(){ const css=getComputedStyle(document.documentElement), v=n=>css.getPropertyValue(n).trim();
   BKC={ bg:v("--navy"), ink:v("--white"), t2:v("--mist"), t5:v("--mist"), rule:v("--navy-3") }; }
-async function bkFonts(){ bkInks(); try{ if(document.fonts&&document.fonts.load){ await Promise.all(["700","600","400"].flatMap(w=>[document.fonts.load(w+' 40px "Freesentation"',"가"),document.fonts.load(w+' 40px "Albert Sans"',"A")])); await document.fonts.ready; } }catch(e){} }
+async function bkFonts(){ bkInks(); try{ if(document.fonts&&document.fonts.load){ await Promise.all(["700","600","400"].flatMap(w=>[document.fonts.load(w+' 40px "Freesentation"',"가"),document.fonts.load(w+' 40px "Albert Sans"',"A")])); await document.fonts.ready; } }catch(e){} } // i18n-keep: 글꼴을 부르는 견본 글자
 function bkPage(ctx,W,H){ ctx.fillStyle=BKC.bg; ctx.fillRect(0,0,W,H); }
 /* YPL 워드마크: 사이트 상단 바와 같은 그린 글자. x는 align 기준점, y는 글자 아래끝, h는 글자 높이. */
 function bkWordmark(ctx,x,y,h,align="left"){
@@ -121,7 +124,7 @@ async function downloadChampionPng(b,res,nameOf){
   ctx.fillStyle=BKC.t5; ctx.font=`700 13px ${BKM}`; ctx.fillText("Yonsei Pokémon League",W/2,184);
 
   // CHAMPION 머리말
-  ctx.fillStyle=BKC.t2; ctx.font=`700 20px ${BKM}`; ctx.fillText("우승",W/2,288);
+  ctx.fillStyle=BKC.t2; ctx.font=`700 20px ${BKM}`; ctx.fillText(t("우승"),W/2,288);
 
   // 챔피언 이름
   const champ=nameOf(res.champ); const part=(b.participants||[]).find(p=>p.id===res.champ);
@@ -136,19 +139,19 @@ async function downloadChampionPng(b,res,nameOf){
 
   ctx.fillStyle=BKC.ink; ctx.font=`700 32px ${BKF}`;
   ctx.fillText(bkClip(ctx,b.name,W-200),W/2,ty);
-  ctx.fillStyle=BKC.t5; ctx.font=`400 20px ${BKF}`; ctx.fillText(formatDate(b.createdAt)+(b.private?", 사설 대진표 (공식 기록 아님)":""),W/2,ty+38);
+  ctx.fillStyle=BKC.t5; ctx.font=`400 20px ${BKF}`; ctx.fillText(formatDate(b.createdAt)+(b.private?sep()+t("사설 대진표 (공식 기록 아님)"):""),W/2,ty+38);
 
   // 하단 준우승과 4강 (선 없이 간격으로 나눔)
   const subs=[];
-  if(res.ru) subs.push("준우승 "+nameOf(res.ru));
+  if(res.ru) subs.push(t("준우승 {0}",[nameOf(res.ru)]));
   // 3위 결정전을 치렀으면 화면의 결과처럼 3위와 4위로 나눈다
-  if(res.third&&res.fourth) subs.push("3위 "+nameOf(res.third),"4위 "+nameOf(res.fourth));
-  else if(res.sf&&res.sf.length) subs.push("4강 "+res.sf.map(nameOf).join(", "));
+  if(res.third&&res.fourth) subs.push(t("3위 {0}",[nameOf(res.third)]),t("4위 {0}",[nameOf(res.fourth)]));
+  else if(res.sf&&res.sf.length) subs.push(t("4강 {0}",[res.sf.map(nameOf).join(sep())]));
   if(subs.length){
     ctx.fillStyle=BKC.t5; ctx.font=`400 20px ${BKF}`;
     ctx.fillText(bkClip(ctx,subs.join("      "),W-220),W/2,H-96);
   }
-  bkDownload(cv,`${b.name}_우승_${champ}.png`);
+  bkDownload(cv,t("{0}_우승_{1}.png",[b.name,champ]));
 }
 
 /* the almanac's draw sheet, as on the site (sheetLayout, sheetRects): every name on its own line, a match's two lines joined at the
@@ -165,7 +168,7 @@ function bkDrawSection(ctx,cols,ev,nameOf,ox,oy,from,champ){
   layout.slots.forEach((col,c)=>col.forEach(({ m, ya, yb })=>{
     const decided=Boolean(m.winner);
     [["a",ya],["b",yb]].forEach(([side,y])=>{
-      const pid=ev.sp(m[side]), win=decided&&m.winner===side, txt=pid===BYE?"부전승":(pid?nameOf(pid):""), score=sideScore(m,side);
+      const pid=ev.sp(m[side]), win=decided&&m.winner===side, txt=pid===BYE?t("부전승"):(pid?nameOf(pid):""), score=sideScore(m,side);
       const x=geo[c].x+(c?12:0), base=oy+y-8;
       ctx.fillStyle=win||!decided&&pid&&pid!==BYE?BKC.ink:BKC.t5; ctx.font=`${win?700:400} 16px ${BKF}`;
       let room=geo[c].x+BX.w-12-x;
@@ -175,9 +178,9 @@ function bkDrawSection(ctx,cols,ev,nameOf,ox,oy,from,champ){
   }));
   let right=geo[cols.length-1].x+BX.w;
   if(champ){ const g=geo[cols.length], y=oy+layout.slots[cols.length-1][0].ym;
-    ctx.textAlign="left"; ctx.fillStyle=BKC.ink; ctx.font=`700 13px ${BKF}`; ctx.fillText("우승",g.x+12,oy-20);
+    ctx.textAlign="left"; ctx.fillStyle=BKC.ink; ctx.font=`700 13px ${BKF}`; ctx.fillText(t("우승"),g.x+12,oy-20);
     if(champ.name){ ctx.font=`700 32px ${BKF}`; ctx.fillText(bkClip(ctx,champ.name,BX.w-12),g.x+12,y-10); }
-    else { ctx.fillStyle=BKC.t5; ctx.font=`400 13px ${BKF}`; ctx.fillText("결승이 끝나면 켜집니다.",g.x+12,y-8); }
+    else { ctx.fillStyle=BKC.t5; ctx.font=`400 13px ${BKF}`; ctx.fillText(t("결승이 끝나면 켜집니다."),g.x+12,y-8); }
     right=g.x+BX.w; }
   sheetRects(geo,layout,won,champ).forEach(r=>{ ctx.fillStyle=r.lit?BKC.ink:BKC.rule; ctx.fillRect(r.x,r.y,r.w,r.h); });
   return { right, bottom: oy+layout.totalH };
@@ -186,12 +189,12 @@ function bkDrawSection(ctx,cols,ev,nameOf,ox,oy,from,champ){
 function bkSections(g,nameOf){
   const ev=evalGraph(g), res=elimResult(g);
   const roundCols=g.rounds.map((r,ri)=>({ label:roundLabel(g,ri), ms:r }));
-  const gf=g.kind==="double"?[{ label:"그랜드 파이널", ms:[g.gf], end:true },...(g.reset&&g.gf.winner==="b"?[{ label:"리셋 결승", ms:[g.reset], end:true }]:[])]:[];
+  const gf=g.kind==="double"?[{ label:t("그랜드 파이널"), ms:[g.gf], end:true },...(g.reset&&g.gf.winner==="b"?[{ label:t("리셋 결승"), ms:[g.reset], end:true }]:[])]:[];
   const from=m=>g.reset&&m===g.reset?{ none:true, center:g.gf }:null;
   return [
     { cols:[...roundCols,...gf], champ:{ name:res?.champ?nameOf(res.champ):"" } },
-    ...(g.third?[{ title:"3위 결정전", cols:[{ ms:[g.third] }] }]:[]),
-    ...(g.kind==="double"?[{ title:"패자조", cols:g.lb.map((r,ri)=>({ label:lbRoundName(ri), ms:r })) }]:[]),
+    ...(g.third?[{ title:t("3위 결정전"), cols:[{ ms:[g.third] }] }]:[]),
+    ...(g.kind==="double"?[{ title:t("패자조"), cols:g.lb.map((r,ri)=>({ label:lbRoundName(ri), ms:r })) }]:[]),
   ].map(s=>({ ...s, ev, from }));
 }
 async function downloadBracketPng(b,nameOf){
@@ -206,18 +209,18 @@ async function downloadBracketPng(b,nameOf){
     ctx.textAlign="left"; ctx.fillStyle=BKC.ink; ctx.font=`700 32px ${BKF}`; ctx.fillText(bkClip(ctx,b.name,W-68),34,50);
     const wmW=bkWordmark(ctx,34,77,14);
     ctx.fillStyle=BKC.t5; ctx.font=`400 13px ${BKF}`;
-    ctx.fillText(formatDate(b.createdAt)+(b.private?", 사설 대진표 (공식 기록 아님)":""),34+wmW+12,76);
+    ctx.fillText(formatDate(b.createdAt)+(b.private?sep()+t("사설 대진표 (공식 기록 아님)"):""),34+wmW+12,76);
     let y=padT, right=padL+gCols*(gboxW+24)-24;
     if(b.format==="group"){
       b.groups.forEach((gr,gi)=>{ const st=groupStandings(gr); const r=Math.floor(gi/gCols),c=gi%gCols;
         const x=padL+c*(gboxW+24), gy=y+r*gRowH;
         ctx.fillStyle=BKC.ink; ctx.fillRect(x,gy,gboxW,2);
-        ctx.font=`700 16px ${BKF}`; ctx.textAlign="left"; ctx.fillText(gr.name+"조",x,gy+26);
+        ctx.font=`700 16px ${BKF}`; ctx.textAlign="left"; ctx.fillText(t("{0}조",[gr.name]),x,gy+26);
         st.forEach((s,i)=>{ const ry=gy+44+i*26; const adv=i<b.groupCfg.adv; ctx.fillStyle=BKC.rule; ctx.fillRect(x,ry+8,gboxW,1);
-          ctx.fillStyle=adv?BKC.ink:BKC.t2; ctx.font=`${adv?700:400} 13px ${BKF}`; ctx.fillText(`${i+1}. ${nameOf(s.name)}`,x,ry+2); ctx.textAlign="right"; ctx.fillText(s.wins+"승",x+gboxW,ry+2); ctx.textAlign="left"; });
+          ctx.fillStyle=adv?BKC.ink:BKC.t2; ctx.font=`${adv?700:400} 13px ${BKF}`; ctx.fillText(`${i+1}. ${nameOf(s.name)}`,x,ry+2); ctx.textAlign="right"; ctx.fillText(t("{0}승",[s.wins]),x+gboxW,ry+2); ctx.textAlign="left"; });
       });
       y+=Math.ceil(b.groups.length/gCols)*gRowH+40;
-      if(b.knockout){ ctx.fillStyle=BKC.ink; ctx.font=`700 16px ${BKF}`; ctx.fillText("본선 토너먼트",padL,y); y+=52; }
+      if(b.knockout){ ctx.fillStyle=BKC.ink; ctx.font=`700 16px ${BKF}`; ctx.fillText(t("본선 토너먼트"),padL,y); y+=52; }
     }
     secs.forEach(s=>{
       if(s.title){ ctx.fillStyle=BKC.ink; ctx.fillRect(padL,y,W-padL*2,2); ctx.font=`700 16px ${BKF}`; ctx.textAlign="left"; ctx.fillText(s.title,padL,y+30); y+=s.cols[0].label?84:52; }
@@ -232,12 +235,12 @@ async function downloadBracketPng(b,nameOf){
   paint(ctx,W);
   ctx.textAlign="right"; ctx.fillStyle=BKC.t5; ctx.font=`700 13px ${BKM}`;
   ctx.fillText("Yonsei Pokémon League",W-34,H-16); ctx.textAlign="left";
-  bkDownload(cv,`${b.name}_대진표.png`);
+  bkDownload(cv,t("{0}_대진표.png",[b.name]));
 }
 
 
 /* ===== 팀 대결(실제 lineup + 에이스 결정전) ===== */
-const teamMatchDisplayName=(value)=>{ const name=String(value??""); const trimmed=name.trim(); return /^\d+$/.test(trimmed)?`${trimmed}팀`:name; };
+const teamMatchDisplayName=(value)=>{ const name=String(value??""); const trimmed=name.trim(); return /^\d+$/.test(trimmed)?`${trimmed}팀`:name; }; // i18n-keep: 관리자만 봄
 function TeamMatchModal({ teamA, teamB, init, onClose, onSave }){
   const defaults=buildDefaultTeamMatchLineups(teamA,teamB);
   const optionsA=getTeamMatchLineupOptions(teamA),optionsB=getTeamMatchLineupOptions(teamB);
@@ -257,22 +260,22 @@ function TeamMatchModal({ teamA, teamB, init, onClose, onSave }){
   const confirm=()=>{ if(!decided) return; // the key is off until every bout is filled; the sheet's line says what is needed
     const result=buildTeamMatchSeries(teamA,teamB,{lineupA,lineupB,games,ace:tie?{a:aceA,b:aceB,winner:aceW}:null}); onSave(result.series,result.winnerSide); };
   // team: 폰에서는 두 팀의 머리 줄이 없으므로 각 칸이 제 팀의 이름을 달고 선다
-  const side=(value,onChange,options,winner,onWin,label,team)=><div className="bk-bout-side"><span className="bk-bout-team t12 dim">{team}</span><div className="bk-bout-player"><Dropdown value={value} onChange={onChange} placeholder="선수 선택" ariaLabel={`${team} 선수`} options={options}/></div><button type="button" className={"bk-bout-win"+(winner?" is-win":"")} onClick={onWin} aria-label={label} aria-pressed={winner}>{winner?<><Icon n="check" size={16}/>승</>:"승"}</button></div>;
+  const side=(value,onChange,options,winner,onWin,label,team)=><div className="bk-bout-side"><span className="bk-bout-team t12 dim">{team}</span><div className="bk-bout-player"><Dropdown value={value} onChange={onChange} placeholder="선수 선택" ariaLabel={`${team} 선수`} options={options}/></div><button type="button" className={"bk-bout-win"+(winner?" is-win":"")} onClick={onWin} aria-label={label} aria-pressed={winner}>{winner?<><Icon n="check" size={16}/>승</>:"승"}</button></div>; // i18n-keep: 관리자만 봄
   const displayTeamA=teamMatchDisplayName(teamA.name),displayTeamB=teamMatchDisplayName(teamB.name);
-  return (<Modal title={`${displayTeamA} vs ${displayTeamB}`} hint="실제 출전 선수를 선택하고 모든 개인전 결과를 입력해 주세요." onClose={onClose}>
+  return (<Modal title={`${displayTeamA} vs ${displayTeamB}`} hint="실제 출전 선수를 선택하고 모든 개인전 결과를 입력해 주세요." onClose={onClose}>{/* // i18n-keep: 관리자만 봄 */}
     <div className="swap bk-team-match-modal">
       <div className="bk-bout-columns" aria-hidden="true"><span/><strong>{displayTeamA}</strong><span/><strong>{displayTeamB}</strong></div>
       <div className="bk-series">{Array.from({length:N}).map((_,i)=>(<div className="bk-series-row bk-bout-row" key={i}>
-        <span className="bk-series-no bk-bout-label">{i+1}경기</span>
-        {side(lineupA[i],v=>setLineupA(lineupA.map((name,j)=>j===i?v:name)),optionsA,games[i]==="a",()=>setGame(i,"a"),`${i+1}경기 A팀 승리`,displayTeamA)}
+        <span className="bk-series-no bk-bout-label">{i+1}경기</span>{/* // i18n-keep: 관리자만 봄 */}
+        {side(lineupA[i],v=>setLineupA(lineupA.map((name,j)=>j===i?v:name)),optionsA,games[i]==="a",()=>setGame(i,"a"),`${i+1}경기 A팀 승리`,displayTeamA)}{/* // i18n-keep: 관리자만 봄 */}
         <span className="bk-series-vs">vs</span>
-        {side(lineupB[i],v=>setLineupB(lineupB.map((name,j)=>j===i?v:name)),optionsB,games[i]==="b",()=>setGame(i,"b"),`${i+1}경기 B팀 승리`,displayTeamB)}
+        {side(lineupB[i],v=>setLineupB(lineupB.map((name,j)=>j===i?v:name)),optionsB,games[i]==="b",()=>setGame(i,"b"),`${i+1}경기 B팀 승리`,displayTeamB)}{/* // i18n-keep: 관리자만 봄 */}
       </div>))}</div>
       {tie&&<div className="bk-ace">
-        <div className="bk-ace-h">타이브레이커</div>
-        <div className="bk-series-row bk-bout-row bk-bout-row-ace"><span className="bk-bout-label-spacer" aria-hidden="true"/>{side(aceA,setAceA,optionsA,aceW==="a",()=>setAceW(aceW==="a"?null:"a"),"타이브레이커 A팀 승리",displayTeamA)}<span className="bk-series-vs">vs</span>{side(aceB,setAceB,optionsB,aceW==="b",()=>setAceW(aceW==="b"?null:"b"),"타이브레이커 B팀 승리",displayTeamB)}</div>
+        <div className="bk-ace-h">타이브레이커</div>{/* // i18n-keep: 관리자만 봄 */}
+        <div className="bk-series-row bk-bout-row bk-bout-row-ace"><span className="bk-bout-label-spacer" aria-hidden="true"/>{side(aceA,setAceA,optionsA,aceW==="a",()=>setAceW(aceW==="a"?null:"a"),"타이브레이커 A팀 승리",displayTeamA)}<span className="bk-series-vs">vs</span>{side(aceB,setAceB,optionsB,aceW==="b",()=>setAceW(aceW==="b"?null:"b"),"타이브레이커 B팀 승리",displayTeamB)}</div>{/* // i18n-keep: 관리자만 봄 */}
       </div>}
-      <div className="modal-actions bk-team-match-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" onClick={confirm} disabled={!decided}>대결 확정</Button></div>
+      <div className="modal-actions bk-team-match-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" onClick={confirm} disabled={!decided}>대결 확정</Button></div>{/* // i18n-keep: 관리자만 봄 */}
     </div>
   </Modal>);
 }
@@ -281,13 +284,15 @@ function TeamMatchModal({ teamA, teamB, init, onClose, onSave }){
    두 줄, 36씩, 사이에 이음매. 이긴 줄은 반전되고 진 줄은 흐려진다. 아직 정해지지 않은 자리는 흐린 글자다.
    점수는 게임별 승자가 있을 때(팀전 시리즈)만 이긴 게임 수로 쓰고, 없으면 승자만 보인다. */
 const seriesScore=(m,side)=>{ const s=m?.series; if(!s?.games) return null; return s.games.filter(w=>w===side).length+(s.ace?.winner===side?1:0); };
-const slotName=(pid,nameOf)=>pid===BYE?"부전승":(pid?nameOf(pid):"대기");
+const slotName=(pid,nameOf)=>pid===BYE?t("부전승"):(pid?nameOf(pid):t("대기||TBD"));
 const sideScore=(m,side)=>seriesScore(m,side)??(side==="a"?m.scoreA:m.scoreB)??null;
 /* a match won without being played: a site battle says how it ended (기권, 시간 초과, docs/db/match_outcome_more.sql), else the operator's 불참 */
 /* an entry the operators marked as having left the event (docs/db/handover_features.sql) says so first */
-const lossWord=(battle,m)=>m?.departed==="disqualified"?"실격":m?.departed==="withdrew"?"기권":battle?.ended_by==="forfeit"?"기권":battle?.ended_by==="timeout"?"시간 초과":"불참";
+const lossWord=(battle,m)=>m?.departed==="disqualified"?t("실격"):m?.departed==="withdrew"?t("기권"):battle?.ended_by==="forfeit"?t("기권"):battle?.ended_by==="timeout"?t("시간 초과"):t("불참");
+// the parts of a line said one after another (、 in Japanese)
+const sep=()=>t(", ||list separator");
 /* 나: a signed-in trainer's own name carries the records' league tag form after it (DESIGN.md "Records"), here 나 with its square lit */
-const MeTag=()=><span className="tb-type mb-me">나</span>;
+const MeTag=()=><span className="tb-type mb-me">{t("나")}</span>;
 /* the account's player as an entry of this bracket: approved links only (docs/db/player_accounts.sql); signed out or unlinked, none */
 /* 내 경기로 (2026-11-22): a signed-in player's next match on a long bracket, one press away. The first undecided match they stand in. */
 function myMatchIn(b,me){
@@ -300,7 +305,7 @@ function myMatchIn(b,me){
 function MyMatchKey({ b, main=false, className="" }){
   const id=myMatchIn(b,useMyEntry(b.participants));
   if(!id) return null;
-  return <Button variant={main?"main":"second"} icon="arrow" className={className} onClick={()=>document.querySelector(`[data-match="${CSS.escape(id)}"]`)?.scrollIntoView({block:"center"})}>내 경기로</Button>;
+  return <Button variant={main?"main":"second"} icon="arrow" className={className} onClick={()=>document.querySelector(`[data-match="${CSS.escape(id)}"]`)?.scrollIntoView({block:"center"})}>{t("내 경기로")}</Button>;
 }
 function useMyEntry(participants){
   const [playerId,setPlayerId]=useState(null);
@@ -336,14 +341,14 @@ function MatchCard({ m, ev, nameOf, admin, onPick, teamMode, onOpenTeam, seedOf,
   /* a visitor presses the whole box (DESIGN.md "Open": the whole match box is the target): on a phone the names end in an ellipsis,
      so the sheet says them in full with the result */
   if(!admin&&onOpen&&[pa,pb].some(pid=>pid&&pid!==BYE))
-    return <button type="button" className="mb can-open" data-match={m.id} onClick={()=>onOpen(m)} aria-label={`${slotName(pa,nameOf)}, ${slotName(pb,nameOf)}, ${live?"배틀 진행 중, ":""}경기 보기`}>{line("a",pa,"span")}{line("b",pb,"span")}{live}</button>;
+    return <button type="button" className="mb can-open" data-match={m.id} onClick={()=>onOpen(m)} aria-label={live?t("{0}, {1}, 배틀 진행 중, 경기 보기",[slotName(pa,nameOf),slotName(pb,nameOf)]):t("{0}, {1}, 경기 보기",[slotName(pa,nameOf),slotName(pb,nameOf)])}>{line("a",pa,"span")}{line("b",pb,"span")}{live}</button>;
   if(teamMode){
     const clickable=admin&&(bothReal||decided);
     const Box=clickable?"button":"div";
-    return <Box {...(clickable?{type:"button"}:{})} className={"mb"+(clickable?" team-click":"")} onClick={()=>clickable&&onOpenTeam(m,pa,pb)} title={clickable?"눌러서 팀 대결 진행 또는 수정":""}>{line("a",pa,"span")}{line("b",pb,"span")}</Box>;
+    return <Box {...(clickable?{type:"button"}:{})} className={"mb"+(clickable?" team-click":"")} onClick={()=>clickable&&onOpenTeam(m,pa,pb)} title={clickable?"눌러서 팀 대결 진행 또는 수정":""}>{line("a",pa,"span")}{line("b",pb,"span")}</Box>; // i18n-keep: 관리자만 봄
   }
   const canPick=admin&&bothReal;
-  const pickProps=side=>({type:"button",disabled:!canPick,onClick:()=>canPick&&onPick(m.id,side),title:canPick?(decided?"다른 쪽을 누르면 승자 변경, 같은 쪽을 다시 누르면 취소":"눌러서 승자 선택"):""});
+  const pickProps=side=>({type:"button",disabled:!canPick,onClick:()=>canPick&&onPick(m.id,side),title:canPick?(decided?t("다른 쪽을 누르면 승자 변경, 같은 쪽을 다시 누르면 취소"):t("눌러서 승자 선택")):""});
   return <div className={"mb"+(canPick?" can-pick":"")} data-match={m.id}>{line("a",pa,"button",pickProps("a"))}{line("b",pb,"button",pickProps("b"))}{live}</div>;
 }
 /* a match's battle in its sheet: watching it while it runs, its replay once it ended, or starting one for an open official match.
@@ -353,52 +358,52 @@ function MatchBattle({ m, ev, battle, startable, eventId, admin=false, onChanged
   const pa=ev.sp(m.a), pb=ev.sp(m.b);
   const [busy,setBusy]=useState(false);
   const [note,setNote]=useState("");
-  const run=async fn=>{ setBusy(true); setNote(""); try{ await fn(); onChanged?.(); }catch(e){ setNote(e?.message||"잠시 뒤 다시 시도해 주세요."); }finally{ setBusy(false); } };
+  const run=async fn=>{ setBusy(true); setNote(""); try{ await fn(); onChanged?.(); }catch(e){ setNote(e?.message||"잠시 뒤 다시 시도해 주세요."); }finally{ setBusy(false); } }; // i18n-keep: 관리자만 봄
   const canStart=startable&&!m.winner&&pa&&pb&&pa!==BYE&&pb!==BYE;
   /* the operators' clock (docs/db/handover_features.sql): stop it for a dispute or a dropped phone, give a minute more */
   const [clockOn,setClockOn]=useState(false);
   useEffect(()=>{ let on=true; if(admin&&battle?.status==="active") handoverReady().then(ok=>on&&setClockOn(ok)); return ()=>{ on=false; }; },[admin,battle?.status]);
   const error=note&&<p className="t12 reg bk-entry-error"><span className="bang" aria-hidden="true">!</span>{note}</p>;
   if(battle&&battle.status!=="ended") return <div className="stack mb-battle">
-    <Row title="사이트 배틀" line={battle.status==="waiting"?"한 선수가 들어와 상대를 기다리는 중입니다.":"지금 배틀로 치르는 중입니다."} lamp={battle.status==="waiting"?"대기":"진행 중"} sig={battle.status!=="waiting"}/>
-    <Button variant="second" href={battleHref(battle.id)}>{battle.status==="waiting"?"경기 들어가기":"관전"}</Button>
+    <Row title={t("사이트 배틀")} line={battle.status==="waiting"?t("한 선수가 들어와 상대를 기다리는 중입니다."):t("지금 배틀로 치르는 중입니다.")} lamp={battle.status==="waiting"?t("대기"):t("진행 중")} sig={battle.status!=="waiting"}/>
+    <Button variant="second" href={battleHref(battle.id)}>{battle.status==="waiting"?t("경기 들어가기"):t("관전")}</Button>
     {/* 미착석: 한 선수만 앉아 기다리는 배틀은 운영진이 닫고 그 선수의 부전승으로(상대는 불참) 넣는다 */}
     {admin&&onWalkover&&battle.status==="waiting"&&battle.p1_entry_id&&[pa,pb].includes(battle.p1_entry_id)&&<Button variant="second" disabled={busy} onClick={async()=>{
-      if(await siteConfirm({title:"부전승",body:`${battle.p1_name}만 들어와 있습니다. 배틀을 닫고 ${battle.p1_name}의 부전승으로, 상대는 불참으로 남깁니다.`,confirmLabel:"부전승",danger:true}))
+      if(await siteConfirm({title:"부전승",body:`${battle.p1_name}만 들어와 있습니다. 배틀을 닫고 ${battle.p1_name}의 부전승으로, 상대는 불참으로 남깁니다.`,confirmLabel:"부전승",danger:true})) // i18n-keep: 관리자만 봄
         await run(async()=>{ await voidBattle(battle.id); await onWalkover(pa===battle.p1_entry_id?"a":"b"); });
-    }}>{battle.p1_name} 부전승</Button>}
+    }}>{battle.p1_name} 부전승</Button>}{/* // i18n-keep: 관리자만 봄 */}
     {admin&&clockOn&&battle.status==="active"&&<div className="stack bk-entry-actions">
-      <Button variant="second" disabled={busy} onClick={()=>run(()=>battleClock(battle.id,battle.deadline_at?"pause":"resume"))}>{battle.deadline_at?"시계 멈춤":"시계 다시"}</Button>
-      <Button variant="second" disabled={busy} onClick={()=>run(()=>battleClock(battle.id,"extend"))}>1분 연장</Button>
+      <Button variant="second" disabled={busy} onClick={()=>run(()=>battleClock(battle.id,battle.deadline_at?"pause":"resume"))}>{battle.deadline_at?"시계 멈춤":"시계 다시"}</Button>{/* // i18n-keep: 관리자만 봄 */}
+      <Button variant="second" disabled={busy} onClick={()=>run(()=>battleClock(battle.id,"extend"))}>1분 연장</Button>{/* // i18n-keep: 관리자만 봄 */}
     </div>}
     {admin&&<Button variant="second" disabled={busy} onClick={async()=>{
-      if(await siteConfirm({title:"배틀 무효",body:"이 배틀을 닫습니다. 진행 중이던 배틀은 무효로 끝나 리플레이로 남고, 대진표에는 아무것도 넣지 않습니다. 승자는 결과 입력에서 정합니다.",confirmLabel:"무효",danger:true})) await run(()=>voidBattle(battle.id));
-    }}>배틀 무효</Button>}
+      if(await siteConfirm({title:"배틀 무효",body:"이 배틀을 닫습니다. 진행 중이던 배틀은 무효로 끝나 리플레이로 남고, 대진표에는 아무것도 넣지 않습니다. 승자는 결과 입력에서 정합니다.",confirmLabel:"무효",danger:true})) await run(()=>voidBattle(battle.id)); // i18n-keep: 관리자만 봄
+    }}>배틀 무효</Button>}{/* // i18n-keep: 관리자만 봄 */}
     {error}
   </div>;
   if(battle){
     const winner=battleWinnerEntry(battle), matchWinner=m.winner?ev.sp(m[m.winner]):null;
-    const line=battle.applied_at?"배틀 결과가 대진표에 들어갔습니다."
-      :battle.ended_by==="void"?`배틀이 무효가 되었습니다. ${battle.apply_error||""}`.trim()
-      :matchWinner&&winner===matchWinner?"배틀 결과와 같은 승자가 대진표에 들어가 있습니다."
+    const line=battle.applied_at?t("배틀 결과가 대진표에 들어갔습니다.")
+      :battle.ended_by==="void"?t("배틀이 무효가 되었습니다. {0}",[battle.apply_error||""]).trim()
+      :matchWinner&&winner===matchWinner?t("배틀 결과와 같은 승자가 대진표에 들어가 있습니다.")
       /* a draw is a result, not a failure (2026-11-22: it stood among the apply errors): the match is played again */
-      :battle.winner==="tie"?"배틀이 무승부로 끝났습니다. 다시 경기합니다."
-      :battle.apply_error?`배틀 결과를 대진표에 넣지 못했습니다. ${battle.apply_error}`
-      :"배틀 결과를 대진표에 넣는 중입니다.";
+      :battle.winner==="tie"?t("배틀이 무승부로 끝났습니다. 다시 경기합니다.")
+      :battle.apply_error?t("배틀 결과를 대진표에 넣지 못했습니다. {0}",[battle.apply_error])
+      :t("배틀 결과를 대진표에 넣는 중입니다.");
     /* 다전제: a battle won short of the wins asked for leaves the match open for the next one (the battle function counts them) */
     const series=need>1&&!m.winner?seriesWins(battles,m.id,[pa,pb]):null;
     const inSeries=Boolean(series)&&Boolean(winner)&&!battle.applied_at&&!battle.apply_error&&battle.ended_by!=="void"&&Math.max(...series)<need;
     const unsettled=!winner||Boolean(battle.apply_error)||battle.ended_by==="void"||inSeries;
     return <div className="stack mb-battle">
-      <Row title="사이트 배틀" line={inSeries?`배틀 ${series[0]}:${series[1]}, ${need}선승입니다. 다음 배틀을 치릅니다.`:line}/>
-      {canStart&&unsettled&&<Button variant="main" href={officialBattleHref(eventId,m.id)}>{inSeries?"다음 배틀":"배틀로 다시 경기"}</Button>}
-      <Button variant="second" href={battleHref(battle.id)}>리플레이</Button>
-      {admin&&!m.winner&&winner&&!battle.applied_at&&battle.ended_by!=="void"&&<Button variant="second" disabled={busy} onClick={()=>run(()=>retryBattleApply(battle.id))}>다시 넣기</Button>}
+      <Row title={t("사이트 배틀")} line={inSeries?t("배틀 {0}:{1}, {2}선승입니다. 다음 배틀을 치릅니다.",[series[0],series[1],need]):line}/>
+      {canStart&&unsettled&&<Button variant="main" href={officialBattleHref(eventId,m.id)}>{inSeries?t("다음 배틀"):t("배틀로 다시 경기")}</Button>}
+      <Button variant="second" href={battleHref(battle.id)}>{t("리플레이")}</Button>
+      {admin&&!m.winner&&winner&&!battle.applied_at&&battle.ended_by!=="void"&&<Button variant="second" disabled={busy} onClick={()=>run(()=>retryBattleApply(battle.id))}>다시 넣기</Button>}{/* // i18n-keep: 관리자만 봄 */}
       {error}
     </div>;
   }
   if(canStart) return <div className="stack mb-battle">
-    <Button variant="main" href={officialBattleHref(eventId,m.id)}>배틀로 경기</Button>
+    <Button variant="main" href={officialBattleHref(eventId,m.id)}>{t("배틀로 경기")}</Button>
   </div>;
   return null;
 }
@@ -412,31 +417,32 @@ function TeamBouts({ m, ev, battles, boutCount, startable, eventId, admin=false,
   const state=teamBouts(battles,m.id,[pa,pb],boutCount);
   const rows=[...state.bouts,...(state.ace?[state.ace]:[])];
   if(!startable&&!rows.some(x=>x.battle)) return null;
-  const done=state.winner?"모든 판이 끝났습니다. 시리즈를 대진표에 넣는 중입니다."
-    :state.aceNeeded?`일반 판이 ${state.winsA} 대 ${state.winsB} 동점입니다. 에이스 결정전으로 정합니다.`
+  const done=state.winner?t("모든 판이 끝났습니다. 시리즈를 대진표에 넣는 중입니다.")
+    :state.aceNeeded?t("일반 판이 {0} 대 {1} 동점입니다. 에이스 결정전으로 정합니다.",[state.winsA,state.winsB])
     :"";
   const bout=x=>{
-    const label=x.n?`${x.n}경기`:"에이스 결정전", b=x.battle, open=b&&b.status!=="ended";
-    const names=`${x.a?.name||"미정"}, ${x.b?.name||"미정"}`;
-    const line=open?(b.status==="waiting"?`${label}, 상대를 기다리는 중`:`${label}, 진행 중`)
-      :x.winner?`${label}, ${(x.winner==="a"?x.a:x.b)?.name||""} 승리`
-      :b?`${label}, ${b.ended_by==="void"?"무효":"무승부"}, 다시 치를 판`:`${label}, 결과 전`;
+    const label=x.n?t("{0}경기",[x.n]):t("에이스 결정전"), b=x.battle, open=b&&b.status!=="ended";
+    const names=`${x.a?.name||t("미정")}, ${x.b?.name||t("미정")}`;
+    const rest=open?(b.status==="waiting"?t("상대를 기다리는 중"):t("진행 중"))
+      :x.winner?t("{0} 승리",[(x.winner==="a"?x.a:x.b)?.name||""])
+      :b?(b.ended_by==="void"?t("무효, 다시 치를 판"):t("무승부, 다시 치를 판")):t("결과 전");
+    const line=label+sep()+rest;
     /* 아직 아무도 앉지 않은 판은 그 판의 이름이 제목이다(미정, 미정이 아니라 3경기). 리플레이와 배틀 무효는 두 줄 사이에 뜬 글자가
        아니라 그 줄의 오른쪽 끝에 선다 (2026-11-10) */
     const seated=Boolean(x.a?.name||x.b?.name);
     const voidKey=admin&&open&&<Button variant="link" disabled={busy} onClick={async()=>{
-        if(!await siteConfirm({title:"배틀 무효",body:`${label}의 배틀을 닫습니다. 진행 중이던 배틀은 무효로 끝나 리플레이로 남고, 이 판은 다시 치릅니다.`,confirmLabel:"무효",danger:true})) return;
+        if(!await siteConfirm({title:"배틀 무효",body:`${label}의 배틀을 닫습니다. 진행 중이던 배틀은 무효로 끝나 리플레이로 남고, 이 판은 다시 치릅니다.`,confirmLabel:"무효",danger:true})) return; // i18n-keep: 관리자만 봄
         setBusy(true); try{ await voidBattle(b.id); onChanged?.(); }finally{ setBusy(false); }
-      }}>배틀 무효</Button>;
-    const replayKey=!open&&x.winner&&b&&<Button variant="link" href={battleHref(b.id)}>리플레이</Button>;
+      }}>배틀 무효</Button>; // i18n-keep: 관리자만 봄
+    const replayKey=!open&&x.winner&&b&&<Button variant="link" href={battleHref(b.id)}>{t("리플레이")}</Button>;
     return <div className="stack" key={x.key}>
-      <Row title={seated?names:label} line={seated?line:line.slice(label.length+2)} value={voidKey||replayKey||undefined} lamp={open?"진행 중":null} sig={open}/>
-      {open?<Button variant="second" href={battleHref(b.id)}>{b.status==="waiting"?`${label} 들어가기`:`${label} 관전`}</Button>
-        :!x.winner&&startable&&<Button variant="second" href={officialBattleHref(eventId,x.key)}>{label} 배틀로 경기</Button>}
+      <Row title={seated?names:label} line={seated?line:rest} value={voidKey||replayKey||undefined} lamp={open?t("진행 중"):null} sig={open}/>
+      {open?<Button variant="second" href={battleHref(b.id)}>{b.status==="waiting"?t("{0} 들어가기",[label]):t("{0} 관전",[label])}</Button>
+        :!x.winner&&startable&&<Button variant="second" href={officialBattleHref(eventId,x.key)}>{t("{0} 배틀로 경기",[label])}</Button>}
     </div>;
   };
   return <div className="stack mb-battle">
-    <Row title={`사이트 배틀, ${state.winsA} 대 ${state.winsB}`} line={done}/>
+    <Row title={t("사이트 배틀, {0} 대 {1}",[state.winsA,state.winsB])} line={done}/>
     {rows.map(bout)}
   </div>;
 }
@@ -475,19 +481,19 @@ function useEventBattles(eventId, onApplied){
 /* a match's sheet: the round, the two sides at full length with the winner inverted and named 승자, the score; a team match adds its bouts */
 /* 결과 보고 (2026-11-22, the owner's draft 7 A): in a match played in the game, each of its two players says whether they won. The same
    answer from both puts a single-elimination winner in at once; otherwise the operators press it in, and a disagreement is theirs to settle. */
-const REPORT_LINE={waiting:"두 선수가 같은 결과를 보고하면 들어갑니다.",agreed:"두 보고가 같습니다. 운영진이 확인하면 들어갑니다.",applied:"결과가 들어갔습니다.",disputed:"보고가 서로 달라 운영진이 정합니다."};
+const REPORT_LINE=()=>({waiting:t("두 선수가 같은 결과를 보고하면 들어갑니다."),agreed:t("두 보고가 같습니다. 운영진이 확인하면 들어갑니다."),applied:t("결과가 들어갔습니다."),disputed:t("보고가 서로 달라 운영진이 정합니다.")});
 function MatchReport({ eventId, m, onDone }){
   const [state,setState]=useState(null);
   const [busy,setBusy]=useState(false);
   useEffect(()=>{ let on=true; reportMatch(eventId,m.id).then(r=>on&&setState(r)); return ()=>{ on=false; }; },[eventId,m.id]);
   if(!state||state.status==="not_player"||state.status==="decided") return null;
   const send=async won=>{ setBusy(true); try{ const r=await reportMatch(eventId,m.id,won); setState(r); if(r?.status==="applied") onDone?.(); }catch{ /* the buttons stay for another press */ } finally{ setBusy(false); } };
-  const line=state.status==="waiting"&&state.mine!=null?`${state.mine?"이겼다고":"졌다고"} 보고했습니다. 상대의 보고를 기다립니다.`:REPORT_LINE[state.status];
+  const line=state.status==="waiting"&&state.mine!=null?(state.mine?t("이겼다고 보고했습니다. 상대의 보고를 기다립니다."):t("졌다고 보고했습니다. 상대의 보고를 기다립니다.")):REPORT_LINE()[state.status];
   return <div className="stack mb-battle">
-    <Row title="결과 보고" line={line}/>
+    <Row title={t("결과 보고")} line={line}/>
     {state.status!=="applied"&&<div className="stack bk-entry-actions">
-      <Button variant={state.mine===true?"main":"second"} disabled={busy} onClick={()=>send(true)}>승리 보고</Button>
-      <Button variant={state.mine===false?"main":"second"} disabled={busy} onClick={()=>send(false)}>패배 보고</Button>
+      <Button variant={state.mine===true?"main":"second"} disabled={busy} onClick={()=>send(true)}>{t("승리 보고")}</Button>
+      <Button variant={state.mine===false?"main":"second"} disabled={busy} onClick={()=>send(false)}>{t("패배 보고")}</Button>
     </div>}
   </div>;
 }
@@ -497,24 +503,24 @@ function MatchSheet({ g, m, ev, nameOf, onClose, battle, startable, eventId, bat
     const win=m.winner===key, lost=Boolean(m.winner)&&!win, score=sideScore(m,key);
     // when the result went in (matches.played_at, 2026-11-22: kept since the start and shown nowhere)
     const when=win&&m.playedAt?formatDate(m.playedAt,{time:true}):"";
-    return <Row key={key} className={win?"inv":""} title={me&&pid===me?<>{slotName(pid,nameOf)}<MeTag/></>:slotName(pid,nameOf)} line={win?(when?`승자, ${when} 결과 입력`:"승자"):lost?(m.forfeit?lossWord(battle,m):"패배"):"결과 전"}
-      value={score!=null&&!(lost&&m.forfeit)?<Fig value={String(score)} h={40} label={`${score}점`}/>:null}/>;
+    return <Row key={key} className={win?"inv":""} title={me&&pid===me?<>{slotName(pid,nameOf)}<MeTag/></>:slotName(pid,nameOf)} line={win?(when?t("승자, {0} 결과 입력",[when]):t("승자")):lost?(m.forfeit?lossWord(battle,m):t("패배")):t("결과 전")}
+      value={score!=null&&!(lost&&m.forfeit)?<Fig value={String(score)} h={40} label={t("{0}점",[score])}/>:null}/>;
   };
-  const bout=(label,a,b,w)=><Row key={label} title={`${a||"미정"}, ${b||"미정"}`} line={`${label}, ${w==="a"?a:w==="b"?b:"결과 전"}${w?" 승리":""}`}/>;
+  const bout=(label,a,b,w)=><Row key={label} title={`${a||t("미정")}, ${b||t("미정")}`} line={label+sep()+(w?t("{0} 승리",[w==="a"?a:b]):t("결과 전"))}/>;
   // the round's start as a clock and the match's table as a counter (docs/db/match_schedule.sql); a table the site did not number stays in the box's strip
   const tableNo=/^\d{1,2}$/.test(table)?table:"";
   return (<Modal title={stageOf(g,m)} onClose={onClose}>
     <div className="stack">{side("a",ev.sp(m.a))}{side("b",ev.sp(m.b))}</div>
     {(start||tableNo)&&<div className={"stack mb-when"+(start&&tableNo?" two":"")}>
-      {start&&<Counter label={`${stageOf(g,m)} 시작`} value={start}/>}
-      {tableNo&&<Counter label="테이블" value={tableNo} unit="번" after={<span className="t15">번</span>}/>}
+      {start&&<Counter label={t("{0} 시작||round start",[stageOf(g,m)])} value={start}/>}
+      {tableNo&&<Counter label={t("테이블")} value={tableNo} unit={t("번||table number")} after={<span className="t15">{t("번||table number")}</span>}/>}
     </div>}
     {boutCount?<TeamBouts m={m} ev={ev} battles={battles} boutCount={boutCount} startable={startable} eventId={eventId}/>
       :<MatchBattle m={m} ev={ev} battle={battle} startable={startable} eventId={eventId} need={need} battles={battles}/>}
     {reportOn&&me&&!m.winner&&[ev.sp(m.a),ev.sp(m.b)].includes(me)&&<MatchReport eventId={eventId} m={m} onDone={onReported}/>}
     {bouts.length>0&&<div className="stack mb-bouts">
-      {bouts.map((w,i)=>bout(`${i+1}경기`,s.lineupA?.[i],s.lineupB?.[i],w))}
-      {s.ace&&bout("타이브레이커",s.ace.a,s.ace.b,s.ace.winner)}
+      {bouts.map((w,i)=>bout(t("{0}경기",[i+1]),s.lineupA?.[i],s.lineupB?.[i],w))}
+      {s.ace&&bout(t("타이브레이커"),s.ace.a,s.ace.b,s.ace.winner)}
     </div>}
   </Modal>);
 }
@@ -523,7 +529,7 @@ function MatchSheet({ g, m, ev, nameOf, onClose, battle, startable, eventId, bat
    table of each match already made and not yet decided (a match not made has no row to hold it). 저장 acts at once and offers 되돌리기. */
 function ScheduleSheet({ g, schedule, nameOf, eventName, day, onClose, onSave }){
   const ev=evalGraph(g);
-  const rounds=[...g.rounds.map((r,ri)=>[roundLabel(g,ri),r]),...(g.lb||[]).map((r,li)=>[lbRoundName(li),r]),...(g.kind==="double"?[["그랜드 파이널",[g.gf]]]:[])]
+  const rounds=[...g.rounds.map((r,ri)=>[roundLabel(g,ri),r]),...(g.lb||[]).map((r,li)=>[lbRoundName(li),r]),...(g.kind==="double"?[["그랜드 파이널",[g.gf]]]:[])] // i18n-keep: 관리자만 봄
     .map(([label,ms])=>({label,key:roundKeyOf(ms[0]?.id)})).filter(x=>x.key);
   const open=collectGraphMatches(g).filter(m=>!m.winner&&[ev.sp(m.a),ev.sp(m.b)].every(pid=>pid&&pid!==BYE));
   const date=day||new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Seoul"});
@@ -531,21 +537,21 @@ function ScheduleSheet({ g, schedule, nameOf, eventName, day, onClose, onSave })
   const [tables,setTables]=useState(()=>Object.fromEntries(open.map(m=>[m.id,schedule.tables.get(m.id)||""])));
   const [busy,setBusy]=useState(false);
   const count=Math.max(2,g.rounds[0]?.length||0);
-  const options=[["","미정"],...Array.from({length:count},(_,i)=>[String(i+1),`${i+1}번`])];
+  const options=[["","미정"],...Array.from({length:count},(_,i)=>[String(i+1),`${i+1}번`])]; // i18n-keep: 관리자만 봄
   // 4강 1경기 테이블, 정두호 대 이제빈: the round, the match's place in it, the two names
-  const fieldLabel=m=>{ const r=[...g.rounds,...(g.lb||[])].find(x=>x.includes(m)); return `${stageOf(g,m)}${r&&r.length>1?` ${r.indexOf(m)+1}경기`:""} 테이블, ${nameOf(ev.sp(m.a))} 대 ${nameOf(ev.sp(m.b))}`; };
+  const fieldLabel=m=>{ const r=[...g.rounds,...(g.lb||[])].find(x=>x.includes(m)); return `${stageOf(g,m)}${r&&r.length>1?` ${r.indexOf(m)+1}경기`:""} 테이블, ${nameOf(ev.sp(m.a))} 대 ${nameOf(ev.sp(m.b))}`; }; // i18n-keep: 관리자만 봄
   const submit=async()=>{
     if(busy)return;
     setBusy(true);
     try{ await onSave({rounds:Object.fromEntries(rounds.map(x=>[x.key,roundStartIso(date,times[x.key])])),tables}); }
     finally{ setBusy(false); }
   };
-  return (<Modal title="경기 일정" hint={eventName} onClose={onClose}>
+  return (<Modal title="경기 일정" hint={eventName} onClose={onClose}>{/* // i18n-keep: 관리자만 봄 */}
     <div className="swap" key="bk-schedule">
-      <div className="bk-sched-times">{rounds.map(x=><Field key={x.key} label={`${x.label} 시작`}><input type="time" value={times[x.key]} onChange={e=>{const v=e.target.value; setTimes(cur=>({...cur,[x.key]:v}));}}/></Field>)}</div>
+      <div className="bk-sched-times">{rounds.map(x=><Field key={x.key} label={`${x.label} 시작`}><input type="time" value={times[x.key]} onChange={e=>{const v=e.target.value; setTimes(cur=>({...cur,[x.key]:v}));}}/></Field>)}</div>{/* // i18n-keep: 관리자만 봄 */}
       {open.map(m=><div className="field" key={m.id}><span className="field-label">{fieldLabel(m)}</span>
-        <Segmented value={tables[m.id]} onChange={v=>setTables(cur=>({...cur,[m.id]:v}))} ariaLabel={`${stageOf(g,m)} 테이블`} options={options}/></div>)}
-      <div className="modal-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" disabled={busy} onClick={submit} loading={busy}>저장</Button></div>
+        <Segmented value={tables[m.id]} onChange={v=>setTables(cur=>({...cur,[m.id]:v}))} ariaLabel={`${stageOf(g,m)} 테이블`} options={options}/></div>)}{/* // i18n-keep: 관리자만 봄 */}
+      <div className="modal-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" disabled={busy} onClick={submit} loading={busy}>저장</Button></div>{/* // i18n-keep: 관리자만 봄 */}
     </div>
   </Modal>);
 }
@@ -558,8 +564,8 @@ const stageOf=(g,m)=>{
   if(ri>=0) return roundLabel(g,ri);
   const li=(g.lb||[]).findIndex(r=>r.includes(m));
   if(li>=0) return lbRoundName(li);
-  if(m===g.third) return "3위 결정전";
-  return m===g.reset?"리셋 결승":"그랜드 파이널";
+  if(m===g.third) return t("3위 결정전");
+  return m===g.reset?t("리셋 결승"):t("그랜드 파이널");
 };
 function ResultEntry({ g, nameOf, seedOf=()=>null, onPick, teamMode, onOpenTeam, busy, outcomeOn=false, teamForfeitOn=false, onOutcome, onDepart=null, picks=null, partyOf=()=>[], onPicks=null, pickMax=4, swapIn=null, onSwap=null, reports=null, winsOf=()=>1, battles=[], startable=false, eventId=null, onBattleChanged, boutsOf=()=>0, stage=stageOf }){
   const ev=evalGraph(g);
@@ -582,13 +588,13 @@ function ResultEntry({ g, nameOf, seedOf=()=>null, onPick, teamMode, onOpenTeam,
   const need=winsOf(cur.m.id), top=need>1?need:9;
   const bump=(i,d)=>{ const next=[...shown]; next[i]=Math.max(0,Math.min(top,(next[i]??0)+d)); if(next[1-i]==null) next[1-i]=0; setDraft({id:cur.m.id,score:next}); };
   const winIndex=cur.m.winner==="a"?0:1;
-  const scoreError=dirty&&shown[0]!=null&&shown[winIndex]<=shown[1-winIndex]?"이긴 선수의 점수가 더 커야 합니다."
-    :dirty&&shown[0]!=null&&need>1&&shown[winIndex]!==need?`이긴 선수의 점수는 ${need}이어야 합니다(${need}선승).`:"";
+  const scoreError=dirty&&shown[0]!=null&&shown[winIndex]<=shown[1-winIndex]?"이긴 선수의 점수가 더 커야 합니다." // i18n-keep: 관리자만 봄
+    :dirty&&shown[0]!=null&&need>1&&shown[winIndex]!==need?`이긴 선수의 점수는 ${need}이어야 합니다(${need}선승).`:""; // i18n-keep: 관리자만 봄
   const saveScore=async()=>{ await onOutcome(cur.m.id,{scoreA:shown[0],scoreB:shown[1],forfeit:false}); setDraft(null); };
   const goNext=async()=>{ if(dirty){ if(scoreError)return; await saveScore(); } if(next) setChosen(next.m.id); };
   const side=(s,pid)=>{
     const win=cur.m.winner===s, decided=Boolean(cur.m.winner), i=s==="a"?0:1;
-    const line=teamMode?(decided&&!win&&cur.m.forfeit?"불참":"눌러서 팀 대결 입력"):win?"승자, 다시 누르면 취소":decided?(cur.m.forfeit?lossWord(battleForMatch(battles,cur.m.id,[cur.a,cur.b]),cur.m):"눌러서 승자로 바꾸기"):"눌러서 승자로";
+    const line=teamMode?(decided&&!win&&cur.m.forfeit?"불참":"눌러서 팀 대결 입력"):win?"승자, 다시 누르면 취소":decided?(cur.m.forfeit?lossWord(battleForMatch(battles,cur.m.id,[cur.a,cur.b]),cur.m):"눌러서 승자로 바꾸기"):"눌러서 승자로"; // i18n-keep: 관리자만 봄
     return <div className={"bk-entry-row "+(win?"inv":"pn")+(scored?" scored":"")}>
       <button type="button" className="bk-entry-pick" disabled={busy} aria-pressed={win}
         onClick={()=>teamMode?onOpenTeam(cur.m,cur.a,cur.b):onPick(cur.m.id,s)}>
@@ -596,46 +602,46 @@ function ResultEntry({ g, nameOf, seedOf=()=>null, onPick, teamMode, onOpenTeam,
         <span className="bk-entry-name"><b className="t20">{nameOf(pid)}</b><span className="t12 reg">{line}</span></span>
         {win&&!scored&&<Icon n="check" size={20}/>}
       </button>
-      {scored&&<span className="bk-entry-score" role="group" aria-label={`${nameOf(pid)} 점수`}>
-        <button type="button" className="bk-entry-step" onClick={()=>bump(i,-1)} disabled={busy||!shown[i]} aria-label={`${nameOf(pid)} 점수 내리기`}><Icon n="minus" size={20}/></button>
-        <Fig value={shown[i]==null?"":String(shown[i])} h={40} label={shown[i]==null?"점수 없음":`${shown[i]}점`}/>
-        <button type="button" className="bk-entry-step" onClick={()=>bump(i,1)} disabled={busy||shown[i]>=top} aria-label={`${nameOf(pid)} 점수 올리기`}><Icon n="plus" size={20}/></button>
+      {scored&&<span className="bk-entry-score" role="group" aria-label={`${nameOf(pid)} 점수`}>{/* // i18n-keep: 관리자만 봄 */}
+        <button type="button" className="bk-entry-step" onClick={()=>bump(i,-1)} disabled={busy||!shown[i]} aria-label={`${nameOf(pid)} 점수 내리기`}><Icon n="minus" size={20}/></button>{/* // i18n-keep: 관리자만 봄 */}
+        <Fig value={shown[i]==null?"":String(shown[i])} h={40} label={shown[i]==null?"점수 없음":`${shown[i]}점`}/>{/* // i18n-keep: 관리자만 봄 */}
+        <button type="button" className="bk-entry-step" onClick={()=>bump(i,1)} disabled={busy||shown[i]>=top} aria-label={`${nameOf(pid)} 점수 올리기`}><Icon n="plus" size={20}/></button>{/* // i18n-keep: 관리자만 봄 */}
       </span>}
     </div>;
   };
-  return (<section className="bk-entry" aria-label="결과 입력">
-    <h2 className="t20">결과 입력</h2>
-    <div className="bk-entry-chips" role="tablist" aria-label="경기">{rows.map((x,i)=><button type="button" role="tab" aria-selected={x===cur} key={x.m.id}
+  return (<section className="bk-entry" aria-label="결과 입력">{/* // i18n-keep: 관리자만 봄 */}
+    <h2 className="t20">결과 입력</h2>{/* // i18n-keep: 관리자만 봄 */}
+    <div className="bk-entry-chips" role="tablist" aria-label="경기">{rows.map((x,i)=><button type="button" role="tab" aria-selected={x===cur} key={x.m.id} /* // i18n-keep: 관리자만 봄 */
       className={"bk-entry-chip t12 "+(x===cur?"inv":"pn")+(x.m.winner?" done":"")} onClick={()=>setChosen(x.m.id)}>{x.m.winner&&<Icon n="check" size={16}/>}M{i+1}</button>)}</div>
     <div className="stack swap" key={cur.m.id}>
-      <p className="pn bk-entry-head t12"><span className="dim">M{at+1}, {stage(g,cur.m)}</span>{cur.m.winner?<span>결과 확정</span>:<span className="bk-entry-live"><i className="lamp sig" aria-hidden="true"/>진행 중</span>}</p>
+      <p className="pn bk-entry-head t12"><span className="dim">M{at+1}, {stage(g,cur.m)}</span>{cur.m.winner?<span>결과 확정</span>:<span className="bk-entry-live"><i className="lamp sig" aria-hidden="true"/>진행 중</span>}</p>{/* // i18n-keep: 관리자만 봄 */}
       {side("a",cur.a)}{side("b",cur.b)}
     </div>
     {teamMode?<TeamBouts m={cur.m} ev={ev} battles={battles} boutCount={boutsOf(cur.m,ev)} startable={startable} eventId={eventId} admin onChanged={onBattleChanged}/>
       :<MatchBattle m={cur.m} ev={ev} battle={battleForMatch(battles,cur.m.id,[cur.a,cur.b])} startable={startable} eventId={eventId} admin onChanged={onBattleChanged} need={need} battles={battles}
         onWalkover={async side=>{ await onPick(cur.m.id,side); if(outcomeOn) await onOutcome(cur.m.id,{forfeit:true}); }}/>}
     {outcomeOn&&(!teamMode||teamForfeitOn)&&cur.m.winner&&<div className="stack bk-entry-actions">
-      <Button variant="second" disabled={busy} onClick={()=>onOutcome(cur.m.id,{forfeit:!cur.m.forfeit})}>{cur.m.forfeit?"불참 취소":`${nameOf(cur.m.winner==="a"?cur.b:cur.a)} 불참 처리`}</Button>
+      <Button variant="second" disabled={busy} onClick={()=>onOutcome(cur.m.id,{forfeit:!cur.m.forfeit})}>{cur.m.forfeit?"불참 취소":`${nameOf(cur.m.winner==="a"?cur.b:cur.a)} 불참 처리`}</Button>{/* // i18n-keep: 관리자만 봄 */}
       {/* 대회 도중 떠난 출전: 기권과 실격은 이 경기를 불참으로 남기고, 출전에 그 사유를 단다 */}
-      {onDepart&&!teamMode&&[["withdrew","기권"],["disqualified","실격"]].map(([kind,word])=><Button key={kind} variant="second" disabled={busy}
+      {onDepart&&!teamMode&&[["withdrew","기권"],["disqualified","실격"]].map(([kind,word])=><Button key={kind} variant="second" disabled={busy} /* // i18n-keep: 관리자만 봄 */
         onClick={()=>onDepart(cur.m,cur.m.winner==="a"?cur.b:cur.a,cur.m.departed===kind?null:kind)}>
-        {cur.m.departed===kind?`${word} 취소`:`${nameOf(cur.m.winner==="a"?cur.b:cur.a)} ${word} 처리`}</Button>)}
+        {cur.m.departed===kind?`${word} 취소`:`${nameOf(cur.m.winner==="a"?cur.b:cur.a)} ${word} 처리`}</Button>)}{/* // i18n-keep: 관리자만 봄 */}
     </div>}
     {/* 선수 보고 (the owner's draft 7 A): what the two players said; the same answer is one press away */}
     {reports&&!teamMode&&!cur.m.winner&&(reports.get(cur.m.id)||[]).length>0&&(()=>{ const said=reports.get(cur.m.id);
       const agreed=said.length===2&&said[0].winner_entry_id===said[1].winner_entry_id?said[0].winner_entry_id:null;
       return <div className="stack bk-entry-actions">
-        <Row title={agreed?"선수 보고 일치":said.length===2?"선수 보고 다름":"선수 보고 하나"} line={said.map(r=>`${nameOf(r.entry_id)}: ${nameOf(r.winner_entry_id)} 승`).join(", ")}/>
-        {agreed&&[cur.a,cur.b].includes(agreed)&&<Button variant="main" icon="check" disabled={busy} onClick={()=>onPick(cur.m.id,agreed===cur.a?"a":"b")}>보고대로 {nameOf(agreed)} 승리</Button>}
+        <Row title={agreed?"선수 보고 일치":said.length===2?"선수 보고 다름":"선수 보고 하나"} line={said.map(r=>`${nameOf(r.entry_id)}: ${nameOf(r.winner_entry_id)} 승`).join(", ")}/>{/* // i18n-keep: 관리자만 봄 */}
+        {agreed&&[cur.a,cur.b].includes(agreed)&&<Button variant="main" icon="check" disabled={busy} onClick={()=>onPick(cur.m.id,agreed===cur.a?"a":"b")}>보고대로 {nameOf(agreed)} 승리</Button>}{/* // i18n-keep: 관리자만 봄 */}
       </div>; })()}
     {/* 자리 교체 (2026-11-22, the owner's draft 3 A): a match not yet played can seat another applicant in either place */}
     {onSwap&&swapIn?.length>0&&!teamMode&&!cur.m.winner&&(()=>{ const played=new Set(rows.filter(x=>x.m.winner).flatMap(x=>[x.a,x.b])); const open=[cur.a,cur.b].filter(pid=>!played.has(pid)); return open.length>0&&<>
       <div className="stack bk-entry-actions">{open.map(pid=><Button key={pid} variant={swapping===pid?"main":"second"} disabled={busy}
-        onClick={()=>setSwapping(swapping===pid?null:pid)}>{nameOf(pid)} 자리 교체</Button>)}</div>
-      {swapping&&[cur.a,cur.b].includes(swapping)&&<Field label={`${nameOf(swapping)} 자리에 앉을 신청자`}>
-        <Dropdown value="" placeholder="신청했지만 대진에 없는 사람" ariaLabel="교체할 신청자" options={swapIn.map(r=>({value:r.id,label:r.name}))}
+        onClick={()=>setSwapping(swapping===pid?null:pid)}>{nameOf(pid)} 자리 교체</Button>)}</div>{/* // i18n-keep: 관리자만 봄 */}
+      {swapping&&[cur.a,cur.b].includes(swapping)&&<Field label={`${nameOf(swapping)} 자리에 앉을 신청자`}>{/* // i18n-keep: 관리자만 봄 */}
+        <Dropdown value="" placeholder="신청했지만 대진에 없는 사람" ariaLabel="교체할 신청자" options={swapIn.map(r=>({value:r.id,label:r.name}))} /* // i18n-keep: 관리자만 봄 */
           onChange={async id=>{ const who=swapIn.find(r=>r.id===id); if(!who) return;
-            if(!(await siteConfirm({title:"자리 교체",body:`${nameOf(swapping)} 자리에 ${who.name}을 앉힙니다. 이 자리의 경기와 일정은 그대로입니다.`,confirmLabel:"교체"}))) return;
+            if(!(await siteConfirm({title:"자리 교체",body:`${nameOf(swapping)} 자리에 ${who.name}을 앉힙니다. 이 자리의 경기와 일정은 그대로입니다.`,confirmLabel:"교체"}))) return; // i18n-keep: 관리자만 봄
             await onSwap(swapping,id); setSwapping(null); }}/></Field>}
     </>; })()}
     {/* 선출 (2026-11-22, the owner's draft 1 A): each side's party as six cells under the decided match, the ones brought lit */}
@@ -646,16 +652,16 @@ function ResultEntry({ g, nameOf, seedOf=()=>null, onPick, teamMode, onOpenTeam,
         setPickDraft(d=>({id:cur.m.id,sides:{...(d?.id===cur.m.id?d.sides:{}),[pid]:next}})); };
       const dirty=[cur.a,cur.b].filter(pid=>String(shownOf(pid))!==String(savedOf(pid)));
       return <>{[cur.a,cur.b].map(pid=>{ const party=partyOf(pid); if(!party.length) return null; const on=shownOf(pid);
-        return <section className="stack bk-picks" key={pid}><SectionHead title={`${nameOf(pid)} 선출 ${on.length} / ${pickMax}`}/>
+        return <section className="stack bk-picks" key={pid}><SectionHead title={`${nameOf(pid)} 선출 ${on.length} / ${pickMax}`}/>{/* // i18n-keep: 관리자만 봄 */}
           <div className="rc-six">{party.map(p=><button type="button" key={p.id} aria-pressed={on.includes(p.id)} disabled={busy} onClick={()=>toggle(pid,p.id)}
             className={"stand rc-cell "+(on.includes(p.id)?"inv":"pn")}><Mon src={p.img} small/><span className="floor rc-band t12">{p.name}</span></button>)}</div>
         </section>; })}
-        {dirty.length>0&&<Button variant="main" icon="check" disabled={busy} onClick={async()=>{ for(const pid of dirty) await onPicks(cur.m.id,pid,shownOf(pid)); setPickDraft(null); }}>선출 저장</Button>}
+        {dirty.length>0&&<Button variant="main" icon="check" disabled={busy} onClick={async()=>{ for(const pid of dirty) await onPicks(cur.m.id,pid,shownOf(pid)); setPickDraft(null); }}>선출 저장</Button>}{/* // i18n-keep: 관리자만 봄 */}
       </>;
     })()}
     {scoreError&&<p className="t12 reg bk-entry-error"><span className="bang" aria-hidden="true">!</span>{scoreError}</p>}
     {(next||dirty)&&<Button variant={dirty?"main":"second"} icon={dirty&&!next?"check":"arrow"} disabled={busy||Boolean(scoreError)} onClick={goNext}>
-      {dirty?(next?`저장하고 다음 경기 M${rows.indexOf(next)+1}`:"점수 저장"):`다음 경기 M${rows.indexOf(next)+1}`}</Button>}
+      {dirty?(next?`저장하고 다음 경기 M${rows.indexOf(next)+1}`:"점수 저장"):`다음 경기 M${rows.indexOf(next)+1}`}</Button>}{/* // i18n-keep: 관리자만 봄 */}
   </section>);
 }
 
@@ -665,7 +671,7 @@ function QrSheet({ name, url, onClose }){
   const qr=makeQr(url), n=qr.size+8;
   const d=qr.rows.flatMap((row,y)=>row.map((on,x)=>on?`M${x+4} ${y+4}h1v1h-1z`:"")).join("");
   return <Modal title="QR" hint={name} onClose={onClose}>
-    <svg className="bk-qr" viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" role="img" aria-label={`${name} 대진표 주소 QR 코드`}><path d={d}/></svg>
+    <svg className="bk-qr" viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" role="img" aria-label={t("{0} 대진표 주소 QR 코드",[name])}><path d={d}/></svg>
   </Modal>;
 }
 
@@ -674,7 +680,7 @@ function QrSheet({ name, url, onClose }){
 function BracketList({ g, nameOf, me=null, battles=[] }){
   if(!g) return null;
   const {sp}=evalGraph(g);
-  const rounds=[...g.rounds.map((r,i)=>[roundLabel(g,i),r]),...(g.lb||[]).map((r,i)=>[lbRoundName(i),r]),...(g.gf?[["그랜드 파이널",[g.gf]]]:[]),...(g.reset&&g.gf?.winner==="b"?[["리셋 결승",[g.reset]]]:[]),...(g.third?[["3위 결정전",[g.third]]]:[])];
+  const rounds=[...g.rounds.map((r,i)=>[roundLabel(g,i),r]),...(g.lb||[]).map((r,i)=>[lbRoundName(i),r]),...(g.gf?[[t("그랜드 파이널"),[g.gf]]]:[]),...(g.reset&&g.gf?.winner==="b"?[[t("리셋 결승"),[g.reset]]]:[]),...(g.third?[[t("3위 결정전"),[g.third]]]:[])];
   return <div className="bk-rounds">{rounds.map(([label,matches])=>{
     const rows=matches.map(m=>({m,a:sp(m.a),b:sp(m.b)})).filter(x=>x.a!==BYE&&x.b!==BYE&&(x.a||x.b));
     if(!rows.length) return null;
@@ -683,10 +689,10 @@ function BracketList({ g, nameOf, me=null, battles=[] }){
       const battle=battleForMatch(battles,m.id,[a,b]);
       const live=!m.winner&&battle&&battle.status!=="ended";
       const sa=sideScore(m,"a"), sb=sideScore(m,"b");
-      const name=pid=>pid?(pid===me?<>{nameOf(pid)}<MeTag/></>:nameOf(pid)):"대기";
+      const name=pid=>pid?(pid===me?<>{nameOf(pid)}<MeTag/></>:nameOf(pid)):t("대기||TBD");
       return <Row key={m.id} title={<>{name(a)}, {name(b)}</>} lamp={live} sig={live}
-        line={win?(m.forfeit?`${nameOf(win)} 승리, ${nameOf(lose)} ${lossWord(battle,m)}`:`${nameOf(win)} 승리`):live?"진행 중":"경기 전"}
-        value={win&&sa!=null&&sb!=null&&!m.forfeit?<Fig value={`${sa}:${sb}`} h={32} label={`${sa} 대 ${sb}`}/>:null}/>;
+        line={win?(m.forfeit?t("{0} 승리, {1} {2}",[nameOf(win),nameOf(lose),lossWord(battle,m)]):t("{0} 승리",[nameOf(win)])):live?t("진행 중"):t("경기 전")}
+        value={win&&sa!=null&&sb!=null&&!m.forfeit?<Fig value={`${sa}:${sb}`} h={32} label={t("{0} 대 {1}",[sa,sb])}/>:null}/>;
     })}</div></section>;
   })}</div>;
 }
@@ -695,18 +701,17 @@ function BracketList({ g, nameOf, me=null, battles=[] }){
    인쇄된 대진표(draw sheet)처럼: 이름 하나마다 제 줄 위에 서고, 한 경기의 두 줄은 열의 오른끝에서 세로줄로 이어지며, 그 세로줄의
    한가운데에서 다음 라운드의 줄이 나간다. 그래서 첫 라운드에서 우승까지 한 번도 끊기지 않는 한 그림이다.
    줄은 1px, 이긴 쪽이 지나온 줄(제 줄과 세로줄의 제 절반)은 2px의 켜진 선이다. */
-const WINS_OPTIONS=[{value:"1",label:"단판"},{value:"2",label:"2선승"},{value:"3",label:"3선승"}];
 /* a name's row is 32 and stands on its line; a match's two lines are 40 apart (a pair), matches 64 apart; the champion's 32 name 44 */
 const BK_ROW_H=32, BK_D=40, BK_GAP=64, BK_CHAMP_H=44, BK_INSET=12;
 /* a round has one name wherever it is written: the tree's columns, the draw, the match sheet, result entry */
-const roundName=(len)=>len===1?"결승":`${len*2}강`;
-const roundLabel=(g,ri)=>g.kind==="double"?`승자조 ${ri+1}라운드`:roundName(g.rounds[ri].length);
-const lbRoundName=(li)=>`패자조 ${li+1}라운드`;
+const roundName=(len)=>len===1?t("결승"):len===2?t("4강"):len===4?t("8강"):t("{0}강",[len*2]);
+const roundLabel=(g,ri)=>g.kind==="double"?t("승자조 {0}라운드",[ri+1]):roundName(g.rounds[ri].length);
+const lbRoundName=(li)=>t("패자조 {0}라운드",[li+1]);
 /* 진행 중인 단일 토너먼트의 지금 라운드: 승자가 정해지지 않은 첫 라운드와 그 라운드에서 끝난 경기 수 (상태 띠) */
 function liveProgress(b){
   if(b.format==="group"&&!b.knockout&&b.groups?.length){
     const games=b.groups.flatMap(g=>g.matches);
-    return `조별 경기 ${games.filter(m=>m.winner).length}/${games.length} 종료`;
+    return t("조별 경기 {0}/{1} 종료",[games.filter(m=>m.winner).length,games.length]);
   }
   const g=b.format==="group"?b.knockout:b.graph;
   if(!g||g.kind==="double"||!g.rounds?.length) return "";
@@ -714,7 +719,7 @@ function liveProgress(b){
   const ri=g.rounds.findIndex(r=>r.some(m=>!ev.win[m.id]));
   if(ri<0) return "";
   const r=g.rounds[ri];
-  return `${roundName(r.length)} ${r.filter(m=>ev.win[m.id]).length}/${r.length} 종료`;
+  return t("{0} {1}/{2} 종료",[roundName(r.length),r.filter(m=>ev.win[m.id]).length,r.length]);
 }
 /* once any match of the bracket has a table (docs/db/match_schedule.sql), every match carries a 32 head strip on the seam over its
    upper name, so the matches of a round stay one size */
@@ -790,12 +795,12 @@ function SheetSection({ cols, strip=0, from, card, stripOf, champ=null, n, won, 
     </div>))}
     {/* the 우승 line: the final's middle runs on into it; the champion's name stands on it at 32 and lights when the final ends */}
     {champ&&<div className={"bk-col2 bk-champ-col"+(champ.name?" on":"")}>
-      <div className="bk-col-h gf">우승</div>
+      <div className="bk-col-h gf">{t("우승")}</div>
       <div className="bk-col-body" style={{height:layout.totalH}}>
         <div className="bk-mpos bk-champ-pos" style={{top:(lastY-BK_CHAMP_H)+"px"}}>
           {champ.name
             ? <div className="bk-champ-node"><b className="t15">{champ.name}</b></div>
-            : <div className="bk-champ-node wait"><span className="t12">결승이 끝나면 켜집니다.</span></div>}
+            : <div className="bk-champ-node wait"><span className="t12">{t("결승이 끝나면 켜집니다.")}</span></div>}
         </div>
       </div>
     </div>}
@@ -814,12 +819,12 @@ function ElimBoard({ g, nameOf, admin, onPick, teamMode, onOpenTeam, qualifier=f
     const start=startOf(ms);
     const words=<><span>{label}</span>{start&&<span className="num">{start}</span>}</>;
     return onSchedule
-      ? <button type="button" className={"bk-col-h bk-col-set "+extra} onClick={onSchedule} aria-label={`${label}${start?` ${start} 시작`:""}, 경기 일정 정하기`}>{words}</button>
+      ? <button type="button" className={"bk-col-h bk-col-set "+extra} onClick={onSchedule} aria-label={`${label}${start?` ${start} 시작`:""}, 경기 일정 정하기`}>{words}</button> // i18n-keep: 관리자만 봄
       : <div className={"bk-col-h "+extra}>{words}</div>;
   };
   /* a match already decided (a winner, or a bye) is no longer waiting for a table: its strip stands empty, keeping the tree's line
      (2026-11-23 audit, Q-03: 테이블 미정 stood over finished matches) */
-  const stripOf=m=>{ const label=schedule?.tables?.get(m.id)||""; const settled=Boolean(ev.win[m.id]); return <div className={"mb-strip t12"+(label||settled?"":" wait")} aria-hidden={!label&&settled?true:undefined}>{label?tableWord(label):settled?"":"테이블 미정"}</div>; };
+  const stripOf=m=>{ const label=schedule?.tables?.get(m.id)||""; const settled=Boolean(ev.win[m.id]); return <div className={"mb-strip t12"+(label||settled?"":" wait")} aria-hidden={!label&&settled?true:undefined}>{label?tableWord(label):settled?"":t("테이블 미정")}</div>; };
   /* the match open is in the address (?m=), so a reload or a shared link opens the same match: "이 경기" can be sent */
   const [seen,setSeenState]=useState(()=>{ const k=new URLSearchParams(window.location.search).get("m"); return k?collectGraphMatches(g).find(x=>String(x.id)===k)||null:null; });
   const setSeen=m=>{ setSeenState(m); const url=new URL(window.location.href); if(m) url.searchParams.set("m",m.id); else url.searchParams.delete("m");
@@ -834,7 +839,7 @@ function ElimBoard({ g, nameOf, admin, onPick, teamMode, onOpenTeam, qualifier=f
   const col=(label,ms,extra)=>({ head:head(label,ms,extra), ms });
   /* a double's end stands on the winners' row: its final, the grand final (and the reset final once it is played for), then 우승, so the
      road a champion takes runs on one line to the name (2026-11-24: the grand final and 우승 stood apart under the losers' rounds) */
-  const gfCols=g.kind==="double"&&!qualifier?[col("그랜드 파이널",[g.gf],"t12 gf"),...(g.reset&&g.gf.winner==="b"?[col("리셋 결승",[g.reset],"t12 gf")]:[])]:[];
+  const gfCols=g.kind==="double"&&!qualifier?[col(t("그랜드 파이널"),[g.gf],"t12 gf"),...(g.reset&&g.gf.winner==="b"?[col(t("리셋 결승"),[g.reset],"t12 gf")]:[])]:[];
   const top=[...g.rounds.map((r,ri)=>col(roundLabel(g,ri),r)),...gfCols];
   const champ=qualifier?null:{ name:finalRes?.champ?nameOf(finalRes.champ):"" };
   const lbCols=g.kind==="double"?g.lb.map((r,ri)=>col(lbRoundName(ri),r)):[];
@@ -842,13 +847,13 @@ function ElimBoard({ g, nameOf, admin, onPick, teamMode, onOpenTeam, qualifier=f
   const n=Math.max(top.length+(champ?1:0),lbCols.length);
   const from=m=>g.reset&&m===g.reset?{ none:true, center:g.gf }:null;
   const section=(cols,extra={})=><SheetSection cols={cols} strip={strip} from={from} card={card} stripOf={stripOf} n={n} won={won} {...extra}/>;
-  return (<div className="bk-scroll" role="region" aria-label="대진표" tabIndex={0}>
+  return (<div className="bk-scroll" role="region" aria-label={t("대진표")} tabIndex={0}>
   {seen&&<MatchSheet g={g} m={seen} ev={ev} nameOf={nameOf} onClose={()=>setSeen(null)} battle={battleForMatch(battles,seen.id,[ev.sp(seen.a),ev.sp(seen.b)])} startable={startable} eventId={eventId} battles={battles} boutCount={teamMode?boutsOf(seen,ev):0}
     start={seenRound?startOf(seenRound):""} table={schedule?.tables?.get(seen.id)||""} me={me} reportOn={reportOn&&!teamMode} onReported={onReported} need={winsOf(seen.id)}/>}
   {section(top,{champ})}
   {/* 3위 결정전 (third_place_best_of.sql): under the tree, between the semifinal losers, one column of the tree wide */}
-  {g.third&&<div className="bk-lb"><div className="bk-lb-h t15">3위 결정전</div>{section([{ head:null, ms:[g.third] }],{className:"bk-narrow"})}</div>}
-  {g.kind==="double"&&<div className="bk-lb"><div className="bk-lb-h t15">패자조</div>{section(lbCols,{className:"bk-narrow"})}</div>}
+  {g.third&&<div className="bk-lb"><div className="bk-lb-h t15">{t("3위 결정전")}</div>{section([{ head:null, ms:[g.third] }],{className:"bk-narrow"})}</div>}
+  {g.kind==="double"&&<div className="bk-lb"><div className="bk-lb-h t15">{t("패자조")}</div>{section(lbCols,{className:"bk-narrow"})}</div>}
   </div>);
 }
 
@@ -866,16 +871,16 @@ function SubmissionStatusPanel({ model, busy, error, expanded, onToggle, onRefre
       <span className="bk-submission-member-name">{member.name}</span>
       <span className={`bk-submission-state${member.hasSubmission ? " submitted" : ""}`}>
         {member.hasSubmission
-          ? `${showLate&&member.lateSubmittedAt?.length ? `마감 뒤 ${member.lateSubmittedAt.length}번` : "제출 완료"}${formatBracketSubmissionTime(member.latestSubmittedAt) ? ` ${formatBracketSubmissionTime(member.latestSubmittedAt)}` : ""}`
-          : "미제출"}
+          ? `${showLate&&member.lateSubmittedAt?.length ? t("마감 뒤 {0}번",[member.lateSubmittedAt.length]) : t("제출 완료")}${formatBracketSubmissionTime(member.latestSubmittedAt) ? ` ${formatBracketSubmissionTime(member.latestSubmittedAt)}` : ""}`
+          : t("미제출")}
       </span>
-      {onResetPin&&<button type="button" className="bd-del sm" onClick={()=>onResetPin(member)}>비밀번호 초기화</button>}
+      {onResetPin&&<button type="button" className="bd-del sm" onClick={()=>onResetPin(member)}>비밀번호 초기화</button>}{/* // i18n-keep: 관리자만 봄 */}
     </div>
   );
   const lateCount = showLate ? (model.mode === "team" ? model.teams.flatMap(team => team.members) : model.participants || []).filter(member => member.lateSubmittedAt?.length).length : 0;
 
   return (
-    <section className="bk-submission sq" aria-label="파티 제출 현황">
+    <section className="bk-submission sq" aria-label={t("파티 제출 현황")}>
       <div className="bk-submission-head">
         <button
           type="button"
@@ -884,17 +889,17 @@ function SubmissionStatusPanel({ model, busy, error, expanded, onToggle, onRefre
           aria-expanded={expanded}
           disabled={busy && model.total === 0}
         >
-          <span className="bk-submission-title">파티 제출 현황</span>
+          <span className="bk-submission-title">{t("파티 제출 현황")}</span>
           <span className="bk-submission-summary">
-            {busy && model.total === 0 ? <Busy h={32}/> : `${model.submitted} / ${model.total} 제출${lateCount ? `, 마감 뒤 ${lateCount}명` : ""}`}
+            {busy && model.total === 0 ? <Busy h={32}/> : t("{0} / {1} 제출",[model.submitted,model.total])+(lateCount ? t(", 마감 뒤 {0}명",[lateCount]) : "")}
             <span className={"bk-submission-chevron"+(expanded?" open":"")} aria-hidden="true"><Icon n="chev" size={16}/></span>
           </span>
         </button>
-        <button type="button" className="bk-submission-refresh" onClick={onRefresh} disabled={busy} aria-label="파티 제출 현황 새로고침">
+        <button type="button" className="bk-submission-refresh" onClick={onRefresh} disabled={busy} aria-label={t("파티 제출 현황 새로고침")}>
           <Icon n="refresh" size={16}/>
         </button>
       </div>
-      {error && <ErrorNote action="다시 불러오기" onRetry={onRefresh}>{error}</ErrorNote>}
+      {error && <ErrorNote action={t("다시 불러오기")} onRetry={onRefresh}>{error}</ErrorNote>}
       {expanded && !busy && !error && model.total > 0 && (
         <FoldOut className="bk-submission-detail">
           {model.mode === "team" ? (
@@ -917,7 +922,7 @@ function SubmissionStatusPanel({ model, busy, error, expanded, onToggle, onRefre
         </FoldOut>
       )}
       {expanded && !busy && !error && model.total === 0 && (
-        <div className="bk-submission-empty">확정된 참가 신청이 없어 제출 현황을 표시할 수 없습니다.</div>
+        <div className="bk-submission-empty">{t("확정된 참가 신청이 없어 제출 현황을 표시할 수 없습니다.")}</div>
       )}
     </section>
   );
@@ -926,12 +931,12 @@ function SubmissionStatusPanel({ model, busy, error, expanded, onToggle, onRefre
 function GroupStageBoard({b,admin,busy,run,nameOf,battles,startable,refresh}){
   const roundRobin = {sp:slot=>slot?.pid};
   const renderMatch=(match,editable)=><div className="stack pn" key={match.id} data-match={match.id}>
-    <Row title={`${nameOf(match.a.pid)} vs ${nameOf(match.b.pid)}`} line={!match.winner?"경기 전":[`승자 ${nameOf(match[match.winner].pid)}`,
+    <Row title={`${nameOf(match.a.pid)} vs ${nameOf(match.b.pid)}`} line={!match.winner?t("경기 전"):[t("승자 {0}",[nameOf(match[match.winner].pid)]),
       match.forfeit?`${nameOf(match[match.winner==="a"?"b":"a"].pid)} ${lossWord(battleForMatch(battles,match.id,[match.a.pid,match.b.pid]),match)}`:match.scoreA!=null?`${match.scoreA}:${match.scoreB}`:null].filter(Boolean).join(", ")}/>
     {editable&&<div className="stack bk-pick">
       {["a","b"].map(side=><Button key={side} variant={match.winner===side?"main":"second"} disabled={busy}
         onClick={()=>run(()=>setGroupStageWinner(b,match,match.winner===side?null:match[side].pid))}>
-        {match.winner===side?`${nameOf(match[side].pid)} 승자 취소`:`${nameOf(match[side].pid)} 승리`}
+        {match.winner===side?`${nameOf(match[side].pid)} 승자 취소`:`${nameOf(match[side].pid)} 승리`}{/* // i18n-keep: 관리자만 봄 */}
       </Button>)}
     </div>}
     <MatchBattle m={match} ev={roundRobin} battle={battleForMatch(battles,match.id,[match.a.pid,match.b.pid])} startable={startable&&!b.knockout}
@@ -943,30 +948,30 @@ function GroupStageBoard({b,admin,busy,run,nameOf,battles,startable,refresh}){
       /* the group's standing and its games side by side on desktop (2026-11-23, the owner: one 709 column left the page's right half
          empty): the standing 709 at the left, the games 439 at the right, each from the same top line */
       return <section className="bk-gs-group" key={group.id}>
-        <h2 className="t20">{group.name}조</h2>
+        <h2 className="t20">{t("{0}조",[group.name])}</h2>
         <div className="stack bk-gs-rank">{rows.map(row=><Row key={row.id} title={nameOf(row.id)}
-          lead={complete?<Fig value={String(row.rank)} h={32} label={`${row.tied?"공동 ":""}${row.rank}위`}/>:null}
-          line={[complete&&row.tied?"공동 순위":null,`${row.wins}승`,row.reason==="승자승"?row.reason:null].filter(Boolean).join(", ")}
-          value={ready?(qualified.includes(row.id)?"본선 진출":"조별 탈락"):null}/>)}</div>
+          lead={complete?<Fig value={String(row.rank)} h={32} label={row.tied?t("공동 {0}위",[row.rank]):t("{0}위",[row.rank])}/>:null}
+          line={[complete&&row.tied?t("공동 순위"):null,t("{0}승",[row.wins]),row.reason===HEAD_TO_HEAD?t("승자승"):null].filter(Boolean).join(sep())}
+          value={ready?(qualified.includes(row.id)?t("본선 진출"):t("조별 탈락")):null}/>)}</div>
         <div className="stack bk-gs-games">
         {group.matches.map(match=>renderMatch(match,admin&&!b.knockout&&!group.playoffs.length?true:admin?false:undefined))}
-        {cutoff&&<Row title="순위 결정전" line={ready?"진출자가 확정되었습니다.":`동률 선수 ${cutoff.ids.length}명 중 ${cutoff.places}명이 진출합니다.`}/>}
+        {cutoff&&<Row title={t("순위 결정전")} line={ready?t("진출자가 확정되었습니다."):t("동률 선수 {0}명 중 {1}명이 진출합니다.",[cutoff.ids.length,cutoff.places])}/>}
         {group.playoffs.map((match,i)=>renderMatch(match,admin&&!b.knockout&&i===group.playoffs.length-1?true:admin?false:undefined))}
-        {admin&&!b.knockout&&next&&<Button variant="second" disabled={busy} onClick={()=>run(()=>createGroupPlayoff(b,group.id))}>단판 결정전 추첨</Button>}
+        {admin&&!b.knockout&&next&&<Button variant="second" disabled={busy} onClick={()=>run(()=>createGroupPlayoff(b,group.id))}>단판 결정전 추첨</Button>}{/* // i18n-keep: 관리자만 봄 */}
         {admin&&group.playoffs.length>0&&!b.knockout&&<Button variant="second" disabled={busy} onClick={async()=>{
-          if(await siteConfirm({title:"순위 결정전 초기화",body:"이 조의 결정전과 결과를 지우고 조별 결과 수정을 엽니다.",confirmLabel:"초기화",danger:true})){
+          if(await siteConfirm({title:"순위 결정전 초기화",body:"이 조의 결정전과 결과를 지우고 조별 결과 수정을 엽니다.",confirmLabel:"초기화",danger:true})){ // i18n-keep: 관리자만 봄
             await run(()=>reopenGroupStage(b,group.id));
           }
-        }}>결정전 초기화</Button>}
+        }}>결정전 초기화</Button>}{/* // i18n-keep: 관리자만 봄 */}
         </div>
       </section>;
     })}
-    {admin&&!b.knockout&&b.groupCfg.ready&&<Button variant="main" disabled={busy} onClick={()=>run(()=>createGroupFinal(b))}>본선 추첨 및 확정</Button>}
+    {admin&&!b.knockout&&b.groupCfg.ready&&<Button variant="main" disabled={busy} onClick={()=>run(()=>createGroupFinal(b))}>본선 추첨 및 확정</Button>}{/* // i18n-keep: 관리자만 봄 */}
     {admin&&b.knockout&&<Button variant="second" disabled={busy} onClick={async()=>{
-      if(await siteConfirm({title:"본선 배치 취소",body:"아직 결과가 없는 본선 배치를 지우고 조별 단계로 돌아갑니다.",confirmLabel:"배치 취소",danger:true})){
+      if(await siteConfirm({title:"본선 배치 취소",body:"아직 결과가 없는 본선 배치를 지우고 조별 단계로 돌아갑니다.",confirmLabel:"배치 취소",danger:true})){ // i18n-keep: 관리자만 봄
         await run(()=>reopenGroupStage(b));
       }
-    }}>본선 배치 취소</Button>}
+    }}>본선 배치 취소</Button>}{/* // i18n-keep: 관리자만 봄 */}
   </div>;
 }
 
@@ -997,13 +1002,13 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
     matchMutationBusyRef.current=true;
     setMatchMutationBusy(true);
     try{await action();await refreshNormalized?.();}
-    catch(error){flash(error?.message||"대진표를 저장하지 못했습니다.");await refreshNormalized?.();}
+    catch(error){flash(error?.message||"대진표를 저장하지 못했습니다.");await refreshNormalized?.();} // i18n-keep: 관리자만 봄
     finally{matchMutationBusyRef.current=false;setMatchMutationBusy(false);}
   };
   const pickGroupFinal=async(matchId,side)=>{
     if(!admin||locked||matchMutationBusyRef.current)return;
     const cleared=clearedByPick(b,matchId,side);
-    if(cleared.length&&!(await siteConfirm({title:"본선 결과 변경",body:`이어진 경기 ${cleared.length}개의 결과가 지워집니다.`,confirmLabel:"변경",danger:true})))return;
+    if(cleared.length&&!(await siteConfirm({title:"본선 결과 변경",body:`이어진 경기 ${cleared.length}개의 결과가 지워집니다.`,confirmLabel:"변경",danger:true})))return; // i18n-keep: 관리자만 봄
     await runGroup(()=>setGroupFinalWinner(b,matchId,side));
   };
   useEffect(()=>{
@@ -1026,7 +1031,7 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
     setSubmissionStatusError("");
     const loadStatuses=()=>listEventRegistrationSubmissionStatuses(b.eventId)
       .then(rows=>{ if(!cancelled){ setSubmissionStatuses(rows||[]); setSubmissionStatusError(""); } })
-      .catch(error=>{ if(!cancelled) setSubmissionStatusError(error?.message||"파티 제출 현황을 불러오지 못했습니다."); })
+      .catch(error=>{ if(!cancelled) setSubmissionStatusError(error?.message||t("파티 제출 현황을 불러오지 못했습니다.")); })
       .finally(()=>{ if(!cancelled) setSubmissionStatusBusy(false); });
     loadStatuses();
     return ()=>{ cancelled=true; };
@@ -1069,8 +1074,8 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
     return ()=>{ cancelled=true; };
   },[admin,picks!==null,teamMode,b.participants]);
   const savePicks=async(nodeKey,entryId,ids)=>{
-    try{ await setMatchPicks({eventId:b.eventId,nodeKey,entryId,ids}); flash("선출을 저장했습니다."); }
-    catch(error){ flash(`선출을 저장하지 못했습니다. ${error?.message||""}`.trim()); }
+    try{ await setMatchPicks({eventId:b.eventId,nodeKey,entryId,ids}); flash("선출을 저장했습니다."); } // i18n-keep: 관리자만 봄
+    catch(error){ flash(`선출을 저장하지 못했습니다. ${error?.message||""}`.trim()); } // i18n-keep: 관리자만 봄
     finally{ setOutcomeKey(value=>value+1); }
   };
   /* 자리 교체: the event's applicants not in the bracket, offered in result entry (individual events, not Champions; after handover_features.sql) */
@@ -1086,8 +1091,8 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
     return ()=>{ cancelled=true; };
   },[admin,locked,teamMode,b.eventId,b.participants,championshipEvent?.event_type]);
   const swapEntrant=async(entryId,registrationId)=>{
-    try{ await replaceBracketEntrant({eventId:b.eventId,entryId,registrationId}); flash("자리를 바꿨습니다."); }
-    catch(error){ flash(`자리를 바꾸지 못했습니다. ${error?.message||""}`.trim()); }
+    try{ await replaceBracketEntrant({eventId:b.eventId,entryId,registrationId}); flash("자리를 바꿨습니다."); } // i18n-keep: 관리자만 봄
+    catch(error){ flash(`자리를 바꾸지 못했습니다. ${error?.message||""}`.trim()); } // i18n-keep: 관리자만 봄
     finally{ await refreshNormalized?.(); }
   };
   const swapProps=swapIn?{swapIn,onSwap:swapEntrant}:{};
@@ -1100,7 +1105,7 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
   });
   /* 조별 경기도 본선과 같은 결과 입력에서: 승자, 점수, 불참. 한 조의 경기들이 한 라운드처럼 선다 */
   const groupGraph=b.groups?.length&&!b.knockout?{kind:"group",rounds:[b.groups.flatMap(g=>[...g.matches,...(g.playoffs||[])])]}:null;
-  const groupStage=(g,m)=>{ const group=b.groups.find(x=>x.matches.includes(m)||(x.playoffs||[]).includes(m)); return group?`${group.name}조${(group.playoffs||[]).includes(m)?" 순위 결정전":""}`:""; };
+  const groupStage=(g,m)=>{ const group=b.groups.find(x=>x.matches.includes(m)||(x.playoffs||[]).includes(m)); return group?`${group.name}조${(group.playoffs||[]).includes(m)?" 순위 결정전":""}`:""; }; // i18n-keep: 관리자만 봄
   const pickGroupStage=(matchId,side)=>{ const m=groupGraph?.rounds[0].find(x=>x.id===matchId); if(m) return runGroup(()=>setGroupStageWinner(b,m,m.winner===side?null:m[side].pid)); };
   /* 경기 일정(docs/db/match_schedule.sql): 라운드의 시작 시각과 경기의 테이블. 그 SQL 전에는 null이라 대진표는 지금과 같다 */
   const [schedule,setSchedule]=useState(null);
@@ -1133,10 +1138,10 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
       setScheduling(null);
       setScheduleKey(value=>value+1);
       const back={rounds:before.rounds,tables:Object.fromEntries(tableKeys.map(id=>[id,before.tables.get(id)||""]))};
-      flash(undo?"경기 일정을 저장했습니다.":"경기 일정을 되돌렸습니다.",undo&&(roundsChanged||tableKeys.length)?{label:"되돌리기",run:()=>void latestRef.current.saveSchedule(back,{undo:false})}:undefined);
+      flash(undo?"경기 일정을 저장했습니다.":"경기 일정을 되돌렸습니다.",undo&&(roundsChanged||tableKeys.length)?{label:"되돌리기",run:()=>void latestRef.current.saveSchedule(back,{undo:false})}:undefined); // i18n-keep: 관리자만 봄
     }catch(error){
       setScheduleKey(value=>value+1);
-      flash(`경기 일정을 저장하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`);
+      flash(`경기 일정을 저장하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`); // i18n-keep: 관리자만 봄
     }
   };
   /* 기권, 실격: 출전에 사유를 달고, 이 경기가 아직 불참이 아니면 불참으로 남긴다. 취소는 사유만 지운다(불참은 따로 취소한다) */
@@ -1147,9 +1152,9 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
     try{
       await setEntryDeparture({eventId:b.eventId,entryId,kind});
       if(kind&&!m.forfeit) await setNormalizedMatchOutcome({eventId:b.eventId,sourceNodeKey:m.id,forfeit:true});
-      flash(kind?`${nameOf(entryId)}의 ${kind==="withdrew"?"기권":"실격"}을 남겼습니다.`:"취소했습니다.");
+      flash(kind?`${nameOf(entryId)}의 ${kind==="withdrew"?"기권":"실격"}을 남겼습니다.`:"취소했습니다."); // i18n-keep: 관리자만 봄
     }catch(error){
-      flash(`저장하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`);
+      flash(`저장하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`); // i18n-keep: 관리자만 봄
     }finally{
       setOutcomeKey(value=>value+1);
       matchMutationBusyRef.current=false;
@@ -1163,10 +1168,10 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
     try{
       await setNormalizedMatchOutcome({eventId:b.eventId,sourceNodeKey:matchId,scoreA,scoreB,forfeit});
       setOutcomeKey(value=>value+1);
-      flash(forfeit?"불참으로 남겼습니다.":scoreA!=null?"점수를 저장했습니다.":"불참을 취소했습니다.");
+      flash(forfeit?"불참으로 남겼습니다.":scoreA!=null?"점수를 저장했습니다.":"불참을 취소했습니다."); // i18n-keep: 관리자만 봄
     }catch(error){
       setOutcomeKey(value=>value+1);
-      flash(`저장하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`);
+      flash(`저장하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`); // i18n-keep: 관리자만 봄
     }finally{
       matchMutationBusyRef.current=false;
       setMatchMutationBusy(false);
@@ -1187,7 +1192,7 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
       if(cleared.length){
         const stages=[...new Set(cleared.map(id=>matchStage(b,id)).filter(Boolean))].join(", ");
         const cancel=match.winner===side;
-        if(!(await siteConfirm({title:cancel?"승자 취소":"승자 바꾸기",body:`이 경기의 승자를 ${cancel?"취소하면":"바꾸면"} 이어진 경기 ${cleared.length}개의 결과가 지워집니다${stages?` (${stages})`:""}. 지운 결과는 다시 입력해야 합니다.`,confirmLabel:cancel?"승자 취소":"바꾸기",danger:true})))return;
+        if(!(await siteConfirm({title:cancel?"승자 취소":"승자 바꾸기",body:`이 경기의 승자를 ${cancel?"취소하면":"바꾸면"} 이어진 경기 ${cleared.length}개의 결과가 지워집니다${stages?` (${stages})`:""}. 지운 결과는 다시 입력해야 합니다.`,confirmLabel:cancel?"승자 취소":"바꾸기",danger:true})))return; // i18n-keep: 관리자만 봄
       }
     }
     matchMutationBusyRef.current=true;
@@ -1207,15 +1212,15 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
       setChampionshipRefreshKey(value=>value+1);
       /* 되돌리기: 새로 정한 승자만 되돌린다. 같은 쪽을 다시 누르는 것(승자 취소)과 같은 일이고, 그사이 바뀌었으면 하지 않는다.
          이미 있던 승자를 바꾼 것은 아래 경기가 지워지므로 정확히 되돌릴 수 없어 붙이지 않는다. */
-      const undo=winnerEntryId&&!match.winner?{label:"되돌리기",run:()=>{
+      const undo=winnerEntryId&&!match.winner?{label:"되돌리기",run:()=>{ // i18n-keep: 관리자만 봄
         const now=collectGraphMatches(latestRef.current.b.graph).find(row=>row.id===matchId);
         if(now?.winner===side) void latestRef.current.pickNormalized(matchId,side);
       }}:undefined;
-      flash(winnerEntryId?"승자를 저장했습니다.":"승자를 취소했습니다.",undo);
+      flash(winnerEntryId?"승자를 저장했습니다.":"승자를 취소했습니다.",undo); // i18n-keep: 관리자만 봄
     }catch(error){
       await refreshNormalized?.();
       setChampionshipRefreshKey(value=>value+1);
-      flash(`승자를 저장하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`);
+      flash(`승자를 저장하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`); // i18n-keep: 관리자만 봄
     }finally{
       matchMutationBusyRef.current=false;
       setMatchMutationBusy(false);
@@ -1237,10 +1242,10 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
       await syncNormalizedBracketMatches(b.eventId,withSeries(b,series.m.id,sObj,winnerSide));
       await refreshNormalized?.();
       setSeries(null);
-      flash("팀전 결과를 저장했습니다.");
+      flash("팀전 결과를 저장했습니다."); // i18n-keep: 관리자만 봄
     }catch(error){
       await refreshNormalized?.();
-      flash(`팀전 결과를 저장하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`);
+      flash(`팀전 결과를 저장하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`); // i18n-keep: 관리자만 봄
     }finally{
       matchMutationBusyRef.current=false;
       setMatchMutationBusy(false);
@@ -1248,14 +1253,14 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
   };
   const res = b.format==="group" ? (b.knockout?elimResult(b.knockout):null) : elimResult(b.graph);
   const resetPin=async(member)=>{
-    if(!(await siteConfirm({title:"제출 비밀번호 초기화",body:`${member.name}의 제출 비밀번호를 지웁니다. 다음 제출 때 새로 정하며, 제출한 파티는 그대로 남습니다.`,confirmLabel:"초기화"})))return;
-    try{ await resetSubmissionPin(member.registrationId); flash("제출 비밀번호를 초기화했습니다."); }
-    catch(error){ flash(error?.message||"제출 비밀번호를 초기화하지 못했습니다."); }
+    if(!(await siteConfirm({title:"제출 비밀번호 초기화",body:`${member.name}의 제출 비밀번호를 지웁니다. 다음 제출 때 새로 정하며, 제출한 파티는 그대로 남습니다.`,confirmLabel:"초기화"})))return; // i18n-keep: 관리자만 봄
+    try{ await resetSubmissionPin(member.registrationId); flash("제출 비밀번호를 초기화했습니다."); } // i18n-keep: 관리자만 봄
+    catch(error){ flash(error?.message||"제출 비밀번호를 초기화하지 못했습니다."); } // i18n-keep: 관리자만 봄
   };
   const undoApplied=async()=>{
     if(readOnly)return;
     if(!b.applied)return;
-    if(!(await siteConfirm({title:"기록 반영 취소",body:"이 대진표의 기록 반영을 취소할까요? 회차, 랭킹, 시즌 성적, 이 대회로 받은 칭호, 연결된 대회의 기록 상태가 함께 되돌아갑니다.",confirmLabel:"반영 취소",danger:true})))return;
+    if(!(await siteConfirm({title:"기록 반영 취소",body:"이 대진표의 기록 반영을 취소할까요? 회차, 랭킹, 시즌 성적, 이 대회로 받은 칭호, 연결된 대회의 기록 상태가 함께 되돌아갑니다.",confirmLabel:"반영 취소",danger:true})))return; // i18n-keep: 관리자만 봄
     try{
       await revertEventRecord(b.eventId);
       await onNormalizedReverted?.();
@@ -1263,31 +1268,31 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
       const currentTitles=data?.titleGroups||[];
       const titleGroups=revertTitleAwards(currentTitles,b.eventId);
       if(titleGroups!==currentTitles){
-        const ok=await save({...data,titleGroups},"기록 반영과 이 대회로 받은 칭호를 취소했습니다.");
-        if(!ok) flash("기록 반영은 취소했지만 칭호는 되돌리지 못했습니다. 칭호 화면에서 확인해 주세요.");
+        const ok=await save({...data,titleGroups},"기록 반영과 이 대회로 받은 칭호를 취소했습니다."); // i18n-keep: 관리자만 봄
+        if(!ok) flash("기록 반영은 취소했지만 칭호는 되돌리지 못했습니다. 칭호 화면에서 확인해 주세요."); // i18n-keep: 관리자만 봄
         return;
       }
-      flash("기록 반영을 취소했습니다.");
+      flash("기록 반영을 취소했습니다."); // i18n-keep: 관리자만 봄
     }catch(error){
-      flash(`기록 반영을 취소하지 못했습니다. 바뀐 내용은 없습니다. ${error?.message||"원인을 확인하지 못했습니다."}`);
+      flash(`기록 반영을 취소하지 못했습니다. 바뀐 내용은 없습니다. ${error?.message||"원인을 확인하지 못했습니다."}`); // i18n-keep: 관리자만 봄
     }
   };
   return (<div className="bk-board">
-    {readOnly&&admin&&<p className="bk-hint">이미 끝난 과거 대진표입니다. 볼 수만 있고 수정, 삭제, 기록 반영은 할 수 없습니다.</p>}
+    {readOnly&&admin&&<p className="bk-hint">이미 끝난 과거 대진표입니다. 볼 수만 있고 수정, 삭제, 기록 반영은 할 수 없습니다.</p>}{/* // i18n-keep: 관리자만 봄 */}
     {res&&res.done&&championshipEvent?.championship_phase!=="qualifier"&&<section className="bk-result" aria-labelledby="bk-champ-name">
-      <div className="inv bk-winner"><span className="t12">우승</span><h2 className="t20" id="bk-champ-name">{nameOf(res.champ)}</h2></div>
+      <div className="inv bk-winner"><span className="t12">{t("우승")}</span><h2 className="t20" id="bk-champ-name">{nameOf(res.champ)}</h2></div>
       {/* 날짜와 참가 수는 바로 위 대회 머리에 있다. 여기에는 결과만 한 번. */}
       {(res.ru||(res.sf&&res.sf.length>0))&&<Places res={res} nameOf={nameOf}/>}
       <div className="bk-cb-actions">
-        <Button variant="second" className="bk-img" onClick={()=>downloadChampionPng(b,res,nameOf)}>우승 이미지</Button>
-        <Button variant="second" className="bk-img" onClick={()=>downloadBracketPng(b,nameOf)}>대진표 이미지</Button>
+        <Button variant="second" className="bk-img" onClick={()=>downloadChampionPng(b,res,nameOf)}>{t("우승 이미지")}</Button>
+        <Button variant="second" className="bk-img" onClick={()=>downloadBracketPng(b,nameOf)}>{t("대진표 이미지")}</Button>
         {/* the one main action docks above the bars on a scrolling screen (DESIGN.md "Controls") */}
-        {admin&&!readOnly&&!b.applied&&championshipEvent?.championship_phase!=="qualifier"&&<Dock><Button variant="main" icon="check" onClick={()=>onApply(b,res)}>기록에 반영</Button></Dock>}
+        {admin&&!readOnly&&!b.applied&&championshipEvent?.championship_phase!=="qualifier"&&<Dock><Button variant="main" icon="check" onClick={()=>onApply(b,res)}>기록에 반영</Button></Dock>}{/* // i18n-keep: 관리자만 봄 */}
         {/* the operators' block after the record (2026-11-24, the owner: words floating on the ground read as nothing): its state lit on
             a panel, its acts as keys joined on the seam under it, as an event stands on 운영 */}
         {b.applied&&admin&&<div className="bk-ops">
-          <p className="pn bk-ops-state t15"><Icon n="check" size={20}/>기록 반영됨</p>
-          {!readOnly&&<div className="stack bk-ops-keys">{!readOnly&&admin&&championshipEvent?.event_type==="champions"&&championshipEvent?.championship_phase==="final"&&<Button variant="second" disabled={hallOfFameBusy} onClick={async()=>{setHallOfFameBusy(true);try{await ensureChampionshipHallOfFameEntry(b.eventId);flash("명예의 전당에 등록했습니다.");}catch(error){flash(`명예의 전당에 등록하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`);}finally{setHallOfFameBusy(false);}}} loading={hallOfFameBusy}>명예의 전당 재시도</Button>}{championshipEvent?.championship_phase!=="qualifier"&&<Button variant="second" onClick={()=>onApply(b,res,{titlesOnly:true})}>칭호 다시 판정</Button>}<Button variant="second" onClick={undoApplied}>반영 취소</Button></div>}
+          <p className="pn bk-ops-state t15"><Icon n="check" size={20}/>기록 반영됨</p>{/* // i18n-keep: 관리자만 봄 */}
+          {!readOnly&&<div className="stack bk-ops-keys">{!readOnly&&admin&&championshipEvent?.event_type==="champions"&&championshipEvent?.championship_phase==="final"&&<Button variant="second" disabled={hallOfFameBusy} onClick={async()=>{setHallOfFameBusy(true);try{await ensureChampionshipHallOfFameEntry(b.eventId);flash("명예의 전당에 등록했습니다.");}catch(error){flash(`명예의 전당에 등록하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`);}finally{setHallOfFameBusy(false);}}} loading={hallOfFameBusy}>명예의 전당 재시도</Button>}{championshipEvent?.championship_phase!=="qualifier"&&<Button variant="second" onClick={()=>onApply(b,res,{titlesOnly:true})}>칭호 다시 판정</Button>}<Button variant="second" onClick={undoApplied}>반영 취소</Button></div>}{/* // i18n-keep: 관리자만 봄 */}
         </div>}
       </div>
     </section>}
@@ -1308,17 +1313,17 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
     {b.projection?.topology===GROUP_TOPOLOGY&&<GroupStageBoard b={b} admin={admin&&!locked} busy={matchMutationBusy}
       run={runGroup} nameOf={nameOf} battles={battles} startable={battleStartable} refresh={()=>void refreshNormalized?.()}/>}
     {b.projection?.topology===GROUP_TOPOLOGY&&b.knockout&&<>
-      <h2 className="t20 bk-final-h">본선</h2>
+      <h2 className="t20 bk-final-h">{t("본선")}</h2>
       {editAdmin&&!(res&&res.done)&&<ResultEntry g={b.knockout} nameOf={nameOf} busy={matchMutationBusy} onPick={pickGroupFinal} outcomeOn={Boolean(outcomes)} onOutcome={saveOutcome} onDepart={departures?saveDeparture:null} {...pickProps} {...swapProps} reports={reports} winsOf={id=>winsNeeded(b,id)}
         battles={battles} startable={battleStartable} eventId={b.eventId} onBattleChanged={()=>void refreshNormalized?.()}/>}
-      <TabsLine value={shape} onChange={setShape} options={[["tree","대진표"],["list","목록"]]} label="보기"/>
+      <TabsLine value={shape} onChange={setShape} options={[["tree",t("대진표")],["list",t("목록")]]} label={t("보기")}/>
       {shape==="list"?<BracketList g={b.knockout} nameOf={nameOf} me={me} battles={battles}/>:<ElimBoard g={b.knockout} nameOf={nameOf} admin={editAdmin} onPick={pickGroupFinal} battles={battles} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)}
         startable={battleStartable} eventId={b.eventId} schedule={schedule} me={me} onSchedule={canSchedule?()=>setScheduling(b.knockout):null}/>}
     </>}
     {admin&&!locked&&b.format==="elim"&&b.graph&&!(res&&res.done)&&<ResultEntry g={b.graph} nameOf={nameOf} busy={matchMutationBusy} onPick={pick} teamMode={teamMode} onOpenTeam={openTeam} outcomeOn={Boolean(outcomes)} teamForfeitOn={teamForfeitOn} onOutcome={saveOutcome} onDepart={departures?saveDeparture:null} {...pickProps} {...swapProps} reports={reports} winsOf={id=>winsNeeded(b,id)}
       battles={battles} startable={battleStartable} eventId={b.eventId} onBattleChanged={()=>void refreshNormalized?.()} boutsOf={boutsOf}
       seedOf={(pid)=>{const i=(b.participants||[]).findIndex(x=>x.id===pid);return i>=0?i+1:null;}}/>}
-    {b.format==="elim"&&b.graph&&<TabsLine value={shape} onChange={setShape} options={[["tree","대진표"],["list","목록"]]} label="보기"/>}
+    {b.format==="elim"&&b.graph&&<TabsLine value={shape} onChange={setShape} options={[["tree",t("대진표")],["list",t("목록")]]} label={t("보기")}/>}
     {b.format==="elim"&&shape==="list"&&<BracketList g={b.graph} nameOf={nameOf} me={me} battles={battles}/>}
     {b.format==="elim"&&shape!=="list"&&<ElimBoard g={b.graph} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)} nameOf={nameOf} admin={editAdmin} onPick={pick} teamMode={teamMode} onOpenTeam={openTeam} qualifier={championshipEvent?.championship_phase==="qualifier"} seedOf={(pid)=>{const i=(b.participants||[]).findIndex(x=>x.id===pid);return i>=0?i+1:null;}}
       battles={battles} startable={battleStartable} eventId={b.eventId} boutsOf={boutsOf} schedule={schedule} me={me} onSchedule={canSchedule?()=>setScheduling(b.graph):null}/>}
@@ -1351,19 +1356,19 @@ function BracketDraw({ b, onDone }){
      아직 뽑지 않은 칸은 빈 줄, 뽑는 칸은 한 단 밝은 바탕(--tint) 위에서 이름이 그 안을 지나가고, 부전승과 다음 라운드의 대기는 대진표와 같은 흐린 글자다. */
   const row=(cls,text,ref)=><div className={"mb-row"+cls} ref={ref}><i className="mb-seed num t12" aria-hidden="true"/><span className="mb-name">{text}</span></div>;
   const slotFor=(key,pid,bye)=>{
-    if(bye) return row(" wait","부전승");
+    if(bye) return row(" wait",t("부전승"));
     const ord=order[key];
     if(ord<n) return row(ord===n-1?" pop":"",nameOf(pid));
     if(ord===n) return row(" drolling",roll,rolling);
     return row(" wait","");
   };
   const done=n>=total;
-  const skip=<Button variant={done?"main":"second"} size="sm" icon={done?"check":undefined} onClick={onDone}>{done?"대진 확정":"건너뛰기"}</Button>;
+  const skip=<Button variant={done?"main":"second"} size="sm" icon={done?"check":undefined} onClick={onDone}>{done?t("대진 확정"):t("건너뛰기")}</Button>;
   return (<div className="bk-drawwrap swap">
-    <div className="bk-draw-h"><h2 className="t20">{done?"대진 확정":"대진 추첨 중"}</h2><span className="t15 bk-draw-cnt num">{Math.min(n,total)} / {total}</span><span className="bk-draw-skip">{skip}</span></div>
+    <div className="bk-draw-h"><h2 className="t20">{done?t("대진 확정"):t("대진 추첨 중")}</h2><span className="t15 bk-draw-cnt num">{Math.min(n,total)} / {total}</span><span className="bk-draw-skip">{skip}</span></div>
     {group ? (
       <div className="bk-groups">{b.groups.map((g,gi)=>(
-        <div className="bk-group" key={g.id}><div className="bk-group-h">{g.name}조</div>
+        <div className="bk-group" key={g.id}><div className="bk-group-h">{t("{0}조",[g.name])}</div>
           <div className="mb mb-list">{g.members.map((mem,mi)=>slotFor("g"+gi+"_"+mi,mem,false))}</div>
         </div>))}</div>
     ) : (()=>{ const rounds=b.graph.rounds;
@@ -1371,12 +1376,12 @@ function BracketDraw({ b, onDone }){
       const card=m=>{ const ri=rounds.findIndex(r=>r.includes(m)), j=rounds[ri].indexOf(m);
         return ri===0
           ? <div className="mb">{slotFor("m"+j+"_0",m.a.pid,m.a.bye)}{slotFor("m"+j+"_1",m.b.pid,m.b.bye)}</div>
-          : <div className="mb">{row(" wait","대기")}{row(" wait","대기")}</div>; };
-      return (<div className="bk-scroll sq" role="region" aria-label="대진표" tabIndex={0}>
+          : <div className="mb">{row(" wait",t("대기||TBD"))}{row(" wait",t("대기||TBD"))}</div>; };
+      return (<div className="bk-scroll sq" role="region" aria-label={t("대진표")} tabIndex={0}>
         <SheetSection cols={rounds.map((r,ri)=>({ head:<div className="bk-col-h t12 dim">{roundLabel(b.graph,ri)}</div>, ms:r }))} card={card} n={rounds.length} won={()=>false}/>
       </div>);
     })()}
-    <Dock><Button variant="main" icon={done?"check":"arrow"} onClick={onDone}>{done?"대진 확정":"건너뛰기"}</Button></Dock>
+    <Dock><Button variant="main" icon={done?"check":"arrow"} onClick={onDone}>{done?t("대진 확정"):t("건너뛰기")}</Button></Dock>
   </div>);
 }
 
@@ -1389,14 +1394,14 @@ const PB_UNLOCK_KEY="ypl-private-brackets:unlocked";
 // 연 대진표의 비밀번호. 쓸 때마다 서버가 확인하므로 이 탭이 닫힐 때까지 기억한다.
 const readUnlocked=()=>{ try{ return new Map(Object.entries(JSON.parse(sessionStorage.getItem(PB_UNLOCK_KEY)||"{}"))); }catch{ return new Map(); } };
 const writeUnlocked=map=>{ try{ sessionStorage.setItem(PB_UNLOCK_KEY,JSON.stringify(Object.fromEntries(map))); }catch{ /* 이 탭에서만 기억 못 함 */ } };
-const pbFormat=b=>b.double?"더블 엘리미네이션":"싱글 엘리미네이션";
+const pbFormat=b=>b.double?t("더블 엘리미네이션"):t("싱글 엘리미네이션");
 /* 우승 카드의 나머지 입상: 라벨과 값의 상자가 아니라 기록 > 대회 카드처럼 순위 이름표 뒤에 이름이 오는 줄(Consistency) */
 function Places({ res, nameOf }){
-  const lines=(res.third&&res.fourth?[["준우승",res.ru?[nameOf(res.ru)]:[]],["3위",[nameOf(res.third)]],["4위",[nameOf(res.fourth)]]]
-    :[["준우승",res.ru?[nameOf(res.ru)]:[]],["4강",(res.sf||[]).map(nameOf)]]).filter(([,names])=>names.length);
-  return <dl className="stack bk-places">{lines.map(([label,names])=><div className="pn spec-row" key={label}><dt className="t12 dim">{label}</dt><dd className="t15">{names.join(", ")}</dd></div>)}</dl>;
+  const lines=(res.third&&res.fourth?[[t("준우승"),res.ru?[nameOf(res.ru)]:[]],[t("3위"),[nameOf(res.third)]],[t("4위"),[nameOf(res.fourth)]]]
+    :[[t("준우승"),res.ru?[nameOf(res.ru)]:[]],[t("4강||semifinalists"),(res.sf||[]).map(nameOf)]]).filter(([,names])=>names.length);
+  return <dl className="stack bk-places">{lines.map(([label,names])=><div className="pn spec-row" key={label}><dt className="t12 dim">{label}</dt><dd className="t15">{names.join(sep())}</dd></div>)}</dl>;
 }
-const pbStatus=b=>elimResult(b.graph)?.done?"종료":"진행 중";
+const pbLive=b=>!elimResult(b.graph)?.done;
 const pbChamp=b=>{ const r=elimResult(b.graph); return r?.done?b.participants.find(p=>p.id===r.champ)?.name||"":""; };
 const pbHasPicks=b=>collectGraphMatches(b.graph).some(m=>m.winner);
 
@@ -1408,8 +1413,8 @@ function PrivateBracketCreate({ onClose, onCreate }){
   /* what is missing is said under its own field (DESIGN.md "Controls", Error on a field), every field at once: a dialog laid over this
      sheet said one at a time and hid the field it was about (2026-11-10) */
   const [tried,setTried]=useState(false);
-  const bad={ name:!name.trim()&&"대진표 이름을 입력해 주세요.", host:!host.trim()&&"개설자 닉네임을 입력해 주세요.", pin:pin.length!==4&&"숫자 4자리를 정해 주세요.",
-    names:names.length<2?"참가자를 2명 이상 적어 주세요.":names.length>PRIVATE_BRACKET_MAX&&`참가자는 ${PRIVATE_BRACKET_MAX}명까지 넣을 수 있습니다.` };
+  const bad={ name:!name.trim()&&t("대진표 이름을 입력해 주세요."), host:!host.trim()&&t("개설자 닉네임을 입력해 주세요."), pin:pin.length!==4&&t("숫자 4자리를 정해 주세요."),
+    names:names.length<2?t("참가자를 2명 이상 적어 주세요."):names.length>PRIVATE_BRACKET_MAX&&t("참가자는 {0}명까지 넣을 수 있습니다.",[PRIVATE_BRACKET_MAX]) };
   const submit=async()=>{
     if(busy)return;
     if(Object.values(bad).some(Boolean)){ setTried(true); return; }
@@ -1417,20 +1422,20 @@ function PrivateBracketCreate({ onClose, onCreate }){
     try{ await onCreate({name,host,pin,names,double:double==="double",order,note}); }
     finally{ setBusy(false); }
   };
-  return (<Modal title="새 사설 대진표" onClose={onClose}>
+  return (<Modal title={t("새 사설 대진표")} onClose={onClose}>
     <div className="swap" key="pb-create">
-      <Field label="대진표 이름" error={tried&&bad.name}><input value={name} onChange={e=>setName(e.target.value)} placeholder="예: 동아리방 금요 연습전" maxLength={40}/></Field>
+      <Field label={t("대진표 이름")} error={tried&&bad.name}><input value={name} onChange={e=>setName(e.target.value)} placeholder={t("예: 동아리방 금요 연습전")} maxLength={40}/></Field>
       <div className="bk-grow2">
-        <Field label="개설자 닉네임" error={tried&&bad.host}><input value={host} onChange={e=>setHost(e.target.value)} placeholder="예: 지나가던트레이너" maxLength={20}/></Field>
-        <Field label="관리 비밀번호 (숫자 4자리)" error={tried&&bad.pin}><input value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} placeholder="결과 입력에 필요" inputMode="numeric"/></Field>
+        <Field label={t("개설자 닉네임")} error={tried&&bad.host}><input value={host} onChange={e=>setHost(e.target.value)} placeholder={t("예: 지나가던트레이너")} maxLength={20}/></Field>
+        <Field label={t("관리 비밀번호 (숫자 4자리)")} error={tried&&bad.pin}><input value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} placeholder={t("결과 입력에 필요")} inputMode="numeric"/></Field>
       </div>
-      <div className="field"><label htmlFor="pb-names">참가자 {names.length>0&&<span className="tnum">{names.length}명</span>}</label>
-        <textarea id="pb-names" value={namesText} onChange={e=>setNamesText(e.target.value)} rows={6} placeholder={"한 줄에 한 명씩 적거나 쉼표로 나눠 붙여넣어 주세요.\n지우\n이슬\n웅"} aria-invalid={tried&&bad.names?true:undefined}/>
+      <div className="field"><label htmlFor="pb-names">{t("참가자")} {names.length>0&&<span className="tnum">{t("{0}명",[names.length])}</span>}</label>
+        <textarea id="pb-names" value={namesText} onChange={e=>setNamesText(e.target.value)} rows={6} placeholder={[t("한 줄에 한 명씩 적거나 쉼표로 나눠 붙여넣어 주세요."),t("지우"),t("이슬"),t("웅")].join("\n")} aria-invalid={tried&&bad.names?true:undefined}/>
         {tried&&bad.names&&<FormError>{bad.names}</FormError>}</div>
-      <div className="field"><span className="field-label">방식</span><Segmented value={double} onChange={setDouble} ariaLabel="대진 방식" options={[["single","싱글 엘리미네이션"],["double","더블 엘리미네이션"]]}/></div>
-      <div className="field"><span className="field-label">대진 배치</span><Segmented value={order} onChange={setOrder} ariaLabel="대진 배치" options={[["random","무작위 추첨"],["input","적은 순서대로"]]}/></div>
-      <Field label="안내 (선택)"><textarea value={note} onChange={e=>setNote(e.target.value)} rows={3} placeholder="규칙, 일정, 장소 등을 적어 주세요."/></Field>
-      <div className="modal-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" disabled={busy} onClick={submit} loading={busy}>대진표 만들기</Button></div>
+      <div className="field"><span className="field-label">{t("방식")}</span><Segmented value={double} onChange={setDouble} ariaLabel={t("대진 방식")} options={[["single",t("싱글 엘리미네이션||format choice")],["double",t("더블 엘리미네이션||format choice")]]}/></div>
+      <div className="field"><span className="field-label">{t("대진 배치")}</span><Segmented value={order} onChange={setOrder} ariaLabel={t("대진 배치")} options={[["random",t("무작위 추첨")],["input",t("적은 순서대로")]]}/></div>
+      <Field label={t("안내 (선택)")}><textarea value={note} onChange={e=>setNote(e.target.value)} rows={3} placeholder={t("규칙, 일정, 장소 등을 적어 주세요.")}/></Field>
+      <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" icon="check" disabled={busy} onClick={submit} loading={busy}>{t("대진표 만들기")}</Button></div>
     </div>
   </Modal>);
 }
@@ -1441,8 +1446,8 @@ function PrivateBracketEdit({ b, onClose, onSave }){
   const [names,setNames]=useState(()=>b.participants.map(p=>p.name)); const [busy,setBusy]=useState(false);
   // what is missing is said under its own field, every field at once, when 저장 is pressed (DESIGN.md "Sheets")
   const [tried,setTried]=useState(false);
-  const nameError=!name.trim()&&"대진표 이름을 입력해 주세요.";
-  const namesError=list=>list.some(n=>!n)?"참가자 이름을 입력해 주세요.":new Set(list).size!==list.length?"같은 이름의 참가자가 있습니다. 이름이 겹치지 않게 고쳐 주세요.":"";
+  const nameError=!name.trim()&&t("대진표 이름을 입력해 주세요.");
+  const namesError=list=>list.some(n=>!n)?t("참가자 이름을 입력해 주세요."):new Set(list).size!==list.length?t("같은 이름의 참가자가 있습니다. 이름이 겹치지 않게 고쳐 주세요."):"";
   const shownNamesError=tried&&namesError(names.map(n=>n.trim().slice(0,20)));
   const submit=async()=>{
     if(busy)return;
@@ -1454,15 +1459,15 @@ function PrivateBracketEdit({ b, onClose, onSave }){
       participants:b.participants.map((p,i)=>({...p,name:clean[i]}))}); }
     finally{ setBusy(false); }
   };
-  return (<Modal title="대진표 수정" onClose={onClose}>
+  return (<Modal title={t("대진표 수정")} onClose={onClose}>
     <div className="swap" key="pb-edit">
-      <Field label="대진표 이름" error={tried&&nameError}><input value={name} onChange={e=>setName(e.target.value)} maxLength={40}/></Field>
-      <Field label="개설자 닉네임"><input value={host} onChange={e=>setHost(e.target.value)} maxLength={20}/></Field>
-      <div className="field"><span className="field-label">참가자 이름</span>
-        {names.map((n,i)=><input key={b.participants[i].id} value={n} aria-label={`참가자 ${i+1}`} maxLength={20} aria-invalid={shownNamesError?true:undefined} onChange={e=>{const v=e.target.value; setNames(cur=>cur.map((x,k)=>k===i?v:x));}}/>)}
+      <Field label={t("대진표 이름")} error={tried&&nameError}><input value={name} onChange={e=>setName(e.target.value)} maxLength={40}/></Field>
+      <Field label={t("개설자 닉네임")}><input value={host} onChange={e=>setHost(e.target.value)} maxLength={20}/></Field>
+      <div className="field"><span className="field-label">{t("참가자 이름")}</span>
+        {names.map((n,i)=><input key={b.participants[i].id} value={n} aria-label={t("참가자 {0}",[i+1])} maxLength={20} aria-invalid={shownNamesError?true:undefined} onChange={e=>{const v=e.target.value; setNames(cur=>cur.map((x,k)=>k===i?v:x));}}/>)}
         {shownNamesError&&<FormError>{shownNamesError}</FormError>}</div>
-      <Field label="안내 (선택)"><textarea value={note} onChange={e=>setNote(e.target.value)} rows={3}/></Field>
-      <div className="modal-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" disabled={busy} onClick={submit} loading={busy}>저장</Button></div>
+      <Field label={t("안내 (선택)")}><textarea value={note} onChange={e=>setNote(e.target.value)} rows={3}/></Field>
+      <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" icon="check" disabled={busy} onClick={submit} loading={busy}>{t("저장")}</Button></div>
     </div>
   </Modal>);
 }
@@ -1472,7 +1477,7 @@ function PrivateBrackets({ admin, flash, tabs }){
   const listArrived=useArrival(Boolean(list));
   const [fresh,setFresh]=useState(false);
   const [loadError,setLoadError]=useState("");
-  const reload=async()=>{ try{ setList(await freshRead(PRIVATE_BRACKETS_KEY,()=>readCommunity(PRIVATE_BRACKETS_KEY))); setLoadError(""); }catch(error){ setLoadError(readErrorText(error,"사설 대진표를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.")); }finally{ setFresh(true); } };
+  const reload=async()=>{ try{ setList(await freshRead(PRIVATE_BRACKETS_KEY,()=>readCommunity(PRIVATE_BRACKETS_KEY))); setLoadError(""); }catch(error){ setLoadError(readErrorText(error,t("사설 대진표를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요."))); }finally{ setFresh(true); } };
   useEffect(()=>{ void reload(); },[]); // eslint-disable-line react-hooks/exhaustive-deps
   const [q,setQ]=useState("");
   const [creating,setCreating]=useState(false);
@@ -1504,92 +1509,92 @@ function PrivateBrackets({ admin, flash, tabs }){
       await patchCommunityItem(PRIVATE_BRACKETS_KEY,id,patch,{pin:unlocked.get(id)||"",expectedUpdatedAt:current.updatedAt});
       await reload();
       if(done)flash(done); return true; }
-    catch(error){ siteAlert("저장하지 못했습니다.",error?.message||"잠시 뒤 다시 시도해 주세요."); void reload(); return false; } finally{ setBusy(false); } };
+    catch(error){ siteAlert(t("저장하지 못했습니다."),error?.message||t("잠시 뒤 다시 시도해 주세요.")); void reload(); return false; } finally{ setBusy(false); } };
 
   const create=async({pin,...input})=>{
-    let b; try{ b=createPrivateBracket(input); }catch(error){ siteAlert("대진표를 만들 수 없습니다.",error?.message||""); return; }
+    let b; try{ b=createPrivateBracket(input); }catch(error){ siteAlert(t("대진표를 만들 수 없습니다."),error?.message||""); return; }
     setBusy(true);
-    try{ await createCommunityItem(PRIVATE_BRACKETS_KEY,b.id,b,{pin}); await reload(); if(b.order!=="random") flash("사설 대진표를 만들었습니다."); } // 추첨이 시작되면 화면이 말한다
-    catch(error){ siteAlert("저장하지 못했습니다.",error?.message||"잠시 뒤 다시 시도해 주세요."); return; }
+    try{ await createCommunityItem(PRIVATE_BRACKETS_KEY,b.id,b,{pin}); await reload(); if(b.order!=="random") flash(t("사설 대진표를 만들었습니다.")); } // 추첨이 시작되면 화면이 말한다
+    catch(error){ siteAlert(t("저장하지 못했습니다."),error?.message||t("잠시 뒤 다시 시도해 주세요.")); return; }
     finally{ setBusy(false); }
     try{ localStorage.setItem("ypl-board-nick",b.host); }catch{ /* 기억 못 해도 된다 */ }
     unlock(b.id,pin); setCreating(false); openBracket(b,{draw:b.order==="random"});
   };
   const verifyPin=async(title)=>{
-    const pin=await sitePrompt({title,body:"대진표를 만들 때 정한 관리 비밀번호를 입력해 주세요.",label:"관리 비밀번호",placeholder:"숫자 4자리",confirmLabel:"열기",secret:true,inputMode:"numeric"});
+    const pin=await sitePrompt({title,body:t("대진표를 만들 때 정한 관리 비밀번호를 입력해 주세요."),label:t("관리 비밀번호"),placeholder:t("숫자 4자리"),confirmLabel:t("열기||Open"),secret:true,inputMode:"numeric"});
     if(pin===null)return false;
     const status=await verifyCommunityPin(PRIVATE_BRACKETS_KEY,open.id,pin).catch(()=>"failed");
-    if(status!=="ok"){ siteAlert(PIN_DENIED[status]||"비밀번호를 확인하지 못했습니다.","만든 사람에게 확인해 주세요."); return false; }
+    if(status!=="ok"){ siteAlert(PIN_DENIED[status]||t("비밀번호를 확인하지 못했습니다."),t("만든 사람에게 확인해 주세요.")); return false; }
     unlock(open.id,pin); return true;
   };
-  const askUnlock=async()=>{ if(await verifyPin("결과 입력")) flash("이제 승자를 눌러 결과를 입력할 수 있습니다."); };
-  const startEdit=async()=>{ if(canEdit||await verifyPin("대진표 수정")) setEditing(true); };
-  const saveEdit=async v=>{ if(await write(open.id,()=>({...v,updatedAt:new Date().toISOString()}),"수정했습니다.")) setEditing(false); };
+  const askUnlock=async()=>{ if(await verifyPin(t("결과 입력"))) flash(t("이제 승자를 눌러 결과를 입력할 수 있습니다.")); };
+  const startEdit=async()=>{ if(canEdit||await verifyPin(t("대진표 수정"))) setEditing(true); };
+  const saveEdit=async v=>{ if(await write(open.id,()=>({...v,updatedAt:new Date().toISOString()}),t("수정했습니다."))) setEditing(false); };
   const pick=(matchId,side)=>{ if(busy||!canEdit)return; const id=open.id; const at=new Date().toISOString();
     setList(items=>items.map(x=>x.id===id?withPick(x,matchId,side):x));
     void write(id,x=>({...withPick(x,matchId,side),updatedAt:at})); };
-  const redraw=async()=>{ if(!(await siteConfirm({title:"다시 추첨",body:"참가자는 그대로 두고 대진을 새로 섞습니다.",confirmLabel:"다시 추첨"})))return;
+  const redraw=async()=>{ if(!(await siteConfirm({title:t("다시 추첨"),body:t("참가자는 그대로 두고 대진을 새로 섞습니다."),confirmLabel:t("다시 추첨")})))return;
     const id=open.id; let graph;
-    try{ graph=buildPrivateGraph(open.participants.map(p=>p.id),{double:open.double,order:"random"}); }catch(error){ siteAlert("다시 추첨하지 못했습니다.",error?.message||"잠시 뒤 다시 시도해 주세요."); return; }
+    try{ graph=buildPrivateGraph(open.participants.map(p=>p.id),{double:open.double,order:"random"}); }catch(error){ siteAlert(t("다시 추첨하지 못했습니다."),error?.message||t("잠시 뒤 다시 시도해 주세요.")); return; }
     if(await write(id,()=>({graph,order:"random",updatedAt:new Date().toISOString()}))) setDrawId(id); };
   const del=async()=>{
     let pin=unlocked.get(open.id)||"";
     if(!admin&&!unlocked.has(open.id)){
-      pin=await sitePrompt({title:"대진표 삭제",body:"대진표를 만들 때 정한 관리 비밀번호를 입력해 주세요.",label:"관리 비밀번호",placeholder:"숫자 4자리",confirmLabel:"삭제",secret:true,inputMode:"numeric"});
+      pin=await sitePrompt({title:t("대진표 삭제"),body:t("대진표를 만들 때 정한 관리 비밀번호를 입력해 주세요."),label:t("관리 비밀번호"),placeholder:t("숫자 4자리"),confirmLabel:t("삭제"),secret:true,inputMode:"numeric"});
       if(pin===null)return;
-    } else if(!(await siteConfirm({title:"대진표 삭제",body:`‘${open.name}’ 사설 대진표를 삭제할까요? 되돌릴 수 없습니다.`,confirmLabel:"삭제",danger:true}))) return;
+    } else if(!(await siteConfirm({title:t("대진표 삭제"),body:t("‘{0}’ 사설 대진표를 삭제할까요? 되돌릴 수 없습니다.",[open.name]),confirmLabel:t("삭제"),danger:true}))) return;
     const id=open.id;
     try{ await deleteCommunityItem(PRIVATE_BRACKETS_KEY,id,pin); }
-    catch(error){ siteAlert("삭제하지 못했습니다.",error?.message||"잠시 뒤 다시 시도해 주세요."); return; }
-    await reload(); flash("사설 대진표를 삭제했습니다."); lock(id); closeBracket(); };
-  const share=async()=>{ const r=await shareLink({view:"bracket",tab:"private",pb:open.id},open.name); if(r==="copied")flash("주소를 복사했습니다."); };
+    catch(error){ siteAlert(t("삭제하지 못했습니다."),error?.message||t("잠시 뒤 다시 시도해 주세요.")); return; }
+    await reload(); flash(t("사설 대진표를 삭제했습니다.")); lock(id); closeBracket(); };
+  const share=async()=>{ const r=await shareLink({view:"bracket",tab:"private",pb:open.id},open.name); if(r==="copied")flash(t("주소를 복사했습니다.")); };
 
   if(openId&&!open) return (<section className="bk"><div className="bk-open">
-    <BackLink to="사설 대진표" onClick={closeBracket}/>
-    {fresh?<Empty title="대진표를 찾을 수 없습니다." desc="삭제되었거나 주소가 잘못되었습니다."/>:<Loader/>}
+    <BackLink to={t("사설 대진표")} onClick={closeBracket}/>
+    {fresh?<Empty title={t("대진표를 찾을 수 없습니다.")} desc={t("삭제되었거나 주소가 잘못되었습니다.")}/>:<Loader/>}
   </div></section>);
 
   if(open){ const res=elimResult(open.graph); const live=!res?.done; const pngBracket={...open,private:true};
     return (<section className="bk"><div className="bk-open">
       <header className="bk-head-open">
-        <BackLink to="사설 대진표" onClick={closeBracket}/>
-        {live&&<p className="bk-live t12"><Status live>{pbStatus(open)}</Status></p>}
+        <BackLink to={t("사설 대진표")} onClick={closeBracket}/>
+        {live&&<p className="bk-live t12"><Status live>{t("진행 중")}</Status></p>}
         <div className="bk-open-row">
           <div className="bk-open-copy">
             <h1 className="t32 bk-open-title" data-vt={"pb-"+open.id}>{open.name}</h1>
-            <p className="t12 dim reg bk-open-line">사설, {open.host?`${open.host} 개설, `:""}{pbFormat(open)}, {open.participants.length}명{open.createdAt?`, ${formatDate(open.createdAt)}`:""}</p>
+            <p className="t12 dim reg bk-open-line">{[t("사설"),open.host&&t("{0} 개설",[open.host]),pbFormat(open),t("{0}명",[open.participants.length]),open.createdAt&&formatDate(open.createdAt)].filter(Boolean).join(sep())}</p>
           </div>
           {/* desktop: the keys stand beside the title as the official bracket's do, in its order, then the private bracket's own */}
           <div className="stack bk-tools">
-            <Button variant="second" size="sm" onClick={share}>링크 공유</Button>
-            {res?.done&&<Button variant="second" size="sm" onClick={()=>downloadChampionPng(pngBracket,res,nameOf)}>우승 이미지</Button>}
-            <Button variant="second" size="sm" onClick={()=>downloadBracketPng(pngBracket,nameOf)}>대진표 이미지</Button>
+            <Button variant="second" size="sm" onClick={share}>{t("링크 공유")}</Button>
+            {res?.done&&<Button variant="second" size="sm" onClick={()=>downloadChampionPng(pngBracket,res,nameOf)}>{t("우승 이미지")}</Button>}
+            <Button variant="second" size="sm" onClick={()=>downloadBracketPng(pngBracket,nameOf)}>{t("대진표 이미지")}</Button>
             {canEdit
-              ? <>{!admin&&<Button variant="second" size="sm" onClick={()=>lock(open.id)}>입력 마치기</Button>}
-                  {!pbHasPicks(open)&&<Button variant="second" size="sm" disabled={busy} onClick={redraw}>다시 추첨</Button>}</>
-              : <Button variant="second" size="sm" onClick={askUnlock}>결과 입력</Button>}
-            <Button variant="second" size="sm" disabled={busy} onClick={startEdit}>수정</Button>
-            {(canEdit||admin)&&<Button variant="second" size="sm" disabled={busy} onClick={del}>삭제</Button>}
+              ? <>{!admin&&<Button variant="second" size="sm" onClick={()=>lock(open.id)}>{t("입력 마치기")}</Button>}
+                  {!pbHasPicks(open)&&<Button variant="second" size="sm" disabled={busy} onClick={redraw}>{t("다시 추첨")}</Button>}</>
+              : <Button variant="second" size="sm" onClick={askUnlock}>{t("결과 입력")}</Button>}
+            <Button variant="second" size="sm" disabled={busy} onClick={startEdit}>{t("수정")}</Button>
+            {(canEdit||admin)&&<Button variant="second" size="sm" disabled={busy} onClick={del}>{t("삭제")}</Button>}
           </div>
         </div>
         {open.note&&<div className="bk-note"><Prose text={open.note}/></div>}
         <div className="stack bk-actions bk-pb-actions">
           {canEdit
-            ? <>{!admin&&<Button variant="second" onClick={()=>lock(open.id)}>입력 마치기</Button>}
-                {!pbHasPicks(open)&&<Button variant="second" disabled={busy} onClick={redraw}>다시 추첨</Button>}</>
-            : <Button variant="second" onClick={askUnlock}>결과 입력</Button>}
-          <Button variant="second" onClick={share}>링크 공유</Button>
-          <Button variant="second" onClick={()=>downloadBracketPng(pngBracket,nameOf)}>대진표 이미지</Button>
-          {res?.done&&<Button variant="second" onClick={()=>downloadChampionPng(pngBracket,res,nameOf)}>우승 이미지</Button>}
-          <Button variant="second" disabled={busy} onClick={startEdit}>수정</Button>
-          {(canEdit||admin)&&<Button variant="second" disabled={busy} onClick={del}>삭제</Button>}
+            ? <>{!admin&&<Button variant="second" onClick={()=>lock(open.id)}>{t("입력 마치기")}</Button>}
+                {!pbHasPicks(open)&&<Button variant="second" disabled={busy} onClick={redraw}>{t("다시 추첨")}</Button>}</>
+            : <Button variant="second" onClick={askUnlock}>{t("결과 입력")}</Button>}
+          <Button variant="second" onClick={share}>{t("링크 공유")}</Button>
+          <Button variant="second" onClick={()=>downloadBracketPng(pngBracket,nameOf)}>{t("대진표 이미지")}</Button>
+          {res?.done&&<Button variant="second" onClick={()=>downloadChampionPng(pngBracket,res,nameOf)}>{t("우승 이미지")}</Button>}
+          <Button variant="second" disabled={busy} onClick={startEdit}>{t("수정")}</Button>
+          {(canEdit||admin)&&<Button variant="second" disabled={busy} onClick={del}>{t("삭제")}</Button>}
         </div>
       </header>
       {drawId===open.id
         ? <BracketDraw b={open} onDone={()=>setDrawId(null)}/>
         : <div className="bk-board">
             {res?.done&&<section className="bk-result" aria-labelledby="pb-champ-name">
-              <div className="inv bk-winner"><span className="t12">우승</span><h2 className="t20" id="pb-champ-name">{nameOf(res.champ)}</h2></div>
+              <div className="inv bk-winner"><span className="t12">{t("우승")}</span><h2 className="t20" id="pb-champ-name">{nameOf(res.champ)}</h2></div>
               {(res.ru||(res.sf&&res.sf.length>0))&&<Places res={res} nameOf={nameOf}/>}
             </section>}
             <ElimBoard g={open.graph} nameOf={nameOf} admin={canEdit&&!busy} onPick={pick} seedOf={pid=>{const i=open.participants.findIndex(x=>x.id===pid);return open.order==="input"&&i>=0?i+1:null;}}/>
@@ -1599,19 +1604,19 @@ function PrivateBrackets({ admin, flash, tabs }){
   }
 
   return (<section className="bk">
-    <header className="bk-head"><h1 className="page-title">대진표</h1></header>
+    <header className="bk-head"><h1 className="page-title">{t("대진표")}</h1></header>
     {tabs}
     {/* 사설 explains in one panel that it never reaches the records (DESIGN.md "Brackets") */}
-    <Row className="bk-private-note" title="사설 대진표는 리그 기록에 남지 않습니다."/>
+    <Row className="bk-private-note" title={t("사설 대진표는 리그 기록에 남지 않습니다.")}/>
     {/* the search with its main action at the row's right end, as the board's 글쓰기 stands (DESIGN.md "Controls": beside a search it
         keeps its own width): alone over the search it was a white bar across the whole 1200 (2026-11-10) */}
-    <div className="bd-tools stack"><ListSearch q={q} setQ={setQ} placeholder="대진표, 개설자, 참가자 검색" count={shown.length}/><Button variant="main" icon="plus" onClick={()=>setCreating(true)}>새 사설 대진표</Button></div>
-    {loadError&&<ErrorNote action="다시 불러오기" onRetry={reload}>{loadError}</ErrorNote>}
+    <div className="bd-tools stack"><ListSearch q={q} setQ={setQ} placeholder={t("대진표, 개설자, 참가자 검색")} count={shown.length}/><Button variant="main" icon="plus" onClick={()=>setCreating(true)}>{t("새 사설 대진표")}</Button></div>
+    {loadError&&<ErrorNote action={t("다시 불러오기")} onRetry={reload}>{loadError}</ErrorNote>}
     {!list?(!loadError&&<Loader/>):shown.length===0
-      ? (kw?<Empty className="search-none swap" title="맞는 대진표가 없습니다."/>
-           :<Empty className="swap" title="아직 사설 대진표가 없습니다."/>)
-      : <div className="stack bk-rows" ref={listArrived}>{shown.map((b,i)=><BracketRow key={b.id} b={b} lead={i===0&&!kw} vt={"pb-"+b.id} live={pbStatus(b)==="진행 중"}
-          line={`${b.host?`${b.host} 개설, `:""}${b.participants.length}명, ${pbFormat(b)}${pbChamp(b)?`, 우승 ${pbChamp(b)}`:""}`} onOpen={()=>openBracket(b)} href={viewHref("bracket",{tab:"private",pb:b.id})}/>)}</div>}
+      ? (kw?<Empty className="search-none swap" title={t("맞는 대진표가 없습니다.")}/>
+           :<Empty className="swap" title={t("아직 사설 대진표가 없습니다.")}/>)
+      : <div className="stack bk-rows" ref={listArrived}>{shown.map((b,i)=><BracketRow key={b.id} b={b} lead={i===0&&!kw} vt={"pb-"+b.id} live={pbLive(b)}
+          line={[b.host&&t("{0} 개설",[b.host]),t("{0}명",[b.participants.length]),pbFormat(b),pbChamp(b)&&t("우승 {0}",[pbChamp(b)])].filter(Boolean).join(sep())} onOpen={()=>openBracket(b)} href={viewHref("bracket",{tab:"private",pb:b.id})}/>)}</div>}
     {creating&&<PrivateBracketCreate onClose={()=>setCreating(false)} onCreate={create}/>}
   </section>);
 }
@@ -1622,10 +1627,10 @@ function PrivateBrackets({ admin, flash, tabs }){
 function BracketRow({ b, vt, live, line, end, onOpen, href, lead=false }){
   const d=dotDate(b.createdAt);
   /* the newest of a list stands as a lead panel: its date lit, the amber lamp while it runs */
-  if(lead) return <Lead date={d?.day} title={<span data-vt={vt}>{b.name}</span>} line={[line,end].filter(Boolean).join(", ")}
-    lamp={live?"진행 중":null} sig={live} onClick={onOpen} href={href} label={`${b.name}, ${[line,live?"진행 중":end].filter(Boolean).join(", ")}`}/>;
+  if(lead) return <Lead date={d?.day} title={<span data-vt={vt}>{b.name}</span>} line={[line,end].filter(Boolean).join(sep())}
+    lamp={live?t("진행 중"):null} sig={live} onClick={onOpen} href={href} label={[b.name,line,live?t("진행 중"):end].filter(Boolean).join(sep())}/>;
   return <Row title={<span data-vt={vt}>{b.name}</span>} line={line} onClick={onOpen} href={href}
-    value={live?<Status live>진행 중</Status>:end?<Status>{end}</Status>:d?<Status><span className="num">{d.day}<span className="wd">{d.weekday}</span></span></Status>:null}/>;
+    value={live?<Status live>{t("진행 중")}</Status>:end?<Status>{end}</Status>:d?<Status><span className="num">{d.day}<span className="wd">{d.weekday}</span></span></Status>:null}/>;
 }
 
 /* ===== 대진표 메인 ===== */
@@ -1642,7 +1647,7 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
       setNormalizedLoadError("");
       return rows;
     }catch(error){
-      setNormalizedLoadError(readErrorText(error,"잠시 뒤 다시 시도해 주세요."));
+      setNormalizedLoadError(readErrorText(error,t("잠시 뒤 다시 시도해 주세요.")));
       return [];
     }finally{
       if(initial) setNormalizedInitialReady(true);
@@ -1736,12 +1741,12 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
       b.eventId&&(b.mode==="single"||(b.mode==="team"&&b.format==="elim"))
     );
     if(!normalizedCandidate){
-      flash("공식 대진표는 대회를 선택한 뒤 만들 수 있습니다.");
+      flash("공식 대진표는 대회를 선택한 뒤 만들 수 있습니다."); // i18n-keep: 관리자만 봄
       return false;
     }
     if(normalizedCandidate){
       if(b.eventId&&list.some(existing=>existing.eventId===b.eventId)){
-        flash("이 대회에 연결된 대진표가 이미 있습니다.");
+        flash("이 대회에 연결된 대진표가 이미 있습니다."); // i18n-keep: 관리자만 봄
         return false;
       }
 
@@ -1756,9 +1761,9 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
         });
         // the bracket's rules go in right after it is made, before any result (third_place_best_of.sql); failing, it stays one game, no third place
         if(b.rules) await setBracketRules({runtimeId:attempt.runtimeId,eventId:b.eventId,...b.rules})
-          .catch(error=>flash(`대진표는 만들었지만 3위 결정전과 선승 규칙은 저장하지 못했습니다. ${error?.message||""}`.trim()));
+          .catch(error=>flash(`대진표는 만들었지만 3위 결정전과 선승 규칙은 저장하지 못했습니다. ${error?.message||""}`.trim())); // i18n-keep: 관리자만 봄
         const loaded=await fetchNormalizedSingleBracketRuntime(b.eventId,attempt.runtimeId);
-        if(!loaded) throw new Error("만든 대진표를 다시 불러오지 못했습니다.");
+        if(!loaded) throw new Error("만든 대진표를 다시 불러오지 못했습니다."); // i18n-keep: 관리자만 봄
         const presentation=beginNormalizedBracketDraw(loaded.bracket);
         setNormalizedBrackets(previous=>[
           ...previous.filter(row=>row.eventId!==b.eventId),
@@ -1766,11 +1771,11 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
         ]);
         setOpenId(presentation.openId);
         setDrawId(presentation.drawId);
-        flash("대진표를 만들었습니다.");
+        flash("대진표를 만들었습니다."); // i18n-keep: 관리자만 봄
         return true;
       }catch(error){
         await loadNormalized();
-        flash(`대진표를 만들지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`);
+        flash(`대진표를 만들지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`); // i18n-keep: 관리자만 봄
         return false;
       }
       }
@@ -1818,10 +1823,10 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
         });
         createdRuntime=true;
         let loaded=await fetchNormalizedBracketRuntime(b.eventId,attempt.runtimeId);
-        if(!loaded) throw new Error("만든 대진표를 다시 불러오지 못했습니다.");
+        if(!loaded) throw new Error("만든 대진표를 다시 불러오지 못했습니다."); // i18n-keep: 관리자만 봄
         await syncNormalizedBracketMatches(b.eventId,loaded.bracket);
         loaded=await fetchNormalizedBracketRuntime(b.eventId,attempt.runtimeId);
-        if(!loaded) throw new Error("경기를 만든 뒤 대진표를 다시 불러오지 못했습니다.");
+        if(!loaded) throw new Error("경기를 만든 뒤 대진표를 다시 불러오지 못했습니다."); // i18n-keep: 관리자만 봄
         const presentation=beginNormalizedBracketDraw(loaded.bracket);
         setNormalizedBrackets(previous=>[
           ...previous.filter(row=>row.eventId!==b.eventId),
@@ -1829,7 +1834,7 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
         ]);
         setOpenId(presentation.openId);
         setDrawId(presentation.drawId);
-        flash("대진표를 만들었습니다.");
+        flash("대진표를 만들었습니다."); // i18n-keep: 관리자만 봄
         return true;
       }catch(error){
         let cleanupError=null;
@@ -1844,23 +1849,23 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
         await refresh?.();
         await loadNormalized();
         flash(cleanupError
-          ? `대진표를 만들지 못했고 참가 확정도 되돌리지 못했습니다. ${error?.message||"원인을 확인하지 못했습니다."} / ${cleanupError?.message||"원인을 확인하지 못했습니다."}`
-          : `대진표를 만들지 못해 참가 확정을 되돌렸습니다. ${error?.message||"원인을 확인하지 못했습니다."}`);
+          ? `대진표를 만들지 못했고 참가 확정도 되돌리지 못했습니다. ${error?.message||"원인을 확인하지 못했습니다."} / ${cleanupError?.message||"원인을 확인하지 못했습니다."}` // i18n-keep: 관리자만 봄
+          : `대진표를 만들지 못해 참가 확정을 되돌렸습니다. ${error?.message||"원인을 확인하지 못했습니다."}`); // i18n-keep: 관리자만 봄
         return false;
       }
     }
   };
   const del=async(b)=>{
-    if(b.readOnly){ flash("이미 끝난 과거 대진표는 볼 수만 있습니다."); return; }
-    if(b.applied){siteAlert("기록 반영을 먼저 취소해 주세요.","기록 반영 취소 후 대진표를 삭제할 수 있습니다.");return;}
+    if(b.readOnly){ flash("이미 끝난 과거 대진표는 볼 수만 있습니다."); return; } // i18n-keep: 관리자만 봄
+    if(b.applied){siteAlert("기록 반영을 먼저 취소해 주세요.","기록 반영 취소 후 대진표를 삭제할 수 있습니다.");return;} // i18n-keep: 관리자만 봄
     if(deletingRef.current)return;
     /* a bracket with results in it loses them all, and the draw: its name is typed to delete it (2026-11-22), one with none asks once */
     const decided=(b.graph?collectGraphMatches(b.graph):[]).concat((b.groups||[]).flatMap(pool=>[...(pool.matches||[]),...(pool.playoffs||[])])).filter(m=>m?.winner).length;
     if(decided){
-      const typed=await sitePrompt({title:"대진표 삭제",body:`‘${b.name}’ 대진표에는 결과가 들어간 경기가 ${decided}개 있습니다. 지우면 추첨과 모든 결과가 사라지고 되돌릴 수 없습니다. 지우려면 대회 이름을 그대로 입력해 주세요.`,label:"대회 이름",placeholder:b.name,confirmLabel:"삭제"});
+      const typed=await sitePrompt({title:"대진표 삭제",body:`‘${b.name}’ 대진표에는 결과가 들어간 경기가 ${decided}개 있습니다. 지우면 추첨과 모든 결과가 사라지고 되돌릴 수 없습니다. 지우려면 대회 이름을 그대로 입력해 주세요.`,label:"대회 이름",placeholder:b.name,confirmLabel:"삭제"}); // i18n-keep: 관리자만 봄
       if(typed==null)return;
-      if(String(typed).trim()!==String(b.name).trim()){ siteAlert("대회 이름이 다릅니다.","대진표를 지우지 않았습니다."); return; }
-    }else if(!(await siteConfirm({title:"대진표 삭제",body:`‘${b.name}’ 대회를 삭제할까요?`,confirmLabel:"삭제",danger:true})))return;
+      if(String(typed).trim()!==String(b.name).trim()){ siteAlert("대회 이름이 다릅니다.","대진표를 지우지 않았습니다."); return; } // i18n-keep: 관리자만 봄
+    }else if(!(await siteConfirm({title:"대진표 삭제",body:`‘${b.name}’ 대회를 삭제할까요?`,confirmLabel:"삭제",danger:true})))return; // i18n-keep: 관리자만 봄
     if(deletingRef.current)return;
     deletingRef.current=true;
     setDeletingId(b.id);
@@ -1878,7 +1883,7 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
           });
           setNormalizedBrackets(previous=>previous.filter(row=>row.eventId!==b.eventId));
           closeBracket();
-          flash("대진표를 삭제했습니다.");
+          flash("대진표를 삭제했습니다."); // i18n-keep: 관리자만 봄
         }catch(error){
           const rows=await loadNormalized();
           const runtimeStillExists=(rows||[]).some(row=>
@@ -1887,15 +1892,15 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
           );
           if(!runtimeStillExists){
             closeBracket();
-            flash("대진표를 삭제했습니다.");
+            flash("대진표를 삭제했습니다."); // i18n-keep: 관리자만 봄
           }else{
-            flash(`대진표를 삭제하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`);
+            flash(`대진표를 삭제하지 못했습니다. ${error?.message||"잠시 뒤 다시 시도해 주세요."}`); // i18n-keep: 관리자만 봄
           }
         }
         return;
       }
 
-      flash("과거 대진표는 진행할 수 없습니다.");
+      flash("과거 대진표는 진행할 수 없습니다."); // i18n-keep: 관리자만 봄
     }finally{
       deletingRef.current=false;
       setDeletingId(null);
@@ -1906,54 +1911,56 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
   // the list comes from the server after the page stands: it lights the moment it arrives
   const listArrived=useArrival(normalizedInitialReady);
   const changeTab=t=>{ setTab(t); const url=new URL(window.location.href); if(t==="private")url.searchParams.set("tab","private"); else url.searchParams.delete("tab"); url.searchParams.delete("pb"); window.history.replaceState(window.history.state,"",url); };
-  const tabsEl=()=><div className="bk-tabs"><TabsLine value={tab} onChange={changeTab} label="대진표 종류" options={[["official","공식"],["private","사설"]]}/></div>;
+  const tabsEl=()=><div className="bk-tabs"><TabsLine value={tab} onChange={changeTab} label={t("대진표 종류")} options={[["official",t("공식")],["private",t("사설")]]}/></div>;
   if(tab==="private"&&!open) return <PrivateBrackets admin={admin} flash={flash} tabs={tabsEl()}/>;
-  const bracketFormat=(b)=>b.format==="group"?"조별예선과 본선":(b.double?"더블 엘리미네이션":"싱글 엘리미네이션");
+  const bracketFormat=(b)=>b.format==="group"?t("조별예선과 본선"):(b.double?t("더블 엘리미네이션"):t("싱글 엘리미네이션"));
   const winnerOf=(b)=>{ const r=b.format==="group"?(b.knockout?elimResult(b.knockout):null):elimResult(b.graph); return r?.done?(b.participants||[]).find(p=>p.id===r.champ)?.name||"":""; };
-  const statusTag=(b)=>{ const r=b.format==="group"?(b.knockout?elimResult(b.knockout):null):elimResult(b.graph); if(b.applied||(r&&r.done))return admin?(b.applied?"기록 반영됨":"기록 반영 전"):"종료"; return"진행 중"; };
-  const lineOf=(b)=>[`${(b.participants||[]).length}${b.mode==="team"?"팀":"명"}`, b.mode==="team"?"팀전":"", bracketFormat(b), statusTag(b)!=="진행 중"&&winnerOf(b)?`우승 ${winnerOf(b)}`:""].filter(Boolean).join(", ");
+  const statusTag=(b)=>{ const r=b.format==="group"?(b.knockout?elimResult(b.knockout):null):elimResult(b.graph); if(b.applied||(r&&r.done))return admin?(b.applied?"기록 반영됨":"기록 반영 전"):"종료"; return ONGOING; }; // i18n-keep: 비교하는 값, 관리자만 봄
+  const ongoing=b=>statusTag(b)===ONGOING;
+  const countOf=b=>b.mode==="team"?t("{0}팀",[(b.participants||[]).length]):t("{0}명",[(b.participants||[]).length]);
+  const lineOf=(b)=>[countOf(b), b.mode==="team"?t("팀전"):"", bracketFormat(b), !ongoing(b)&&winnerOf(b)?t("우승 {0}",[winnerOf(b)]):""].filter(Boolean).join(sep());
   return (<section className="bk">
     {!open&&!wizard&&<header className="bk-head">
-      <h1 className="page-title">대진표</h1>
-      {admin&&<Button variant="link" disabled={!!deletingId} onClick={()=>transition(()=>flushSync(()=>setWizard(true)))}>새 대진표</Button>}
+      <h1 className="page-title">{t("대진표")}</h1>
+      {admin&&<Button variant="link" disabled={!!deletingId} onClick={()=>transition(()=>flushSync(()=>setWizard(true)))}>새 대진표</Button>}{/* // i18n-keep: 관리자만 봄 */}
     </header>}
-    {!open&&!wizard&&normalizedLoadError&&<ErrorNote action="다시 불러오기" onRetry={()=>void loadNormalized({initial:true})}>대진표를 불러오지 못했습니다. {normalizedLoadError}</ErrorNote>}
+    {!open&&!wizard&&normalizedLoadError&&<ErrorNote action={t("다시 불러오기")} onRetry={()=>void loadNormalized({initial:true})}>{t("대진표를 불러오지 못했습니다. {0}",[normalizedLoadError])}</ErrorNote>}
     {!open&&!wizard&&tabsEl()}
     {!open&&!wizard&&<div className="bk-list" ref={listArrived}>
       {!normalizedInitialReady
         ? <Loader/>
-        : list.length===0&&!normalizedLoadError&&<Empty title="아직 만들어진 대진표가 없습니다."/>}
-      {list.length>0&&<div className="stack bk-rows">{list.map((b,i)=><BracketRow key={b.id} b={b} lead={i===0} vt={"b-"+b.id} live={statusTag(b)==="진행 중"}
-        line={lineOf(b)} end={admin&&statusTag(b)!=="진행 중"?statusTag(b):null} onOpen={()=>openBracket(b)} href={b.eventId?viewHref("bracket",{eventId:b.eventId}):undefined}/>)}</div>}
+        : list.length===0&&!normalizedLoadError&&<Empty title={t("아직 만들어진 대진표가 없습니다.")}/>}
+      {list.length>0&&<div className="stack bk-rows">{list.map((b,i)=><BracketRow key={b.id} b={b} lead={i===0} vt={"b-"+b.id} live={ongoing(b)}
+        line={lineOf(b)} end={admin&&!ongoing(b)?statusTag(b):null} onOpen={()=>openBracket(b)} href={b.eventId?viewHref("bracket",{eventId:b.eventId}):undefined}/>)}</div>}
     </div>}
     {open&&!wizard&&(()=>{ const openRes=open.format==="group"?(open.knockout?elimResult(open.knockout):null):elimResult(open.graph);
       const openName=pid=>{ const p=(open.participants||[]).find(x=>x.id===pid); return p?p.name:pid; };
       return <div className="bk-open">
       <header className="bk-head-open">
-        <BackLink to="대진표" onClick={deletingId===open.id?undefined:closeBracket}/>
+        <BackLink to={t("대진표")} onClick={deletingId===open.id?undefined:closeBracket}/>
         <div className="bk-open-row">
           <div className="bk-open-copy">
             <h1 className="t32 bk-open-title" data-vt={"b-"+open.id}>{open.name}</h1>
-            <p className="t12 dim reg bk-open-line">{open.mode==="team"?"팀전":"개인전"}, {bracketFormat(open)}, {(open.participants||[]).length}{open.mode==="team"?"팀":"명"}{open.createdAt?`, ${formatDate(open.createdAt)}`:""}{admin&&statusTag(open)!=="진행 중"?`, ${statusTag(open)}`:""}</p>
+            <p className="t12 dim reg bk-open-line">{[open.mode==="team"?t("팀전"):t("개인전"),bracketFormat(open),countOf(open),open.createdAt&&formatDate(open.createdAt),admin&&!ongoing(open)&&statusTag(open)].filter(Boolean).join(sep())}</p>
           </div>
           {/* desktop: the images stand beside the title; a phone keeps them under the result */}
           {/* 링크 공유 (2026-11-22): the home-screen app has no address bar, and a bracket is what players pass around on the day */}
           <div className="stack bk-tools">
-            {open.eventId&&<Button variant="second" size="sm" onClick={async()=>{ const r=await shareLink({view:"bracket",eventId:open.eventId},open.name); if(r==="copied")flash("주소를 복사했습니다."); }}>링크 공유</Button>}
+            {open.eventId&&<Button variant="second" size="sm" onClick={async()=>{ const r=await shareLink({view:"bracket",eventId:open.eventId},open.name); if(r==="copied")flash(t("주소를 복사했습니다.")); }}>{t("링크 공유")}</Button>}
             {open.eventId&&<Button variant="second" size="sm" onClick={()=>setQr({name:open.name,url:communityUrl({view:"bracket",eventId:open.eventId})})}>QR</Button>}
-            {openRes?.done&&<Button variant="second" size="sm" onClick={()=>downloadChampionPng(open,openRes,openName)}>우승 이미지</Button>}
-            {openRes?.done&&<Button variant="second" size="sm" onClick={()=>downloadBracketPng(open,openName)}>대진표 이미지</Button>}
+            {openRes?.done&&<Button variant="second" size="sm" onClick={()=>downloadChampionPng(open,openRes,openName)}>{t("우승 이미지")}</Button>}
+            {openRes?.done&&<Button variant="second" size="sm" onClick={()=>downloadBracketPng(open,openName)}>{t("대진표 이미지")}</Button>}
           </div>
         </div>
-        {statusTag(open)==="진행 중"&&<p className="pn bk-strip t12"><Status live>진행 중</Status>{liveProgress(open)&&<span className="dim">{liveProgress(open)}</span>}</p>}
+        {ongoing(open)&&<p className="pn bk-strip t12"><Status live>{t("진행 중")}</Status>{liveProgress(open)&&<span className="dim">{liveProgress(open)}</span>}</p>}
         {/* a phone: the share key under the head, the desktop keeps it among the tools beside the title */}
         <MyMatchKey b={open} main className="bk-mine-phone"/>
-        {open.eventId&&<div className="stack bk-actions bk-share"><Button variant="second" onClick={async()=>{ const r=await shareLink({view:"bracket",eventId:open.eventId},open.name); if(r==="copied")flash("주소를 복사했습니다."); }}>링크 공유</Button><Button variant="second" onClick={()=>setQr({name:open.name,url:communityUrl({view:"bracket",eventId:open.eventId})})}>QR</Button></div>}
+        {open.eventId&&<div className="stack bk-actions bk-share"><Button variant="second" onClick={async()=>{ const r=await shareLink({view:"bracket",eventId:open.eventId},open.name); if(r==="copied")flash(t("주소를 복사했습니다.")); }}>{t("링크 공유")}</Button><Button variant="second" onClick={()=>setQr({name:open.name,url:communityUrl({view:"bracket",eventId:open.eventId})})}>QR</Button></div>}
       </header>
        {drawId===open.id ? <BracketDraw b={open} onDone={()=>setDrawId(completeNormalizedBracketDraw())}/> : <BracketBoard b={open} admin={admin} flash={flash} readOnly={open.readOnly} refreshNormalized={loadNormalized} onNormalizedReverted={loadNormalized} data={data} save={save} deleting={deletingId===open.id} onApply={(b,res,opts)=>setApply({b,res,...opts})}/>}
       {/* a delete that cannot be undone stands last, after everything the bracket shows */}
       {/* only while it can act: a recorded bracket is undone first, from 반영 취소 in its operators' block (2026-11-24) */}
-      {!open.readOnly&&admin&&!open.applied&&<div className="stack bk-actions bk-delete"><Button variant="second" loading={deletingId===open.id} onClick={()=>del(open)}>삭제</Button></div>}
+      {!open.readOnly&&admin&&!open.applied&&<div className="stack bk-actions bk-delete"><Button variant="second" loading={deletingId===open.id} onClick={()=>del(open)}>{t("삭제")}</Button></div>}
     </div>; })()}
     {wizard&&<BracketWizard data={data} onClose={()=>transition(()=>flushSync(()=>setWizard(false)),{dir:"back"})} onCreate={create}/>}
      {qr&&<QrSheet name={qr.name} url={qr.url} onClose={()=>setQr(null)}/>}

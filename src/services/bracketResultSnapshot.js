@@ -23,12 +23,12 @@ export function bracketResultIdentityState(bracket) {
   const entryLinkedCount = participants.filter(participant => participant?.entryId).length;
   if (!entryLinkedCount) return { eligible: false, reason: "legacy_bracket" };
   if (entryLinkedCount !== participants.length) {
-    throw new Error("일부 참가자에게만 출전 정보가 있어 결과를 동기화할 수 없습니다.");
+    throw new Error("일부 참가자에게만 출전 정보가 있어 결과를 동기화할 수 없습니다."); // i18n-keep: 관리자만 봄
   }
 
   const entryIds = participants.map(participant => participant.entryId);
   if (new Set(entryIds).size !== entryIds.length) {
-    throw new Error("동일한 출전 정보가 대진표 참가자 두 명 이상에게 연결되어 있습니다.");
+    throw new Error("동일한 출전 정보가 대진표 참가자 두 명 이상에게 연결되어 있습니다."); // i18n-keep: 관리자만 봄
   }
 
   return { eligible: true, participants };
@@ -41,7 +41,7 @@ export function buildEventBracketResultSnapshot(bracket, result) {
   }
 
   if (!result?.champ) {
-    throw new Error("결과를 만들 최종 우승자가 없습니다.");
+    throw new Error("결과를 만들 최종 우승자가 없습니다."); // i18n-keep: 관리자만 봄
   }
 
   const participantById = new Map(
@@ -53,18 +53,18 @@ export function buildEventBracketResultSnapshot(bracket, result) {
       placement_code: "champion",
       rank_min: 1,
       rank_max: 1,
-      placement_label: "우승",
+      placement_label: "우승", // i18n-keep: 저장되는 결과 라벨
     },
     ...(result.ru ? [{
       participantId: result.ru,
       placement_code: "runner_up",
       rank_min: 2,
       rank_max: 2,
-      placement_label: "준우승",
+      placement_label: "준우승", // i18n-keep: 저장되는 결과 라벨
     }] : []),
     // 3위 결정전이 있으면 3위와 4위로 나뉜다. code 는 둘 다 semifinalist 라 포인트와 4강 횟수는 그대로다(third_place_best_of.sql)
     ...(result.third && result.fourth
-      ? [[result.third, 3, "3위"], [result.fourth, 4, "4위"]].map(([participantId, rank, label]) => ({
+      ? [[result.third, 3, "3위"], [result.fourth, 4, "4위"]].map(([participantId, rank, label]) => ({ // i18n-keep: 저장되는 결과 라벨
         participantId, placement_code: "semifinalist", rank_min: rank, rank_max: rank, placement_label: label,
       }))
       : (result.sf || []).filter(Boolean).map(participantId => ({
@@ -72,7 +72,7 @@ export function buildEventBracketResultSnapshot(bracket, result) {
         placement_code: "semifinalist",
         rank_min: 3,
         rank_max: 4,
-        placement_label: "4강",
+        placement_label: "4강", // i18n-keep: 저장되는 결과 라벨
       }))),
     // 5위 이하 (bracketLowerPlacements.js): 순위만 남고 포인트는 없다
     ...(result.lower || []).map(row => ({
@@ -88,10 +88,10 @@ export function buildEventBracketResultSnapshot(bracket, result) {
   const rows = placements.map(placement => {
     const participant = participantById.get(placement.participantId);
     if (!participant?.entryId) {
-      throw new Error(`입상자 '${placement.participantId}'의 출전 정보를 찾을 수 없습니다.`);
+      throw new Error(`입상자 '${placement.participantId}'의 출전 정보를 찾을 수 없습니다.`); // i18n-keep: 관리자만 봄
     }
     if (entryIds.has(participant.entryId)) {
-      throw new Error(`입상 결과에 출전 정보 '${participant.entryId}'가 중복되어 있습니다.`);
+      throw new Error(`입상 결과에 출전 정보 '${participant.entryId}'가 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     entryIds.add(participant.entryId);
 
@@ -115,7 +115,7 @@ export function buildBracketResultSyncPlan(existingRows = [], desiredRows = []) 
   for (const row of runtimeRows) {
     if (!row?.entry_id) continue;
     if (existingByEntryId.has(row.entry_id)) {
-      throw new Error(`대진표 결과 출전 정보 '${row.entry_id}'가 데이터베이스에 중복되어 있습니다.`);
+      throw new Error(`대진표 결과 출전 정보 '${row.entry_id}'가 데이터베이스에 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     existingByEntryId.set(row.entry_id, row);
   }
@@ -126,19 +126,19 @@ export function buildBracketResultSyncPlan(existingRows = [], desiredRows = []) 
 
   for (const desired of desiredRows || []) {
     const entryId = desired?.entry_id;
-    if (!entryId) throw new Error("결과 기록에 출전 ID가 없습니다.");
+    if (!entryId) throw new Error("결과 기록에 출전 ID가 없습니다."); // i18n-keep: 관리자만 봄
     if (desired.source && desired.source !== NORMALIZED_BRACKET_RUNTIME_SOURCE) {
-      throw new Error("대진표 결과 기록에 다른 출처가 포함되어 있습니다.");
+      throw new Error("대진표 결과 기록에 다른 출처가 포함되어 있습니다."); // i18n-keep: 관리자만 봄
     }
     if (desiredEntryIds.has(entryId)) {
-      throw new Error(`결과 기록에 출전 정보 '${entryId}'가 중복되어 있습니다.`);
+      throw new Error(`결과 기록에 출전 정보 '${entryId}'가 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     desiredEntryIds.add(entryId);
 
     const protectedRow = protectedByEntryId.get(entryId);
     if (protectedRow) {
       throw new Error(
-        `출전 정보 '${entryId}'에는 이미 '${protectedRow.source || "unknown"}' 출처의 결과가 있어 대진표 결과로 덮어쓸 수 없습니다.`
+        `출전 정보 '${entryId}'에는 이미 '${protectedRow.source || "unknown"}' 출처의 결과가 있어 대진표 결과로 덮어쓸 수 없습니다.` // i18n-keep: 관리자만 봄
       );
     }
 

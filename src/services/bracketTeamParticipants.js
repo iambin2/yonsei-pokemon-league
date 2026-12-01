@@ -13,10 +13,10 @@ const TEAM_EVENT_DIVISIONS = ["master", "light"];
 
 export function getApplicationEventTypeLabel(eventType) {
   return {
-    pokecup: "파이컵",
-    light: "파이컵",
-    champions: "챔피언스",
-  }[eventType] || eventType || "대회";
+    pokecup: "파이컵", // i18n-keep: 관리자만 봄
+    light: "파이컵", // i18n-keep: 관리자만 봄
+    champions: "챔피언스", // i18n-keep: 관리자만 봄
+  }[eventType] || eventType || "대회"; // i18n-keep: 관리자만 봄
 }
 
 export function getApplicationEventDivisionOptions(isTeamEvent = false) {
@@ -63,15 +63,15 @@ export function buildTeamMemberCandidates(participants = []) {
     }))
     .filter(participant => participant.name);
 
-  if (!teams.length) throw new Error("확정할 실제 참가 팀이 없습니다.");
+  if (!teams.length) throw new Error("확정할 실제 참가 팀이 없습니다."); // i18n-keep: 관리자만 봄
 
   const teamIds = new Set();
   const members = [];
 
   for (const team of teams) {
-    if (!team.id) throw new Error(`'${team.name}' 팀의 대진표 ID가 없습니다.`);
-    if (teamIds.has(team.id)) throw new Error(`'${team.name}' 팀이 대진표에 중복되어 있습니다.`);
-    if (!team.members.length) throw new Error(`'${team.name}' 팀에 참가 선수가 없습니다.`);
+    if (!team.id) throw new Error(`'${team.name}' 팀의 대진표 ID가 없습니다.`); // i18n-keep: 관리자만 봄
+    if (teamIds.has(team.id)) throw new Error(`'${team.name}' 팀이 대진표에 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
+    if (!team.members.length) throw new Error(`'${team.name}' 팀에 참가 선수가 없습니다.`); // i18n-keep: 관리자만 봄
     teamIds.add(team.id);
 
     team.members.forEach((name, index) => {
@@ -100,7 +100,7 @@ export function attachConfirmedTeamIdentities(teams = [], resolvedMembers = []) 
       member.memberOrder === index + 1 && member.name === team.members[index]
     );
     if (members.length !== team.members.length || entryIds.length !== 1 || !hasCanonicalOrder) {
-      throw new Error(`'${team.name}' 팀의 식별 정보를 모두 연결하지 못했습니다.`);
+      throw new Error(`'${team.name}' 팀의 식별 정보를 모두 연결하지 못했습니다.`); // i18n-keep: 관리자만 봄
     }
 
     return {
@@ -134,7 +134,7 @@ export function getConfirmedTeamMemberIdentities(team) {
       (declaredMembers.length > 0 && member.name !== declaredMembers[index])
     )
   ) {
-    throw new Error(`'${team?.name || "알 수 없는 팀"}' 팀의 확정 선수 순서 또는 선수 정보가 올바르지 않습니다.`);
+    throw new Error(`'${team?.name || "알 수 없는 팀"}' 팀의 확정 선수 순서 또는 선수 정보가 올바르지 않습니다.`); // i18n-keep: 관리자만 봄
   }
 
   const explicitCaptains = members.filter(member => member.role === "captain");
@@ -143,7 +143,7 @@ export function getConfirmedTeamMemberIdentities(team) {
     (explicitCaptains.length === 1 && explicitCaptains[0].memberOrder !== 1) ||
     members.slice(1).some(member => member.role === "captain")
   ) {
-    throw new Error(`'${team?.name || "알 수 없는 팀"}' 팀의 팀장 역할이 중복되었거나 선수 순서와 일치하지 않습니다.`);
+    throw new Error(`'${team?.name || "알 수 없는 팀"}' 팀의 팀장 역할이 중복되었거나 선수 순서와 일치하지 않습니다.`); // i18n-keep: 관리자만 봄
   }
 
   return members.map(member => ({
@@ -163,12 +163,12 @@ export function getTeamMatchLineupOptions(team) {
   if (team?.memberIdentities?.length) {
     return getConfirmedTeamMemberIdentities(team).map(member => ({
       value: member.name,
-      label: member.memberOrder === 1 ? `${member.name} (팀장)` : member.name,
+      label: member.memberOrder === 1 ? `${member.name} (팀장)` : member.name, // i18n-keep: 관리자만 봄
     }));
   }
   return getFixedTeamLineup(team).map((name, index) => ({
     value: name,
-    label: index === 0 ? `${name} (팀장)` : name,
+    label: index === 0 ? `${name} (팀장)` : name, // i18n-keep: 관리자만 봄
   }));
 }
 
@@ -206,7 +206,7 @@ export function buildTeamMatchSeries(
     actualLineupB.some(name => !optionsB.has(name)) ||
     boutGames.some(winner => winner !== "a" && winner !== "b")
   ) {
-    throw new Error("모든 팀전 출전 선수와 일반 경기 승자를 입력해 주세요.");
+    throw new Error("모든 팀전 출전 선수와 일반 경기 승자를 입력해 주세요."); // i18n-keep: 관리자만 봄
   }
 
   const winsA = boutGames.filter(winner => winner === "a").length;
@@ -216,7 +216,7 @@ export function buildTeamMatchSeries(
     tied &&
     (!ace || !optionsA.has(ace.a) || !optionsB.has(ace.b) || (ace.winner !== "a" && ace.winner !== "b"))
   ) {
-    throw new Error("동점이면 에이스 선수와 승자를 모두 선택해 주세요.");
+    throw new Error("동점이면 에이스 선수와 승자를 모두 선택해 주세요."); // i18n-keep: 관리자만 봄
   }
 
   const winnerSide = tied ? ace.winner : winsA > winsB ? "a" : "b";

@@ -9,7 +9,7 @@ export function validateGroupConfig(count, groups, advance, finalFormat) {
       !GROUP_FINAL_FORMATS.includes(finalFormat) ||
       Math.floor(count / groups) <= advance ||
       groups * advance < (finalFormat === "double_elimination" ? 3 : 2)) {
-    throw new Error("각 조에 탈락자가 1명 이상, 본선에 싱글 2명 또는 더블 3명 이상이 필요합니다.");
+    throw new Error("각 조에 탈락자가 1명 이상, 본선에 싱글 2명 또는 더블 3명 이상이 필요합니다."); // i18n-keep: 관리자만 봄
   }
 }
 
@@ -71,7 +71,7 @@ export function groupStandingState(members, matches, advance, playoffs = []) {
     const rank = rows.length + 1;
     for (const id of band) rows.push({
       id, rank, wins: wins.get(id), tied: band.length > 1,
-      reason: band.length > 1 ? "공동 순위" : (winsBandSize.get(id) > 1 && complete ? "승자승" : ""),
+      reason: band.length > 1 ? "공동 순위" : (winsBandSize.get(id) > 1 && complete ? "승자승" : ""), // i18n-keep: 비교하는 값, 화면에서 번역
     });
     if (!complete || remaining <= 0) continue;
     if (band.length <= remaining) {
@@ -82,14 +82,14 @@ export function groupStandingState(members, matches, advance, playoffs = []) {
       remaining = 0;
     }
   }
-  if (playoffs.length && !cutoff) throw new Error("진출 순위 결정전이 현재 조별 결과와 맞지 않습니다.");
+  if (playoffs.length && !cutoff) throw new Error("진출 순위 결정전이 현재 조별 결과와 맞지 않습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
   if (!cutoff) return {rows, complete, qualified, cutoff: null, next: null, ready: complete};
   let survivors = [...cutoff.ids];
   let pending = false;
   for (const match of playoffs) {
     if (pending || survivors.length <= cutoff.places ||
         !survivors.includes(match.a.pid) || !survivors.includes(match.b.pid) || match.a.pid === match.b.pid) {
-      throw new Error("순위 결정전의 참가자가 조별 동률과 일치하지 않습니다.");
+      throw new Error("순위 결정전의 참가자가 조별 동률과 일치하지 않습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
     }
     if (!match.winner) pending = true;
     else survivors = survivors.filter(id => id !== match[match.winner === "a" ? "b" : "a"].pid);

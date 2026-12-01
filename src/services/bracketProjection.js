@@ -73,7 +73,7 @@ export const SINGLE_BRACKET_PROJECTION_CONTRACT = Object.freeze({
 const BYE = "\u2205BYE";
 
 function fail(message) {
-  throw new Error(`대진을 계산하지 못했습니다. ${message}`);
+  throw new Error(`대진을 계산하지 못했습니다. ${message}`); // i18n-keep: 무결성 진단, 운영진이 고침
 }
 
 function asArray(value) {
@@ -81,12 +81,12 @@ function asArray(value) {
 }
 
 function requireText(value, label) {
-  if (typeof value !== "string" || !value.trim()) fail(`${label}이(가) 없습니다.`);
+  if (typeof value !== "string" || !value.trim()) fail(`${label}이(가) 없습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
   return value.trim();
 }
 
 function requireSame(value, expected, label) {
-  if (value !== expected) fail(`${label}이(가) 일치하지 않습니다.`);
+  if (value !== expected) fail(`${label}이(가) 일치하지 않습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
 }
 
 function nextPowerOfTwo(value) {
@@ -136,7 +136,7 @@ export function slotsFromPlan(plan, entryOf) {
   const placed = Array.isArray(plan) ? plan.flat().filter(key => key != null) : [];
   if (!Array.isArray(plan) || plan.length !== size / 2 || placed.length !== keys.length || new Set(placed).size !== placed.length
     || placed.some(key => !entryOf.has(key)) || plan.some(pair => !Array.isArray(pair) || pair.length !== 2 || pair[0] == null)) {
-    throw new Error("대진 배치가 참가자와 맞지 않습니다. 다시 추첨해 주세요.");
+    throw new Error("대진 배치가 참가자와 맞지 않습니다. 다시 추첨해 주세요."); // i18n-keep: 관리자만 봄
   }
   const slots = [];
   plan.forEach(([first, second], match) => {
@@ -151,10 +151,10 @@ function nodeKey(roundNumber, matchNumber) {
 }
 
 function normalizeEvent(event, { isTeamEvent = false, competitionFormat = "single_elimination" } = {}) {
-  if (!event || typeof event !== "object") fail("대회가 없습니다.");
-  const id = requireText(event.id, "대회 ID");
-  requireSame(event.is_team_event, isTeamEvent, isTeamEvent ? "팀전 여부" : "개인전 여부");
-  requireSame(event.competition_format, competitionFormat, "대진 방식");
+  if (!event || typeof event !== "object") fail("대회가 없습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
+  const id = requireText(event.id, "대회 ID"); // i18n-keep: 무결성 진단, 운영진이 고침
+  requireSame(event.is_team_event, isTeamEvent, isTeamEvent ? "팀전 여부" : "개인전 여부"); // i18n-keep: 무결성 진단, 운영진이 고침
+  requireSame(event.competition_format, competitionFormat, "대진 방식"); // i18n-keep: 무결성 진단, 운영진이 고침
   return {
     ...event,
     id,
@@ -166,27 +166,27 @@ function normalizeEntries(eventId, entries, entryType = "individual") {
   const active = asArray(entries)
     .filter(entry => entry?.status !== "withdrawn")
     .map(entry => {
-      if (!entry || typeof entry !== "object") fail("출전 데이터가 올바르지 않습니다.");
-      const id = requireText(entry.id, "출전 정보 ID");
-      requireSame(entry.event_id, eventId, `출전 정보 '${id}'의 대회 소속`);
-      requireSame(entry.entry_type, entryType, `출전 정보 '${id}'의 출전 유형`);
+      if (!entry || typeof entry !== "object") fail("출전 데이터가 올바르지 않습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
+      const id = requireText(entry.id, "출전 정보 ID"); // i18n-keep: 무결성 진단, 운영진이 고침
+      requireSame(entry.event_id, eventId, `출전 정보 '${id}'의 대회 소속`); // i18n-keep: 무결성 진단, 운영진이 고침
+      requireSame(entry.entry_type, entryType, `출전 정보 '${id}'의 출전 유형`); // i18n-keep: 무결성 진단, 운영진이 고침
       if (entry.status && !["active", "withdrawn"].includes(entry.status)) {
-        fail(`출전 정보 '${id}'의 상태가 올바르지 않습니다.`);
+        fail(`출전 정보 '${id}'의 상태가 올바르지 않습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
       }
       return {
         ...entry,
         id,
-        display_name: requireText(entry.display_name, `출전 정보 '${id}'의 표시 이름`),
+        display_name: requireText(entry.display_name, `출전 정보 '${id}'의 표시 이름`), // i18n-keep: 무결성 진단, 운영진이 고침
       };
     })
     .sort((left, right) => left.id.localeCompare(right.id));
 
   const ids = new Set();
   for (const entry of active) {
-    if (ids.has(entry.id)) fail(`출전 정보 '${entry.id}'가 중복되어 있습니다.`);
+    if (ids.has(entry.id)) fail(`출전 정보 '${entry.id}'가 중복되어 있습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     ids.add(entry.id);
   }
-  if (active.length < 2) fail("싱글 토너먼트 대진에는 출전 정보가 2개 이상 필요합니다.");
+  if (active.length < 2) fail("싱글 토너먼트 대진에는 출전 정보가 2개 이상 필요합니다."); // i18n-keep: 무결성 진단, 운영진이 고침
   return active;
 }
 
@@ -195,15 +195,15 @@ function normalizeEntryParticipants(eventId, entries, entryParticipants, entryTy
   const byEntryId = new Map();
 
   for (const row of asArray(entryParticipants)) {
-    if (!row || typeof row !== "object") fail("출전 선수 데이터가 올바르지 않습니다.");
-    const id = requireText(row.id, "출전 선수 ID");
-    requireSame(row.event_id, eventId, `출전 선수 '${id}'의 대회 소속`);
+    if (!row || typeof row !== "object") fail("출전 선수 데이터가 올바르지 않습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
+    const id = requireText(row.id, "출전 선수 ID"); // i18n-keep: 무결성 진단, 운영진이 고침
+    requireSame(row.event_id, eventId, `출전 선수 '${id}'의 대회 소속`); // i18n-keep: 무결성 진단, 운영진이 고침
     if (!entryIds.has(row.entry_id)) {
-      if (row.entry_id) fail(`출전 선수 '${id}'가 대진 출전 정보에 속하지 않습니다.`);
-      fail(`출전 선수 '${id}'의 출전 ID가 없습니다.`);
+      if (row.entry_id) fail(`출전 선수 '${id}'가 대진 출전 정보에 속하지 않습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
+      fail(`출전 선수 '${id}'의 출전 ID가 없습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     }
     if (entryType === "individual" && row.member_order !== undefined && row.member_order !== 1) {
-      fail(`출전 선수 '${id}'의 선수 순서는 개인전에서 1이어야 합니다.`);
+      fail(`출전 선수 '${id}'의 선수 순서는 개인전에서 1이어야 합니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     }
     const rows = byEntryId.get(row.entry_id) || [];
     rows.push({
@@ -216,16 +216,16 @@ function normalizeEntryParticipants(eventId, entries, entryParticipants, entryTy
 
   return entries.map(entry => {
     const participants = (byEntryId.get(entry.id) || []).sort((left, right) => left.member_order - right.member_order);
-    if (!participants.length) fail(`출전 정보 '${entry.id}'의 출전 선수가 없습니다.`);
+    if (!participants.length) fail(`출전 정보 '${entry.id}'의 출전 선수가 없습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     if (entryType === "individual") {
-      if (participants.length !== 1) fail(`개인 출전 정보 '${entry.id}'에 출전 선수가 여러 개입니다.`);
+      if (participants.length !== 1) fail(`개인 출전 정보 '${entry.id}'에 출전 선수가 여러 개입니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
       return participants[0];
     }
     if (participants.some((row, index) => row.member_order !== index + 1)) {
-      fail(`팀 출전 정보 '${entry.id}'의 선수 순서가 연속적이지 않습니다.`);
+      fail(`팀 출전 정보 '${entry.id}'의 선수 순서가 연속적이지 않습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     }
     if (participants.filter(row => row.role === "captain").length > 1) {
-      fail(`팀 출전 정보 '${entry.id}'의 팀장 역할이 중복되었습니다.`);
+      fail(`팀 출전 정보 '${entry.id}'의 팀장 역할이 중복되었습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     }
     return participants;
   });
@@ -233,7 +233,7 @@ function normalizeEntryParticipants(eventId, entries, entryParticipants, entryTy
 
 function normalizeEntrySlots(eventId, runtimeId, entries, entrySlots, size) {
   if (!Array.isArray(entrySlots) || entrySlots.length === 0) {
-    fail("싱글 토너먼트 대진에는 저장된 대진 자리가 필요합니다.");
+    fail("싱글 토너먼트 대진에는 저장된 대진 자리가 필요합니다."); // i18n-keep: 무결성 진단, 운영진이 고침
   }
 
   const entryIds = new Set(entries.map(entry => entry.id));
@@ -242,20 +242,20 @@ function normalizeEntrySlots(eventId, runtimeId, entries, entrySlots, size) {
   const slotByNo = new Array(size + 1).fill(null);
 
   for (const row of entrySlots) {
-    if (!row || typeof row !== "object") fail("대진 자리 데이터가 올바르지 않습니다.");
-    const entryId = requireText(row.entry_id, "대진 자리의 출전 ID");
-    requireSame(row.bracket_runtime_id, runtimeId, `출전 정보 '${entryId}'의 대진표 소속`);
-    requireSame(row.event_id, eventId, `출전 정보 '${entryId}'의 대회 소속`);
-    requireSame(row.stage_kind, "elimination", `출전 정보 '${entryId}'의 단계 종류`);
-    requireSame(row.stage_no, 1, `출전 정보 '${entryId}'의 단계 번호`);
-    requireSame(row.pool_no, 0, `출전 정보 '${entryId}'의 조 번호`);
+    if (!row || typeof row !== "object") fail("대진 자리 데이터가 올바르지 않습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
+    const entryId = requireText(row.entry_id, "대진 자리의 출전 ID"); // i18n-keep: 무결성 진단, 운영진이 고침
+    requireSame(row.bracket_runtime_id, runtimeId, `출전 정보 '${entryId}'의 대진표 소속`); // i18n-keep: 무결성 진단, 운영진이 고침
+    requireSame(row.event_id, eventId, `출전 정보 '${entryId}'의 대회 소속`); // i18n-keep: 무결성 진단, 운영진이 고침
+    requireSame(row.stage_kind, "elimination", `출전 정보 '${entryId}'의 단계 종류`); // i18n-keep: 무결성 진단, 운영진이 고침
+    requireSame(row.stage_no, 1, `출전 정보 '${entryId}'의 단계 번호`); // i18n-keep: 무결성 진단, 운영진이 고침
+    requireSame(row.pool_no, 0, `출전 정보 '${entryId}'의 조 번호`); // i18n-keep: 무결성 진단, 운영진이 고침
 
     if (!Number.isInteger(row.slot_no) || row.slot_no < 1 || row.slot_no > size) {
-      fail(`출전 정보 '${entryId}'의 자리 번호가 대진표 범위를 벗어났습니다.`);
+      fail(`출전 정보 '${entryId}'의 자리 번호가 대진표 범위를 벗어났습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     }
-    if (!entryIds.has(entryId)) fail(`대진 자리의 출전 정보 '${entryId}'가 대진 출전 정보와 일치하지 않습니다.`);
-    if (seenEntries.has(entryId)) fail(`출전 정보 '${entryId}'의 대진 자리가 중복되어 있습니다.`);
-    if (seenSlots.has(row.slot_no)) fail(`자리 번호 '${row.slot_no}'가 중복되어 있습니다.`);
+    if (!entryIds.has(entryId)) fail(`대진 자리의 출전 정보 '${entryId}'가 대진 출전 정보와 일치하지 않습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
+    if (seenEntries.has(entryId)) fail(`출전 정보 '${entryId}'의 대진 자리가 중복되어 있습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
+    if (seenSlots.has(row.slot_no)) fail(`자리 번호 '${row.slot_no}'가 중복되어 있습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
 
     seenEntries.add(entryId);
     seenSlots.add(row.slot_no);
@@ -263,7 +263,7 @@ function normalizeEntrySlots(eventId, runtimeId, entries, entrySlots, size) {
   }
 
   if (seenEntries.size !== entries.length) {
-    fail("출전 정보마다 저장된 대진 자리가 정확히 하나씩 있어야 합니다.");
+    fail("출전 정보마다 저장된 대진 자리가 정확히 하나씩 있어야 합니다."); // i18n-keep: 무결성 진단, 운영진이 고침
   }
 
   const slots = [];
@@ -273,7 +273,7 @@ function normalizeEntrySlots(eventId, runtimeId, entries, entrySlots, size) {
     const right = slotByNo[matchIndex * 2 + 2];
     if (!left) byeCount += 1;
     if (!right) byeCount += 1;
-    if (!left && !right) fail(`1라운드 경기 m${matchIndex + 1}에 양쪽 부전승이 있습니다.`);
+    if (!left && !right) fail(`1라운드 경기 m${matchIndex + 1}에 양쪽 부전승이 있습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     slots.push([
       left ? { pid: left } : { bye: true },
       right ? { pid: right } : { bye: true },
@@ -283,27 +283,27 @@ function normalizeEntrySlots(eventId, runtimeId, entries, entrySlots, size) {
   return { slots, byeCount };
 }
 
-function normalizeMatches(eventId, generatedNodeKeys, matches, entryIds, topologyLabel = "대진표") {
+function normalizeMatches(eventId, generatedNodeKeys, matches, entryIds, topologyLabel = "대진표") { // i18n-keep: 무결성 진단, 운영진이 고침
   const allowedKeys = new Set(generatedNodeKeys);
   const entryIdSet = new Set(entryIds);
   const byNodeKey = new Map();
 
   for (const row of asArray(matches)) {
-    if (!row || typeof row !== "object") fail("경기 데이터가 올바르지 않습니다.");
-    const id = requireText(row.id, "경기 ID");
-    requireSame(row.event_id, eventId, `경기 '${id}'의 대회 소속`);
-    requireSame(row.match_kind, "bracket", `경기 '${id}'의 경기 종류`);
-    requireSame(row.source, "normalized_bracket_runtime", `경기 '${id}'의 출처`);
-    const key = requireText(row.source_node_key, `경기 '${id}'의 경기 키`);
-    if (!allowedKeys.has(key)) fail(`알 수 없는 ${topologyLabel} 경기 키 '${key}'입니다.`);
-    if (byNodeKey.has(key)) fail(`경기 키 '${key}'가 중복되어 있습니다.`);
+    if (!row || typeof row !== "object") fail("경기 데이터가 올바르지 않습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
+    const id = requireText(row.id, "경기 ID"); // i18n-keep: 무결성 진단, 운영진이 고침
+    requireSame(row.event_id, eventId, `경기 '${id}'의 대회 소속`); // i18n-keep: 무결성 진단, 운영진이 고침
+    requireSame(row.match_kind, "bracket", `경기 '${id}'의 경기 종류`); // i18n-keep: 무결성 진단, 운영진이 고침
+    requireSame(row.source, "normalized_bracket_runtime", `경기 '${id}'의 출처`); // i18n-keep: 무결성 진단, 운영진이 고침
+    const key = requireText(row.source_node_key, `경기 '${id}'의 경기 키`); // i18n-keep: 무결성 진단, 운영진이 고침
+    if (!allowedKeys.has(key)) fail(`알 수 없는 ${topologyLabel} 경기 키 '${key}'입니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
+    if (byNodeKey.has(key)) fail(`경기 키 '${key}'가 중복되어 있습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
 
     for (const field of ["entry_a_id", "entry_b_id"]) {
-      if (!entryIdSet.has(row[field])) fail(`경기 '${id}'의 ${field}가 대진 출전 정보와 일치하지 않습니다.`);
+      if (!entryIdSet.has(row[field])) fail(`경기 '${id}'의 ${field}가 대진 출전 정보와 일치하지 않습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     }
-    if (row.entry_a_id === row.entry_b_id) fail(`경기 '${id}'의 양쪽 출전 정보가 같습니다.`);
+    if (row.entry_a_id === row.entry_b_id) fail(`경기 '${id}'의 양쪽 출전 정보가 같습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     if (row.winner_entry_id !== null && row.winner_entry_id !== undefined && !entryIdSet.has(row.winner_entry_id)) {
-      fail(`경기 '${id}'의 승자가 대진 출전 정보와 일치하지 않습니다.`);
+      fail(`경기 '${id}'의 승자가 대진 출전 정보와 일치하지 않습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     }
     if (
       row.winner_entry_id !== null &&
@@ -311,7 +311,7 @@ function normalizeMatches(eventId, generatedNodeKeys, matches, entryIds, topolog
       row.winner_entry_id !== row.entry_a_id &&
       row.winner_entry_id !== row.entry_b_id
     ) {
-      fail(`경기 '${id}'의 승자가 양쪽 출전 정보 중 하나가 아닙니다.`);
+      fail(`경기 '${id}'의 승자가 양쪽 출전 정보 중 하나가 아닙니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     }
 
     byNodeKey.set(key, row);
@@ -370,7 +370,7 @@ function graphWinnerState(graph) {
  */
 export function evaluateSingleEliminationGraph(graph) {
   if (!graph || graph.kind !== "single" || !Array.isArray(graph.rounds)) {
-    fail("평가할 싱글 토너먼트 구조가 올바르지 않습니다.");
+    fail("평가할 싱글 토너먼트 구조가 올바르지 않습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
   }
   return graphWinnerState(graph);
 }
@@ -428,10 +428,10 @@ function buildGraph(entries, matchByNodeKey, firstRoundSlots) {
       const entryB = slotValue(match.b);
       if (persisted) {
         if (!entryA || !entryB || entryA === BYE || entryB === BYE) {
-          fail(`경기 '${persisted.id}'가 아직 성립하지 않은 대진 칸에 연결되어 있습니다.`);
+          fail(`경기 '${persisted.id}'가 아직 성립하지 않은 대진 칸에 연결되어 있습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
         }
         if (persisted.entry_a_id !== entryA || persisted.entry_b_id !== entryB) {
-          fail(`경기 '${persisted.id}'의 양쪽 출전 정보가 정해진 대진 구조와 다릅니다.`);
+          fail(`경기 '${persisted.id}'의 양쪽 출전 정보가 정해진 대진 구조와 다릅니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
         }
         match.winner = persisted.winner_entry_id
           ? persisted.winner_entry_id === entryA ? "a" : "b"
@@ -468,7 +468,7 @@ function buildParticipants(entries, entryParticipants, { isTeamEvent = false, re
   return entries.map(entry => {
     const participantRows = (participantByEntryId.get(entry.id) || []).sort((left, right) => left.member_order - right.member_order);
     const participant = participantRows[0];
-    if (!participant) fail(`출전 정보 '${entry.id}'의 출전 선수가 없습니다.`);
+    if (!participant) fail(`출전 정보 '${entry.id}'의 출전 선수가 없습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     const memberIdentities = participantRows.map(row => ({
       name: registrationNames.get(row.registration_id) || row.registration_name || row.player_id,
       memberOrder: row.member_order,
@@ -607,11 +607,11 @@ function applyPersistedGraphMatches(graph, matchByNodeKey, entryIds, { resetActi
     const entryB = slotValue(match.b);
     const persisted = matchByNodeKey.get(match.id) || null;
     const active = !(resetActiveOnly && match.id === graph.reset?.id) || graph.gf?.winner === "b";
-    if (persisted && !active) fail(`비활성 리셋 결승 경기 '${persisted.id}'가 존재합니다.`);
+    if (persisted && !active) fail(`비활성 리셋 결승 경기 '${persisted.id}'가 존재합니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     if (persisted) {
-      if (!entryA || !entryB || entryA === BYE || entryB === BYE) fail(`경기 '${persisted.id}'가 아직 성립하지 않은 대진 칸에 연결되어 있습니다.`);
-      if (persisted.entry_a_id !== entryA || persisted.entry_b_id !== entryB) fail(`경기 '${persisted.id}'의 양쪽 출전 정보가 정해진 대진 구조와 다릅니다.`);
-      if (persisted.winner_entry_id && !entryIdSet.has(persisted.winner_entry_id)) fail(`경기 '${persisted.id}'의 승자가 출전 정보와 일치하지 않습니다.`);
+      if (!entryA || !entryB || entryA === BYE || entryB === BYE) fail(`경기 '${persisted.id}'가 아직 성립하지 않은 대진 칸에 연결되어 있습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
+      if (persisted.entry_a_id !== entryA || persisted.entry_b_id !== entryB) fail(`경기 '${persisted.id}'의 양쪽 출전 정보가 정해진 대진 구조와 다릅니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
+      if (persisted.winner_entry_id && !entryIdSet.has(persisted.winner_entry_id)) fail(`경기 '${persisted.id}'의 승자가 출전 정보와 일치하지 않습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
       match.winner = persisted.winner_entry_id === entryA ? "a" : persisted.winner_entry_id === entryB ? "b" : null;
     } else if (entryA === BYE && entryB && entryB !== BYE) {
       match.winner = "b";
@@ -636,7 +636,7 @@ function attachTeamSeries(graph, matches, participants) {
   const childrenByParent = new Map();
   for (const row of matches.filter(row => row.match_kind !== "bracket")) {
     const parentKey = parentById.get(row.parent_match_id);
-    if (!parentKey) fail(`팀전 하위 경기 '${row.id}'의 상위 경기가 없습니다.`);
+    if (!parentKey) fail(`팀전 하위 경기 '${row.id}'의 상위 경기가 없습니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     const rows = childrenByParent.get(parentKey) || [];
     rows.push(row);
     childrenByParent.set(parentKey, rows);
@@ -676,7 +676,7 @@ function attachThirdPlace(graph, matchByNodeKey) {
   const entryA = loserByNodeKey.get(semis[0].id), entryB = loserByNodeKey.get(semis[1].id);
   if (persisted) {
     if (!entryA || !entryB || entryA === BYE || entryB === BYE || persisted.entry_a_id !== entryA || persisted.entry_b_id !== entryB) {
-      fail(`3위 결정전 '${persisted.id}'의 양쪽이 준결승의 두 패자와 다릅니다.`);
+      fail(`3위 결정전 '${persisted.id}'의 양쪽이 준결승의 두 패자와 다릅니다.`); // i18n-keep: 무결성 진단, 운영진이 고침
     }
     third.winner = persisted.winner_entry_id ? (persisted.winner_entry_id === entryA ? "a" : "b") : null;
   }
@@ -685,7 +685,7 @@ function attachThirdPlace(graph, matchByNodeKey) {
 
 function projectNormalizedEliminationBracket({ event, runtimeId, entries, entryParticipants, entrySlots, matches, competitionFormat, isTeamEvent, projectionVersion, thirdPlace = false }) {
   const normalizedEvent = normalizeEvent(event, { isTeamEvent, competitionFormat });
-  const normalizedRuntimeId = requireText(runtimeId, "대진표 ID");
+  const normalizedRuntimeId = requireText(runtimeId, "대진표 ID"); // i18n-keep: 무결성 진단, 운영진이 고침
   const entryType = isTeamEvent ? "team" : "individual";
   const normalizedEntries = normalizeEntries(normalizedEvent.id, entries, entryType);
   const normalizedParticipants = normalizeEntryParticipants(normalizedEvent.id, normalizedEntries, entryParticipants, entryType);
@@ -702,7 +702,7 @@ function projectNormalizedEliminationBracket({ event, runtimeId, entries, entryP
     }
     const third = Boolean(thirdPlace) && !isTeamEvent && size >= 4;
     if (third) generatedNodeKeys.push(THIRD_PLACE_KEY);
-    const matchByNodeKey = normalizeMatches(normalizedEvent.id, generatedNodeKeys, parentMatches, normalizedEntries.map(entry => entry.id), "싱글 토너먼트");
+    const matchByNodeKey = normalizeMatches(normalizedEvent.id, generatedNodeKeys, parentMatches, normalizedEntries.map(entry => entry.id), "싱글 토너먼트"); // i18n-keep: 무결성 진단, 운영진이 고침
     const graph = buildGraph(normalizedEntries, matchByNodeKey, firstRoundSlots);
     if (third) attachThirdPlace(graph, matchByNodeKey);
     if (isTeamEvent) attachTeamSeries(graph, matches || [], participants);
@@ -717,7 +717,7 @@ function projectNormalizedEliminationBracket({ event, runtimeId, entries, entryP
 
   const graph = deterministicDoubleGraph(firstRoundSlots.slots);
   const generatedNodeKeys = graphMatchOrder(graph).map(match => match.id);
-  const matchByNodeKey = normalizeMatches(normalizedEvent.id, generatedNodeKeys, parentMatches, normalizedEntries.map(entry => entry.id), "더블 엘리미네이션");
+  const matchByNodeKey = normalizeMatches(normalizedEvent.id, generatedNodeKeys, parentMatches, normalizedEntries.map(entry => entry.id), "더블 엘리미네이션"); // i18n-keep: 무결성 진단, 운영진이 고침
   applyPersistedGraphMatches(graph, matchByNodeKey, normalizedEntries.map(entry => entry.id), { resetActiveOnly: true });
   if (isTeamEvent) attachTeamSeries(graph, matches || [], participants);
   return {
@@ -743,59 +743,59 @@ export function projectNormalizedGroupBracket({event, runtimeId, entries, entryP
   const pools = new Map();
   const finalSlots = [];
   for (const slot of entrySlots) {
-    if (slot.bracket_runtime_id !== runtimeId || slot.event_id !== event.id) fail("조별 배치의 대회 소속이 다릅니다.");
+    if (slot.bracket_runtime_id !== runtimeId || slot.event_id !== event.id) fail("조별 배치의 대회 소속이 다릅니다."); // i18n-keep: 무결성 진단, 운영진이 고침
     if (slot.stage_kind === "group" && slot.stage_no === 1 && Number.isInteger(slot.pool_no) && slot.pool_no > 0) {
       if (!pools.has(slot.pool_no)) pools.set(slot.pool_no, []);
       pools.get(slot.pool_no).push(slot);
     } else if (slot.stage_kind === "elimination" && slot.stage_no === 2 && slot.pool_no === 0) {
       finalSlots.push({...slot, stage_no: 1});
-    } else fail("지원하지 않는 조별 대진 단계입니다.");
+    } else fail("지원하지 않는 조별 대진 단계입니다."); // i18n-keep: 무결성 진단, 운영진이 고침
   }
   validateGroupConfig(participants.length, pools.size, advance, finalFormat);
   const grouped = [...pools.values()].flat().map(s => s.entry_id);
   if (grouped.length !== participants.length || new Set(grouped).size !== grouped.length ||
-      participants.some(p => !grouped.includes(p.entryId))) fail("조마다 참가자 배치가 정확해야 합니다.");
+      participants.some(p => !grouped.includes(p.entryId))) fail("조마다 참가자 배치가 정확해야 합니다."); // i18n-keep: 무결성 진단, 운영진이 고침
   const groups = [];
   const prelim = matches.filter(m => /^(group|playoff):/.test(m.source_node_key));
   const used = new Set();
   for (let pool = 1; pool <= pools.size; pool++) {
     const slots = (pools.get(pool) || []).sort((a,b) => a.slot_no-b.slot_no);
-    if (slots.length <= advance || slots.some((s,i) => s.slot_no !== i+1)) fail("조별 배치 번호가 연속적이지 않습니다.");
+    if (slots.length <= advance || slots.some((s,i) => s.slot_no !== i+1)) fail("조별 배치 번호가 연속적이지 않습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
     const members = slots.map(s => s.entry_id);
     const fixtures = groupFixtureKeys(pool,members);
     const playoffRows = prelim.filter(m => m.source_node_key.startsWith(`playoff:g${pool}:`)).sort((a,b) => a.sequence_no-b.sequence_no);
     const playoffKeys = playoffRows.map((_,i) => `playoff:g${pool}:m${i+1}`);
     const rows = prelim.filter(m => m.source_node_key.startsWith(`group:g${pool}:`) || m.source_node_key.startsWith(`playoff:g${pool}:`));
-    const byKey = normalizeMatches(event.id,[...fixtures.map(m=>m.id),...playoffKeys],rows,members,"조별리그");
+    const byKey = normalizeMatches(event.id,[...fixtures.map(m=>m.id),...playoffKeys],rows,members,"조별리그"); // i18n-keep: 무결성 진단, 운영진이 고침
     const overlay = match => {
       const row = byKey.get(match.id);
-      if (!row || row.entry_a_id !== match.a.pid || row.entry_b_id !== match.b.pid) fail("조별 경기 참가자가 배치와 다릅니다.");
+      if (!row || row.entry_a_id !== match.a.pid || row.entry_b_id !== match.b.pid) fail("조별 경기 참가자가 배치와 다릅니다."); // i18n-keep: 무결성 진단, 운영진이 고침
       used.add(match.id);
       return {...match, winner: row.winner_entry_id === row.entry_a_id ? "a" : row.winner_entry_id === row.entry_b_id ? "b" : null};
     };
     const games = fixtures.map(overlay);
     const playoffs = playoffRows.map((m,i) => {
-      if (m.source_node_key !== playoffKeys[i]) fail("순위 결정전 순서가 올바르지 않습니다.");
+      if (m.source_node_key !== playoffKeys[i]) fail("순위 결정전 순서가 올바르지 않습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
       return overlay({id:m.source_node_key,a:{pid:m.entry_a_id},b:{pid:m.entry_b_id}});
     });
     const standing = groupStandingState(members,games,advance,playoffs);
     groups.push({id:pool,name:String(pool),members,matches:games,playoffs,standing});
   }
-  if (used.size !== prelim.length) fail("조별 경기의 소속이 일치하지 않습니다.");
+  if (used.size !== prelim.length) fail("조별 경기의 소속이 일치하지 않습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
   const ready = groups.every(g => g.standing.ready);
   const qualified = groups.flatMap(g => g.standing.qualified);
   const finalMatches = matches.filter(m => !used.has(m.source_node_key));
   let knockout = null;
   if (finalSlots.length) {
     const ids = new Set(finalSlots.map(s => s.entry_id));
-    if (!ready || ids.size !== qualified.length || qualified.some(id => !ids.has(id))) fail("본선 배치와 조별 진출자가 다릅니다.");
+    if (!ready || ids.size !== qualified.length || qualified.some(id => !ids.has(id))) fail("본선 배치와 조별 진출자가 다릅니다."); // i18n-keep: 무결성 진단, 운영진이 고침
     const project = finalFormat === "single_elimination" ? projectNormalizedSingleEliminationBracket : projectNormalizedDoubleEliminationBracket;
     knockout = project({
       event:{...event,competition_format:finalFormat}, runtimeId,
       entries:entries.filter(e=>ids.has(e.id)),entryParticipants:entryParticipants.filter(ep=>ids.has(ep.entry_id)),
       entrySlots:finalSlots,matches:finalMatches,thirdPlace:finalFormat==="single_elimination"&&thirdPlace,
     }).graph;
-  } else if (finalMatches.length) fail("본선 배치 없이 저장된 경기가 있습니다.");
+  } else if (finalMatches.length) fail("본선 배치 없이 저장된 경기가 있습니다."); // i18n-keep: 무결성 진단, 운영진이 고침
   return {
     id:`normalized:event:${event.id}:group`,eventId:event.id,name:event.name,mode:"single",format:"group",
     double:finalFormat==="double_elimination",createdAt:event.held_on||event.created_at||null,status:normalizedEvent.status==="completed"?"done":"active",

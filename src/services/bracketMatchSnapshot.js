@@ -47,7 +47,7 @@ function resolveActualTeamPlayer(members, memberName, matchId, label) {
   const matches = members.filter(member => member.name === memberName);
   if (!memberName || matches.length !== 1 || !matches[0].playerId) {
     throw new Error(
-      `팀전 경기 '${matchId}'의 ${label} '${memberName || "(없음)"}' 선수 정보가 없거나 중복되어 있습니다.`
+      `팀전 경기 '${matchId}'의 ${label} '${memberName || "(없음)"}' 선수 정보가 없거나 중복되어 있습니다.` // i18n-keep: 관리자만 봄
     );
   }
   return matches[0].playerId;
@@ -59,7 +59,7 @@ function makeTeamChildRows(match, participantA, participantB, participantById, m
   const teamA = participantById.get(participantA);
   const teamB = participantById.get(participantB);
   if (!teamA || !teamB) {
-    throw new Error(`팀전 경기 '${match?.id}'의 참가 팀 식별 정보를 찾을 수 없습니다.`);
+    throw new Error(`팀전 경기 '${match?.id}'의 참가 팀 식별 정보를 찾을 수 없습니다.`); // i18n-keep: 관리자만 봄
   }
 
   const series = match.series;
@@ -70,11 +70,11 @@ function makeTeamChildRows(match, participantA, participantB, participantById, m
   const games = Array.isArray(series.games) ? series.games : [];
   const rows = games.map((winner, index) => {
     if (winner !== "a" && winner !== "b" && winner != null) {
-      throw new Error(`팀전 경기 '${match.id}'의 ${index + 1}경기 승자 값이 올바르지 않습니다.`);
+      throw new Error(`팀전 경기 '${match.id}'의 ${index + 1}경기 승자 값이 올바르지 않습니다.`); // i18n-keep: 관리자만 봄
     }
 
-    const playerA = resolveActualTeamPlayer(membersA, lineupA[index], match.id, `${index + 1}경기 A팀 선수`);
-    const playerB = resolveActualTeamPlayer(membersB, lineupB[index], match.id, `${index + 1}경기 B팀 선수`);
+    const playerA = resolveActualTeamPlayer(membersA, lineupA[index], match.id, `${index + 1}경기 A팀 선수`); // i18n-keep: 관리자만 봄
+    const playerB = resolveActualTeamPlayer(membersB, lineupB[index], match.id, `${index + 1}경기 B팀 선수`); // i18n-keep: 관리자만 봄
     const winnerPlayer = winner === "a" ? playerA : winner === "b" ? playerB : null;
 
     return {
@@ -83,7 +83,7 @@ function makeTeamChildRows(match, participantA, participantB, participantById, m
       parent_match_id: null,
       match_kind: "team_bout",
       round_number: metadata.roundNumber,
-      stage_label: `${metadata.stageLabel} ${index + 1}경기`,
+      stage_label: `${metadata.stageLabel} ${index + 1}경기`, // i18n-keep: 저장되는 경기 라벨
       sequence_no: index + 1,
       entry_a_id: null,
       entry_b_id: null,
@@ -98,11 +98,11 @@ function makeTeamChildRows(match, participantA, participantB, participantById, m
   if (series.ace) {
     const winner = series.ace.winner;
     if (winner !== "a" && winner !== "b" && winner != null) {
-      throw new Error(`팀전 경기 '${match.id}'의 에이스 결정전 승자 값이 올바르지 않습니다.`);
+      throw new Error(`팀전 경기 '${match.id}'의 에이스 결정전 승자 값이 올바르지 않습니다.`); // i18n-keep: 관리자만 봄
     }
 
-    const playerA = resolveActualTeamPlayer(membersA, series.ace.a, match.id, "에이스 A팀 선수");
-    const playerB = resolveActualTeamPlayer(membersB, series.ace.b, match.id, "에이스 B팀 선수");
+    const playerA = resolveActualTeamPlayer(membersA, series.ace.a, match.id, "에이스 A팀 선수"); // i18n-keep: 관리자만 봄
+    const playerB = resolveActualTeamPlayer(membersB, series.ace.b, match.id, "에이스 B팀 선수"); // i18n-keep: 관리자만 봄
     const winnerPlayer = winner === "a" ? playerA : winner === "b" ? playerB : null;
     rows.push({
       source_node_key: `${match.id}:ace`,
@@ -110,7 +110,7 @@ function makeTeamChildRows(match, participantA, participantB, participantById, m
       parent_match_id: null,
       match_kind: "ace",
       round_number: metadata.roundNumber,
-      stage_label: `${metadata.stageLabel} 에이스 결정전`,
+      stage_label: `${metadata.stageLabel} 에이스 결정전`, // i18n-keep: 저장되는 경기 라벨
       sequence_no: games.length + 1,
       entry_a_id: null,
       entry_b_id: null,
@@ -165,7 +165,7 @@ function graphNodes(graph, startSequence) {
       nodes.push({
         match,
         roundNumber: roundIndex + 1,
-        stageLabel: `${double ? "승자조" : "본선"} ${roundIndex + 1}R`,
+        stageLabel: `${double ? "승자조" : "본선"} ${roundIndex + 1}R`, // i18n-keep: 저장되는 경기 라벨
         sequenceNo: sequenceNo++,
       });
     }
@@ -176,7 +176,7 @@ function graphNodes(graph, startSequence) {
       nodes.push({
         match,
         roundNumber: roundIndex + 1,
-        stageLabel: `패자조 ${roundIndex + 1}R`,
+        stageLabel: `패자조 ${roundIndex + 1}R`, // i18n-keep: 저장되는 경기 라벨
         sequenceNo: sequenceNo++,
       });
     }
@@ -186,7 +186,7 @@ function graphNodes(graph, startSequence) {
     nodes.push({
       match: graph.gf,
       roundNumber: null,
-      stageLabel: "그랜드 파이널",
+      stageLabel: "그랜드 파이널", // i18n-keep: 저장되는 경기 라벨
       sequenceNo: sequenceNo++,
     });
   }
@@ -195,7 +195,7 @@ function graphNodes(graph, startSequence) {
     nodes.push({
       match: graph.reset,
       roundNumber: null,
-      stageLabel: "리셋 파이널",
+      stageLabel: "리셋 파이널", // i18n-keep: 저장되는 경기 라벨
       sequenceNo: sequenceNo++,
       reset: true,
     });
@@ -206,7 +206,7 @@ function graphNodes(graph, startSequence) {
     nodes.push({
       match: graph.third,
       roundNumber: graph.rounds?.length || null,
-      stageLabel: "3위 결정전",
+      stageLabel: "3위 결정전", // i18n-keep: 저장되는 경기 라벨
       sequenceNo: sequenceNo++,
     });
   }
@@ -286,7 +286,7 @@ export function buildEventBracketMatchSnapshot(bracket) {
         entryByParticipantId,
         {
           roundNumber: null,
-          stageLabel: `${group?.name || "?"}조${match.id.startsWith("playoff:") ? " 순위 결정전" : ""}`,
+          stageLabel: `${group?.name || "?"}조${match.id.startsWith("playoff:") ? " 순위 결정전" : ""}`, // i18n-keep: 저장되는 경기 라벨
           sequenceNo,
         }
       );
@@ -300,7 +300,7 @@ export function buildEventBracketMatchSnapshot(bracket) {
             participantById,
             {
               roundNumber: null,
-              stageLabel: `${group?.name || "?"}조`,
+              stageLabel: `${group?.name || "?"}조`, // i18n-keep: 저장되는 경기 라벨
               sequenceNo,
             }
           ));
@@ -322,9 +322,9 @@ export function buildEventBracketMatchSnapshot(bracket) {
 
   const sourceNodeKeys = new Set();
   for (const row of rows) {
-    if (!row.source_node_key) throw new Error("경기에 연결할 이전 경기 ID가 없습니다.");
+    if (!row.source_node_key) throw new Error("경기에 연결할 이전 경기 ID가 없습니다."); // i18n-keep: 관리자만 봄
     if (sourceNodeKeys.has(row.source_node_key)) {
-      throw new Error(`이전 경기 ID '${row.source_node_key}'가 대진표에 중복되어 있습니다.`);
+      throw new Error(`이전 경기 ID '${row.source_node_key}'가 대진표에 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     sourceNodeKeys.add(row.source_node_key);
   }
@@ -337,7 +337,7 @@ export function resolveBracketMatchParentIds(desiredRows = [], parentRows = []) 
   for (const parent of parentRows || []) {
     if (parent?.match_kind !== "bracket" || !parent?.source_node_key || !parent?.id) continue;
     if (parentByNodeKey.has(parent.source_node_key)) {
-      throw new Error(`상위 경기 '${parent.source_node_key}'가 중복되어 있습니다.`);
+      throw new Error(`상위 경기 '${parent.source_node_key}'가 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     parentByNodeKey.set(parent.source_node_key, parent.id);
   }
@@ -348,7 +348,7 @@ export function resolveBracketMatchParentIds(desiredRows = [], parentRows = []) 
 
     const parentMatchId = parentByNodeKey.get(parentNodeKey);
     if (!parentMatchId) {
-      throw new Error(`하위 경기 '${row.source_node_key}'의 상위 경기를 찾을 수 없습니다.`);
+      throw new Error(`하위 경기 '${row.source_node_key}'의 상위 경기를 찾을 수 없습니다.`); // i18n-keep: 관리자만 봄
     }
     return { ...payload, parent_match_id: parentMatchId };
   });
@@ -359,7 +359,7 @@ export function buildBracketMatchSyncPlan(existingRows = [], desiredRows = [], n
   for (const row of existingRows || []) {
     if (!row?.source_node_key) continue;
     if (existingByNodeKey.has(row.source_node_key)) {
-      throw new Error(`대진표 경기 '${row.source_node_key}'가 데이터베이스에 중복되어 있습니다.`);
+      throw new Error(`대진표 경기 '${row.source_node_key}'가 데이터베이스에 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     existingByNodeKey.set(row.source_node_key, row);
   }
@@ -370,9 +370,9 @@ export function buildBracketMatchSyncPlan(existingRows = [], desiredRows = [], n
 
   for (const desired of desiredRows || []) {
     const nodeKey = desired?.source_node_key;
-    if (!nodeKey) throw new Error("경기 기록에 경기 키가 없습니다.");
+    if (!nodeKey) throw new Error("경기 기록에 경기 키가 없습니다."); // i18n-keep: 관리자만 봄
     if (desiredNodeKeys.has(nodeKey)) {
-      throw new Error(`경기 기록에 '${nodeKey}'가 중복되어 있습니다.`);
+      throw new Error(`경기 기록에 '${nodeKey}'가 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     desiredNodeKeys.add(nodeKey);
 
