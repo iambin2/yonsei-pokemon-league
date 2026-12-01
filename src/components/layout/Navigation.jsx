@@ -2,10 +2,11 @@ import React, { useSyncExternalStore } from "react";
 import Icon from "../common/Icon.jsx";
 import { follow } from "../common/Board.jsx";
 import { viewHref } from "../../services/appRouting.js";
+import { liveRow, t } from "../../i18n/t.js";
 
 /* 폰은 화면 아래 탭 바 다섯 칸, 데스크톱은 상단 바에 같은 다섯. 더보기에는 나머지 화면. */
-export const TABS = [["home","홈","home"],["news","공지","news"],["bracket","대진표","bracket"],["records","기록","records"],["more","더보기","more"]];
-export const MORE_ITEMS = [["titles","칭호"],["champions","명예의 전당"],["alerts","알림"],["board","게시판"],["builder","팀 빌더"],["battle","배틀"],["calc","계산기"],["about","소개"]];
+export const TABS = [liveRow("home",()=>t("홈"),"home"),liveRow("news",()=>t("공지"),"news"),liveRow("bracket",()=>t("대진표"),"bracket"),liveRow("records",()=>t("기록||Records"),"records"),liveRow("more",()=>t("더보기"),"more")];
+export const MORE_ITEMS = [liveRow("titles",()=>t("칭호")),liveRow("champions",()=>t("명예의 전당")),liveRow("alerts",()=>t("알림")),liveRow("board",()=>t("게시판")),liveRow("builder",()=>t("팀 빌더")),liveRow("battle",()=>t("배틀")),liveRow("calc",()=>t("계산기")),liveRow("about",()=>t("소개"))];
 /* 탭 제목에 쓰는 화면 이름. 홈은 빠져서 기본 제목을 쓴다. */
 export const NAV_ITEMS = [...TABS, ...MORE_ITEMS].filter(([k]) => k !== "home" && k !== "more");
 export const tabOf = (view, wide = false) => TABS.some(([k]) => k === view) || (wide && MORE_ITEMS.some(([k]) => k === view)) ? view : MORE_ITEMS.some(([k]) => k === view) ? "more" : null;
@@ -25,11 +26,11 @@ export const current = (cur, key, view) => cur !== key ? {} : key === "more" && 
 export default function TabBar({ view, onNavigate, live = null }) {
   const cur = tabOf(view);
   return (
-    <nav className="tabbar" aria-label="주요 메뉴">
+    <nav className="tabbar" aria-label={t("주요 메뉴")}>
       {TABS.map(([key, label, ic]) => {
         const lit = key === "bracket" && live;
         return <a key={key} href={viewHref(key)} className="tab" data-tab={key} {...current(cur, key, view)}
-          onClick={follow(() => onNavigate(key))} aria-label={lit ? `${label}, 진행 중` : undefined}>
+          onClick={follow(() => onNavigate(key))} aria-label={lit ? t("{0}, 진행 중", [label]) : undefined}>
           <Icon n={ic} size={24} />
           {lit && <i className="lamp sig tab-lamp" aria-hidden="true" />}
           <span>{label}</span>

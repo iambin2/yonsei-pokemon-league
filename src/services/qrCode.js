@@ -2,6 +2,7 @@
    바이트 모드(UTF-8), 오류 정정 M, 버전 1에서 10(바이트 213개까지)만 만든다. 사이트의 주소는 100바이트 안팎이라 버전 6 근처다.
    돌려주는 것: { size, dark(x, y) }. tests/qrCode.test.mjs 가 리드솔로몬 예제, 형식과 버전 비트, 그리고 따로 짠 읽기로 확인한다.
    ponytail: 버전 10(바이트 213개)까지만. 더 긴 글이 필요하면 표를 늘린다. */
+import { t } from "../i18n/t.js";
 
 // version -> [EC codewords per block, [[block count, data codewords per block], ...]] at level M
 const M_BLOCKS = {
@@ -153,7 +154,7 @@ export function makeQr(text) {
     const capacity = M_BLOCKS[v][1].reduce((s, [n, k]) => s + n * k, 0);
     return 4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= capacity * 8;
   });
-  if (!version) throw new Error("QR 코드에 담기에 너무 깁니다.");
+  if (!version) throw new Error(t("QR 코드에 담기에 너무 깁니다."));
   const { size, m: base, fixed } = functionModules(version);
   const words = codewords(bytes, version);
   const order = dataOrder(size, fixed);

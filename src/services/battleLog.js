@@ -145,7 +145,7 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
       let word = values[key] ?? "";
       for (const modifier of modifiers.split(":").filter(Boolean)) word = josa(word, modifier);
       // Showdown's Korean writes both {X:directional}부터 and {X:directional}로부터: 로 is never said twice
-      if (modifiers.endsWith(":directional") && source[at + whole.length] === "로") word = word.slice(0, -1);
+      if (modifiers.endsWith(":directional") && source[at + whole.length] === "로") word = word.slice(0, -1); // i18n-keep: reads Showdown's Korean particle
       return word;
     });
     const trimmed = out.replace(/\*\*/g, "").trim();

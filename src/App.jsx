@@ -21,7 +21,8 @@ import { STORAGE_MODE, onAdminSessionLost, restoreAdmin, signOutAdmin } from "./
 import LazyContent from "./components/common/LazyContent.jsx";
 import Loader, { Busy } from "./components/common/Loader.jsx";
 import { lang } from "./i18n/lang.js";
-import { catalogReady, loadCatalog } from "./i18n/t.js";
+import { catalogReady, loadCatalog, t } from "./i18n/t.js";
+import { useLang } from "./i18n/useLang.js";
 import { Arrived, LiveStrip } from "./components/common/Board.jsx";
 import { warmChampions } from "./components/home/homeFacts.js";
 import { setPageTitle } from "./components/layout/title.js";
@@ -79,8 +80,8 @@ const whenReady = (v, run) => { if (ready(v)) run(); else PAGES[v].preload().the
 /* 저장된(Supabase) 데이터의 일부 텍스트를 최신 표기로 교정 — 로드 시 메모리에서 적용 */
 function normalizeData(d){
   if(!d || typeof d!=="object") return d;
-  const labelFix={"파이컵 Lite":"파이컵 라이트","PY-CUP Lite":"파이컵 라이트","파이컵 lite":"파이컵 라이트"};
-  const groupDesc={champion:"챔피언스 시리즈 우승",region:"같은 세대의 포켓몬만 사용해서 개인전 4강 이상 진출",partner:"같은 포켓몬으로 2회 이상 우승",event:"파이컵 라이트 등 이벤트 대회 우승"};
+  const labelFix={"파이컵 Lite":"파이컵 라이트","PY-CUP Lite":"파이컵 라이트","파이컵 lite":"파이컵 라이트"}; // i18n-keep: corrects stored data
+  const groupDesc={champion:"챔피언스 시리즈 우승",region:"같은 세대의 포켓몬만 사용해서 개인전 4강 이상 진출",partner:"같은 포켓몬으로 2회 이상 우승",event:"파이컵 라이트 등 이벤트 대회 우승"}; // i18n-keep: corrects stored data
   const tournaments=Array.isArray(d.tournaments)?d.tournaments.map(t=>t&&labelFix[t.label]?{...t,label:labelFix[t.label]}:t):d.tournaments;
   const titleGroups=Array.isArray(d.titleGroups)?d.titleGroups.map(g=>g&&groupDesc[g.key]?{...g,desc:groupDesc[g.key]}:g):d.titleGroups;
   const brackets=Array.isArray(d.brackets)?d.brackets:[];
@@ -101,6 +102,8 @@ export default function App() {
   const [siteFailed,setSiteFailed]=useState(false);
   // a reader of English or Japanese waits on the loader until that catalog is read, so the first screen is already in their language
   const [langReady,setLangReady]=useState(catalogReady);
+  // the whole tree draws again in a newly chosen language (src/i18n/lang.js setLang has read its catalog first)
+  const language=useLang();
   useEffect(()=>{ if(!langReady) loadCatalog(lang()).then(()=>setLangReady(true),()=>setLangReady(true)); },[]);
   useEffect(()=>{(async()=>{
     const fresh=await loadSiteData();
@@ -157,11 +160,11 @@ export default function App() {
   },[dark,contrast]);
   /* 탭 제목 — 뒤로 가기 목록과 브라우저 탭에서 어디에 있었는지 구분되게 화면 이름을 붙인다. */
   useEffect(()=>{
-    const label=view==="more"?"더보기":view==="privacy"?"개인정보처리방침":view==="admin"?"운영":(NAV_ITEMS.find(([key])=>key===view)||[])[1];
+    const label=view==="more"?t("더보기"):view==="privacy"?t("개인정보처리방침"):view==="admin"?"운영":(NAV_ITEMS.find(([key])=>key===view)||[])[1]; // i18n-keep: 운영 is the admin page
     setPageTitle(label);
     // 검색 엔진에 화면 주소만 알린다. eventId와 배포 갱신용 __ypl_v 같은 덧붙은 값은 뺀다.
     document.querySelector('link[rel="canonical"]')?.setAttribute("href",`https://league.pokeyonsei.com/${view==="home"?"":`?view=${view}`}`);
-  },[view]);
+  },[view,language,langReady]);
   useEffect(()=>{
     initHistory();
     const onPopState=()=>{
@@ -193,7 +196,7 @@ export default function App() {
     afterPaint(()=>whenReady(v,()=>transition(()=>flushSync(()=>{if(v===view)popHandlers.forEach(f=>f());setView(v);setMore(null);setGoing(null);}),{shared:options.shared,scrollY:0})));
   },[view]);
   const flash=useCallback((m,action)=>setToast({id:Date.now()+Math.random(),text:m,action}),[]);
-  useEffect(()=>{ onAdminSessionLost(()=>{ setAdmin(false); flash("로그인이 만료되었습니다. 다시 로그인해 주세요."); }); },[flash]);
+  useEffect(()=>{ onAdminSessionLost(()=>{ setAdmin(false); flash("로그인이 만료되었습니다. 다시 로그인해 주세요."); }); },[flash]); // i18n-keep: 관리자만 봄
   // 새로고침한 탭은 관리자 모드로 돌아온다(storage.js restoreAdmin). 돌아온 것은 로그인이 아니라 아래 알림을 다시 띄우지 않는다.
   const restored=useRef(false);
   useEffect(()=>{ restoreAdmin().then(ok=>{ if(ok){ restored.current=true; setAdmin(true); } }); },[]);
@@ -213,7 +216,7 @@ export default function App() {
     if(restored.current){ restored.current=false; return; }
     listEventsAwaitingRecord().then(rows=>{
       // a past event may have no bracket at all (to be cancelled), so it goes to 운영, where each says what it waits on
-      if(rows.length) flash(`지난 대회 ${rows.length}개가 아직 마무리되지 않았습니다.`,{label:"운영",run:()=>go("admin")});
+      if(rows.length) flash(`지난 대회 ${rows.length}개가 아직 마무리되지 않았습니다.`,{label:"운영",run:()=>go("admin")}); // i18n-keep: 관리자만 봄
     }).catch(()=>{});
   },[admin]);
   const refresh=useCallback(async()=>{ const fresh=await loadSiteData(); if(fresh){ setData(normalizeData(fresh)); setSiteFailed(false); } },[]);
@@ -230,13 +233,13 @@ export default function App() {
     document.addEventListener("visibilitychange",seen);
     return ()=>document.removeEventListener("visibilitychange",seen);
   },[admin,refresh]);
-  const save=useCallback(async(next,doneMessage="저장했습니다.")=>{
+  const save=useCallback(async(next,doneMessage="저장했습니다.")=>{ // i18n-keep: 관리자만 봄 (site_data is written by operators)
     const sanitized={...next,brackets:Array.isArray(next?.brackets)?next.brackets.filter(b=>b?.projection?.source!=="normalized"):next?.brackets};
     setData(sanitized);
     const saved=await saveSiteData(sanitized);
     // 다른 운영자가 먼저 저장했다. 덮어쓰지 않고 최신 내용을 불러온다. 편집 창은 열린 채로 남아 다시 저장할 수 있다.
-    if(saved===WRITE_CONFLICT){ await refresh(); flash("다른 운영자가 먼저 저장해 최신 내용을 불러왔습니다. 다시 저장해 주세요."); return false; }
-    flash(saved?doneMessage:"저장하지 못해 이 화면에만 반영됐습니다.");
+    if(saved===WRITE_CONFLICT){ await refresh(); flash("다른 운영자가 먼저 저장해 최신 내용을 불러왔습니다. 다시 저장해 주세요."); return false; } // i18n-keep: 관리자만 봄
+    flash(saved?doneMessage:"저장하지 못해 이 화면에만 반영됐습니다."); // i18n-keep: 관리자만 봄
     return saved;
   },[flash,refresh]);
   const submitForm=useCallback(async(annId,payload)=>{
@@ -263,7 +266,7 @@ export default function App() {
       return true;
     }catch(error){
       // 중복 신청, 마감 같은 이유는 신청서가 그대로 보여 준다. 재시도 안내로 덮지 않는다.
-      return error?.message||"신청을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
+      return error?.message||t("신청을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
     }
   },[data,flash,refresh]);
   // 첫 화면이 그려지고 브라우저가 한가해지면 나머지 페이지 조각을 미리 받아 둔다. 첫 이동도 기다림 없이 전환된다.
@@ -300,13 +303,13 @@ export default function App() {
   const moreItems=[
     ...MORE_ITEMS.map(([key,label])=>({key,label,current:view===key,onSelect:()=>go(key)})),
     {key:"sep",sep:true},
-    {key:"discord",label:"디스코드 참여",href:siteConfig.discordUrl},
-    {key:"admin",label:admin?"관리자 로그아웃":"관리자 로그인",onSelect:onAdmin},
+    {key:"discord",label:t("디스코드 참여"),href:siteConfig.discordUrl},
+    {key:"admin",label:admin?t("관리자 로그아웃"):t("관리자 로그인"),onSelect:onAdmin},
   ];
   return (
     <div className={"ypl"+(admin?" is-admin":"")}>
       {/* 키보드로 들어온 사람은 매번 바 전체를 지나야 본문에 닿았다. */}
-      <a className="skip-link" href="#ypl-main">본문으로 건너뛰기</a>
+      <a className="skip-link" href="#ypl-main">{t("본문으로 건너뛰기")}</a>
       <SiteHeader view={going||view} onNavigate={go} dark={dark} themePref={themePref} onTheme={chooseTheme} contrast={contrast} onToggleContrast={toggleContrast} live={live}
         moreOpen={Boolean(more)} onMore={toggleMore}/>
 
@@ -333,13 +336,13 @@ export default function App() {
         {view==="champions"&&<ChampionsPage data={shown} admin={admin} setModal={setModal} go={go}/>}
         </LazyContent>}
       </main>
-      {going&&<div className="y-going" role="status" aria-label="불러오는 중"><Busy/></div>}
+      {going&&<div className="y-going" role="status" aria-label={t("불러오는 중")}><Busy/></div>}
       </div>
       {data&&<SiteFooter onNavigate={go} onAdmin={!admin?onAdmin:null} siteConfig={siteConfig}/>}
 
       <TabBar view={going||view} onNavigate={go} live={live}/>
       {admin&&<AdminModeBar onLogout={logout} requests={linkPending} onDesk={view==="admin"?null:()=>go("admin")}/>}
-      {more&&<Menu anchor={more} title="더보기" items={moreItems} onClose={()=>setMore(null)}/>}
+      {more&&<Menu anchor={more} title={t("더보기")} items={moreItems} onClose={()=>setMore(null)}/>}
       <Toaster feed={toast}/>
       <SiteDialogHost/>
 

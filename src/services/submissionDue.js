@@ -7,5 +7,5 @@ export function submissionDue(draft, now = new Date()) {
   const at = partyDeadlines(draft).map(t => t ? new Date(t) : null).filter(d => d && !Number.isNaN(d.getTime()) && d > now).sort((p, q) => p - q)[0];
   if (!at) return null;
   const days = Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / DAY_MS);
-  return days > 0 ? { value: days, unit: "일" } : { value: Math.ceil((at - now) / 3600000), unit: "시간" };
+  return days > 0 ? { value: days, unit: "일" } : { value: Math.ceil((at - now) / 3600000), unit: "시간" }; // i18n-keep: a unit key the home compares and says through t()
 }

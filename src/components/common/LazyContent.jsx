@@ -2,6 +2,7 @@ import React, { Component, Suspense } from "react";
 import Modal from "./Modal.jsx";
 import Loader from "./Loader.jsx";
 import ErrorNote from "./ErrorNote.jsx";
+import { t } from "../../i18n/t.js";
 
 /* A page opened before a deploy asks for screen files the deploy has deleted (each build renames them). That failure is not
    the visitor's to handle: the page reloads itself once, onto the new build. A second failure within a minute is shown. */
@@ -34,12 +35,12 @@ export default class LazyContent extends Component {
   fallback(failed = false) {
     // L4: 차분한 문장과 다시 시도 버튼. L1: 공용 로더.
     const content = failed ? (
-      <ErrorNote action="새로고침" onRetry={() => window.location.reload()}>화면을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.</ErrorNote>
+      <ErrorNote action={t("새로고침")} onRetry={() => window.location.reload()}>{t("화면을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.")}</ErrorNote>
     ) : (
       <Loader small={!!this.props.onClose} />
     );
     return this.props.onClose
-      ? (failed ? <Modal title="불러오지 못했습니다." onClose={this.props.onClose}>{content}</Modal> : <Modal label="불러오는 중" onClose={this.props.onClose}>{content}</Modal>)
+      ? (failed ? <Modal title={t("불러오지 못했습니다.")} onClose={this.props.onClose}>{content}</Modal> : <Modal label={t("불러오는 중")} onClose={this.props.onClose}>{content}</Modal>)
       : <section className="sec">{content}</section>;
   }
 

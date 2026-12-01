@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import Icon from "./Icon.jsx";
 import { DUR, EASE_IN, EASE_OUT, desktop, reduced, settleTitle, springTo } from "./motion.js";
 import { holdSheet } from "../layout/history.js";
+import { t } from "../../i18n/t.js";
 
 /* 닫힘 애니메이션 — 떠 있는 층은 부모가 상태를 지우는 순간 사라진다.
    그래서 React 가 떼어 낸 노드를 그 자리에 잠깐 다시 붙여 사라지는 모습만 재생하고 지운다.
@@ -216,7 +217,7 @@ export default function Modal({ title, hint, children, onClose, className = "", 
         <div className="grip" aria-hidden="true" />
         <div className="modal" ref={bodyRef}>
           {/* every sheet and dialog closes the same way: the X at its top right, titled or not */}
-          <button type="button" className="modal-x" onClick={() => closeRef.current?.()} aria-label="닫기"><Icon n="x" size={20} /></button>
+          <button type="button" className="modal-x" onClick={() => closeRef.current?.()} aria-label={t("닫기")}><Icon n="x" size={20} /></button>
           {title !== undefined && <h3 id={titleId}>{title}</h3>}
           {hint && <p className="hint">{hint}</p>}
           {children}

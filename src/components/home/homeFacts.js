@@ -3,6 +3,7 @@
 import { loadHallOfFameArtworkLookup, mergeHallOfFame, resolveHallOfFameArtwork } from "../../services/hallOfFamePresentation.js";
 import { displaySeasonLabel, generationText } from "../../services/seasonLabel.js";
 import { freshRead } from "../../services/readCache.js";
+import { t } from "../../i18n/t.js";
 
 /* 명예의 전당과 같은 합침(mergeHallOfFame)과 같은 그림(resolveHallOfFameArtwork), 최신 챔피언이 앞.
    옛 파티 이미지 표(legacyPartyImages, 압축해도 248KB)는 받지 않는다: 이름만으로 스프라이트를 찾는다. */
@@ -18,6 +19,8 @@ export function seenChampions() {
    한 번 쓰면 비운다: 다시 찾은 홈과 데이터 갱신은 새로 읽는다.
    전당 조회는 전당 화면과 같은 캐시(readCache "champions")로 1분 안에는 다시 받지 않는다. 기록 사본이 새 값으로 바뀌면
    홈과 기록이 다시 부르는데, 우승이 1분 사이에 바뀌지는 않는다. 관리자는 쓰고 바로 보므로 늘 새로 읽는다. */
+// a champion's line, said in the reader's language when it is drawn (a kept copy from before has only its line)
+export const championLine = c => t("{0} 우승", [displaySeasonLabel(c.slabel) || t("시즌 {0}", [c.season])]);
 export const CHAMPIONS_MAX_AGE_MS = 60 * 1000;
 let warm = null;
 export function warmChampions(maxAgeMs = CHAMPIONS_MAX_AGE_MS) {
@@ -37,7 +40,7 @@ export async function loadChampions(data, admin = false) {
   const member = m => typeof m === "string" ? { name: m, img: "", pokemonId: "" } : { name: m?.name || "", img: m?.img || "", pokemonId: m?.pokemonId || "" };
   const rows = mergeHallOfFame(data.champions, normalized).reverse().map((c, i) => ({
     key: `${c.gen}-${c.name}-${i}`, name: c.name, generation: c.generationNumber || 0, label: generationText(c.gen),
-    line: `${displaySeasonLabel(c.slabel) || "시즌 " + c.season} 우승`,
+    line: championLine(c), slabel: c.slabel ?? "", season: c.season,
     party: (c.team || []).map(member).filter(m => m.name || m.img || m.pokemonId).slice(0, 6)
       .map(m => ({ name: m.name, img: resolveHallOfFameArtwork(m, lookup) || "" })),
     // 그날의 세부 값(챔피언 시트의 명판): 세부 값을 받은 뒤의 우승에만 있다

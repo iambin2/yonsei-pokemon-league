@@ -1,6 +1,7 @@
 /* 캘린더에 추가 (2026-11-22): a notice's event days as an .ics file any calendar app opens (Google, Apple, Outlook), so a player keeps
    the day without copying it by hand. Times are the league's (Asia/Seoul); a day without a time is an all-day event. A notice with no
    event day gives nothing. */
+import { t } from "../i18n/t.js";
 const pad = n => String(n).padStart(2, "0");
 const ymd = raw => String(raw || "").slice(0, 10).replace(/-/g, "");
 const esc = text => String(text || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
@@ -29,6 +30,6 @@ export function calendarFileOf(notices = [], now = new Date()) {
 export function noticeDays(notice) {
   const d = notice?.form?.eventDraft || {};
   return d.eventType === "champions"
-    ? [{ label: "선발전", day: d.qualifierHeldOn ?? d.heldOn, time: d.qualifierStartTime }, { label: "본선", day: d.finalHeldOn, time: d.finalStartTime }]
+    ? [{ label: t("선발전"), day: d.qualifierHeldOn ?? d.heldOn, time: d.qualifierStartTime }, { label: t("본선"), day: d.finalHeldOn, time: d.finalStartTime }]
     : [{ label: "", day: d.heldOn, time: d.startTime }];
 }

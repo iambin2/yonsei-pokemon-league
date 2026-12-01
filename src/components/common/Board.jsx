@@ -4,6 +4,7 @@ import Fig from "./Fig.jsx";
 import { standInk } from "./inkCentre.js";
 import { drawRule, forgetLine, light, lightAfter, place, slideLine } from "./motion.js";
 import { lang } from "../../i18n/lang.js";
+import { t } from "../../i18n/t.js";
 
 /* a number with its thousands marked (12,345), from one formatter: toLocaleString makes a new one for every number, 43 ms of the frame a
    ranking stood up in at a phone's speed (2026-11-18, the 도전의 탑 tab) */
@@ -119,7 +120,7 @@ export function Lead({ date, title, line, lamp, sig = false, onClick, href, labe
   return (
     <Box className="pn lead" {...props} aria-label={label}>
       <span className="lead-top">
-        {m && d ? <span className="lead-date" aria-hidden="true"><Fig value={m} h={32} label="" /><span className="t15">월</span><Fig value={d} h={32} label="" /><span className="t15">일</span></span> : <span />}
+        {m && d ? <span className="lead-date" aria-hidden="true"><Fig value={m} h={32} label="" /><span className="t15">{t("월||after a month's figure")}</span><Fig value={d} h={32} label="" /><span className="t15">{t("일||after a day's figure")}</span></span> : <span />}
         {lamp && <span className="t12 lead-lamp">{sig && <i className="lamp sig" aria-hidden="true" />}{lamp}</span>}
       </span>
       <b className="t20 lead-title">{title}</b>
@@ -133,8 +134,8 @@ export function Lead({ date, title, line, lamp, sig = false, onClick, href, labe
 export function LiveStrip({ name, onGo }) {
   return (
     <button type="button" className="pn live-strip" onClick={onGo}>
-      <span className="live-strip-say t12"><i className="lamp sig" aria-hidden="true" />{name} 진행 중</span>
-      <span className="live-strip-go t12"><Icon n="arrow" size={16} />대진표</span>
+      <span className="live-strip-say t12"><i className="lamp sig" aria-hidden="true" />{t("{0} 진행 중", [name])}</span>
+      <span className="live-strip-go t12"><Icon n="arrow" size={16} />{t("대진표")}</span>
     </button>
   );
 }

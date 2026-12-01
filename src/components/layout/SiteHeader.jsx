@@ -4,6 +4,7 @@ import Menu from "../common/Menu.jsx";
 import { THEMES } from "./themes.js";
 import { LANGS, setLang } from "../../i18n/lang.js";
 import { useLang } from "../../i18n/useLang.js";
+import { t } from "../../i18n/t.js";
 import { VISITOR_EVENT, accountsEnabled, accountsReady, myPlayerLink, visitorSignedIn } from "../../services/visitorAuth.js";
 import { useSlideLine } from "../common/Board.jsx";
 import { TABS, WIDE_TABS, current, tabOf, useWideNav } from "./Navigation.jsx";
@@ -73,10 +74,10 @@ function AccountButton({ onNavigate }) {
   const to = { tab: "trainer", me: "1", ...(named && link.player_id ? { trainer: named } : {}) };
   /* in or out, Google's G and one word on the bar: 로그인, then the trainer name (내 기록 until one is linked). 2026-11-23, the owner's
      draft A: the first letter's inverted square beside the name read 이 이제빈, "너무 못생겼어" */
-  const label = named ? `${named}, 내 기록` : signed ? "내 기록, 구글 계정으로 로그인됨" : "로그인, 구글 계정으로 내 기록 연결";
+  const label = named ? t("{0}, 내 기록", [named]) : signed ? t("내 기록, 구글 계정으로 로그인됨") : t("로그인, 구글 계정으로 내 기록 연결");
   return <a href={viewHref("records", to)} className="acct" onClick={follow(() => onNavigate("records", to))} aria-label={label}>
     <GoogleMark />
-    <span className="acct-name">{signed ? (named || "내 기록") : "로그인"}</span>
+    <span className="acct-name">{signed ? (named || t("내 기록")) : t("로그인")}</span>
   </a>;
 }
 
@@ -94,14 +95,14 @@ export default function SiteHeader({ view, onNavigate, dark, themePref = "dark",
   const [themeOpen, setThemeOpen] = useState(false);
   const icon = contrast ? "contrast" : dark ? "sun" : "moon";
   const siteLang = useLang();
-  const themeName = THEMES.find(([key]) => key === themePref)?.[1] || "어둡게";
-  const themeLabel = `화면, 지금 ${themeName}${contrast ? ", 고대비" : ""}`;
+  const themeName = THEMES.find(([key]) => key === themePref)?.[1] || t("어둡게");
+  const themeLabel = contrast ? t("화면, 지금 {0}, 고대비", [themeName]) : t("화면, 지금 {0}", [themeName]);
   return (
     <header className="topbar">
-      <a href={viewHref("home")} className="brand" onClick={follow(() => onNavigate("home"))} aria-label="YPL 홈으로">
+      <a href={viewHref("home")} className="brand" onClick={follow(() => onNavigate("home"))} aria-label={t("YPL 홈으로")}>
         <BrandMark size={20} /><Wordmark />
       </a>
-      <nav className="navlinks" aria-label="주요 메뉴" ref={navRef}>
+      <nav className="navlinks" aria-label={t("주요 메뉴")} ref={navRef}>
         {(wide ? WIDE_TABS : TABS).map(([key, label]) => key === "more"
           ? <button key={key} type="button" className="navlink" data-tab={key} {...current(cur, key)} aria-haspopup="menu" aria-expanded={moreOpen}
             onClick={e => onMore(e.currentTarget)}>{label}</button>
@@ -111,16 +112,16 @@ export default function SiteHeader({ view, onNavigate, dark, themePref = "dark",
       <AccountButton onNavigate={onNavigate} />
       {/* on event day the amber mark and its word open the bracket; on any other day nothing stands there */}
       {live
-        ? <a href={viewHref("bracket")} className="onair t12" onClick={follow(() => onNavigate("bracket"))} aria-label={`${live.name} 진행 중, 대진표 보기`}><i className="lamp sig" aria-hidden="true" />진행 중</a>
+        ? <a href={viewHref("bracket")} className="onair t12" onClick={follow(() => onNavigate("bracket"))} aria-label={t("{0} 진행 중, 대진표 보기", [live.name])}><i className="lamp sig" aria-hidden="true" />{t("진행 중")}</a>
         : null}
       <button type="button" className="iconbtn theme-btn" ref={themeRef} onClick={() => setThemeOpen(o => !o)} aria-label={themeLabel} aria-haspopup="menu" aria-expanded={themeOpen}>
         <Icon key={icon} n={icon} size={24} />
       </button>
-      {themeOpen && <Menu anchor={themeRef} title="화면" onClose={() => { setThemeOpen(false); themeRef.current?.focus({ preventScroll: true }); }}
+      {themeOpen && <Menu anchor={themeRef} title={t("화면")} onClose={() => { setThemeOpen(false); themeRef.current?.focus({ preventScroll: true }); }}
         items={[
           ...THEMES.map(([key, label]) => ({ key, label, current: key === themePref, onSelect: () => { if (key !== themePref) onTheme?.(key); } })),
           { key: "sep-contrast", sep: true },
-          { key: "contrast", label: "고대비", checked: contrast, keepOpen: true, onSelect: () => onToggleContrast?.() },
+          { key: "contrast", label: t("고대비"), checked: contrast, keepOpen: true, onSelect: () => onToggleContrast?.() },
           // the site's language, each named in its own words so it is found in any of them (src/i18n/lang.js)
           { key: "sep-lang", sep: true },
           ...LANGS.map(([key, label]) => ({ key: `lang-${key}`, label, current: key === siteLang, onSelect: () => { if (key !== siteLang) setLang(key); } })),

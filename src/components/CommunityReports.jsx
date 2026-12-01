@@ -12,7 +12,7 @@ const WORD = Object.fromEntries(REPORT_REASONS);
 async function readReports(clear = null) {
   if (!supa) return null;
   const { data, error } = await supa.rpc("admin_community_reports", { p_clear: clear });
-  if (error) { if (error.code === "PGRST202" || error.code === "42883") return null; throw new Error("신고를 불러오지 못했습니다."); }
+  if (error) { if (error.code === "PGRST202" || error.code === "42883") return null; throw new Error("신고를 불러오지 못했습니다."); } // i18n-keep: 관리자만 봄
   // a sample or party post opens in its own tab and format: read the kind of each reported showcase post (a comment, of its post)
   const roots = [...new Set((data || []).filter(r => r.board === "showcase").map(r => r.parent_id || r.item_id))];
   const kinds = roots.length ? (await supa.from("community_items").select("id, kind:payload->>kind, format:payload->>format").in("id", roots)).data || [] : [];
@@ -32,12 +32,12 @@ export default function CommunityReports({ go, id = "ad-reports-h" }) {
   useEffect(() => { load(null); }, []);
   if (!note && !rows?.length) return null;
   return <section className="ad-block" aria-labelledby={id}>
-    <SectionHead id={id} title="신고" />
+    <SectionHead id={id} title="신고" />{/* // i18n-keep: 관리자만 봄 */}
     {note ? <div className="pn ad-none"><span className="t15">{note}</span></div>
       /* each report is one row with its two acts at its end, 글 보기 and 신고 지우기, so no other kind stands between the rows
          (2026-11-23 audit, Q-07; a key inside a pressable row would nest two buttons, so the row itself no longer opens) */
-      : <div className="stack">{rows.map(r => <Row key={r.item_id} title={r.title || (r.parent_id ? "(댓글)" : "(제목 없음)")}
+      : <div className="stack">{rows.map(r => <Row key={r.item_id} title={r.title || (r.parent_id ? "(댓글)" : "(제목 없음)")} // i18n-keep: 관리자만 봄
           line={[Object.entries(r.reasons || {}).map(([k, n]) => `${WORD[k] || k} ${n}`).join(", "), formatDate(r.last_at, { time: true })].filter(Boolean).join(", ")}
-          value={<span className="ad-row-keys"><Button variant="link" onClick={() => go("board", where(r))}>글 보기</Button><Button variant="link" onClick={() => load(r.item_id)}>신고 지우기</Button></span>} />)}</div>}
+          value={<span className="ad-row-keys"><Button variant="link" onClick={() => go("board", where(r))}>글 보기</Button><Button variant="link" onClick={() => load(r.item_id)}>신고 지우기</Button></span>} />)}</div>}{/* // i18n-keep: 관리자만 봄 */}
   </section>;
 }

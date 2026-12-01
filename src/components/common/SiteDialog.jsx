@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Modal from "./Modal.jsx";
 import Button from "./Button.jsx";
+import { t } from "../../i18n/t.js";
 
 /* 사이트 대화상자 — 브라우저 기본 alert / confirm / prompt 를 대신한다.
    기본 팝업은 운영체제 모양이라 사이트의 대화상자, 시트, 모션과 어긋난다.
@@ -20,10 +21,10 @@ function request(kind, options) {
 export const siteAlert = (title, body = "") => request("alert", { title, body });
 /** 확인. 확인이면 true, 취소나 닫기면 false. */
 // cancelLabel: 확인이 "취소"라는 말을 쓰는 물음(반영 취소)에서는 물러나는 키가 닫기다
-export const siteConfirm = ({ title, body = "", confirmLabel = "확인", cancelLabel = "취소", danger = false }) =>
+export const siteConfirm = ({ title, body = "", confirmLabel = t("확인"), cancelLabel = t("취소"), danger = false }) =>
   request("confirm", { title, body, confirmLabel, cancelLabel, danger });
 /** 입력. 입력값(앞뒤 공백 제거) 또는 취소 시 null. */
-export const sitePrompt = ({ title, body = "", label = "", placeholder = "", confirmLabel = "확인", secret = false, inputMode }) =>
+export const sitePrompt = ({ title, body = "", label = "", placeholder = "", confirmLabel = t("확인"), secret = false, inputMode }) =>
   request("prompt", { title, body, label, placeholder, confirmLabel, secret, inputMode });
 
 export function SiteDialogHost() {
@@ -62,7 +63,7 @@ export function SiteDialogHost() {
         />
       </div>}
       <div className="modal-actions">
-        {current.kind !== "alert" && <Button variant="second" type="button" onClick={cancel} autoFocus={Boolean(current.danger)}>{current.cancelLabel || "취소"}</Button>}
+        {current.kind !== "alert" && <Button variant="second" type="button" onClick={cancel} autoFocus={Boolean(current.danger)}>{current.cancelLabel || t("취소")}</Button>}
         {/* a ✓ says done: a destructive confirm and a plain notice go without it, and a destructive one starts the focus on the way back (Hierarchy) */}
         <Button
           type="button"
@@ -71,7 +72,7 @@ export function SiteDialogHost() {
           onClick={accept}
           autoFocus={current.kind !== "prompt" && !current.danger}
         >
-          {current.kind === "alert" ? "닫기" : current.confirmLabel}
+          {current.kind === "alert" ? t("닫기") : current.confirmLabel}
         </Button>
       </div>
     </Modal>

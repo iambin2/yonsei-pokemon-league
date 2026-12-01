@@ -63,7 +63,8 @@ test("either league blocks notice deletion and identifies the league with downst
 const servicePath = new URL("../src/services/normalizedCompetitionService.js", import.meta.url);
 const dbSource = readFileSync(new URL("../src/services/normalizedDb.js", import.meta.url), "utf8")
   .replace('import { supa as client } from "../storage.js";', 'const client={schema:()=>globalThis.__leagueIntakeTestDb};')
-  .replaceAll("import.meta.env", '({VITE_YPL_DATA_SCHEMA:"ypl_schema_validation"})');
+  .replaceAll("import.meta.env", '({VITE_YPL_DATA_SCHEMA:"ypl_schema_validation"})')
+  .replace('from "../i18n/t.js"', `from "${new URL("../src/i18n/t.js", import.meta.url).href}"`);
 const dbUrl = `data:text/javascript;base64,${Buffer.from(dbSource).toString("base64")}`;
 const source = readFileSync(servicePath, "utf8")
   .replace('import { supa as client } from "../storage.js";', 'const client={schema:()=>globalThis.__leagueIntakeTestDb};')

@@ -4,6 +4,7 @@ import { useExitAnimation } from "./Modal.jsx";
 import Modal from "./Modal.jsx";
 import { MenuItems } from "./Menu.jsx";
 import { DUR, EASE_IN, desktop } from "./motion.js";
+import { t } from "../../i18n/t.js";
 
 /* 메뉴는 열릴 때처럼 닫힐 때도 움직인다(떠 있는 층의 공통 규칙): 켜진 자리에서 꺼질 뿐 줄어들지 않는다(Menu의 Popover와 같다). */
 function DropdownMenu({ children, ariaLabel }){
@@ -34,15 +35,15 @@ export default function Dropdown({ id, value, onChange, options = [], placeholde
   const pick=(v)=>{ onChange(v); setOpen(false); btnRef.current?.focus(); };
   return (<div className={"dd"+(open?" open":"")+(className?" "+className:"")} ref={ref} style={width ? { width } : undefined} onKeyDown={onKeyDown}>
     <button type="button" id={id} ref={btnRef} className={"dd-btn"+(sel?"":" ph")} onClick={toggle} disabled={disabled} aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open}>
-      <span>{sel?sel.label:(placeholder||"선택")}</span>
+      <span>{sel?sel.label:(placeholder||t("선택"))}</span>
       {/* a value fixed by something else (an event's rules) shows the lock, as the editor's locked Mega stone does, not a fold that will not open */}
       <Icon n={locked ? "lock" : "chev"} size={16} className="dd-chev" />
     </button>
-    {open&&sheet&&<Modal title={ariaLabel||placeholder||"선택"} onClose={()=>setOpen(false)}>
-      {options.length===0?<p className="dd-none">항목 없음</p>
+    {open&&sheet&&<Modal title={ariaLabel||placeholder||t("선택")} onClose={()=>setOpen(false)}>
+      {options.length===0?<p className="dd-none">{t("항목 없음")}</p>
         :<MenuItems role="listbox" items={options.map(o=>({key:o.value,label:o.label,current:o.value===value,disabled:Boolean(o.disabled),onSelect:()=>onChange(o.value)}))} onPick={()=>setOpen(false)}/>}
     </Modal>}
-    {open&&!sheet&&<DropdownMenu ariaLabel={ariaLabel}>{options.length===0&&<div className="dd-none">항목 없음</div>}
+    {open&&!sheet&&<DropdownMenu ariaLabel={ariaLabel}>{options.length===0&&<div className="dd-none">{t("항목 없음")}</div>}
       {options.map(o=>(<button type="button" key={o.value} className={"dd-opt"+(o.value===value?" sel":"")} onClick={()=>pick(o.value)} disabled={Boolean(o.disabled)} role="option" aria-selected={o.value===value}>{o.label}{o.value===value&&<span className="dd-tick"><Icon n="check" size={16}/></span>}</button>))}
     </DropdownMenu>}
   </div>);

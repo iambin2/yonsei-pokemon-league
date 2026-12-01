@@ -24,11 +24,11 @@ export function renameInSiteData(data, from, to) {
 // db: the normalized schema client (normalizedCompetitionService db()), passed in so this module stays pure for node tests
 export async function renamePlayer(db, playerId, name) {
   const { error } = await db.rpc("admin_rename_player", { p_player_id: playerId, p_name: name });
-  if (error) throw new Error(error.message || "이름을 바꾸지 못했습니다.");
+  if (error) throw new Error(error.message || "이름을 바꾸지 못했습니다."); // i18n-keep: 관리자만 봄
 }
 
 export async function mergePlayers(db, keepId, dropId) {
   const { data, error } = await db.rpc("admin_merge_players", { p_keep: keepId, p_drop: dropId });
-  if (error) throw new Error(error.message || "합치지 못했습니다.");
+  if (error) throw new Error(error.message || "합치지 못했습니다."); // i18n-keep: 관리자만 봄
   return data;
 }

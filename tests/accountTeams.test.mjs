@@ -4,7 +4,8 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../src/services/accountTeams.js", import.meta.url), "utf8")
-  .replace('import { visitorSignedIn, visitorToken } from "./visitorAuth.js";', "const visitorSignedIn = () => globalThis.__signedIn, visitorToken = async () => 't';");
+  .replace('import { visitorSignedIn, visitorToken } from "./visitorAuth.js";', "const visitorSignedIn = () => globalThis.__signedIn, visitorToken = async () => 't';")
+  .replace('from "../i18n/t.js"', `from "${new URL("../src/i18n/t.js", import.meta.url).href}"`);
 const m = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 
 test("the feature is off only when the table or the function is missing", () => {

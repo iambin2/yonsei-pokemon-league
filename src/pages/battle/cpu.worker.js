@@ -59,7 +59,7 @@ const handlers = {
     const formatid = formatId(regulation, battleFormat, inverse);
     const p1 = team === "random" ? randomTeam(formatid) : team;
     const problems = validateTeam(formatid, p1);
-    if (problems) throw Object.assign(new Error("파티가 규정에 맞지 않습니다."), { problems });
+    if (problems) throw Object.assign(new Error("파티가 규정에 맞지 않습니다."), { problems }); // i18n-keep: the worker has no catalogs
     const seed = Array.from({ length: 4 }, () => Math.floor(Math.random() * 0x10000));
     const p2 = randomTeam(formatid, Math.random, { meta: true });
     begin(startBattle({ formatid, seed, p1: { name, team: p1 }, p2: { name: CPU_NAME, team: p2 } }), { regulation, createdAt: new Date().toISOString(), level });
@@ -71,7 +71,7 @@ const handlers = {
   },
   choose({ choice }) {
     const done = choose(battle, null, "p1", String(choice));
-    if (!done.ok) throw new Error(done.error?.replace(/^\[[^\]]+\]\s*/, "") || "고를 수 없는 선택입니다.");
+    if (!done.ok) throw new Error(done.error?.replace(/^\[[^\]]+\]\s*/, "") || "고를 수 없는 선택입니다."); // i18n-keep: the worker has no catalogs
     return snapshot();
   },
   forfeit() {

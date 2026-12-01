@@ -12,7 +12,7 @@ async function readChangeLog(before) {
   const { data, error } = await supa.rpc("admin_change_log", { p_limit: PAGE, p_before: before });
   if (error) {
     if (error.code === "PGRST202" || error.code === "42883") return null;
-    throw new Error("최근 변경을 불러오지 못했습니다.");
+    throw new Error("최근 변경을 불러오지 못했습니다."); // i18n-keep: 관리자만 봄
   }
   return data || [];
 }
@@ -30,7 +30,7 @@ export default function ChangeLog({ id = "ad-changes-h" }) {
   useEffect(() => { load(null); }, []);
   if (off || (!rows.length && !note)) return null;
   return <section className="ad-block" aria-labelledby={id}>
-    <SectionHead id={id} title="최근 변경" link={more ? "더 보기" : undefined} onLink={() => load(rows[rows.length - 1]?.id)} />
+    <SectionHead id={id} title="최근 변경" link={more ? "더 보기" : undefined} onLink={() => load(rows[rows.length - 1]?.id)} />{/* // i18n-keep: 관리자만 봄 */}
     {note ? <div className="pn ad-none"><span className="t15">{note}</span></div>
       : <div className="stack">{rows.map(row => { const { title, line } = describeChange(row); return <Row key={row.id} title={title} line={line} />; })}</div>}
   </section>;

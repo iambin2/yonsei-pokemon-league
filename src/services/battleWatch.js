@@ -1,5 +1,6 @@
 import { callFunction, supa } from "../storage.js";
 import { readSeat } from "./battleService.js";
+import { t } from "../i18n/t.js";
 
 /* 배틀을 다시 찾고 지켜보는 길 (DESIGN.md "Battle", Finding a battle again; The clock).
    계정이 없으므로 이 기기가 치르거나 본 배틀의 id를 localStorage에 남긴다(앉은 자리는 battleService의 좌석 목록에 따로 있다).
@@ -66,6 +67,6 @@ export const expireStreakGame = id => callFunction("battle", { action: "expire",
 // the waiting player tells the server the other's time is up; the server checks the deadline by its own clock and ends the battle
 export function claimTimeout(id) {
   const seat = readSeat(id);
-  if (!seat) return Promise.reject(new Error("이 기기에는 이 배틀의 자리가 없습니다."));
+  if (!seat) return Promise.reject(new Error(t("이 기기에는 이 배틀의 자리가 없습니다.")));
   return callFunction("battle", { action: "timeout", id, token: seat.token });
 }

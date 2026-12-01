@@ -17,12 +17,12 @@ export function missingAnnouncementTimes(form, now = new Date()) {
   const last = dayOf(champions ? d.finalHeldOn || d.qualifierHeldOn || d.heldOn : d.heldOn);
   if (last && last < new Date(now.getFullYear(), now.getMonth(), now.getDate())) return [];
   const out = [];
-  if (!form.closesAt) out.push("신청 마감 시각");
+  if (!form.closesAt) out.push("신청 마감 시각"); // i18n-keep: 관리자만 봄 (the notice editor)
   if (isEventLinked(form)) {
     if (champions) {
-      if (!d.qualifierStartTime) out.push("선발전 시작 시각");
-      if (!d.finalStartTime) out.push("본선 시작 시각");
-    } else if (!d.startTime) out.push("시작 시각");
+      if (!d.qualifierStartTime) out.push("선발전 시작 시각"); // i18n-keep: 관리자만 봄 (the notice editor)
+      if (!d.finalStartTime) out.push("본선 시작 시각"); // i18n-keep: 관리자만 봄 (the notice editor)
+    } else if (!d.startTime) out.push("시작 시각"); // i18n-keep: 관리자만 봄 (the notice editor)
   }
   return out;
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon.jsx";
 import Modal from "./Modal.jsx";
+import { t } from "../../i18n/t.js";
 
 /* 긴 목록에서 하나를 고르는 시트(M6의 긴 목록판): 검색 하나와 같은 모양의 행(제목, 회색 한 줄, 오른쪽 값).
    폰은 바텀시트, 데스크톱은 가운데 창. 고를 수 없는 항목은 이유(sub)와 함께 흐리게 남는다.
@@ -14,7 +15,7 @@ export function rememberRecent(list, value) { return [value, ...(list || []).fil
 const readRecent = key => { try { const list = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(list) ? list : []; } catch { return []; } };
 const writeRecent = (key, list) => { try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* 이번 방문에만 기억하지 못한다 */ } };
 
-export default function PickerSheet({ title, placeholder, items, selected, onPick, onClose, emptyText = "검색 결과가 없습니다.", recentKey, recentLabel = "최근 고른 것" }) {
+export default function PickerSheet({ title, placeholder, items, selected, onPick, onClose, emptyText = t("검색 결과가 없습니다."), recentKey, recentLabel = t("최근 고른 것") }) {
   const recent = useMemo(() => {
     if (!recentKey) return [];
     const byValue = new Map(items.map(item => [item.value, item]));
@@ -54,7 +55,7 @@ export default function PickerSheet({ title, placeholder, items, selected, onPic
         <input value={query} onChange={event => { setQuery(event.target.value); setCursor(event.target.value ? 0 : -1); }} onKeyDown={onKeyDown}
           placeholder={placeholder} aria-label={placeholder} autoComplete="off" autoFocus={fine}
           role="combobox" aria-expanded="true" aria-controls="pick-list" aria-activedescendant={cursor >= 0 ? `pick-opt-${cursor}` : undefined} />
-        {query && <button type="button" className="tb-clear" onClick={() => { setQuery(""); setCursor(-1); }} aria-label="검색어 지우기"><Icon n="x" size={16} /></button>}
+        {query && <button type="button" className="tb-clear" onClick={() => { setQuery(""); setCursor(-1); }} aria-label={t("검색어 지우기")}><Icon n="x" size={16} /></button>}
       </div>
       {!query && recent.length > 0 && <div className="pick-recent">
         <p className="t12 dim">{recentLabel}</p>
@@ -90,7 +91,7 @@ export function PickField({ label, value, placeholder, typeId, typeLabel, onOpen
         <span>{value || placeholder}</span>
         {typeLabel ? <span className={`pick-type type-${typeId}`}>{typeLabel}</span> : !onClear || !value ? <Icon n="chev" size={16} className="dd-chev" /> : null}
       </button>
-      {value && onClear && !disabled && <button type="button" className="tb-clear pick-clear" aria-label={`${label} 지우기`} onClick={onClear}><Icon n="x" size={16} /></button>}
+      {value && onClear && !disabled && <button type="button" className="tb-clear pick-clear" aria-label={t("{0} 지우기", [label])} onClick={onClear}><Icon n="x" size={16} /></button>}
     </div>
   );
 }

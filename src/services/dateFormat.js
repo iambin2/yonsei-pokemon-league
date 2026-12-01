@@ -6,14 +6,14 @@ import { lang as siteLang } from "../i18n/lang.js";
 /* each language says the same parts its own way (2026-12-01, the site in English and Japanese): English "Oct 4 (Sun)", "Oct 4, 2025
    (Sat)", "Aug 2026", "4:00 PM"; Japanese "10月4日(日)", "2025年10月4日(土)", "2026年8月", "午後4:00". */
 const WEEKDAYS = {
-  ko: ["일", "월", "화", "수", "목", "금", "토"],
+  ko: ["일", "월", "화", "수", "목", "금", "토"], // i18n-keep: the Korean way of saying a date
   en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   ja: ["日", "月", "火", "水", "木", "金", "土"],
 };
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const SAY = {
-  ko: { year: y => `${y}년`, month: (y, m) => `${y}년 ${m}월`, day: (y, m, d, w, thisYear) => `${thisYear ? "" : `${y}년 `}${m}월 ${d}일 (${w})`,
-    clock: (h, mm) => `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${mm}`, join: (day, clock) => `${day} ${clock}` },
+  ko: { year: y => `${y}년`, month: (y, m) => `${y}년 ${m}월`, day: (y, m, d, w, thisYear) => `${thisYear ? "" : `${y}년 `}${m}월 ${d}일 (${w})`, // i18n-keep: the Korean way of saying a date
+    clock: (h, mm) => `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${mm}`, join: (day, clock) => `${day} ${clock}` }, // i18n-keep: the Korean way of saying a date
   en: { year: y => String(y), month: (y, m) => `${MONTHS_EN[m - 1]} ${y}`, day: (y, m, d, w, thisYear) => `${MONTHS_EN[m - 1]} ${d}${thisYear ? "" : `, ${y}`} (${w})`,
     clock: (h, mm) => `${h % 12 || 12}:${mm} ${h < 12 ? "AM" : "PM"}`, join: (day, clock) => `${day} ${clock}` },
   ja: { year: y => `${y}年`, month: (y, m) => `${y}年${m}月`, day: (y, m, d, w, thisYear) => `${thisYear ? "" : `${y}年`}${m}月${d}日(${w})`,

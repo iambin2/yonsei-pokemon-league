@@ -5,7 +5,7 @@ import ErrorNote from "../components/common/ErrorNote.jsx";
 import Button from "../components/common/Button.jsx";
 import { coverOpen, light } from "../components/common/motion.js";
 import { BrandMark } from "../components/layout/SiteHeader.jsx";
-import { loadChampions, seenChampions } from "../components/home/homeFacts.js";
+import { championLine, loadChampions, seenChampions } from "../components/home/homeFacts.js";
 import { getEvent, getLeagueIntakeEvents, listNormalizedBracketRuntimes } from "../services/normalizedCompetitionService.js";
 import { freshRead } from "../services/readCache.js";
 import { liveMatches, myNextMatch } from "../services/recordsAnalytics.js";
@@ -15,6 +15,8 @@ import { listEventBattles } from "../services/battleService.js";
 import { submissionDue } from "../services/submissionDue.js";
 import { applicationsOpen } from "../services/announcementTimes.js";
 import { readBracketSchedule, roundKeyOf, tableWord } from "../services/bracketSchedule.js";
+import { t } from "../i18n/t.js";
+import { useLang } from "../i18n/useLang.js";
 
 const DAY_MS = 86400000;
 /* "2026-10-04", "2026.10.04", "2026-10-04T15:21" → 그날 0시의 Date. 일까지 없으면 null. */
@@ -108,6 +110,7 @@ const Key = ({ mark = false, word, sub, onClick, label }) => <button type="butto
    (2023년 5월부터, 현 챔피언, 지금 할 일의 작은 키). 폰에서는 사실이 단어 아래, 줄 위로 내려온다. 기능은 작은 키뿐이다. */
 export default function HomePage({ data, go, admin, siteFailed = false, onRetrySite }) {
   const [enter] = useState(opening);
+  const language = useLang();
   const root = useRef(null), name = useRef(null);
   const [champions, setChampions] = useState(seenChampions), [pop, setPop] = useState(null);
   const [champsFailed, setChampsFailed] = useState(false), [champsTry, setChampsTry] = useState(0);
@@ -191,10 +194,10 @@ export default function HomePage({ data, go, admin, siteFailed = false, onRetryS
       if (!on || !sc) return;
       const at = sc.rounds[roundKeyOf(myNext.id)], table = sc.tables.get(myNext.id);
       const clock = at ? new Date(at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" }) : "";
-      setMyWhere([table ? tableWord(table) : "", clock ? `${clock} 시작` : ""].filter(Boolean).join(", ") || null);
+      setMyWhere([table ? tableWord(table) : "", clock ? t("{0} 시작", [clock]) : ""].filter(Boolean).join(", ") || null);
     }, () => {});
     return () => { on = false; };
-  }, [myNext?.id, myNext?.runtimeId]);
+  }, [myNext?.id, myNext?.runtimeId, language]);
   /* 다음 대회가 없는 날의 키는 지난 대회다 (2026-11-16) */
   // undefined while a first visit (no kept copy) still reads it: its key stands at its size, unlit
   const [last, setLast] = useState(() => (now ? null : seenLast() ?? undefined));
@@ -210,49 +213,49 @@ export default function HomePage({ data, go, admin, siteFailed = false, onRetryS
   /* 지금 할 일의 키들: 첫 키가 오늘의 일이고, 공지가 늘 끝에 선다 */
   const keys = [];
   if (now?.today) {
-    keys.push(<Key key="today" mark word="오늘 대회 진행 중" sub="대진표" label={`${now.name}, 오늘 진행 중, 대진표 보기`} onClick={() => go("bracket", myNext ? { eventId: myNext.eventId } : undefined)} />);
-    if (now.due) keys.push(<Key key="due" mark={now.due.unit === "시간"} word="파티 제출" sub={`${now.due.value}${now.due.unit} 남음`} onClick={() => go("news", { notice: now.noticeId })} />);
-    if (myNext) keys.push(<Key key="mine" word="내 다음 경기" sub={[myNext.stage, myNext.opponent ? `상대 ${myNext.opponent}` : "상대 결정 전", myWhere].filter(Boolean).join(", ")}
+    keys.push(<Key key="today" mark word={t("오늘 대회 진행 중")} sub={t("대진표")} label={t("{0}, 오늘 진행 중, 대진표 보기", [now.name])} onClick={() => go("bracket", myNext ? { eventId: myNext.eventId } : undefined)} />);
+    if (now.due) keys.push(<Key key="due" mark={now.due.unit === "시간"} word={t("파티 제출")} sub={now.due.unit === "시간" ? t("{0}시간 남음", [now.due.value]) : t("{0}일 남음", [now.due.value])} onClick={() => go("news", { notice: now.noticeId })} />); // i18n-keep: the unit key submissionDue gives
+    if (myNext) keys.push(<Key key="mine" word={t("내 다음 경기")} sub={[myNext.stage, myNext.opponent ? t("상대 {0}", [myNext.opponent]) : t("상대 결정 전"), myWhere].filter(Boolean).join(", ")}
       onClick={() => go("bracket", { eventId: myNext.eventId, m: myNext.id })} />);
-    else if (checkin === "open") keys.push(<Key key="in" word="체크인" onClick={checkIn} />);
-    else if (checkin === "done") keys.push(<span key="in" className="ho-key done">체크인 완료</span>);
-    if (liveMatch) keys.push(<Key key="live" mark word="지금 경기" sub={`${liveMatch.stage}, ${liveMatch.a} 대 ${liveMatch.b}`} onClick={() => go("bracket", { eventId: live.eventId, m: liveMatch.id })} />);
-    liveBattles.forEach(b => keys.push(<Key key={b.id} mark word="관전" sub={`${b.p1_name} 대 ${b.p2_name}`} onClick={() => go("battle", { battle: b.id })} />));
+    else if (checkin === "open") keys.push(<Key key="in" word={t("체크인")} onClick={checkIn} />);
+    else if (checkin === "done") keys.push(<span key="in" className="ho-key done">{t("체크인 완료")}</span>);
+    if (liveMatch) keys.push(<Key key="live" mark word={t("지금 경기")} sub={t("{0}, {1} 대 {2}", [liveMatch.stage, liveMatch.a, liveMatch.b])} onClick={() => go("bracket", { eventId: live.eventId, m: liveMatch.id })} />);
+    liveBattles.forEach(b => keys.push(<Key key={b.id} mark word={t("관전")} sub={t("{0} 대 {1}", [b.p1_name, b.p2_name])} onClick={() => go("battle", { battle: b.id })} />));
   } else if (now) {
-    keys.push(<Key key="next" mark={now.open} word={now.open ? "이번 대회 신청" : "다음 대회"} sub={`${now.dday}일 남음`}
-      label={`${now.name}, ${now.open ? "신청 접수 중" : "다음 대회"}, ${now.dday}일 남음`} onClick={() => go("news", { notice: now.noticeId })} />);
+    keys.push(<Key key="next" mark={now.open} word={now.open ? t("이번 대회 신청") : t("다음 대회")} sub={t("{0}일 남음", [now.dday])}
+      label={now.open ? t("{0}, 신청 접수 중, {1}일 남음", [now.name, now.dday]) : t("{0}, 다음 대회, {1}일 남음", [now.name, now.dday])} onClick={() => go("news", { notice: now.noticeId })} />);
   } else if (last || lastWait) {
-    keys.push(lastWait ? <span key="last" className="ho-key" data-wait="">지난 대회</span>
-      : <Key key="last" word="지난 대회" sub={last.name} onClick={() => go("bracket", { eventId: last.eventId })} />);
+    keys.push(lastWait ? <span key="last" className="ho-key" data-wait="">{t("지난 대회")}</span>
+      : <Key key="last" word={t("지난 대회")} sub={last.name} onClick={() => go("bracket", { eventId: last.eventId })} />);
   }
-  if (data.announcements.length) keys.push(<Key key="news" word="공지" onClick={() => go("news")} />);
-  useFit(root, name, [champions, last, now, myNext, myWhere, liveMatch?.id, liveBattles.length, checkin, siteFailed, champsFailed]);
+  if (data.announcements.length) keys.push(<Key key="news" word={t("공지")} onClick={() => go("news")} />);
+  useFit(root, name, [champions, last, now, myNext, myWhere, liveMatch?.id, liveBattles.length, checkin, siteFailed, champsFailed, language]);
 
   return (<div className="ho" ref={root}>
     {/* a failed read is said, not left as an empty place (DESIGN.md "Errors and empty") */}
-    {(champsFailed || siteFailed) && <ErrorNote action="다시 불러오기" onRetry={() => { if (champsFailed) { setChampsFailed(false); setChampsTry(n => n + 1); } if (siteFailed) onRetrySite?.(); }}>리그 기록을 불러오지 못했습니다.</ErrorNote>}
+    {(champsFailed || siteFailed) && <ErrorNote action={t("다시 불러오기")} onRetry={() => { if (champsFailed) { setChampsFailed(false); setChampsTry(n => n + 1); } if (siteFailed) onRetrySite?.(); }}>{t("리그 기록을 불러오지 못했습니다.")}</ErrorNote>}
     <div className="ho-name" ref={name}>
       <h1 className="sr-only">Yonsei Pokémon League</h1>
       <div className="ho-entry">
         <span className="ho-fig" aria-hidden="true" data-fit><span>Yonsei</span></span>
-        <span className="ho-fact">2023년 5월부터</span>
+        <span className="ho-fact">{t("2023년 5월부터")}</span>
       </div>
       <div className="ho-entry decided">
         <span className="ho-fig heavy" aria-hidden="true" data-fit><span>Pokémon</span></span>
-        {reigning ? <button type="button" className="ho-fact ho-champ" onClick={() => setPop(reigning)} aria-label={`현 챔피언 ${reigning.name}, ${reigning.label}, 파티 보기`}>
-          <span>{reigning.generation > 0 ? `제${reigning.generation}대 챔피언` : `${reigning.label} 챔피언`}</span><b>{reigning.name}</b>
+        {reigning ? <button type="button" className="ho-fact ho-champ" onClick={() => setPop(reigning)} aria-label={t("현 챔피언 {0}, {1}, 파티 보기", [reigning.name, reigning.label])}>
+          <span>{reigning.generation > 0 ? t("제{0}대 챔피언", [reigning.generation]) : t("{0} 챔피언", [reigning.label])}</span><b>{reigning.name}</b>
         </button> : <span className="ho-fact ho-champ" data-wait={champions ? undefined : ""}><b>{" "}</b></span>}
       </div>
       <div className="ho-entry">
         <span className="ho-fig" aria-hidden="true" data-fit><span>League</span><BrandMark className="ho-wing" /></span>
-        {keys.length > 0 && <nav className="ho-fact ho-keys" aria-label="바로 가기">{keys}</nav>}
+        {keys.length > 0 && <nav className="ho-fact ho-keys" aria-label={t("바로 가기")}>{keys}</nav>}
       </div>
     </div>
 
-    {pop && <ChampionSheet name={pop.name} line={pop.line} generation={pop.generation} genText={pop.label} reigning={pop.key === reigning?.key}
+    {pop && <ChampionSheet name={pop.name} line={"slabel" in pop ? championLine(pop) : pop.line} generation={pop.generation} genText={pop.label} reigning={pop.key === reigning?.key}
       party={pop.party} sets={pop.sets} regulationId={pop.regulationId} onClose={() => setPop(null)}>
-      <Button variant="second" data-tab="champions" onClick={() => { setPop(null); go("champions"); }}>명예의 전당 보기</Button>
-      <Button variant="main" onClick={() => { setPop(null); go("records", { trainer: pop.name }); }}>{pop.name} 기록 보기</Button>
+      <Button variant="second" data-tab="champions" onClick={() => { setPop(null); go("champions"); }}>{t("명예의 전당 보기")}</Button>
+      <Button variant="main" onClick={() => { setPop(null); go("records", { trainer: pop.name }); }}>{t("{0} 기록 보기", [pop.name])}</Button>
     </ChampionSheet>}
   </div>);
 }

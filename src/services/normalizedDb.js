@@ -1,4 +1,5 @@
 import { supa as client } from "../storage.js";
+import { t } from "../i18n/t.js";
 
 const DATA_SCHEMA = import.meta.env.VITE_YPL_DATA_SCHEMA || "public";
 export const CHAMPIONS_EVENT_SELECT_FIELDS = DATA_SCHEMA === "ypl_schema_validation"
@@ -36,7 +37,7 @@ export const NORMALIZED_DATA_SCHEMA = DATA_SCHEMA;
 
 // also handed to the pure modules (playerRename, recordsExport) by their screens, so node tests never load the connection
 export function db() {
-  if (!client) throw new Error("데이터베이스 연결이 설정되지 않았습니다.");
+  if (!client) throw new Error(t("데이터베이스 연결이 설정되지 않았습니다."));
   return client.schema(DATA_SCHEMA);
 }
 
@@ -56,7 +57,7 @@ export async function getEvent(eventId) {
     .eq("id", eventId)
     .maybeSingle();
 
-  if (error) fail(error, "대회 정보를 불러오지 못했습니다.");
+  if (error) fail(error, t("대회 정보를 불러오지 못했습니다."));
   return data || null;
 }
 
@@ -64,6 +65,6 @@ export async function getEvent(eventId) {
 // ponytail: 선수 전체 읽기, 수천 명이 되면 같은 식의 생성 열을 두고 그 열로 거른다.
 export async function loadPlayerNames() {
   const { data, error } = await db().from("players").select("id, display_name");
-  if (error) fail(error, "참가자 정보를 확인하지 못했습니다.");
+  if (error) fail(error, t("참가자 정보를 확인하지 못했습니다."));
   return data || [];
 }

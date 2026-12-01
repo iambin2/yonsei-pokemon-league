@@ -152,14 +152,14 @@ function existingFlags(data, meta, deltas, seasonName) {
 
 export function revertBracketRecord(data, bracketId) {
   const bracket = (data.brackets || []).find((item) => item.id === bracketId);
-  if (!bracket?.applied) return { data, changed: false, reason: "기록에 반영된 대진표가 아닙니다." };
+  if (!bracket?.applied) return { data, changed: false, reason: "기록에 반영된 대진표가 아닙니다." }; // i18n-keep: 관리자만 봄
   const meta = bracket.applied.recordMeta;
   const roundId = bracket.applied.roundId;
   if (!meta || !roundId) {
     return {
       data,
       changed: false,
-      reason: "이 기록은 동기화 기능이 생기기 전에 반영되어 자동으로 되돌릴 정보가 없습니다. 테스트 데이터라면 로컬 데이터를 초기화한 뒤 다시 테스트해 주세요.",
+      reason: "이 기록은 동기화 기능이 생기기 전에 반영되어 자동으로 되돌릴 정보가 없습니다. 테스트 데이터라면 로컬 데이터를 초기화한 뒤 다시 테스트해 주세요.", // i18n-keep: 관리자만 봄
     };
   }
 

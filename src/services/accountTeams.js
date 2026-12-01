@@ -1,4 +1,5 @@
 import { visitorSignedIn, visitorToken } from "./visitorAuth.js";
+import { t } from "../i18n/t.js";
 
 /* 계정에 팀과 배틀 기록 (docs/db/account_teams.sql, 2026-11-16 시안 5의 A).
    구글로 로그인하면 팀 빌더의 내 팀은 계정에서 읽고 계정에 저장하고, 배틀의 기록 탭은 계정의 배틀을 이 기기의 배틀과 합쳐 보인다.
@@ -28,14 +29,14 @@ export function mergeBattles(device = [], account = []) {
 
 async function call(path, { method = "GET", body, prefer } = {}) {
   const bearer = await visitorToken();
-  if (!bearer) throw Object.assign(new Error("로그인이 만료되었습니다. 다시 로그인해 주세요."), { signedOut: true });
+  if (!bearer) throw Object.assign(new Error(t("로그인이 만료되었습니다. 다시 로그인해 주세요.")), { signedOut: true });
   const response = await fetch(`${URL_BASE}rest/v1/${path}`, {
     method, body: body ? JSON.stringify(body) : undefined,
     headers: { apikey: KEY, Authorization: `Bearer ${bearer}`, "Content-Type": "application/json", ...(prefer ? { Prefer: prefer } : {}) },
   }).catch(() => null);
-  if (!response) throw Object.assign(new Error("연결이 끊겼습니다. 연결을 확인하고 다시 시도해 주세요."), { status: 0 });
+  if (!response) throw Object.assign(new Error(t("연결이 끊겼습니다. 연결을 확인하고 다시 시도해 주세요.")), { status: 0 });
   const json = await response.json().catch(() => null);
-  if (!response.ok) throw Object.assign(new Error(json?.message || "잠시 뒤 다시 시도해 주세요."), { status: response.status, code: json?.code });
+  if (!response.ok) throw Object.assign(new Error(json?.message || t("잠시 뒤 다시 시도해 주세요.")), { status: response.status, code: json?.code });
   return json;
 }
 const off = async run => {
@@ -48,7 +49,7 @@ export const readAccountTeams = () => off(async () => (await call("account_teams
 // one or more teams written to the account (a new one, or the same id again)
 export function putAccountTeams(teams) {
   const list = (Array.isArray(teams) ? teams : [teams]).filter(Boolean);
-  if (list.some(t => !teamFits(t))) return Promise.reject(new Error("팀이 너무 커서 계정에 저장하지 못했습니다."));
+  if (list.some(t => !teamFits(t))) return Promise.reject(new Error(t("팀이 너무 커서 계정에 저장하지 못했습니다.")));
   return call("account_teams?on_conflict=auth_user_id,id", { method: "POST", body: list.map(teamRow), prefer: "resolution=merge-duplicates,return=minimal" });
 }
 export const deleteAccountTeam = id => call(`account_teams?id=eq.${encodeURIComponent(id)}`, { method: "DELETE", prefer: "return=minimal" });
