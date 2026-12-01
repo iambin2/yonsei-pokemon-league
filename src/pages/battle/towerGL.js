@@ -540,14 +540,14 @@ void main() {
       float insetMask = inX * inY;
       // Subtle vertical architectural light gradient inside the illuminated doorway (brighter toward threshold)
       vec3 portalCol = mix(uSignal, mix(uSignal, uWon, 0.18), (1.0 - vU.y) * (uHC > 0.5 ? 0.0 : 0.65));
-      // live fills the doorway; the resting next door is a clean inset illuminated monolith inside the cavity
-      c = mix(c, portalCol, min(1.0, isLive * mix(0.85, 1.0, insetMask) + insetMask * isNext));
+      // live fills the doorway in one colour (an 85% rim round it read as an amber outline as the camera went in, 2026-12-01);
+      // the resting next door is a clean inset illuminated monolith inside the cavity
+      c = mix(c, portalCol, min(1.0, isLive + insetMask * isNext));
     }
   } else if (mat < 6.5) {
     // Deep 3D portal jambs, ceiling soffit, and threshold sill
     float toLive = v > 2.0 ? clamp(v - 2.0, 0.0, 1.0) : 0.0;
     float isLive = v < -0.01 ? clamp(-v, 0.0, 1.0) : v > 2.0 ? 1.0 - toLive : smoothstep(1.05, 1.95, v);
-    float isNext = v > 2.0 ? toLive : (v > 0.1 && v < 0.8) ? smoothstep(0.05, 0.38, v) : 0.0;
     float isWon = v > 2.0 ? 0.0 : smoothstep(0.75, 1.0, v) * (1.0 - isLive);
     float isSill = vM.w;
     float depth = clamp(vU.x, 0.0, 1.0);
@@ -557,14 +557,10 @@ void main() {
       ? mix(uTread, uFaceDeep, depth * 0.72)
       : mix(mix(uFaceShade, uFaceLit, jambLight * 0.45), uFaceDeep, depth * 0.88);
     c = baseJamb;
-    // Architectural bounce light from won or active doorway onto inner sill and jambs
+    // Bounce light from a won doorway onto inner sill and jambs. The amber door casts none: its sill and jambs read as an amber
+    // outline glinting round the door as the camera went in (2026-12-01, the owner: "호박색 외곽선 같은 것이 반짝이는")
     float bounce = 1.0 - depth * 0.55;
-    if (uHC < 0.5) {
-      c = mix(c, uWon, isWon * (isSill > 0.5 ? 0.42 : 0.18) * bounce);
-      c = mix(c, uSignal, max(isLive, isNext * 0.65) * (isSill > 0.5 ? 0.52 : 0.22) * bounce);
-    } else if (isSill > 0.5) {
-      c = mix(c, uSignal, max(isLive, isNext * 0.85) * 0.65 * bounce);
-    }
+    if (uHC < 0.5) c = mix(c, uWon, isWon * (isSill > 0.5 ? 0.42 : 0.18) * bounce);
   } else if (mat < 7.5) {
     // Gatekeeper twin sliding monolith doors
     c = mix(uFaceDeep, uGateLeaf, (0.76 + 0.24 * ndl) * ao);
