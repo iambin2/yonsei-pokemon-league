@@ -115,7 +115,7 @@ const RULES = {
   "motion: a duration is a token (Motion)": d => /^(transition|animation)/.test(d.prop) && /(?<![\w.-])\d*\.?\d+m?s\b/.test(noVars(d.value)),
   "opacity: 0, 1, a token, or a faint mark (Colour and light)": d => d.prop === "opacity" && !/^(0|1|var\(--opacity-[a-z]+\)|var\(--off\))$/.test(d.value),
   "depth: a z-index is a named step": d => d.prop === "z-index" && !/^(auto|calc\(var\(--z-sticky\) \+ 1\)|var\(--z-[a-z]+\))$/.test(d.value),
-  "set: a Korean word never breaks inside itself; a spaceless run breaks by overflow-wrap (Typesetting)": d => d.prop === "word-break" && !/^(keep-all|normal|inherit)$/.test(d.value),
+  "set: a Korean word never breaks inside itself; a spaceless run breaks by overflow-wrap (Typesetting)": d => d.prop === "word-break" && !/^(keep-all|normal|inherit)$/.test(d.value) && !(d.value === "auto-phrase" && /:lang\(ja\)/.test(d.sel)), // Japanese breaks between phrases, its own way of never breaking a word
   "set: upright only, nothing slants (Typesetting)": d => d.prop === "font-style" && !/^(normal|inherit)$/.test(d.value),
   "set: ragged at the end, never justified or hyphenated (Typesetting)": d => (/^text-align(-last)?$/.test(d.prop) && /justify/.test(d.value)) || (/^(-webkit-)?hyphens$/.test(d.prop) && !/^(none|manual)$/.test(d.value)),
   "set: a paragraph is never centred (Typesetting)": d => /^text-align$/.test(d.prop) && /center/.test(d.value) && d.sel.split(",").some(s => /(^|[\s>])(p|\.prose|\.read|\.nw-body|\.bd-body)\b/.test(s.trim())),

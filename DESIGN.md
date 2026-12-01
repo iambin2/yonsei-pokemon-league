@@ -400,7 +400,7 @@ The page name is the one size outside the four: it is set on the space series (5
 
 **Where a line breaks**
 
-- **Korean breaks between words, never inside one** (`word-break: keep-all` on the body). `word-break: break-all` and `break-word` are never used: they split 트레이너 into 트레이 and 너.
+- **Korean breaks between words, never inside one** (`word-break: keep-all` on the body). `word-break: break-all` and `break-word` are never used: they split 트레이너 into 트레이 and 너. Japanese, which has no spaces, breaks between phrases (`word-break: auto-phrase` under `:lang(ja)`, with the strict line-break rules; where a browser lacks it, between characters), so わざわいのたま never parts in the middle; a Japanese page sets its words, punctuation included, in the Japanese face first.
 - **A run with no space** (an address, a long English name, a code someone typed) may break anywhere (`overflow-wrap: anywhere`), and only inside what people write: a notice, a post, a comment, a form's answers.
 - **No hyphens and no hand breaks.** A break is never forced with `<br>` or a space run in the site's own words (Type).
 - **The last line is never one word alone.** A paragraph is `text-wrap: pretty`; a title is `balance`, so its two lines stand near one length.

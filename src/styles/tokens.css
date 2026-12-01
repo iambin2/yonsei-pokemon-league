@@ -455,8 +455,13 @@ body {
   font-synthesis: none; font-variant-numeric: tabular-nums;
 }
 /* Japanese has no spaces between words: keep-all would hold a whole sentence on one line past the edge, so it breaks between characters,
-   with the strict rules that keep 。、ー and small kana off a line's start (2026-12-01, the site in Japanese) */
-html:lang(ja) body { word-break: normal; line-break: strict; }
+   with the strict rules that keep 。、ー and small kana off a line's start (2026-12-01, the site in Japanese); where the browser can, it breaks
+   between phrases instead (auto-phrase), so a name or a word such as わざわいのたま never parts in the middle (the final native check) */
+html:lang(ja) body { word-break: normal; word-break: auto-phrase; line-break: strict; }
+/* a Japanese page sets Japanese in the Japanese face, its punctuation too (2026-12-01, the final native check: Freesentation drew ！ and ？
+   half as wide as Japanese sets them, "繰り出した!"). Noto comes before Freesentation here; Hangul (a trainer's name) is not in Noto's
+   ranges, so it still falls to Freesentation, and Latin and digits stay Albert Sans */
+html:lang(ja) { --font: "Albert Sans", "YPL Noto JP", "Freesentation", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
 ::selection { background: var(--lit); color: var(--ground); }
 h1, h2, h3, h4, h5, p { margin: 0; }
 p { text-wrap: pretty; }

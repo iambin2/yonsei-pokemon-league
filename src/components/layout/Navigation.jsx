@@ -3,6 +3,7 @@ import Icon from "../common/Icon.jsx";
 import { follow } from "../common/Board.jsx";
 import { viewHref } from "../../services/appRouting.js";
 import { liveRow, t } from "../../i18n/t.js";
+import { lang, onLang } from "../../i18n/lang.js";
 
 /* 폰은 화면 아래 탭 바 다섯 칸, 데스크톱은 상단 바에 같은 다섯. 더보기에는 나머지 화면. */
 export const TABS = [liveRow("home",()=>t("홈"),"home"),liveRow("news",()=>t("공지"),"news"),liveRow("bracket",()=>t("대진표"),"bracket"),liveRow("records",()=>t("기록||Records"),"records"),liveRow("more",()=>t("더보기"),"more")];
@@ -12,9 +13,18 @@ export const NAV_ITEMS = [...TABS, ...MORE_ITEMS].filter(([k]) => k !== "home" &
 export const tabOf = (view, wide = false) => TABS.some(([k]) => k === view) || (wide && MORE_ITEMS.some(([k]) => k === view)) ? view : MORE_ITEMS.some(([k]) => k === view) ? "more" : null;
 
 /* 넓은 데스크톱(1200px 이상)은 더보기 없이 모든 화면을 상단 바에 바로 놓는다. 관리자 로그인은 바닥글의 문(모든 폭)과 더보기에 선다. */
-const WIDE = "(min-width: 1200px)";
-const wideNow = () => typeof window !== "undefined" && Boolean(window.matchMedia?.(WIDE).matches);
-const onWide = fn => { const m = typeof window !== "undefined" && window.matchMedia?.(WIDE); m?.addEventListener("change", fn); return () => m?.removeEventListener("change", fn); };
+/* English and Japanese keys run longer: with the account key beside them the twelve fit one bar only from 1440 (measured 2026-12-01: at
+   1200 the account key was squeezed to 33 in Japanese and cut in English), so below that those languages keep the five and 더보기 */
+const WIDE_FROM = { ko: "(min-width: 1200px)", en: "(min-width: 1440px)", ja: "(min-width: 1440px)" };
+const WIDE = () => WIDE_FROM[lang()] || WIDE_FROM.ko;
+const wideNow = () => typeof window !== "undefined" && Boolean(window.matchMedia?.(WIDE()).matches);
+const onWide = fn => {
+  if (typeof window === "undefined") return () => {};
+  const qs = [...new Set(Object.values(WIDE_FROM))].map(q => window.matchMedia?.(q)).filter(Boolean);
+  qs.forEach(m => m.addEventListener("change", fn));
+  const off = onLang(fn);
+  return () => { qs.forEach(m => m.removeEventListener("change", fn)); off(); };
+};
 export const useWideNav = () => useSyncExternalStore(onWide, wideNow, () => false);
 /* the desktop top bar holds all twelve on one line: where English and Japanese run long, the bar takes the shorter word players use
    ("||top bar" keys; Korean reads as before), and the page itself keeps its full name */

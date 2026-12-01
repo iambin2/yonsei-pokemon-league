@@ -65,6 +65,10 @@
   /* the line is the word's width, but never under 20: a one-letter word (홈) keeps a line the eye reads as a line, centred on it */
   .navlinks .navlink:is([aria-current="page"], [data-current])::before { left: min(var(--s3), calc(50% - var(--s5) / 2)); right: min(var(--s3), calc(50% - var(--s5) / 2)); }
   .navlink:is([aria-current="page"], [data-current]) { color: var(--lit); font-weight: 700; }
+  /* English and Japanese keys run longer than Korean: their twelve stand 4 from each side instead of 12, so the account key keeps its words
+     beside them at 1440 even on event day, when the live mark and its word stand there too (measured 2026-12-01: at 12 nothing was left
+     over; at 8 the account key read "S…" and "ログイ…" on event day) */
+  html:is(:lang(en), :lang(ja)) .navlink { padding: 0 var(--s1); }
   .navlink[aria-expanded="true"] { color: var(--lit); }
   @media (hover: hover) { .navlink:hover { color: var(--lit); } }
 }

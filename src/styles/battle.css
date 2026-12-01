@@ -2,7 +2,9 @@
    Battle (DESIGN.md "Battle"): the pages around the match, on the board. The match itself is the stage, battle-stage.css.
    ========================================================================== */
 
-.bt-page { display: grid; gap: var(--s5); }
+/* the page's one column is the page's width, never its widest child's: the tab line scrolls inside it (2026-12-01: Japanese tabs, wider
+   than a 390 phone, stretched the column to 380 and pushed the tower and its ranking 30 past the screen's edge) */
+.bt-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
 .bt-intro { margin-top: calc(var(--s3) - var(--s5)); }
 
 /* ---------- before the battle (Opening and waiting, redesigned 2026-11-07). The battle is the point, so the arena is the hero: on the
