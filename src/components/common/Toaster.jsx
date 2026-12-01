@@ -6,7 +6,7 @@ import { DUR, EASE_OUT, reduced } from "./motion.js";
    last 12 into its place as it lights; a newer one covers the one before. push 로 받은 문장을 4.66초 보여 준다. 실패를 알리는 문장은 ! 칸으로 시작한다.
    action({ label, run })이 있으면 밑줄 단어 하나를 달고, 누르면 그 일을 하고 사라진다(되돌리기). */
 const LIFE = 4660;
-const failed = text => /못했|못해|실패|없습니다|확인하지|[Cc]ouldn't|[Cc]an't|[Ff]ailed|できません|失敗/.test(text); // i18n-keep: reads a toast's words in each language for its warning mark
+const failed = text => /못했|못해|실패|없습니다|확인하지|[Cc]ouldn't|[Cc]an't|[Ff]ailed|[Nn]ot found|できません|ませんでした|見つかりません|失敗/.test(text); // i18n-keep: reads a toast's words in each language for its warning mark
 
 function Toast({ item, index, onGone, onAct }) {
   const ref = useRef(null);

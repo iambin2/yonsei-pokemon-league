@@ -704,7 +704,7 @@ function BracketList({ g, nameOf, me=null, battles=[] }){
 /* a name's row is 32 and stands on its line; a match's two lines are 40 apart (a pair), matches 64 apart; the champion's 32 name 44 */
 const BK_ROW_H=32, BK_D=40, BK_GAP=64, BK_CHAMP_H=44, BK_INSET=12;
 /* a round has one name wherever it is written: the tree's columns, the draw, the match sheet, result entry */
-const roundName=(len)=>len===1?t("결승"):len===2?t("4강"):len===4?t("8강"):t("{0}강",[len*2]);
+const roundName=(len)=>len===1?t("결승"):len===2?t("4강||semifinal round"):len===4?t("8강"):t("{0}강",[len*2]);
 const roundLabel=(g,ri)=>g.kind==="double"?t("승자조 {0}라운드",[ri+1]):roundName(g.rounds[ri].length);
 const lbRoundName=(li)=>t("패자조 {0}라운드",[li+1]);
 /* 진행 중인 단일 토너먼트의 지금 라운드: 승자가 정해지지 않은 첫 라운드와 그 라운드에서 끝난 경기 수 (상태 띠) */
@@ -1313,7 +1313,7 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
     {b.projection?.topology===GROUP_TOPOLOGY&&<GroupStageBoard b={b} admin={admin&&!locked} busy={matchMutationBusy}
       run={runGroup} nameOf={nameOf} battles={battles} startable={battleStartable} refresh={()=>void refreshNormalized?.()}/>}
     {b.projection?.topology===GROUP_TOPOLOGY&&b.knockout&&<>
-      <h2 className="t20 bk-final-h">{t("본선")}</h2>
+      <h2 className="t20 bk-final-h">{t("본선||main bracket after groups")}</h2>
       {editAdmin&&!(res&&res.done)&&<ResultEntry g={b.knockout} nameOf={nameOf} busy={matchMutationBusy} onPick={pickGroupFinal} outcomeOn={Boolean(outcomes)} onOutcome={saveOutcome} onDepart={departures?saveDeparture:null} {...pickProps} {...swapProps} reports={reports} winsOf={id=>winsNeeded(b,id)}
         battles={battles} startable={battleStartable} eventId={b.eventId} onBattleChanged={()=>void refreshNormalized?.()}/>}
       <TabsLine value={shape} onChange={setShape} options={[["tree",t("대진표")],["list",t("목록")]]} label={t("보기")}/>

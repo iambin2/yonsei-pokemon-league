@@ -263,7 +263,7 @@ export function OfficialSubmissionPanel({
       </div>
       {/* an event that takes no party now says why under its name, and nothing it cannot use stands (2026-11-23 audit, Q-15) */}
       {blocked ? <ul className="tb-blocked">{errors.slice(0, 8).map((message, index) => <li className="error" key={`b-${index}`}><Bang />{message}</li>)}</ul>
-        : <Steps labels={[t("팀 고르기"), t("확인"), t("제출")]} at={at} />}
+        : <Steps labels={[t("팀 고르기"), t("확인||review step"), t("제출")]} at={at} />}
 
       {justSubmitted ? <div className="inv tb-submitted" role="status">
         <Icon n="check" size={20} />

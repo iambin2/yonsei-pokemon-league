@@ -114,7 +114,7 @@ function Stepper({ value, min, max, onChange, label }) {
     <div className="calc-stepper" role="group" aria-label={label}>
       <button type="button" className="press" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={t("{0} 내리기", [label])}><Icon n="minus" size={16} /></button>
       <output className={value ? "on" : ""}>{signed(value)}</output>
-      <button type="button" className="press" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={t("{0} 올리기", [label])}><Icon n="plus" size={16} /></button>
+      <button type="button" className="press" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={t("{0} 올리기||raise a stat", [label])}><Icon n="plus" size={16} /></button>
     </div>
   );
 }

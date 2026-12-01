@@ -111,7 +111,7 @@ const compareHistoryRecency = (a, b) => {
   return String(a?.id || "").localeCompare(String(b?.id || ""));
 };
 
-const RECORD_TABS = [liveRow("trainer", () => t("트레이너||Trainers")), liveRow("tour", () => t("대회")), liveRow("pokemon", () => t("포켓몬")), liveRow("rank", () => t("랭킹"))];
+const RECORD_TABS = [liveRow("trainer", () => t("트레이너||Trainers")), liveRow("tour", () => t("대회||events tab")), liveRow("pokemon", () => t("포켓몬")), liveRow("rank", () => t("랭킹"))];
 // 옛 기록은 포켓몬을 한글 이름으로만 안다. 전당과 같은 사전으로 그림을 찾는다.
 let artwork = new Map();
 const pictureOf = (name, spriteName) => spriteName ? spriteUrl(spriteName) : resolveHallOfFameArtwork({ name }, artwork);

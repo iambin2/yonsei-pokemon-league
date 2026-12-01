@@ -178,7 +178,7 @@ export default function TitlesPage({ data, admin, setModal, go }) {
 
     {g && <div key={g.key}>
       <div className="stack tl-board">
-        {g.desc && <div className="pn tl-rule"><span className="t12 dim">{t("조건")}</span><b className="t15">{titleWord(g.desc)}</b></div>}
+        {g.desc && <div className="pn tl-rule"><span className="t12 dim">{t("조건||title requirement")}</span><b className="t15">{titleWord(g.desc)}</b></div>}
         {g.key === "champion" ? <ChampionLine medals={medals} desk={desk} />
           : g.key === "type" ? <MedalBoard medals={medals} cols={TYPE_COLS} label={titleWord(g.name)} />
           : g.key === "region" ? <RegionLine medals={medals} desk={desk} />

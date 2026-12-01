@@ -23,7 +23,7 @@ function cleanDisplayValue(value) {
 export function displayTeamName(value) {
   const next = cleanDisplayValue(value);
   if (/^\d+\s*팀$/i.test(next)) return next.replace(/\s+/g, "");
-  if (/^\d+$/.test(next)) return t("{0}팀", [next]);
+  if (/^\d+$/.test(next)) return t("{0}팀||team name", [next]);
   return next;
 }
 
@@ -492,7 +492,7 @@ function singleEliminationFinishMap(graph) {
         const cut = (round?.length || 0) * 2;
         result.set(loser, {
           placement: cut === 4 ? "sf" : "participant",
-          resultLabel: t("{0}강", [cut]),
+          resultLabel: t("{0}강||final placement", [cut]),
           rank: null,
         });
       }
