@@ -92,4 +92,6 @@ User feedback: "애니메이션 자체는 좋은데, 뭔가 묘하게 번쩍이�
 | The align eased out3 from a camera at rest | Eye 9.24 to 4.28 in 70 ms: the tower leapt at the eye | The align eases in and out |
 | The dive's swoosh was the session's first sound on the silent tab, so the effect buses (a convolver each) were built in the scene, or by an idle warm-up that landed mid-dive | 50 to 78 ms long tasks during the dive, two or three a run (`sfx.js strip`) | The tab warms the sound (`warmSound` in `useWarm`); `warmWire` waits for the context instead of giving up before it is made, and builds a bus only in an idle stretch of 40 ms or more (or after 3 s) |
 
+| The live door lit its own jambs and sill amber (bounce light) and kept an 85% rim inside the opening; the owner: "호박색 외곽선? 같은 것이 반짝이는", the shimmer meant from the start | As the door filled the screen these read as an amber frame, thin slivers glinting at the jambs' edges as the angle turned, and the frame stayed lit after the opening went dark | The amber door casts no bounce and fills its opening in one colour; a won door's white bounce stays |
+
 After: six runs with sound on, no long task and no frame over 25 ms from the door lighting to the dark. Not recorded: the real tab through the PGlite harness, desktop 1440, a real phone, and the handoff of the dark to team preview (`liftArrive`).
