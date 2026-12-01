@@ -45,9 +45,17 @@ export function liveRow(key, ...words) {
 
 // each catalog is its own file the build splits off, read once; the battle function's bundle never calls this
 const files = () => import.meta.glob(["./en.json", "./ja.json"], { import: "default" });
+// the game's names in Japanese (move, item, ability, nature; scripts/build-names-ja.mjs) come with the Japanese catalog
+const nameFiles = () => import.meta.glob(["../data/names-ja.json"], { import: "default" });
+const names = {};
 export async function loadCatalog(to) {
   if (catalogs[to]) return;
-  catalogs[to] = await files()[`./${to}.json`]();
+  const [catalog, table] = await Promise.all([files()[`./${to}.json`](), to === "ja" ? nameFiles()["../data/names-ja.json"]() : null]);
+  if (table) names[to] = table;
+  catalogs[to] = catalog;
 }
+/* the names of moves, items, abilities and natures in the reader's language, by Showdown id; null for English (the names are
+   Showdown's own) and for Korean (the team builder's own table, src/data/teamBuilderLocalization.js) */
+export const gameNames = () => names[lang()] || null;
 export const catalogReady = () => Boolean(catalogs[lang()]);
 export const setCatalogForTest = (to, catalog) => { catalogs[to] = catalog; };

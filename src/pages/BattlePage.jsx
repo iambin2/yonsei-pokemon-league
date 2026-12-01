@@ -74,8 +74,8 @@ export function useResources() {
   useEffect(() => {
     let live = true;
     // what each move, ability and item does (the games' own Korean words, or Showdown's English) loads with the rest; the battle never waits on it alone
-    const text = lang === "en" ? import("../data/battle-text-en.json") : import("../data/battle-text-ko.json");
-    const info = lang === "en" ? import("../data/battle-info-en.json") : import("../data/battle-info-ko.json");
+    const text = lang === "en" ? import("../data/battle-text-en.json") : lang === "ja" ? import("../data/battle-text-ja.json") : import("../data/battle-text-ko.json");
+    const info = lang === "en" ? import("../data/battle-info-en.json") : lang === "ja" ? import("../data/battle-info-ja.json") : import("../data/battle-info-ko.json");
     Promise.all([text, championsData.load(), info.catch(() => null)])
       .then(([text, detail, info]) => { if (live) setRes({ text: text.default, detail, info: info?.default || null, lang }); }, error => { if (live) setRes({ error, retry: () => { setRes(null); setTries(n => n + 1); } }); });
     return () => { live = false; };
@@ -253,12 +253,10 @@ function NoTeams() {
 }
 // the name is asked on the press, not by a key that will not press: an empty name focuses the field and says why
 // the battle's language (배틀 화면의 언어), each language named in its own words; the label says both, so it is found in either
-// 日本語 joins the battle's switch once the battle's Japanese words are in (docs/superpowers/plans/2026-12-01-site-languages.md Task 6)
-const BATTLE_LANGS = LANGS.slice(0, 2);
 function LangQuestion({ id }) {
   const lang = useLang();
   return <Question id={id} label={t("언어 (Language)")} group>
-    <Choice name={id} options={BATTLE_LANGS.map(([, word]) => word)} value={BATTLE_LANGS.find(([key]) => key === lang)?.[1]} onChange={word => setLang(BATTLE_LANGS.find(([, w]) => w === word)[0])} />
+    <Choice name={id} options={LANGS.map(([, word]) => word)} value={LANGS.find(([key]) => key === lang)?.[1]} onChange={word => setLang(LANGS.find(([, w]) => w === word)[0])} />
   </Question>;
 }
 // a sentinel the name field compares against; it is shown in the battle's language where it is drawn

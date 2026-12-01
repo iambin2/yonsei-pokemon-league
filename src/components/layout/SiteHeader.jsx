@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import Icon from "../common/Icon.jsx";
 import Menu from "../common/Menu.jsx";
 import { THEMES } from "./themes.js";
+import { LANGS, setLang } from "../../i18n/lang.js";
+import { useLang } from "../../i18n/useLang.js";
 import { VISITOR_EVENT, accountsEnabled, accountsReady, myPlayerLink, visitorSignedIn } from "../../services/visitorAuth.js";
 import { useSlideLine } from "../common/Board.jsx";
 import { TABS, WIDE_TABS, current, tabOf, useWideNav } from "./Navigation.jsx";
@@ -91,6 +93,7 @@ export default function SiteHeader({ view, onNavigate, dark, themePref = "dark",
   const themeRef = useRef(null);
   const [themeOpen, setThemeOpen] = useState(false);
   const icon = contrast ? "contrast" : dark ? "sun" : "moon";
+  const siteLang = useLang();
   const themeName = THEMES.find(([key]) => key === themePref)?.[1] || "어둡게";
   const themeLabel = `화면, 지금 ${themeName}${contrast ? ", 고대비" : ""}`;
   return (
@@ -118,6 +121,9 @@ export default function SiteHeader({ view, onNavigate, dark, themePref = "dark",
           ...THEMES.map(([key, label]) => ({ key, label, current: key === themePref, onSelect: () => { if (key !== themePref) onTheme?.(key); } })),
           { key: "sep-contrast", sep: true },
           { key: "contrast", label: "고대비", checked: contrast, keepOpen: true, onSelect: () => onToggleContrast?.() },
+          // the site's language, each named in its own words so it is found in any of them (src/i18n/lang.js)
+          { key: "sep-lang", sep: true },
+          ...LANGS.map(([key, label]) => ({ key: `lang-${key}`, label, current: key === siteLang, onSelect: () => { if (key !== siteLang) setLang(key); } })),
         ]} />}
     </header>
   );

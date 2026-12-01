@@ -1,7 +1,25 @@
 /* 사이트의 모든 날짜는 이 한 곳에서 같은 표기로 바뀐다.
    올해: "10월 4일 (일)", 다른 해: "2025년 10월 4일 (토)", 달까지만: "2026년 8월", 시각이 있으면 뒤에 "오후 4:00".
    받는 값: "2026-10-04", "2026.10.04", "2026.08", "2024년 11월", ISO 시각("2026-10-04T07:00:00Z")과 Date. */
-const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
+import { lang as siteLang } from "../i18n/lang.js";
+
+/* each language says the same parts its own way (2026-12-01, the site in English and Japanese): English "Oct 4 (Sun)", "Oct 4, 2025
+   (Sat)", "Aug 2026", "4:00 PM"; Japanese "10月4日(日)", "2025年10月4日(土)", "2026年8月", "午後4:00". */
+const WEEKDAYS = {
+  ko: ["일", "월", "화", "수", "목", "금", "토"],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  ja: ["日", "月", "火", "水", "木", "金", "土"],
+};
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SAY = {
+  ko: { year: y => `${y}년`, month: (y, m) => `${y}년 ${m}월`, day: (y, m, d, w, thisYear) => `${thisYear ? "" : `${y}년 `}${m}월 ${d}일 (${w})`,
+    clock: (h, mm) => `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${mm}`, join: (day, clock) => `${day} ${clock}` },
+  en: { year: y => String(y), month: (y, m) => `${MONTHS_EN[m - 1]} ${y}`, day: (y, m, d, w, thisYear) => `${MONTHS_EN[m - 1]} ${d}${thisYear ? "" : `, ${y}`} (${w})`,
+    clock: (h, mm) => `${h % 12 || 12}:${mm} ${h < 12 ? "AM" : "PM"}`, join: (day, clock) => `${day} ${clock}` },
+  ja: { year: y => `${y}年`, month: (y, m) => `${y}年${m}月`, day: (y, m, d, w, thisYear) => `${thisYear ? "" : `${y}年`}${m}月${d}日(${w})`,
+    clock: (h, mm) => `${h < 12 ? "午前" : "午後"}${h % 12 || 12}:${mm}`, join: (day, clock) => `${day} ${clock}` },
+};
+const known = l => (SAY[l] ? l : "ko");
 
 function parts(value) {
   if (value instanceof Date || /T\d{2}:\d{2}/.test(String(value ?? ""))) {
@@ -16,21 +34,22 @@ function parts(value) {
   return { y, m, d: d && d <= 31 ? d : null, h: n.length >= 5 ? h : null, min: n.length >= 5 ? min : null };
 }
 
-export function formatDate(value, { now = new Date(), time = false } = {}) {
+export function formatDate(value, { now = new Date(), time = false, lang = siteLang() } = {}) {
   const p = parts(value);
   if (!p) return "";
-  if (!p.m) return `${p.y}년`;
-  if (!p.d) return `${p.y}년 ${p.m}월`;
-  const weekday = WEEKDAY[new Date(p.y, p.m - 1, p.d).getDay()];
-  const day = `${p.y === now.getFullYear() ? "" : `${p.y}년 `}${p.m}월 ${p.d}일 (${weekday})`;
+  const say = SAY[known(lang)];
+  if (!p.m) return say.year(p.y);
+  if (!p.d) return say.month(p.y, p.m);
+  const weekday = WEEKDAYS[known(lang)][new Date(p.y, p.m - 1, p.d).getDay()];
+  const day = say.day(p.y, p.m, p.d, weekday, p.y === now.getFullYear());
   if (!time || p.h == null) return day;
-  return `${day} ${p.h < 12 ? "오전" : "오후"} ${p.h % 12 || 12}:${String(p.min).padStart(2, "0")}`;
+  return say.join(day, say.clock(p.h, String(p.min).padStart(2, "0")));
 }
 
 /* 좁은 줄의 날짜(DESIGN.md "Numbers, dates, time"): 숫자와 점(11.07), 그 옆에 흐린 요일, 시각이 있으면 시계판의 13:00. 일까지 없으면 null. */
-export function dotDate(value) {
+export function dotDate(value, lang = siteLang()) {
   const p = parts(value);
   if (!p?.d) return null;
   const two = n => String(n).padStart(2, "0");
-  return { day: `${two(p.m)}.${two(p.d)}`, weekday: WEEKDAY[new Date(p.y, p.m - 1, p.d).getDay()], clock: p.h == null ? "" : `${two(p.h)}:${two(p.min)}` };
+  return { day: `${two(p.m)}.${two(p.d)}`, weekday: WEEKDAYS[known(lang)][new Date(p.y, p.m - 1, p.d).getDay()], clock: p.h == null ? "" : `${two(p.h)}:${two(p.min)}` };
 }

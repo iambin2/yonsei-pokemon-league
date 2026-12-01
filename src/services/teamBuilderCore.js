@@ -1,4 +1,8 @@
 import { CUP_RULES, DEFAULT_REGULATION_ID, REGULATIONS, TYPE_OPTIONS, KO } from "../data/index.js";
+import { lang } from "../i18n/lang.js";
+import { gameNames } from "../i18n/t.js";
+// the game's names in the reader's language: Korean from the builder's own table, Japanese from names-ja.json, English as Showdown has it
+const NAMES = () => (lang() === "ko" ? KO : gameNames());
 import { toID } from "./championsData.js";
 import { josa } from "./josa.js";
 
@@ -632,11 +636,11 @@ export function calculatedStat(base, sp, key, alignment) {
 }
 
 export function natureName(alignment) {
-  return KO.natures?.[toID(alignment?.name)] || alignment?.name || "";
+  return NAMES()?.natures?.[toID(alignment?.name)] || alignment?.name || "";
 }
 
 export function abilityName(english) {
-  return KO.abilities?.[toID(english)] || english || "";
+  return NAMES()?.abilities?.[toID(english)] || english || "";
 }
 
 export function bilingualName(korean, english) {
@@ -866,12 +870,12 @@ export function moveEnglishName(detailData, id) {
 
 export function itemName(detailData, id) {
   const english = itemEnglishName(detailData, id);
-  return KO.items?.[toID(english)] || KO.items?.[toID(id)] || english;
+  return NAMES()?.items?.[toID(english)] || NAMES()?.items?.[toID(id)] || english;
 }
 
 export function moveName(detailData, id) {
   const english = moveEnglishName(detailData, id);
-  return KO.moves?.[toID(english)] || KO.moves?.[toID(id)] || english;
+  return NAMES()?.moves?.[toID(english)] || NAMES()?.moves?.[toID(id)] || english;
 }
 
 export function itemDisplay(detailData, id) {

@@ -25,3 +25,15 @@ test("a tight row reads digits and dots, with the weekday beside and a clock whe
   assert.deepEqual(dotDate("2026.11.07 13:00"), { day: "11.07", weekday: "토", clock: "13:00" });
   assert.equal(dotDate("2026.08"), null);
 });
+
+test("dates in each language", () => {
+  const now = new Date(2026, 0, 1);
+  assert.equal(formatDate("2026-10-04", { now, lang: "ko" }), "10월 4일 (일)");
+  assert.equal(formatDate("2026-10-04", { now, lang: "en" }), "Oct 4 (Sun)");
+  assert.equal(formatDate("2025-10-04", { now, lang: "en" }), "Oct 4, 2025 (Sat)");
+  assert.equal(formatDate("2026.08", { now, lang: "en" }), "Aug 2026");
+  assert.equal(formatDate("2026-10-04", { now, lang: "ja" }), "10月4日(日)");
+  assert.equal(formatDate("2025-10-04", { now, lang: "ja" }), "2025年10月4日(土)");
+  assert.equal(formatDate(new Date(2026, 9, 4, 16, 0), { now, lang: "en", time: true }), "Oct 4 (Sun) 4:00 PM");
+  assert.equal(formatDate(new Date(2026, 9, 4, 16, 0), { now, lang: "ja", time: true }), "10月4日(日) 午後4:00");
+});

@@ -23,6 +23,8 @@ export function readStoredLang(storage) {
 }
 
 let current = readStoredLang(globalThis.localStorage);
+// the page says its language from the start (screen readers, the browser's own hyphenation and quotes)
+if (typeof document !== "undefined") document.documentElement.lang = current;
 const listeners = new Set();
 
 export const lang = () => current;

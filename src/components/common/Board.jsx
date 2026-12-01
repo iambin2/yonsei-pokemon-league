@@ -3,11 +3,12 @@ import Icon from "./Icon.jsx";
 import Fig from "./Fig.jsx";
 import { standInk } from "./inkCentre.js";
 import { drawRule, forgetLine, light, lightAfter, place, slideLine } from "./motion.js";
+import { lang } from "../../i18n/lang.js";
 
 /* a number with its thousands marked (12,345), from one formatter: toLocaleString makes a new one for every number, 43 ms of the frame a
    ranking stood up in at a phone's speed (2026-11-18, the 도전의 탑 tab) */
-const KO_NUMBER = new Intl.NumberFormat("ko-KR");
-export const koNumber = n => KO_NUMBER.format(n);
+const NUMBER = {};
+export const koNumber = n => (NUMBER[lang()] ||= new Intl.NumberFormat(lang())).format(n);
 
 /* the chosen word's line slides from the word before it (motion.js slideLine); the line itself is the word's own ::before.
    lights: a change of word also lights what the row swaps, even when the page drew the row afresh for the new word. */
