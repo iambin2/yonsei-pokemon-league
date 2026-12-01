@@ -1,6 +1,6 @@
 {
   "컴퓨터": "Computer",
-  "나": "Me",
+  "나": "You",
   "싱글": "Singles",
   "더블": "Doubles",
   "일반": "Standard",
@@ -1429,7 +1429,7 @@
   "새 글 작성": "New post",
   "새 소식을 알림으로 받습니다.": "Get news as alerts.",
   "새 알림": "New",
-  "샘플": "Sample",
+  "샘플": "Sets",
   "샘플로 올릴 포켓몬": "Pokémon to post as a sample",
   "선발전": "Qualifier",
   "선발전 제출": "Qualifier team due",

@@ -19,6 +19,11 @@ import { useItemTitle } from "../components/layout/title.js";
 import { lang } from "../i18n/lang.js";
 import { t } from "../i18n/t.js";
 
+/* the sign-up key's words: an operator may write their own, but the admin fills in 참가 신청 by default, and that default is said in the
+   reader's language; words the operator wrote stay as written */
+const DEFAULT_BUTTON="참가 신청"; // i18n-keep: the default the admin stores, compared as data
+const formButton=f=>(!f?.buttonLabel||f.buttonLabel===DEFAULT_BUTTON?t("참가 신청"):f.buttonLabel);
+
 const fmtDT=iso=>formatDate(iso,{time:true});
 /* a tight row's time: digits and dots on one line (10.28 수 17:18), so a list of applicants keeps one height */
 const rowDT=iso=>{ const d=dotDate(iso); return d?`${d.day} ${d.weekday}${d.clock?" "+d.clock:""}`:fmtDT(iso); };
@@ -199,7 +204,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     const open=hasForm&&!applicationsClosed(a.form);
     // 신청을 받는 동안은 이미 신청한 사람이 같은 자리에서 답을 고친다. 다시 신청하면 다른 사람으로 들어간다.
     const editable=open&&Boolean(a.form.eventId);
-    const main=open?[a.form.buttonLabel||t("참가 신청"),()=>openForm(a.id,false)]:submits[0]?[submits[0][0],()=>openBuilder(submits[0][1])]:hasForm?[t("신청 마감"),null]:null;
+    const main=open?[formButton(a.form),()=>openForm(a.id,false)]:submits[0]?[submits[0][0],()=>openBuilder(submits[0][1])]:hasForm?[t("신청 마감"),null]:null;
     const seconds=open?submits:submits.slice(1);
     const others=all.filter(x=>x.id!==a.id).slice(0,5);
     /* 링크 공유 and 캘린더에 추가 (2026-11-22): the home-screen app has no address bar to copy, and a player kept the day by hand */
@@ -384,7 +389,7 @@ function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=
   const signOut=()=>{ signOutVisitor(); setAcct({ready:true,signedIn:false,row:null}); };
   // 신청 수정은 공지 아래쪽에서 열린다: 한 장과 그 단계마다 맨 위에서 시작한다
   useLayoutEffect(()=>{ window.scrollTo(0,0); },[held,done]);
-  const title=edit?t("신청 수정"):form.buttonLabel||t("참가 신청");
+  const title=edit?t("신청 수정"):formButton(form);
   const find=async()=>{
     const next={};
     if(!registrationName.trim()) next.name=t("참가자 이름을 입력해 주세요.");
