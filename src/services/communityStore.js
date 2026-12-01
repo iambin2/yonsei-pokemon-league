@@ -2,6 +2,7 @@ import { getData, setData, supa } from "../storage.js";
 import { readAll } from "./pagedRead.js";
 import { PIN_DENIED, applyLocalWrite, assembleCommunityItems } from "./communityItems.js";
 import { visitorToken } from "./visitorAuth.js";
+import { t } from "../i18n/t.js";
 
 /* 방문자가 자유롭게 쓰는 공간(자유게시판, 샘플과 파티 소개글, 사설 대진표)은 community_items 표에 행 단위로 둔다.
    - 쓰기는 community_write 함수로만 들어간다. 한 사람의 쓰기가 남의 글을 건드릴 수 없고, 비밀번호는 서버가 닫힌 표와 대조한다.
@@ -22,7 +23,7 @@ export const accountWriting = () => accountColumn === true;
 const asVisitor = async () => { const token = await visitorToken().catch(() => null); return builder => (token ? builder.setHeader("Authorization", `Bearer ${token}`) : builder); };
 
 export async function readCommunity(key) {
-  if (!BOARD_OF[key]) throw new Error(`알 수 없는 저장 키: ${key}`);
+  if (!BOARD_OF[key]) throw new Error(`알 수 없는 저장 키: ${key}`); // i18n-keep: 개발자만 보는 코드 오류
   if (!supa) {
     const value = await getData(key);
     return Array.isArray(value?.items) ? value.items : [];
@@ -64,14 +65,14 @@ async function write(key, action, { id, parentId = null, payload = null, secret 
   if (!supa) {
     if (action === "verify") return "ok";
     const next = applyLocalWrite(await readCommunity(key), { action, id, parentId, payload, secret });
-    if (!(await setData(key, { items: next }))) throw new Error("잠시 뒤 다시 시도해 주세요.");
+    if (!(await setData(key, { items: next }))) throw new Error(t("잠시 뒤 다시 시도해 주세요."));
     return "ok";
   }
   const { data, error } = await signed(supa.rpc("community_write", {
     p_action: action, p_board: BOARD_OF[key], p_id: id, p_parent_id: parentId, p_payload: payload, p_secret: secret, p_pin: pin,
   }));
   if (error) throw new Error(error.message);
-  if (data !== "ok" && action !== "verify") throw new Error(PIN_DENIED[data] || "잠시 뒤 다시 시도해 주세요.");
+  if (data !== "ok" && action !== "verify") throw new Error(PIN_DENIED[data] || t("잠시 뒤 다시 시도해 주세요."));
   return data;
 }
 
@@ -102,7 +103,7 @@ export async function shareLink(params, title = "") {
     catch (error) { if (error?.name === "AbortError") return "cancelled"; }
   }
   try { await navigator.clipboard.writeText(url); return "copied"; }
-  catch { window.prompt("주소를 복사해 주세요.", url); return "prompted"; }
+  catch { window.prompt(t("주소를 복사해 주세요."), url); return "prompted"; }
 }
 
 /* 게시판 사진과 신고 (docs/db/handover_features.sql, 2026-11-22, the owner's draft 10 A).
@@ -110,8 +111,8 @@ export async function shareLink(params, title = "") {
 const STORAGE_BASE = String(import.meta.env?.VITE_SUPABASE_URL || "").replace(/\/?$/, "/");
 const STORAGE_KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY || "";
 export async function uploadBoardImage(file) {
-  if (!STORAGE_KEY || !file) throw new Error("사진을 올릴 수 없습니다.");
-  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("사진을 읽지 못했습니다."); });
+  if (!STORAGE_KEY || !file) throw new Error(t("사진을 올릴 수 없습니다."));
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(t("사진을 읽지 못했습니다.")); });
   let blob = null;
   for (const [side, quality] of [[1280, 0.82], [1280, 0.6], [960, 0.6]]) {
     const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
@@ -120,11 +121,11 @@ export async function uploadBoardImage(file) {
     blob = await new Promise(done => canvas.toBlob(done, "image/webp", quality));
     if (blob && blob.size <= 512 * 1024) break;
   }
-  if (!blob || blob.size > 512 * 1024 || blob.type !== "image/webp") throw new Error("사진이 너무 큽니다.");
+  if (!blob || blob.size > 512 * 1024 || blob.type !== "image/webp") throw new Error(t("사진이 너무 큽니다."));
   const now = new Date(), path = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}/${newCommunityId()}.webp`;
   const response = await fetch(`${STORAGE_BASE}storage/v1/object/board/${path}`, {
     method: "POST", body: blob, headers: { apikey: STORAGE_KEY, Authorization: `Bearer ${STORAGE_KEY}`, "Content-Type": "image/webp" },
   }).catch(() => null);
-  if (!response?.ok) throw new Error("사진을 올리지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+  if (!response?.ok) throw new Error(t("사진을 올리지 못했습니다. 잠시 뒤 다시 시도해 주세요."));
   return `${STORAGE_BASE}storage/v1/object/public/board/${path}`;
 }

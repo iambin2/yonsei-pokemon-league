@@ -5,6 +5,7 @@ import Button from "./Button.jsx";
 import Icon from "./Icon.jsx";
 import Modal from "./Modal.jsx";
 import { siteAlert } from "./SiteDialog.jsx";
+import { t } from "../../i18n/t.js";
 
 /* 알림: 켜기 전에 이유를 먼저 말하는 시트를 띄우고, 끄기는 바로 한다.
    알림 화면이 스위치 줄과 종류 판(PushBoard)으로 쓴다.
@@ -34,33 +35,33 @@ export function usePush(title) {
       if (on) { await disablePush(); setKinds(null); } else { await enablePush(); loadKinds(); }
       setOn(!on); setAsk(false);
     }
-    catch (error) { const why = error?.message || "잠시 뒤 다시 시도해 주세요."; if (ask) setFail(why); else siteAlert("알림 설정을 바꾸지 못했습니다.", why); }
+    catch (error) { const why = error?.message || t("잠시 뒤 다시 시도해 주세요."); if (ask) setFail(why); else siteAlert(t("알림 설정을 바꾸지 못했습니다."), why); }
     finally { setBusy(false); }
   };
   const press = () => {
-    if (mode === "unsupported") return siteAlert("이 브라우저에서는 알림을 켤 수 없습니다.", "카카오톡이나 디스코드 안에서 열었다면 최신 Chrome이나 Safari에서 다시 열어 주세요.");
+    if (mode === "unsupported") return siteAlert(t("이 브라우저에서는 알림을 켤 수 없습니다."), t("카카오톡이나 디스코드 안에서 열었다면 최신 Chrome이나 Safari에서 다시 열어 주세요."));
     if (on) return flip();
     setFail(""); setAsk(true);
   };
   const pressKind = async ({ kind, personal }) => {
-    if (personal && !kinds.linked) return siteAlert("구글 계정으로 로그인한 기기에서 받습니다.", "내 기록에서 구글 계정으로 로그인한 뒤 다시 켜 주세요.");
+    if (personal && !kinds.linked) return siteAlert(t("구글 계정으로 로그인한 기기에서 받습니다."), t("내 기록에서 구글 계정으로 로그인한 뒤 다시 켜 주세요."));
     setBusy(true);
     try { setKinds(await savePushKinds(toggleKind(kinds.kinds, kind))); }
-    catch (error) { siteAlert("알림 설정을 바꾸지 못했습니다.", error?.message || "잠시 뒤 다시 시도해 주세요."); }
+    catch (error) { siteAlert(t("알림 설정을 바꾸지 못했습니다."), error?.message || t("잠시 뒤 다시 시도해 주세요.")); }
     finally { setBusy(false); }
   };
   // notifications already refused in the browser: the key could only fail, so the sheet says what to do instead of offering it
   const blocked = mode === "ready" && typeof Notification !== "undefined" && Notification.permission === "denied";
-  const say = mode === "install" ? "아이폰과 아이패드는 Safari의 공유 버튼에서 홈 화면에 추가한 뒤, 그 앱의 알림 화면에서 알림을 켤 수 있습니다."
-    : blocked ? "브라우저 설정에서 이 사이트의 알림을 허용해 주세요." : fail;
+  const say = mode === "install" ? t("아이폰과 아이패드는 Safari의 공유 버튼에서 홈 화면에 추가한 뒤, 그 앱의 알림 화면에서 알림을 켤 수 있습니다.")
+    : blocked ? t("브라우저 설정에서 이 사이트의 알림을 허용해 주세요.") : fail;
   const sheet = ask && <Modal title={title} onClose={() => setAsk(false)}>
     {say && <div className="push-ask">
       <p className="pn2 push-note t12 reg dim" role={mode === "install" ? undefined : "alert"}><Icon n="info" size={20} /><span>{say}</span></p>
     </div>}
     {/* the way back first, the main action last and larger, on the sheet's bottom edge as every sheet's pair */}
     <div className="modal-actions">
-      <Button variant="second" onClick={() => setAsk(false)}>나중에</Button>
-      {mode === "ready" && !blocked && <Button variant="main" icon="check" disabled={busy} onClick={flip}>알림 받기</Button>}
+      <Button variant="second" onClick={() => setAsk(false)}>{t("나중에")}</Button>
+      {mode === "ready" && !blocked && <Button variant="main" icon="check" disabled={busy} onClick={flip}>{t("알림 받기")}</Button>}
     </div>
   </Modal>;
   return { mode, on, busy, checked, press, sheet, kinds, pressKind };
@@ -82,9 +83,9 @@ export function PushBoard({ push }) {
   if (mode === "none") return null;
   const board = !on || kinds;
   return <>
-    <div className="stack opens"><SwitchRow label="이 기기 알림" on={on} disabled={busy} onClick={press} /></div>
+    <div className="stack opens"><SwitchRow label={t("이 기기 알림")} on={on} disabled={busy} onClick={press} /></div>
     {board && <div className="push-group">
-      <p className="t12 dim push-label">받을 알림</p>
+      <p className="t12 dim push-label">{t("받을 알림")}</p>
       <div className="stack opens push-board">
         {PUSH_KINDS.map(k => {
           const lit = on && kinds.kinds.includes(k.kind) && (!k.personal || kinds.linked);

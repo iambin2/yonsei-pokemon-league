@@ -10,14 +10,14 @@ const toID = (text) => String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "
 const clean = (value) => String(value || "").trim();
 
 const GENERATION_REGIONS = [
-  [151, "관동"], [251, "성도"], [386, "호연"], [493, "신오"], [649, "하나"],
-  [721, "칼로스"], [809, "알로라"], [898, "가라르"], [905, "히스이"], [1025, "팔데아"],
+  [151, "관동"], [251, "성도"], [386, "호연"], [493, "신오"], [649, "하나"], // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
+  [721, "칼로스"], [809, "알로라"], [898, "가라르"], [905, "히스이"], [1025, "팔데아"], // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
 ];
-const REGIONAL_FORMES = [["Alola", "알로라"], ["Galar", "가라르"], ["Hisui", "히스이"], ["Paldea", "팔데아"]];
+const REGIONAL_FORMES = [["Alola", "알로라"], ["Galar", "가라르"], ["Hisui", "히스이"], ["Paldea", "팔데아"]]; // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
 /* 이벤트 칭호는 대회에 칭호 보상을 정한 경우에만 부여되므로 그룹 전체를 자동으로 보지 않는다. */
 export function isAutoCheckedTitle(groupKey, name) {
   if (["champion", "type", "region", "partner"].includes(groupKey)) return true;
-  return groupKey === "etc" && ["슈퍼루키", "버스드라이버"].includes(clean(name));
+  return groupKey === "etc" && ["슈퍼루키", "버스드라이버"].includes(clean(name)); // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
 }
 
 export function normalizeEventTitleAward(value) {
@@ -37,7 +37,7 @@ function speciesRecord(pokedex, pokemonId) {
 /* 폼 이름만으로는 정할 수 없는 경우: 흰줄 배쓰나이는 이름에 지방이 없는 히스이 리전폼이고,
    알로라 모자 피카츄는 리전폼이 아닌 관동 피카츄다. 다투곰 붉은달의 모습은 처음 나온
    팔데아(북신의 고장)로 본다(운영진 결정). */
-const REGION_OVERRIDES = { basculinwhitestriped: "히스이", pikachualola: "관동", ursalunabloodmoon: "팔데아" };
+const REGION_OVERRIDES = { basculinwhitestriped: "히스이", pikachualola: "관동", ursalunabloodmoon: "팔데아" }; // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
 
 export function pokemonRegion(record) {
   if (REGION_OVERRIDES[record?.id]) return REGION_OVERRIDES[record.id];
@@ -61,7 +61,7 @@ function sharedValues(lists) {
   return [...new Set(first)].filter((value) => rest.every((list) => list.includes(value)));
 }
 
-const PLACEMENT_REASON = { champion: "우승", runner_up: "준우승", semifinalist: "4강" };
+const PLACEMENT_REASON = { champion: "우승", runner_up: "준우승", semifinalist: "4강" }; // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
 
 /**
  * placements: [{ placement: "champion"|"runner_up"|"semifinalist", names: [표시 이름],
@@ -110,7 +110,7 @@ export function evaluateTitleAwards({
           title: award.name,
           holder: clean(name),
           reason: `${eventName} ${PLACEMENT_REASON[row.placement] || ""}`.trim(),
-          createDesc: award.scope === "top4" ? `${eventName} 4강 이상` : `${eventName} 우승`,
+          createDesc: award.scope === "top4" ? `${eventName} 4강 이상` : `${eventName} 우승`, // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
         });
       }
     }
@@ -120,7 +120,7 @@ export function evaluateTitleAwards({
   if (event?.event_type === "champions" && event?.championship_phase === "final" && Number(championOrdinal) > 0) {
     const title = normalizedChampionLabel(Number(championOrdinal), event.battle_format);
     for (const row of champions) {
-      push({ groupKey: "champion", title, holder: clean(row.names?.[0]), reason: `${eventName} 우승`, createDesc: "" });
+      push({ groupKey: "champion", title, holder: clean(row.names?.[0]), reason: `${eventName} 우승`, createDesc: "" }); // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
     }
   }
 
@@ -140,7 +140,7 @@ export function evaluateTitleAwards({
       if (series.ace) record(side === "a" ? series.ace.a : series.ace.b, series.ace.winner === side);
     }
     for (const [holder, { played, won }] of tally) {
-      if (played > 0 && won === played) push({ groupKey: "etc", title: "버스드라이버", holder, reason: `우승, 개인 경기 ${played}전 전승` });
+      if (played > 0 && won === played) push({ groupKey: "etc", title: "버스드라이버", holder, reason: `우승, 개인 경기 ${played}전 전승` }); // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
     }
   }
 
@@ -148,7 +148,7 @@ export function evaluateTitleAwards({
 
   // 루키 리그 우승은 파티와 무관하다.
   if (event?.division === "rookie") {
-    for (const row of champions) push({ groupKey: "etc", title: "슈퍼루키", holder: clean(row.names?.[0]), reason: `${eventName} 우승` });
+    for (const row of champions) push({ groupKey: "etc", title: "슈퍼루키", holder: clean(row.names?.[0]), reason: `${eventName} 우승` }); // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
   }
 
   if (!pokedex) return candidates;
@@ -161,12 +161,12 @@ export function evaluateTitleAwards({
 
     for (const english of sharedValues(records.map((record) => record.types || []))) {
       const type = TYPE_OPTIONS.find((option) => option.english === english);
-      if (type) push({ groupKey: "type", title: `${type.korean} 엑스퍼트`, holder, reason: `${place}, 모든 포켓몬이 ${type.korean} 타입` });
+      if (type) push({ groupKey: "type", title: `${type.korean} 엑스퍼트`, holder, reason: `${place}, 모든 포켓몬이 ${type.korean} 타입` }); // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
     }
 
     const regions = records.map(pokemonRegion);
     if (regions.every(Boolean) && new Set(regions).size === 1) {
-      push({ groupKey: "region", title: `${regions[0]} 엘리트`, holder, reason: `${place}, 모든 포켓몬이 ${regions[0]} 지방` });
+      push({ groupKey: "region", title: `${regions[0]} 엘리트`, holder, reason: `${place}, 모든 포켓몬이 ${regions[0]} 지방` }); // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
     }
 
     if (row.placement !== "champion") continue;
@@ -182,7 +182,7 @@ export function evaluateTitleAwards({
       for (const record of records) {
         const count = counts.get(record.num) || 0;
         const partner = count >= 2 ? clean(pokemonName(toID(record.baseSpecies || record.name))) : "";
-        if (partner) push({ groupKey: "partner", title: holder, holder: partner, label: `파트너 ${partner}`, reason: `같은 포켓몬으로 ${count}회 우승`, createDesc: "" });
+        if (partner) push({ groupKey: "partner", title: holder, holder: partner, label: `파트너 ${partner}`, reason: `같은 포켓몬으로 ${count}회 우승`, createDesc: "" }); // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)
       }
     }
   }

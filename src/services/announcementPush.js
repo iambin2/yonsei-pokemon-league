@@ -1,6 +1,7 @@
 import { invokeFunction, supa } from "../storage.js";
 import { pushMode } from "./announcementPushPolicy.js";
 import { visitorToken } from "./visitorAuth.js";
+import { t } from "../i18n/t.js";
 
 // VAPID 공개키. 비공개 짝은 Supabase의 VAPID_KEYS 비밀값에만 있다.
 const VAPID_PUBLIC_KEY = "BDEiajwx8KVQ0lhlM0ML3jVCBCY9dIYs6MOITkOgYSdx4qioLWc81F3vMyTsIKWY4TITFtuVccEh612fVxIXKEE";
@@ -31,7 +32,7 @@ async function rpc(name, args) {
 async function saveSubscription(subscription) {
   const { endpoint, keys } = subscription.toJSON();
   try { await rpc("save_push_subscription", { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth }); }
-  catch { throw new Error("알림을 등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요."); }
+  catch { throw new Error(t("알림을 등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")); }
 }
 
 const browserSubscription = async () => (await navigator.serviceWorker.getRegistration(SCOPE))?.pushManager.getSubscription() ?? null;
@@ -47,7 +48,7 @@ export async function isPushOn() {
 export const pushOnHere = () => browserSubscription().then(s => Boolean(s), () => false);
 
 export async function enablePush() {
-  if (await Notification.requestPermission() !== "granted") throw new Error("브라우저 설정에서 이 사이트의 알림을 허용해 주세요.");
+  if (await Notification.requestPermission() !== "granted") throw new Error(t("브라우저 설정에서 이 사이트의 알림을 허용해 주세요."));
   await navigator.serviceWorker.register(`${SCOPE}sw.js`);
   const { pushManager } = await navigator.serviceWorker.ready;
   const subscription = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: VAPID_PUBLIC_KEY });
@@ -79,9 +80,9 @@ export async function readPushKinds() {
 
 export async function savePushKinds(kinds) {
   const subscription = await browserSubscription();
-  if (!subscription) throw new Error("알림이 꺼져 있습니다.");
+  if (!subscription) throw new Error(t("알림이 꺼져 있습니다."));
   try { return await rpc("set_push_kinds", { p_endpoint: subscription.endpoint, p_kinds: kinds }); }
-  catch { throw new Error("잠시 뒤 다시 시도해 주세요."); }
+  catch { throw new Error(t("잠시 뒤 다시 시도해 주세요.")); }
 }
 
 /* 받은 알림: 지난 7일, 이 종류들의 알림(docs/db/push_inbox.sql). 개인 알림은 구글 로그인 세션으로만 온다.
@@ -100,6 +101,6 @@ export const notifyAnnouncement =id => invokeFunction("notify-announcement", { i
 export async function notifyAnnouncementEdit(id) {
   // the operators' session (storage.js), not the visitor's: the RPC checks is_ypl_admin
   const { error } = await supa.rpc("push_queue_notice_edit", { p_id: id });
-  if (error) throw new Error(error.message || "수정 알림을 넣지 못했습니다.");
+  if (error) throw new Error(error.message || "수정 알림을 넣지 못했습니다."); // i18n-keep: 관리자만 봄
   return invokeFunction("notify-announcement", {});
 }

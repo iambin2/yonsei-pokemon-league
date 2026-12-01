@@ -16,6 +16,8 @@ import { GoogleMark } from "../components/layout/SiteHeader.jsx";
 import { VISITOR_EVENT, accountsReady, myPlayerLink, requestPlayerLink, signInWithGoogle, signOutVisitor, takePendingForm, visitorSignedIn } from "../services/visitorAuth.js";
 import { builderRouteSearch, editEventApplication, findApplicantNameRecord, listEventApplications, openEventApplication, playerNameKey, tidyApplicantName, listEventRegistrationSubmissionStatuses, loadPrivateAnswers, resetSubmissionPin, deleteEventRegistration, resolveChampionshipSubmissionEvents } from "../services/index.js";
 import { useItemTitle } from "../components/layout/title.js";
+import { lang } from "../i18n/lang.js";
+import { t } from "../i18n/t.js";
 
 const fmtDT=iso=>formatDate(iso,{time:true});
 /* a tight row's time: digits and dots on one line (10.28 수 17:18), so a list of applicants keeps one height */
@@ -30,24 +32,25 @@ function daysTo(raw, now=new Date()){
   const day=new Date(+n[0],+n[1]-1,+n[2]);
   return Number.isNaN(day.getTime())?null:Math.round((day-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/DAY_MS);
 }
-const BATTLE={singles:"싱글 배틀",doubles:"더블 배틀"};
+const BATTLE={singles:()=>t("싱글 배틀"),doubles:()=>t("더블 배틀")};
 
 /* 대회 공지의 판과 표(DESIGN.md "Notices"): 공지의 대회 정보(eventDraft)만 읽는다. */
 function eventFacts(a){
   const d=a.form?.eventDraft; if(!d) return null;
   const champions=d.eventType==="champions";
   // each day with its start time (announcementTimes.js); a date written with a time of its own keeps it
-  const held=champions?[["선발전",d.qualifierHeldOn??d.heldOn,d.qualifierStartTime],["본선",d.finalHeldOn,d.finalStartTime]]:[["",d.heldOn,d.startTime]];
+  const held=champions?[[t("선발전"),d.qualifierHeldOn??d.heldOn,d.qualifierStartTime],[t("본선"),d.finalHeldOn,d.finalStartTime]]:[["",d.heldOn,d.startTime]];
   const at=(raw,time)=>time&&!/\d{1,2}:\d{2}/.test(String(raw))?`${String(raw).slice(0,10)}T${time}`:raw;
   const next=held.map(([k,raw,time])=>({k,raw:at(raw,time),dday:daysTo(raw)})).filter(x=>x.dday!=null&&x.dday>=0).sort((p,q)=>p.dday-q.dday)[0]||null;
   const rows=[
-    ...held.filter(([,raw])=>raw).map(([k,raw,time])=>[k?`${k} 일시`:"일시",formatDate(at(raw,time),{time:true})]),
-    ...(a.form?.closesAt?[["신청 마감",`${formatDate(a.form.closesAt,{time:true})}까지`]]:[]),
-    ...(BATTLE[d.battleFormat]?[["형식",BATTLE[d.battleFormat]]]:[]),
-    ["대진 방식","대진표 생성 시 선택"],
-    ["단위",d.isTeamEvent?"팀전":"개인전"],
+    // a row is [label, value, kind]: the sign-up sheet and the upcoming list pick rows by kind, never by the label's words
+    ...held.filter(([,raw])=>raw).map(([k,raw,time])=>[k?t("{0} 일시",[k]):t("일시"),formatDate(at(raw,time),{time:true}),"held"]),
+    ...(a.form?.closesAt?[[t("신청 마감"),t("{0}까지",[formatDate(a.form.closesAt,{time:true})]),"closes"]]:[]),
+    ...(BATTLE[d.battleFormat]?[[t("형식"),BATTLE[d.battleFormat]()]]:[]),
+    [t("대진 방식"),t("대진표 생성 시 선택")],
+    [t("단위"),d.isTeamEvent?t("팀전"):t("개인전")],
     // 파티 제출은 대회 시작까지다(announcementTimes.js partyDeadlines)
-    ...partyDeadlines(d).map((t,i)=>[champions?(i?"본선 제출":"선발전 제출"):"파티 제출",t]).filter(([,t])=>t).map(([k,t])=>[k,`${formatDate(t,{time:true})}까지`]),
+    ...partyDeadlines(d).map((due,i)=>[champions?(i?t("본선 제출"):t("선발전 제출")):t("파티 제출"),due]).filter(([,due])=>due).map(([k,due])=>[k,t("{0}까지",[formatDate(due,{time:true})])]),
   ];
   return {next,rows};
 }
@@ -56,9 +59,9 @@ function eventFacts(a){
    오늘 진행 중이면 이름 앞에 앰버 램프가 켜지고 숫자는 시작 시각이다. */
 function Count({ label, value, unit, live=false }){
   const lit=value!=null&&value!=="";
-  return <div className="nw-count" aria-label={lit?`${label} ${value}${unit}`:label}>
+  return <div className="nw-count" aria-label={lit?t("{0} {1}{2}||a count read aloud: label, number, unit",[label,value,unit]):label}>
     <span className="t12 dim nw-count-label">{live&&<i className="lamp sig" aria-hidden="true"/>}{label}</span>
-    <span className="nw-count-fig"><Fig value={lit?String(value):""} h={136} label={lit?`${value}${unit}`:""}/><span className="t20">{unit}</span></span>
+    <span className="nw-count-fig"><Fig value={lit?String(value):""} h={136} label={lit?t("{0}{1}||a number and its unit",[value,unit]):""}/><span className="t20">{unit}</span></span>
   </div>;
 }
 /* 공지: 목록에서 제목을 누르면 본문 화면으로 넘어간다. 신청은 공지 위에 서는 한 장이고, 파티 제출은 팀 빌더로 간다.
@@ -77,7 +80,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     try{
       const rows=await listEventApplications(announcement.form.eventId);
       setEventResponses(previous=>({...previous,[announcement.id]:rows}));
-      setSeen(previous=>({...previous,[announcement.id]:new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}));
+      setSeen(previous=>({...previous,[announcement.id]:new Date()}));
       return true;
     }catch(error){
       console.error(error);
@@ -88,7 +91,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     if(announcement?.form?.eventId) return refreshEventApplications(announcement);
     if(!refresh) return false;
     await refresh();
-    setSeen(previous=>({...previous,[announcement.id]:new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}));
+    setSeen(previous=>({...previous,[announcement.id]:new Date()}));
     return true;
   };
   useEffect(()=>{
@@ -114,7 +117,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     let cancelled=false;
     Promise.all(targets.map(async announcement=>{
       try{return [announcement.id,await resolveChampionshipSubmissionEvents(announcement.form.eventId)];}
-      catch(error){ console.error(error); return [announcement.id,{error:error?.message||"챔피언스 선발전과 본선 정보를 확인하지 못했습니다."}]; }
+      catch(error){ console.error(error); return [announcement.id,{error:error?.message||t("챔피언스 선발전과 본선 정보를 확인하지 못했습니다.")}]; }
     })).then(rows=>{if(!cancelled)setChampionshipSubmissionEvents(Object.fromEntries(rows));});
     return ()=>{cancelled=true;};
   },[data.announcements]);
@@ -135,15 +138,15 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
   useEffect(()=>{setPage(1);},[q]);
   const respAnn=respId?data.announcements.find(a=>a.id===respId):null;
   const resetPin=async(row)=>{
-    if(!(await siteConfirm({title:"제출 비밀번호 초기화",body:`${row.registrationName}의 제출 비밀번호를 지웁니다. 다음 제출 때 새로 정하며, 제출한 파티는 그대로 남습니다.`,confirmLabel:"초기화"})))return;
-    try{ await resetSubmissionPin(row.id); siteAlert("제출 비밀번호를 초기화했습니다."); }
-    catch(error){ siteAlert("초기화하지 못했습니다.",error?.message||"잠시 뒤 다시 시도해 주세요."); }
+    if(!(await siteConfirm({title:"제출 비밀번호 초기화",body:`${row.registrationName}의 제출 비밀번호를 지웁니다. 다음 제출 때 새로 정하며, 제출한 파티는 그대로 남습니다.`,confirmLabel:"초기화"})))return; // i18n-keep: 관리자만 봄
+    try{ await resetSubmissionPin(row.id); siteAlert("제출 비밀번호를 초기화했습니다."); } // i18n-keep: 관리자만 봄
+    catch(error){ siteAlert("초기화하지 못했습니다.",error?.message||"잠시 뒤 다시 시도해 주세요."); } // i18n-keep: 관리자만 봄
   };
   // a linked application with no party and no bracket place (deleteEventRegistration checks both): asked once, then the list is read again
   const delRegistration=async(row)=>{
-    if(!(await siteConfirm({title:"신청 삭제",body:`${row.registrationName||"이 신청"}의 신청을 지울까요? 되돌릴 수 없고, 운영 화면의 최근 변경에 남습니다.`,confirmLabel:"삭제",danger:true})))return;
+    if(!(await siteConfirm({title:"신청 삭제",body:`${row.registrationName||"이 신청"}의 신청을 지울까요? 되돌릴 수 없고, 운영 화면의 최근 변경에 남습니다.`,confirmLabel:"삭제",danger:true})))return; // i18n-keep: 관리자만 봄
     try{ await deleteEventRegistration(row.id); await refreshEventApplications(respAnn); }
-    catch(error){ siteAlert("신청을 지우지 못했습니다.",error?.message||"잠시 뒤 다시 시도해 주세요."); }
+    catch(error){ siteAlert("신청을 지우지 못했습니다.",error?.message||"잠시 뒤 다시 시도해 주세요."); } // i18n-keep: 관리자만 봄
   };
   const delResp=(rid)=>{ const announcements=data.announcements.map(a=>a.id!==respId?a:{...a,form:{...(a.form||{}),responses:((a.form||{}).responses||[]).filter(r=>r.id!==rid)}}); save({...data,announcements}); };
   const a=article?data.announcements.find(x=>x.id===article):null;
@@ -164,18 +167,18 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
   const fillAnn=a&&fill===a.id?a:null;
   if(fillAnn){
     return (<FormPage ann={fillAnn} edit={editing} responsesOverride={fillAnn.form?.eventId?(eventResponses[fillAnn.id]||[]):null} onBack={()=>transition(()=>flushSync(()=>setFill(null)),{dir:"back"})}
-      onOpen={who=>openEventApplication({eventId:fillAnn.form.eventId,...who}).catch(error=>error?.message||"신청을 불러오지 못했습니다.")}
+      onOpen={who=>openEventApplication({eventId:fillAnn.form.eventId,...who}).catch(error=>error?.message||t("신청을 불러오지 못했습니다."))}
       onSubmit={async payload=>{
         const ok=editing
-          ? await editEventApplication(payload).then(()=>true,error=>error?.message||"신청을 수정하지 못했습니다.")
+          ? await editEventApplication(payload).then(()=>true,error=>error?.message||t("신청을 수정하지 못했습니다."))
           : await submitForm(fillAnn.id,payload);
         if(ok===true&&fillAnn.form?.eventId) await refreshEventApplications(fillAnn);
         return ok;
       }}/>);
   }
 
-  if(article&&!a) return (<section className="nw"><BackLink to="공지" onClick={closeArticle}/>
-    {sought===article?<Empty title="공지를 찾을 수 없습니다." desc="삭제되었거나 주소가 잘못되었습니다."/>:<Loader/>}
+  if(article&&!a) return (<section className="nw"><BackLink to={t("공지")} onClick={closeArticle}/>
+    {sought===article?<Empty title={t("공지를 찾을 수 없습니다.")} desc={t("삭제되었거나 주소가 잘못되었습니다.")}/>:<Loader/>}
     {modals}
   </section>);
   if(a){
@@ -190,17 +193,17 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     const clock=next?.dday===0?dotDate(next.raw)?.clock:"";
     // 주 행동은 하나다: 신청을 받으면 참가 신청, 아니면 파티 제출. 나머지는 패널 버튼으로 선다.
     const submits=[
-      ...(a.form?.eventId&&a.form?.eventDraft?.eventType!=="champions"?[["파티 제출",a.form.eventId]]:[]),
-      ...(championshipSubmission?.isChampionship?[["선발전 파티 제출",championshipSubmission.qualifierEvent.id],["본선 파티 제출",championshipSubmission.finalEvent.id]]:[]),
+      ...(a.form?.eventId&&a.form?.eventDraft?.eventType!=="champions"?[[t("파티 제출"),a.form.eventId]]:[]),
+      ...(championshipSubmission?.isChampionship?[[t("선발전 파티 제출"),championshipSubmission.qualifierEvent.id],[t("본선 파티 제출"),championshipSubmission.finalEvent.id]]:[]),
     ];
     const open=hasForm&&!applicationsClosed(a.form);
     // 신청을 받는 동안은 이미 신청한 사람이 같은 자리에서 답을 고친다. 다시 신청하면 다른 사람으로 들어간다.
     const editable=open&&Boolean(a.form.eventId);
-    const main=open?[a.form.buttonLabel||"참가 신청",()=>openForm(a.id,false)]:submits[0]?[submits[0][0],()=>openBuilder(submits[0][1])]:hasForm?["신청 마감",null]:null;
+    const main=open?[a.form.buttonLabel||t("참가 신청"),()=>openForm(a.id,false)]:submits[0]?[submits[0][0],()=>openBuilder(submits[0][1])]:hasForm?[t("신청 마감"),null]:null;
     const seconds=open?submits:submits.slice(1);
     const others=all.filter(x=>x.id!==a.id).slice(0,5);
     /* 링크 공유 and 캘린더에 추가 (2026-11-22): the home-screen app has no address bar to copy, and a player kept the day by hand */
-    const shareNotice=async()=>{ const how=await shareLink({view:"news",notice:a.id},a.title); if(how==="copied") (flash||siteAlert)("주소를 복사했습니다."); };
+    const shareNotice=async()=>{ const how=await shareLink({view:"news",notice:a.id},a.title); if(how==="copied") (flash||siteAlert)(t("주소를 복사했습니다.")); };
     const days=noticeDays(a).filter(d=>d.day);
     const addToCalendar=()=>{
       const text=calendarFile({id:a.id,title:a.form?.eventDraft?.name||a.title,days,url:`${window.location.origin}/?view=news&notice=${encodeURIComponent(a.id)}`});
@@ -212,16 +215,16 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     // 한 단 (2026-11-24, 운영자: 반반 나눈 오른쪽 고정 칸이 답답하다). 데스크톱은 제목, 사실, 행동 한 줄, 본문, 다른 공지 순.
     return (<section className="nw nw-art">
       <header className="nw-art-head">
-        <BackLink to="공지" onClick={closeArticle}/>
-        <p className="t12 dim reg nw-date">{a.pinned&&"고정, "}{formatDate(a.date)}</p>
+        <BackLink to={t("공지")} onClick={closeArticle}/>
+        <p className="t12 dim reg nw-date">{a.pinned&&`${t("고정")}, `}{formatDate(a.date)}</p>
         <h1 className="t32 nw-title" data-vt={"n-"+a.id}>{a.title}</h1>
       </header>
       <aside className="nw-aside">
         {(next||counting)&&<div className="opens nw-counts">
           {next&&(next.dday===0
-            ? <Count label={`${next.k?next.k+" ":""}오늘 진행 중`} live value={clock} unit="시작"/>
-            : <Count label={`${next.k||"대회"}까지`} value={next.dday} unit="일"/>)}
-          {counting&&<Count label="신청" value={applied} unit="명"/>}
+            ? <Count label={next.k?t("{0} 오늘 진행 중",[next.k]):t("오늘 진행 중")} live value={clock} unit={t("시작")}/>
+            : <Count label={t("{0}까지||a countdown's name: days until the event",[next.k||t("대회")])} value={next.dday} unit={t("일||unit after a count of days",[next.dday])}/>)}
+          {counting&&<Count label={t("신청||the count of entrants")} value={applied} unit={t("명||unit after a count of entrants",[applied])}/>}
         </div>}
         {facts?.rows.length>0&&<div className={"stack nw-spec"+(next||counting?" joined":" opens")}>
           {facts.rows.map(([k,v])=><div className="pn spec-row" key={k}><span className="t12 dim">{k}</span><span className="t15">{v}</span></div>)}
@@ -230,23 +233,23 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
             on desktop all of them are one bar under the facts, the main one 1.618 wide */}
         <div className="nw-keys">
         {(editable||seconds.length>0)&&<div className="stack nw-more nw-apply">
-          {editable&&<Button variant="second" onClick={()=>openForm(a.id,true)}>신청 수정</Button>}
+          {editable&&<Button variant="second" onClick={()=>openForm(a.id,true)}>{t("신청 수정")}</Button>}
           {seconds.map(([label,id])=><Button variant="second" key={label} onClick={()=>openBuilder(id)}>{label}</Button>)}
         </div>}
         <div className="stack nw-more nw-utils">
-          {days.length>0&&next&&<Button variant="second" size="sm" onClick={addToCalendar}>캘린더에 추가</Button>}
-          <Button variant="second" size="sm" onClick={shareNotice}>링크 공유</Button>
-          {a.link&&<Button variant="second" size="sm" href={href(a.link)} target="_blank" rel="noopener noreferrer"><Icon n="ext" size={16}/>{a.linkLabel||"링크 바로가기"}</Button>}
-          {a.link2&&<Button variant="second" size="sm" href={href(a.link2)} target="_blank" rel="noopener noreferrer"><Icon n="ext" size={16}/>{a.link2Label||"링크 바로가기"}</Button>}
+          {days.length>0&&next&&<Button variant="second" size="sm" onClick={addToCalendar}>{t("캘린더에 추가")}</Button>}
+          <Button variant="second" size="sm" onClick={shareNotice}>{t("링크 공유")}</Button>
+          {a.link&&<Button variant="second" size="sm" href={href(a.link)} target="_blank" rel="noopener noreferrer"><Icon n="ext" size={16}/>{a.linkLabel||t("링크 바로가기")}</Button>}
+          {a.link2&&<Button variant="second" size="sm" href={href(a.link2)} target="_blank" rel="noopener noreferrer"><Icon n="ext" size={16}/>{a.link2Label||t("링크 바로가기")}</Button>}
         </div>
         {main&&<div className="nw-main-act"><Dock><Button variant="main" onClick={main[1]||undefined} disabled={!main[1]}>{main[0]}</Button></Dock></div>}
         </div>
         {admin&&<div className="stack nw-admin">
-          {(hasForm||a.form?.eventId)&&<Button variant="second" onClick={()=>setRespId(a.id)}>응답 보기 {a.form.eventId?(eventResponses[a.id]||[]).length:(a.form.responses||[]).length}</Button>}
-          <Button variant="second" onClick={()=>setModal({type:"ann",item:a})}>수정</Button>
+          {(hasForm||a.form?.eventId)&&<Button variant="second" onClick={()=>setRespId(a.id)}>응답 보기 {a.form.eventId?(eventResponses[a.id]||[]).length:(a.form.responses||[]).length}</Button>} {/* // i18n-keep: 관리자만 봄 */}
+          <Button variant="second" onClick={()=>setModal({type:"ann",item:a})}>수정</Button> {/* // i18n-keep: 관리자만 봄 */}
         </div>}
         {others.length>0&&<section className="nw-others" aria-labelledby="nw-others">
-          <SectionHead id="nw-others" title="다른 공지"/>
+          <SectionHead id="nw-others" title={t("다른 공지")}/>
           <div className="stack opens">{others.map(x=><NoticeRow key={x.id} a={x} onOpen={()=>openArticle(x.id)}/>)}</div>
         </section>}
       </aside>
@@ -256,7 +259,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
           ann={a}
           responsesOverride={a.form?.eventId?(eventResponses[a.id]||[]):null}
           onRefresh={()=>refreshPublicResponses(a)}
-          updatedAt={seen[a.id]||""}
+          updatedAt={seen[a.id]||null}
         /></div>}
       </div>
       {modals}
@@ -270,36 +273,36 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     const ics=calendarFileOf(upcoming.map(({a:x})=>({id:x.id,title:x.form?.eventDraft?.name||x.title,days:noticeDays(x).filter(d=>d.day),url:`${window.location.origin}/?view=news&notice=${encodeURIComponent(x.id)}`})));
     if(!ics) return;
     const url=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"}));
-    const link=document.createElement("a"); link.href=url; link.download="YPL 대회 일정.ics"; document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+    const link=document.createElement("a"); link.href=url; link.download=`${t("YPL 대회 일정")}.ics`; document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
   };
 
   return (<section className="nw">
     <header className="nw-head">
-      <h1 className="page-title">공지</h1>
+      <h1 className="page-title">{t("공지")}</h1>
       <span className="nw-tools">
-        {admin&&<Button variant="link" onClick={()=>setModal({type:"ann"})}>공지 작성</Button>}
+        {admin&&<Button variant="link" onClick={()=>setModal({type:"ann"})}>공지 작성</Button>} {/* // i18n-keep: 관리자만 봄 */}
       </span>
     </header>
     {/* the search stands first, so typing in it never moves it (2026-11-23 audit, Q-08) */}
-    <div className="nw-search"><ListSearch q={q} setQ={setQ} placeholder="공지 제목과 내용 검색" count={list.length}/></div>
+    <div className="nw-search"><ListSearch q={q} setQ={setQ} placeholder={t("공지 제목과 내용 검색")} count={list.length}/></div>
     {upcoming.length>0&&!kw&&<section className="nw-upcoming" aria-labelledby="nw-upcoming-h">
-      <SectionHead id="nw-upcoming-h" title="다가오는 대회" link="캘린더에 추가" onLink={allToCalendar}/>
+      <SectionHead id="nw-upcoming-h" title={t("다가오는 대회")} link={t("캘린더에 추가")} onLink={allToCalendar}/>
       <div className="stack opens">{upcoming.map(({a:x,facts})=>{
         // the day in full, the closing short (a phone's line holds both): its date while it is ahead, 신청 마감 once it has passed
         const closes=x.form?.closesAt, closed=closes&&applicationsClosed(x.form);
-        const line=[...facts.rows.filter(([k])=>/일시/.test(k)).map(([,v])=>v), closes?(closed?"신청 마감":`신청 ${formatDate(closes)}까지`):""].filter(Boolean).join(", ");
+        const line=[...facts.rows.filter(row=>row[2]==="held").map(([,v])=>v), closes?(closed?t("신청 마감"):t("신청 {0}까지",[formatDate(closes)])):""].filter(Boolean).join(", ");
         return <Row key={x.id} title={x.form?.eventDraft?.name||x.title} line={line} onClick={()=>openArticle(x.id)}
-          value={<span className="num t15">{facts.next.dday===0?"오늘":`D-${facts.next.dday}`}</span>} label={`${x.form?.eventDraft?.name||x.title}, ${line}, ${facts.next.dday===0?"오늘":`${facts.next.dday}일 남음`}`}/>;
+          value={<span className="num t15">{facts.next.dday===0?t("오늘"):`D-${facts.next.dday}`}</span>} label={`${x.form?.eventDraft?.name||x.title}, ${line}, ${facts.next.dday===0?t("오늘"):t("{0}일 남음",[facts.next.dday])}`}/>;
       })}</div>
     </section>}
     {list.length===0?(kw
       ? <>
-        <Empty className="search-none" title="맞는 공지가 없습니다."/>
-        {all.length>0&&<section className="nw-recent"><SectionHead title="최근 공지"/><div className="stack opens nw-list">{all.slice(0,3).map(a=><NoticeRow key={a.id} a={a} onOpen={()=>openArticle(a.id)}/>)}</div></section>}
+        <Empty className="search-none" title={t("맞는 공지가 없습니다.")}/>
+        {all.length>0&&<section className="nw-recent"><SectionHead title={t("최근 공지")}/><div className="stack opens nw-list">{all.slice(0,3).map(a=><NoticeRow key={a.id} a={a} onOpen={()=>openArticle(a.id)}/>)}</div></section>}
       </>
       /* the notices could not be read (the seed stands in for the site's copy): a failed read, not an empty list (T-110) */
-      : siteFailed ? <ErrorNote action="다시 불러오기" onRetry={refresh}>공지를 불러오지 못했습니다.</ErrorNote>
-      : <Empty title="등록된 공지가 없습니다."/>)
+      : siteFailed ? <ErrorNote action={t("다시 불러오기")} onRetry={refresh}>{t("공지를 불러오지 못했습니다.")}</ErrorNote>
+      : <Empty title={t("등록된 공지가 없습니다.")}/>)
     : <div className="stack opens nw-list">{shown.map((a,i)=>i===0&&cur===1&&!kw?<NoticeLead key={a.id} a={a} onOpen={()=>openArticle(a.id)}/>:<NoticeRow key={a.id} a={a} onOpen={()=>openArticle(a.id)}/>)}</div>}
     <div className="nw-pager"><Pager page={cur} pages={pages} onGo={setPage}/></div>
     {modals}
@@ -316,28 +319,28 @@ function PublicResponses({ ann, compact, onRefresh, updatedAt, responsesOverride
   const val=(r,f)=>{ const v=(r.answers||{})[f.id]; return Array.isArray(v)?v.join(", "):String(v||""); };
   return (<div className={"pr-wrap fold"+(open?" open":"")+(compact?" compact":"")}>
     <button type="button" className="fold-head pr-fold-head" onClick={e=>{e.stopPropagation();setOpen(v=>!v);}}>
-      <span className="pr-title">{form.publicTitle||"현재까지 신청 현황"}</span>
-      <span className="pr-n">{resp.length}명</span>
+      <span className="pr-title">{form.publicTitle||t("현재까지 신청 현황")}</span>
+      <span className="pr-n">{t("{0}명",[resp.length])}</span>
       <span className="fold-chev" aria-hidden="true"><Icon n="chev" size={16}/></span>
     </button>
     {open&&<FoldOut className="pr-body swap">
       {resp.length===0
-        ? <div className="pr-empty">아직 신청자가 없습니다.</div>
+        ? <div className="pr-empty">{t("아직 신청자가 없습니다.")}</div>
         : <div className="pr-list">
             {resp.map((r,i)=>(<div className="pr-row" key={r.id}>
               <span className="pr-name">{i+1}</span>
               <div className="pr-vals">
                 {fields.map(f=>{ const v=val(r,f); if(!v) return null;
                   return (<div className="pr-val" key={f.id}>
-                    {fields.length>1&&<span className="pr-flabel">{f.label||"응답"}</span>}
+                    {fields.length>1&&<span className="pr-flabel">{f.label||t("응답")}</span>}
                     <span className="pr-vtext">{v}</span>
                   </div>); })}
               </div>
             </div>))}
           </div>}
       <div className="pr-foot">
-        {onRefresh&&<button className="pr-refresh" onClick={e=>{e.stopPropagation();onRefresh();}} aria-label="공개 응답 새로고침"><Icon n="refresh" size={16}/></button>}
-        {updatedAt&&<span>마지막 확인 {updatedAt}</span>}
+        {onRefresh&&<button className="pr-refresh" onClick={e=>{e.stopPropagation();onRefresh();}} aria-label={t("공개 응답 새로고침")}><Icon n="refresh" size={16}/></button>}
+        {updatedAt&&<span>{t("마지막 확인 {0}",[updatedAt.toLocaleTimeString(lang(),{hour:"2-digit",minute:"2-digit",second:"2-digit"})])}</span>}
       </div>
     </FoldOut>}
   </div>);
@@ -381,11 +384,11 @@ function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=
   const signOut=()=>{ signOutVisitor(); setAcct({ready:true,signedIn:false,row:null}); };
   // 신청 수정은 공지 아래쪽에서 열린다: 한 장과 그 단계마다 맨 위에서 시작한다
   useLayoutEffect(()=>{ window.scrollTo(0,0); },[held,done]);
-  const title=edit?"신청 수정":form.buttonLabel||"참가 신청";
+  const title=edit?t("신청 수정"):form.buttonLabel||t("참가 신청");
   const find=async()=>{
     const next={};
-    if(!registrationName.trim()) next.name="참가자 이름을 입력해 주세요.";
-    if(!/^\d{4}$/.test(pin)) next.pin="제출 비밀번호를 숫자 4자리로 입력해 주세요.";
+    if(!registrationName.trim()) next.name=t("참가자 이름을 입력해 주세요.");
+    if(!/^\d{4}$/.test(pin)) next.pin=t("제출 비밀번호를 숫자 4자리로 입력해 주세요.");
     setErrors(next); setFailed("");
     const first=Object.keys(next)[0];
     if(first){ document.getElementById(`ff-${first}`)?.focus(); return; }
@@ -410,13 +413,13 @@ function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=
   const set=(id,v)=>{ setAns(a=>({...a,[id]:v})); setErrors(e=>({...e,[id]:""})); };
   const submit=async()=>{
     const next={}; const typed=tidyApplicantName(registrationName);
-    if(form.eventId&&!edit&&!owned&&!typed) next.name="참가자 이름을 입력해 주세요.";
+    if(form.eventId&&!edit&&!owned&&!typed) next.name=t("참가자 이름을 입력해 주세요.");
     setBusy(true); setFailed("");
     // 이름 칸에서 바로 신청하기를 누르면 확인이 아직 읽는 중이다. 같은 읽기를 기다린다.
     const looked=form.eventId&&!edit&&!owned&&typed?await lookup(typed):null;
     const found=looked?.player?looked:null;
-    if(found){ latest.current=playerNameKey(typed); setRecord({key:latest.current,...found}); if(!who) next.who="본인인지 선택해 주세요."; }
-    for(const f of fields){ if(f.required){ const v=ans[f.id]; const empty=Array.isArray(v)?v.length===0:!String(v||"").trim(); if(empty) next[f.id]=`‘${f.label||"질문"}’ 항목에 답해 주세요.`; } }
+    if(found){ latest.current=playerNameKey(typed); setRecord({key:latest.current,...found}); if(!who) next.who=t("본인인지 선택해 주세요."); }
+    for(const f of fields){ if(f.required){ const v=ans[f.id]; const empty=Array.isArray(v)?v.length===0:!String(v||"").trim(); if(empty) next[f.id]=t("‘{0}’ 항목에 답해 주세요.",[f.label||t("질문")]); } }
     // 막 읽은 기록의 본인 확인이 그려진 뒤에 그 칸으로 간다
     flushSync(()=>setErrors(next));
     const first=Object.keys(next)[0];
@@ -429,14 +432,14 @@ function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=
     let viaAccount=Boolean(owned);
     if(accountForm&&acct.signedIn&&!owned){
       try{ const row=await requestPlayerLink(name); setAcct(a=>({...a,row})); viaAccount=row?.status==="approved"; if(viaAccount) name=row.requested_name; }
-      catch(error){ setBusy(false); setFailed(error?.message||"구글 계정의 이름을 정하지 못했습니다."); if(error?.signedOut) setAcct(a=>({...a,signedIn:false,row:null})); return; }
+      catch(error){ setBusy(false); setFailed(error?.message||t("구글 계정의 이름을 정하지 못했습니다.")); if(error?.signedOut) setAcct(a=>({...a,signedIn:false,row:null})); return; }
     }
     // 수정은 질문마다 답을 보낸다: 비운 답도 빈 값으로 가야 예전 답이 남지 않는다
     const ok=await onSubmit(edit
       ? {registrationId:held.id,registrationName:held.registrationName,pin,answers:{...ans,...Object.fromEntries(fields.filter(f=>ans[f.id]==null).map(f=>[f.id,f.type==="multi"?[]:""]))}}
       : {registrationName:name,answers:ans,account:viaAccount}); setBusy(false);
     if(typeof ok==="string"){ setFailed(ok); return; }
-    if(ok===false){ setFailed("신청 저장을 확인하지 못했습니다."); return; }
+    if(ok===false){ setFailed(t("신청 저장을 확인하지 못했습니다.")); return; }
     if(!edit) try{ sessionStorage.removeItem(draftKey); }catch{ /* 없음 */ }
     setAlias(name===typed?"":name); setDone(true);
   };
@@ -444,7 +447,7 @@ function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=
   /* 한 장의 틀(DESIGN.md "Notices", 2026-11-06): 공지와 같은 두 단. 머리(돌아가기, 제목 32, 회색 줄 하나), 옆 단에 대회의 사실(일시, 신청 마감,
      리그)과 주 행동과 신청 현황, 본 단에 섹션(20)마다 칸. 폰은 머리, 사실, 섹션, 현황 순서이고 주 행동은 아래에 붙는다.
      컴포넌트가 아니라 함수로 부른다: 그릴 때마다 새 컴포넌트가 되면 입력 칸이 다시 만들어져 포커스를 잃는다. */
-  const facts=(eventFacts(ann)?.rows||[]).filter(([k])=>/일시$|신청 마감/.test(k));
+  const facts=(eventFacts(ann)?.rows||[]).filter(row=>row[2]==="held"||row[2]==="closes");
   const both=form.eventDraft?.division==="both";
   const sheet=({line,act,toast,children})=>(<section className="nw nw-form" data-enter>
     <header className="nw-form-head">
@@ -456,9 +459,9 @@ function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=
       {(facts.length>0||both)&&<div className="nw-form-facts">
         <div className="stack opens">
           {facts.map(([k,v])=><div className="pn spec-row" key={k}><span className="t12 dim">{k}</span><span className="t15">{v}</span></div>)}
-          {both&&<div className="pn spec-row"><span className="t12 dim">리그</span><span className="t15">루키와 마스터 함께 접수</span></div>}
+          {both&&<div className="pn spec-row"><span className="t12 dim">{t("리그")}</span><span className="t15">{t("루키와 마스터 함께 접수")}</span></div>}
         </div>
-        {both&&<p className="t12 dim reg" data-rise>개인 마스터 참가 또는 개인 루키나 라이트 우승 이력이 있으면 마스터로 배정됩니다.</p>}
+        {both&&<p className="t12 dim reg" data-rise>{t("개인 마스터 참가 또는 개인 루키나 라이트 우승 이력이 있으면 마스터로 배정됩니다.")}</p>}
       </div>}
       {!done&&fields.some(f=>f.public)&&<div className="nw-form-resp"><PublicResponses ann={ann} compact responsesOverride={responsesOverride}/></div>}
       <div className="nw-form-act"><Dock toast={toast}>{act}</Dock></div>
@@ -466,81 +469,81 @@ function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=
     <div className="nw-form-main">{children}</div>
   </section>);
   if(done) return sheet({
-    act:<Button variant="main" onClick={onBack}>공지 보기</Button>,
-    children:<div className="opens nw-done"><Icon n="check" size={20}/><div><b className="t15">{edit?"신청을 수정했습니다.":"신청을 접수했습니다."}</b>{alias&&<p className="t12 reg">{`${alias} 이름으로 접수했습니다.`}</p>}</div></div>,
+    act:<Button variant="main" onClick={onBack}>{t("공지 보기")}</Button>,
+    children:<div className="opens nw-done"><Icon n="check" size={20}/><div><b className="t15">{edit?t("신청을 수정했습니다."):t("신청을 접수했습니다.")}</b>{alias&&<p className="t12 reg">{t("{0} 이름으로 접수했습니다.",[alias])}</p>}</div></div>,
   });
   if(edit&&!held) return sheet({
-    toast:failed&&<Toast error action="다시 시도" onAction={find}>{failed}</Toast>,
-    act:<><Button variant="main" onClick={find} loading={busy}>신청 불러오기</Button>
+    toast:failed&&<Toast error action={t("다시 시도")} onAction={find}>{failed}</Toast>,
+    act:<><Button variant="main" onClick={find} loading={busy}>{t("신청 불러오기")}</Button>
 </>,
     children:<section className="nw-form-sec" aria-labelledby="ff-who-h">
-      <SectionHead id="ff-who-h" title="본인 확인"/>
-      <Question id="ff-name" label="참가자 이름" required error={errors.name}>
-        <input id="ff-name" className="in" aria-required="true" aria-invalid={errors.name?true:undefined} aria-describedby={errors.name?"ff-name-error":undefined} type="text" value={registrationName} onChange={e=>{setRegistrationName(e.target.value);setErrors(x=>({...x,name:""}));}} placeholder="예: 지나가던트레이너" autoComplete="name"/>
+      <SectionHead id="ff-who-h" title={t("본인 확인")}/>
+      <Question id="ff-name" label={t("참가자 이름")} required error={errors.name}>
+        <input id="ff-name" className="in" aria-required="true" aria-invalid={errors.name?true:undefined} aria-describedby={errors.name?"ff-name-error":undefined} type="text" value={registrationName} onChange={e=>{setRegistrationName(e.target.value);setErrors(x=>({...x,name:""}));}} placeholder={t("예: 지나가던트레이너")} autoComplete="name"/>
       </Question>
-      <Question id="ff-pin" label="제출 비밀번호" required error={errors.pin}>
-        <input id="ff-pin" className="in" aria-required="true" aria-invalid={errors.pin?true:undefined} aria-describedby={errors.pin?"ff-pin-error":undefined} type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e=>{setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4));setErrors(x=>({...x,pin:""}));}} placeholder="예: 1234"/>
-        {!errors.pin&&<p className="t12 dim reg">아직 정하지 않았다면 지금 입력한 숫자 4자리가 제출 비밀번호가 됩니다.</p>}
+      <Question id="ff-pin" label={t("제출 비밀번호")} required error={errors.pin}>
+        <input id="ff-pin" className="in" aria-required="true" aria-invalid={errors.pin?true:undefined} aria-describedby={errors.pin?"ff-pin-error":undefined} type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e=>{setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4));setErrors(x=>({...x,pin:""}));}} placeholder={t("예: 1234")}/>
+        {!errors.pin&&<p className="t12 dim reg">{t("아직 정하지 않았다면 지금 입력한 숫자 4자리가 제출 비밀번호가 됩니다.")}</p>}
       </Question>
     </section>,
   });
   // 참가자는 대회 신청에서만 따로 선다(계정, 이름, 같은 이름의 기록). 운영진의 질문은 신청 내용 한 섹션이다.
   const person=form.eventId&&!edit;
   return sheet({
-    line:[held?`${held.registrationName}님의 신청입니다. 이름을 바꾸려면 운영진에게 문의해 주세요.`:""].filter(Boolean).join(" "),
-    toast:failed&&<Toast error action="다시 시도" onAction={submit}>{failed}</Toast>,
-    act:<><Button variant="main" icon="check" onClick={submit} loading={busy}>{edit?"수정":"신청"}</Button>
+    line:[held?t("{0}님의 신청입니다. 이름을 바꾸려면 운영진에게 문의해 주세요.",[held.registrationName]):""].filter(Boolean).join(" "),
+    toast:failed&&<Toast error action={t("다시 시도")} onAction={submit}>{failed}</Toast>,
+    act:<><Button variant="main" icon="check" onClick={submit} loading={busy}>{edit?t("수정||save an edited entry"):t("신청||send an entry")}</Button>
 </>,
     children:<>
     {person&&<section className="nw-form-sec" aria-labelledby="ff-who-h">
-      <SectionHead id="ff-who-h" title="참가자"/>
+      <SectionHead id="ff-who-h" title={t("참가자")}/>
       {/* 구글 계정 칸: 로그인 전, 계정의 이름으로 신청, 로그인했지만 이름이 아직 계정의 것이 아닌 때. 줄 하나에 설명 한 줄. */}
-      {accountForm&&acct.ready&&<Question id="ff-account" label="구글 계정" group>
+      {accountForm&&acct.ready&&<Question id="ff-account" label={t("구글 계정")} group>
         <div className="stack">{!acct.signedIn
-          ? <Row title="구글 계정으로 신청"
-              value={<Button variant="second" size="sm" onClick={()=>signInWithGoogle("",undefined,ann.id)}><GoogleMark/>구글 로그인</Button>}/>
-          : <Row title={owned?owned.requested_name:acct.row?.email||"구글 계정으로 로그인했습니다."} line={owned?owned.email||undefined:acct.row?.status==="pending"?"본인 확인 중":undefined}
-              value={<Button variant="link" onClick={signOut}>로그아웃</Button>}/>}</div>
+          ? <Row title={t("구글 계정으로 신청")}
+              value={<Button variant="second" size="sm" onClick={()=>signInWithGoogle("",undefined,ann.id)}><GoogleMark/>{t("구글 로그인")}</Button>}/>
+          : <Row title={owned?owned.requested_name:acct.row?.email||t("구글 계정으로 로그인했습니다.")} line={owned?owned.email||undefined:acct.row?.status==="pending"?t("본인 확인 중"):undefined}
+              value={<Button variant="link" onClick={signOut}>{t("로그아웃")}</Button>}/>}</div>
         {acct.signedIn&&<p className="t12 dim reg">{owned?null
-          :acct.row?.status==="pending"?"운영진의 본인 확인이 끝나면 구글 계정으로 신청할 수 있습니다. 이번 신청은 이름으로 접수됩니다."
-          :"신청하면 입력한 이름이 이 계정의 트레이너 이름으로 등록됩니다. 기존 기록이 있는 이름은 운영진의 본인 확인 후 연결됩니다."}</p>}
+          :acct.row?.status==="pending"?t("운영진의 본인 확인이 끝나면 구글 계정으로 신청할 수 있습니다. 이번 신청은 이름으로 접수됩니다.")
+          :t("신청하면 입력한 이름이 이 계정의 트레이너 이름으로 등록됩니다. 기존 기록이 있는 이름은 운영진의 본인 확인 후 연결됩니다.")}</p>}
       </Question>}
-      {form.eventId&&!edit&&!owned&&<Question id="ff-name" label="참가자 이름" required error={errors.name}>
+      {form.eventId&&!edit&&!owned&&<Question id="ff-name" label={t("참가자 이름")} required error={errors.name}>
         <input id="ff-name" className="in" aria-required="true" aria-invalid={errors.name?true:undefined} aria-describedby={errors.name?"ff-name-error":undefined} type="text" value={registrationName} onChange={e=>{ if(playerNameKey(e.target.value)!==playerNameKey(registrationName)) setWho(""); setRegistrationName(e.target.value);setErrors(x=>({...x,name:"",who:""}));}} onBlur={checkName} autoComplete="name"/>
       </Question>}
-      {similar.length>0&&<Question id="ff-similar" label="비슷한 이름의 기록" group>
+      {similar.length>0&&<Question id="ff-similar" label={t("비슷한 이름의 기록")} group>
         <div className="stack">
           {similar.map(n=><Row key={n} title={n} onClick={()=>useName(n)}/>)}
         </div>
-        <p className="t12 dim reg">기존 기록과 이어지려면 같은 이름으로 신청해 주세요.</p>
+        <p className="t12 dim reg">{t("기존 기록과 이어지려면 같은 이름으로 신청해 주세요.")}</p>
       </Question>}
       {/* 같은 이름의 기록은 기록 화면의 최근 대회 줄 그대로, 최근 세 번. 그 아래 본인 확인이 두 줄의 선택지로 선다. */}
       {shown&&<div ref={recordRef}>
-        <Question id="ff-record" label="같은 이름의 기록" group>
+        <Question id="ff-record" label={t("같은 이름의 기록")} group>
           <div className="stack">
             {shown.events.slice(0,3).map((e,i)=><Row key={i} title={e.name} line={formatDate(e.date)||undefined}
               value={<span className={"rc-place t12"+(e.placement==="champion"?" inv":" dim")}>{e.label}</span>}/>)}
           </div>
-          {shown.events.length>3&&<p className="t12 dim reg" data-rise>모두 {shown.events.length}회 참가했습니다.</p>}
+          {shown.events.length>3&&<p className="t12 dim reg" data-rise>{t("모두 {0}회 참가했습니다.",[shown.events.length])}</p>}
         </Question>
-        <Question id="ff-who" label="본인 확인" required group error={errors.who}>
+        <Question id="ff-who" label={t("본인 확인")} required group error={errors.who}>
           <OptionRows name="ff-who" value={who} onChange={v=>{setWho(v);setErrors(x=>({...x,who:""}));}} options={[
-            {value:"self",title:"본인",line:`${shown.player.display_name} 기록에 이어서 신청합니다.`},
-            ...(shown.alias?[{value:"other",title:"동명이인",line:`${shown.alias} 이름으로 새로 신청합니다.`}]:[]),
+            {value:"self",title:t("본인"),line:t("{0} 기록에 이어서 신청합니다.",[shown.player.display_name])},
+            ...(shown.alias?[{value:"other",title:t("동명이인"),line:t("{0} 이름으로 새로 신청합니다.",[shown.alias])}]:[]),
           ]}/>
         </Question>
       </div>}
     </section>}
     {(fields.length>0||!form.eventId)&&<section className="nw-form-sec" aria-labelledby="ff-ans-h">
-      <SectionHead id="ff-ans-h" title="신청 내용"/>
-      {fields.length===0&&<Empty title="등록된 질문이 없습니다."/>}
-      {fields.map((f,i)=>{ const label=f.label||`질문 ${i+1}`, id=`ff-${f.id}`, error=errors[f.id];
+      <SectionHead id="ff-ans-h" title={t("신청 내용")}/>
+      {fields.length===0&&<Empty title={t("등록된 질문이 없습니다.")}/>}
+      {fields.map((f,i)=>{ const label=f.label||t("질문 {0}",[i+1]), id=`ff-${f.id}`, error=errors[f.id];
         const text={id,className:"in","aria-required":f.required||undefined,"aria-invalid":error?true:undefined,"aria-describedby":error?`${id}-error`:undefined,value:ans[f.id]||"",onChange:e=>set(f.id,e.target.value)};
         return (<Question key={f.id} id={id} label={label} required={f.required} error={error} group={f.type==="single"||f.type==="multi"}>
           {f.type==="short"&&<input type="text" {...text}/>}
           {f.type==="long"&&<textarea {...text}/>}
           {(f.type==="single"||f.type==="multi")&&<Choice name={f.id} options={f.options||[]} value={ans[f.id]} onChange={v=>set(f.id,v)} multiple={f.type==="multi"}/>}
-          {f.type==="dropdown"&&<Dropdown id={id} value={ans[f.id]||""} onChange={v=>set(f.id,v)} options={(f.options||[]).map(o=>({value:o,label:o}))} placeholder="선택해 주세요."/>}
+          {f.type==="dropdown"&&<Dropdown id={id} value={ans[f.id]||""} onChange={v=>set(f.id,v)} options={(f.options||[]).map(o=>({value:o,label:o}))} placeholder={t("선택해 주세요.")}/>}
         </Question>);
       })}
     </section>}
@@ -555,15 +558,15 @@ function FormResponsesModal({ ann, onClose, onDeleteResp, onDeleteRegistration, 
   useEffect(()=>{ let on=true; loadPrivateAnswers(ids.split(",")).then(m=>{ if(on) setHidden(m); }); return ()=>{ on=false; }; },[ids]);
   const resp=base.map(r=>hidden.has(r.id)?{...r,answers:{...r.answers,...hidden.get(r.id)}}:r).sort((a,b)=>(a.createdAt<b.createdAt?-1:1));
   const unified=normalized&&form.eventDraft?.division==="both";
-  const divisionLabel=r=>r.division==="master"?"마스터":r.division==="rookie"?"루키":"확인 필요";
+  const divisionLabel=r=>r.division==="master"?"마스터":r.division==="rookie"?"루키":"확인 필요"; // i18n-keep: 관리자만 봄
   const cell=(v)=>Array.isArray(v)?v.join(", "):(v==null?"":String(v));
   const csv=()=>{
     const esc=(s)=>{ s=String(s==null?"":s); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
-    const header=["번호","제출 시각",...(normalized?["참가자 이름"]:[]),...(unified?["리그"]:[]),...fields.map(f=>f.label||"질문")];
+    const header=["번호","제출 시각",...(normalized?["참가자 이름"]:[]),...(unified?["리그"]:[]),...fields.map(f=>f.label||"질문")]; // i18n-keep: 관리자만 봄
     const rows=resp.map((r,i)=>[i+1,fmtDT(r.createdAt),...(normalized?[r.registrationName||""]:[]),...(unified?[divisionLabel(r)]:[]),...fields.map(f=>cell(r.answers&&r.answers[f.id]))]);
     const text="\ufeff"+[header,...rows].map(row=>row.map(esc).join(",")).join("\r\n");
     const blob=new Blob([text],{type:"text/csv;charset=utf-8;"}); const url=URL.createObjectURL(blob);
-    const a=document.createElement("a"); a.href=url; a.download=`${String(ann.title||"응답").replace(/[\\/:*?"<>|]/g,"_")}_응답.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+    const a=document.createElement("a"); a.href=url; a.download=`${String(ann.title||"응답").replace(/[\\/:*?"<>|]/g,"_")}_응답.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500); // i18n-keep: 관리자만 봄
   };
   /* 신청자: the counts lit (신청, 파티 제출, 미제출), a name search and CSV in one row, chips for who has submitted, each entry a row
      with its answers in a grey line and the lit lamp beside 제출. The submission state is read only, for an event-linked notice. */
@@ -578,29 +581,29 @@ function FormResponsesModal({ ann, onClose, onDeleteResp, onDeleteRegistration, 
   const nameOf=r=>r.registrationName||(fields[0]?cell(r.answers&&r.answers[fields[0].id]):"");
   const sentCount=subs?resp.filter(sent).length:0;
   const shown=resp.filter(r=>(!q.trim()||nameOf(r).includes(q.trim()))&&(filter==="all"||(filter==="sent")===sent(r)));
-  return (<Modal title="신청자" hint={ann.title} onClose={onClose}>
-    <div className="stack fr-counters"><Counter label="신청" value={resp.length}/>
-      {subs&&<><Counter label="파티 제출" value={sentCount}/><Counter label="미제출" value={resp.length-sentCount}/></>}</div>
-    {unified&&<p className="t12 reg dim">마스터 {resp.filter(row=>row.division==="master").length}명, 루키 {resp.filter(row=>row.division==="rookie").length}명</p>}
+  return (<Modal title="신청자" hint={ann.title} onClose={onClose}> {/* // i18n-keep: 관리자만 봄 */}
+    <div className="stack fr-counters"><Counter label="신청" value={resp.length}/> {/* // i18n-keep: 관리자만 봄 */}
+      {subs&&<><Counter label="파티 제출" value={sentCount}/><Counter label="미제출" value={resp.length-sentCount}/></>}</div> {/* // i18n-keep: 관리자만 봄 */}
+    {unified&&<p className="t12 reg dim">마스터 {resp.filter(row=>row.division==="master").length}명, 루키 {resp.filter(row=>row.division==="rookie").length}명</p>} {/* // i18n-keep: 관리자만 봄 */}
     {resp.length>0&&<div className="stack fr-bar">
-      <label className="pn search-in"><Icon n="search" size={20}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="이름 검색" aria-label="이름 검색"/></label>
+      <label className="pn search-in"><Icon n="search" size={20}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="이름 검색" aria-label="이름 검색"/></label> {/* // i18n-keep: 관리자만 봄 */}
       <button type="button" className="pn fr-csv" onClick={csv}><Icon n="download" size={16}/>CSV</button>
     </div>}
-    {resp.length>0&&subs&&<div className="fr-chips"><Chips value={filter} onChange={setFilter} label="제출 여부" options={[["all",`전체 ${resp.length}`],["sent",`파티 제출 ${sentCount}`],["unsent",`미제출 ${resp.length-sentCount}`]]}/></div>}
-    {resp.length===0?<Empty title="아직 접수된 신청이 없습니다."/>:
+    {resp.length>0&&subs&&<div className="fr-chips"><Chips value={filter} onChange={setFilter} label="제출 여부" options={[["all",`전체 ${resp.length}`],["sent",`파티 제출 ${sentCount}`],["unsent",`미제출 ${resp.length-sentCount}`]]}/></div>} {/* // i18n-keep: 관리자만 봄 */}
+    {resp.length===0?<Empty title="아직 접수된 신청이 없습니다."/>: // i18n-keep: 관리자만 봄
       <div className="stack fr-rows">{shown.map(r=>(<div className="pn fr-row" key={r.id}>
         <span className="t12 dim fr-no num">{resp.indexOf(r)+1}</span>
         <div className="fr-main">
-          <div className="fr-name"><b className="t15">{nameOf(r)||"이름 없음"}</b>{unified&&<span className="t12 dim">{divisionLabel(r)}</span>}<span className="t12 reg dim num fr-when">{rowDT(r.createdAt)}</span></div>
-          {fields.length>0&&<span className="t12 reg dim fr-answers">{fields.map(f=>`${f.label||"질문"} ${cell(r.answers&&r.answers[f.id])||"없음"}`).join(", ")}</span>}
+          <div className="fr-name"><b className="t15">{nameOf(r)||"이름 없음"}</b>{unified&&<span className="t12 dim">{divisionLabel(r)}</span>}<span className="t12 reg dim num fr-when">{rowDT(r.createdAt)}</span></div> {/* // i18n-keep: 관리자만 봄 */}
+          {fields.length>0&&<span className="t12 reg dim fr-answers">{fields.map(f=>`${f.label||"질문"} ${cell(r.answers&&r.answers[f.id])||"없음"}`).join(", ")}</span>} {/* // i18n-keep: 관리자만 봄 */}
         </div>
         <div className="fr-actions">
-          {subs&&(sent(r)?<span className="t12 fr-sent">제출</span>:<span className="t12 dim">미제출</span>)}
-          {/* the PIN is set by a first party submission or a first 신청 수정, so any row may hold one */}{onResetPin&&<Button variant="link" onClick={()=>onResetPin(r)}>비밀번호 초기화</Button>}
-          {onDeleteResp&&<button type="button" className="fr-del" onClick={async()=>{if(await siteConfirm({title:"응답 삭제",body:"이 응답을 삭제할까요? 삭제한 응답은 되돌릴 수 없습니다.",confirmLabel:"삭제",danger:true}))onDeleteResp(r.id);}} aria-label="삭제"><Icon n="trash" size={16}/></button>}
-          {onDeleteRegistration&&subs&&!sent(r)&&<button type="button" className="fr-del" onClick={()=>onDeleteRegistration(r)} aria-label={`${nameOf(r)||"이 신청"} 삭제`}><Icon n="trash" size={16}/></button>}
+          {subs&&(sent(r)?<span className="t12 fr-sent">제출</span>:<span className="t12 dim">미제출</span>)} {/* // i18n-keep: 관리자만 봄 */}
+          {/* the PIN is set by a first party submission or a first 신청 수정, so any row may hold one */}{onResetPin&&<Button variant="link" onClick={()=>onResetPin(r)}>비밀번호 초기화</Button>} {/* // i18n-keep: 관리자만 봄 */}
+          {onDeleteResp&&<button type="button" className="fr-del" onClick={async()=>{if(await siteConfirm({title:"응답 삭제",body:"이 응답을 삭제할까요? 삭제한 응답은 되돌릴 수 없습니다.",confirmLabel:"삭제",danger:true}))onDeleteResp(r.id);}} aria-label="삭제"><Icon n="trash" size={16}/></button>} {/* // i18n-keep: 관리자만 봄 */}
+          {onDeleteRegistration&&subs&&!sent(r)&&<button type="button" className="fr-del" onClick={()=>onDeleteRegistration(r)} aria-label={`${nameOf(r)||"이 신청"} 삭제`}><Icon n="trash" size={16}/></button>} {/* // i18n-keep: 관리자만 봄 */}
         </div>
       </div>))}
-      {!shown.length&&<Empty title={q.trim()?"이 이름의 신청이 없습니다.":"해당하는 신청이 없습니다."}/>}</div>}
+      {!shown.length&&<Empty title={q.trim()?"이 이름의 신청이 없습니다.":"해당하는 신청이 없습니다."}/>}</div>} {/* // i18n-keep: 관리자만 봄 */}
   </Modal>);
 }

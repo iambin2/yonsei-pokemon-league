@@ -4,6 +4,7 @@ import ErrorNote from "../components/common/ErrorNote.jsx";
 import { PushBoard, usePush } from "../components/common/PushControl.jsx";
 import { alertsSeenAt, markAlertsSeen, readInbox } from "../services/announcementPush.js";
 import { PUSH_KINDS, inboxDays, kindLabel } from "../services/announcementPushPolicy.js";
+import { t } from "../i18n/t.js";
 
 /* 알림 (?view=alerts, 2026-11-24 다시 짬, the owner: "알림창도 가독성이 최악이야. 새로 설계해야 할 것 같아"): 한 단에 페이지 이름,
    이 기기 알림의 스위치, 받을 알림의 목록, 그리고 받은 알림을 날짜별로. 날마다 작은 회색 머리가 2px 줄 위에 서고, 알림 한 줄은 밝은
@@ -25,7 +26,7 @@ function opener(go) {
 }
 
 export default function AlertsPage({ go }) {
-  const push = usePush("새 소식을 알림으로 받습니다.");
+  const push = usePush(t("새 소식을 알림으로 받습니다."));
   const kinds = push.on && push.kinds ? push.kinds.kinds : ALL;
   // undefined while reading, null when push_inbox.sql has not run
   const [items, setItems] = useState(undefined);
@@ -46,17 +47,17 @@ export default function AlertsPage({ go }) {
   const days = items ? inboxDays(items, new Date(), seen.current) : [];
   return (
     <section className="alerts">
-      <h1 className="page-title">알림</h1>
+      <h1 className="page-title">{t("알림")}</h1>
       <div className="alerts-set"><PushBoard push={push} /></div>
       {items !== null && push.mode !== "none" && <div className="alerts-main" ref={arrival}>
-        <h2 className="t20 alerts-h">받은 알림</h2>
-        {items === undefined ? null : failed ? <ErrorNote action="다시 불러오기" onRetry={() => { setItems(undefined); setAgain(n => n + 1); }}>알림을 불러오지 못했습니다.</ErrorNote>
-          : !days.length ? <div className="ypl-empty"><p className="t15">최근 7일의 알림이 없습니다.</p></div>
+        <h2 className="t20 alerts-h">{t("받은 알림")}</h2>
+        {items === undefined ? null : failed ? <ErrorNote action={t("다시 불러오기")} onRetry={() => { setItems(undefined); setAgain(n => n + 1); }}>{t("알림을 불러오지 못했습니다.")}</ErrorNote>
+          : !days.length ? <div className="ypl-empty"><p className="t15">{t("최근 7일의 알림이 없습니다.")}</p></div>
           : days.map(({ day, items: list }) => <section className="alerts-day" key={day} aria-label={day}>
             <p className="t12 alerts-day-h">{day}</p>
             <div className="stack opens">{list.map((item, i) => (
               <a key={i} href={item.url} onClick={follow(() => open(item.url))} className={"pn row row--2 alerts-row" + (item.unread ? " fresh" : "")}>
-                <span className="row-main"><b className="t15">{item.body}</b><span className="t12 dim reg">{kindLabel(item.kind)}{item.unread && <>, <b className="alerts-new">새 알림</b></>}</span></span>
+                <span className="row-main"><b className="t15">{item.body}</b><span className="t12 dim reg">{kindLabel(item.kind)}{item.unread && <>, <b className="alerts-new">{t("새 알림")}</b></>}</span></span>
                 <span className="row-value t15 alerts-time">{item.time}</span>
               </a>
             ))}</div>

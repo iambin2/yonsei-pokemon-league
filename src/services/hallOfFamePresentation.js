@@ -1,6 +1,8 @@
-import { displaySeasonLabel, generationNumberFromLegacyLabel } from "./seasonLabel.js";
+import { displaySeasonLabel, generationNumberFromLegacyLabel, generationText } from "./seasonLabel.js";
 import { loadRecordsPokemonDirectory, resolveRecordsPokemonName } from "./recordsPokemon.js";
 import { spriteUrlForSlug } from "./teamBuilderCore.js";
+import { lang } from "../i18n/lang.js";
+import { t } from "../i18n/t.js";
 
 const clean = (value) => String(value || "").trim();
 // Spacing varies between stored names (오거폰(우물의가면), 오거폰 (우물의 가면)); match without it.
@@ -12,15 +14,40 @@ export function isNormalizedChampionsHallOfFame(event = {}) {
 
 export function normalizedChampionLabel(generationNumber, battleFormat) {
   const generation = Number(generationNumber);
-  if (!Number.isInteger(generation) || generation <= 0) return "챔피언";
-  const format = battleFormat === "singles" ? "싱글" : battleFormat === "doubles" ? "더블" : "";
-  return `${generation}대${format ? ` ${format}` : ""} 챔피언`;
+  if (!Number.isInteger(generation) || generation <= 0) return "챔피언"; // i18n-keep: 저장되고 맞춰 보는 칭호 이름(championTitle이 화면의 말)
+  const format = battleFormat === "singles" ? "싱글" : battleFormat === "doubles" ? "더블" : ""; // i18n-keep: 저장되고 맞춰 보는 칭호 이름
+  return `${generation}대${format ? ` ${format}` : ""} 챔피언`; // i18n-keep: 저장되고 맞춰 보는 칭호 이름
+}
+
+/* the hall of fame's words in the reader's language (2026-12-01): the stored labels above stay Korean, since titles are kept and
+   matched by them; these say a generation and a champion on the screen */
+const suffix = n => (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
+// the words after a generation's (or an order's) figure: 대, 3rd, 代目; champion adds 챔피언 (대 챔피언, 3rd Champion, 代目チャンピオン)
+export const generationUnit = (n, champion = false) => (lang() === "en" ? `${suffix(Number(n))}${champion ? ` ${t("챔피언")}` : ""}`
+  : champion ? t("대 챔피언||the words after a generation's figure") : t("대||the words after a generation's figure"));
+export const orderUnit = n => (lang() === "en" ? suffix(Number(n)) : t("호||the words after a title holder's order"));
+export function championTitle(generation, battleFormat = null) {
+  const n = Number(generation);
+  if (!Number.isInteger(n) || n <= 0) return t("챔피언");
+  return battleFormat === "singles" ? t("{0}대 싱글 챔피언", [n]) : battleFormat === "doubles" ? t("{0}대 더블 챔피언", [n]) : t("{0}대 챔피언", [n]);
+}
+const GENERATION_ONLY = /^\d+대$/;
+// generationText's words said in the reader's language: "6대" is 6th, 6代目; a label it cannot read stays as stored
+export function generationWord(label) {
+  const text = generationText(label);
+  return GENERATION_ONLY.test(text) ? t("{0}대", [parseInt(text, 10)]) : text;
+}
+// a stored generation with 챔피언 after it, as the hall of fame's lines say it: 6대 챔피언; a label it cannot read keeps its own words
+export function championOfLabel(label) {
+  const text = generationText(label);
+  if (!text) return t("챔피언");
+  return GENERATION_ONLY.test(text) ? t("{0}대 챔피언", [parseInt(text, 10)]) : t("{0} 챔피언", [text]);
 }
 
 export function legacyChampionLabel(label) {
   const stored = clean(label);
-  if (!stored) return "챔피언";
-  return /챔피언\s*$/.test(stored) ? stored : `${stored} 챔피언`;
+  if (!stored) return "챔피언"; // i18n-keep: 저장된 표기
+  return /챔피언\s*$/.test(stored) ? stored : `${stored} 챔피언`; // i18n-keep: 저장된 표기
 }
 
 export function normalizedSeasonLabel(season = {}) {
@@ -109,7 +136,7 @@ export function resolveHallOfFameArtwork(member = {}, lookup) {
   // An old record may name a mega without its letter ("메가리자몽" where X and Y both exist). The species' own picture is never the
   // wrong form, so it stands in rather than an empty cell.
   const name = String(member?.name || "");
-  if (name.startsWith("메가")) return lookup?.get?.(key(name.slice(2))) || "";
+  if (name.startsWith("메가")) return lookup?.get?.(key(name.slice(2))) || ""; // i18n-keep: 저장된 포켓몬 이름을 읽는다
   return "";
 }
 

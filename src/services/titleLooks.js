@@ -1,3 +1,5 @@
+import { t } from "../i18n/t.js";
+import { typeName } from "./teamBuilderCore.js";
 import { TYPE_OPTIONS } from "../data/teamBuilderCupRules.js";
 
 /* ============================== 칭호의 메달 (DESIGN.md "Titles and hall of fame") ==============================
@@ -13,8 +15,8 @@ const VIVID_TYPES = TITLE_TYPES.map(t => t.id).filter(id => id !== "normal");
 
 /* 지방: 그 지방의 풍경 하나와 에나멜 색 하나 (titleMedal.js 의 SCENES 가 같은 이름으로 그린다) */
 export const REGIONS = [
-  ["관동", "fire"], ["성도", "flying"], ["호연", "ground"], ["신오", "steel"], ["하나", "dragon"],
-  ["칼로스", "fairy"], ["알로라", "psychic"], ["가라르", "ice"], ["히스이", "normal"], ["팔데아", "fighting"],
+  ["관동", "fire"], ["성도", "flying"], ["호연", "ground"], ["신오", "steel"], ["하나", "dragon"], // i18n-keep: 저장된 칭호와 메달 풍경의 열쇠(화면은 regionName)
+  ["칼로스", "fairy"], ["알로라", "psychic"], ["가라르", "ice"], ["히스이", "normal"], ["팔데아", "fighting"], // i18n-keep: 저장된 칭호와 메달 풍경의 열쇠(화면은 regionName)
 ];
 
 export const MAX_BANDS = 3;
@@ -24,15 +26,15 @@ export const TITLE_MARKS = ["mega"];
 /* 운영자가 고를 수 있는 장식 (그린 것만). 없으면 색의 타입 문양이 선다. */
 export const TITLE_DEVICES = [
   // 범용 장식 (새 칭호 제작과 자동 추천용)
-  ["trophy", "트로피"], ["laurel", "월계관"], ["sword", "검"], ["shield", "방패"],
-  ["sun", "태양"], ["moon", "초승달"], ["snowflake", "눈꽃"], ["blossom", "벚꽃"],
-  ["bolt", "번개"], ["wing", "날개"], ["gem", "보석"], ["dice", "주사위"],
-  ["hourglass", "모래시계"], ["heart", "하트"], ["note", "음표"], ["flag", "깃발"],
-  ["target", "과녁"], ["compass", "나침반"],
+  ["trophy", "트로피"], ["laurel", "월계관"], ["sword", "검"], ["shield", "방패"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
+  ["sun", "태양"], ["moon", "초승달"], ["snowflake", "눈꽃"], ["blossom", "벚꽃"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
+  ["bolt", "번개"], ["wing", "날개"], ["gem", "보석"], ["dice", "주사위"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
+  ["hourglass", "모래시계"], ["heart", "하트"], ["note", "음표"], ["flag", "깃발"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
+  ["target", "과녁"], ["compass", "나침반"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
   // 기존 고유 칭호 장식
-  ["hangul", "한글 책"], ["nova", "새 별"], ["rookie", "별똥별"], ["n151", "151"],
-  ["torch", "횃불"], ["sprout", "새싹"], ["bus", "운전대"], ["indigo", "불을 이은 새싹"],
-  ["paw", "발자국"], ["engineering", "칩과 플라스크와 톱니"], ["monkey", "세 원숭이"], ["tower", "탑"],
+  ["hangul", "한글 책"], ["nova", "새 별"], ["rookie", "별똥별"], ["n151", "151"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
+  ["torch", "횃불"], ["sprout", "새싹"], ["bus", "운전대"], ["indigo", "불을 이은 새싹"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
+  ["paw", "발자국"], ["engineering", "칩과 플라스크와 톱니"], ["monkey", "세 원숭이"], ["tower", "탑"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
 ];
 const DEVICE_IDS = new Set(TITLE_DEVICES.map(([id]) => id));
 const FALLBACK_DEVICES = [
@@ -134,7 +136,7 @@ function matchPokemonInText(text, pokemonList) {
     const name = String(p.displayName).trim();
     if (!name) continue;
     if (name.length === 1) {
-      if (new RegExp(`(?:^|\\s)${escapeRegExp(name)}(?:$|\\s|컵|배|전|의)`).test(text)) return p;
+      if (new RegExp(`(?:^|\\s)${escapeRegExp(name)}(?:$|\\s|컵|배|전|의)`).test(text)) return p; // i18n-keep: 운영자가 쓴 칭호 이름을 읽는다
     } else if (text.includes(name)) {
       return p;
     }
@@ -147,7 +149,7 @@ function matchTypesInText(text) {
   for (const t of TITLE_TYPES) {
     if (t.korean.length === 1) {
       // 1-char Korean types (물, 풀, 독, 땅, 악): require clear boundary or common compound
-      if (new RegExp(`(?:^|[\\s/·,+])${t.korean}(?:타입|모노|컵|배|전|속성|[\\s/·,+]|$)`).test(text)) found.push(t.id);
+      if (new RegExp(`(?:^|[\\s/·,+])${t.korean}(?:타입|모노|컵|배|전|속성|[\\s/·,+]|$)`).test(text)) found.push(t.id); // i18n-keep: 운영자가 쓴 칭호 이름을 읽는다
     } else if (text.includes(t.korean)) {
       found.push(t.id);
     }
@@ -234,6 +236,55 @@ export function suggestTitleLook({ name = "", desc = "", pokemonList = [], exist
   const band = VIVID_TYPES[h % VIVID_TYPES.length];
   const device = FALLBACK_DEVICES[(h >>> 5) % FALLBACK_DEVICES.length];
   return avoidCollision({ bands: [band], device }, cleanName, existingLooks);
+}
+
+/* the site's own title words in the reader's language (2026-12-01). A title is stored and matched by its Korean name, so the names stay
+   as they are and these say them on the medals and sheets: a type or region title by its type or region, and the seed's group names,
+   rules and the titles the code names; a name an operator wrote stays as written. */
+const REGION_WORD = {
+  관동: () => t("관동"), 성도: () => t("성도"), 호연: () => t("호연"), 신오: () => t("신오"), 하나: () => t("하나"),
+  칼로스: () => t("칼로스"), 알로라: () => t("알로라"), 가라르: () => t("가라르"), 히스이: () => t("히스이"), 팔데아: () => t("팔데아"),
+};
+export const regionName = region => REGION_WORD[region]?.() ?? region;
+export const typeWord = id => typeName(TYPE_OPTIONS.find(type => type.id === id)) || id;
+const OWN_WORDS = {
+  "역대 챔피언": () => t("역대 챔피언"),
+  "타입 엑스퍼트": () => t("타입 엑스퍼트"),
+  "지방 엘리트": () => t("지방 엘리트"),
+  "파트너": () => t("파트너"),
+  "기타 칭호": () => t("기타 칭호"),
+  "이벤트 칭호": () => t("이벤트 칭호"),
+  "챔피언스 시리즈 우승": () => t("챔피언스 시리즈 우승"),
+  "같은 타입만 사용해서 개인전 4강 이상 진출": () => t("같은 타입만 사용해서 개인전 4강 이상 진출"),
+  "같은 세대의 포켓몬만 사용해서 개인전 4강 이상 진출": () => t("같은 세대의 포켓몬만 사용해서 개인전 4강 이상 진출"),
+  "같은 포켓몬으로 2회 이상 우승": () => t("같은 포켓몬으로 2회 이상 우승"),
+  "특수 조건을 달성한 트레이너에게 주어지는 칭호": () => t("특수 조건을 달성한 트레이너에게 주어지는 칭호"),
+  "파이컵 라이트 등 이벤트 대회 우승": () => t("파이컵 라이트 등 이벤트 대회 우승"),
+  "루키 리그 우승": () => t("루키 리그 우승"),
+  "전승으로 팀전 우승": () => t("전승으로 팀전 우승"),
+  "도전의 탑 달 1위": () => t("도전의 탑 달 1위"),
+  "슈퍼루키": () => t("슈퍼루키"),
+  "버스드라이버": () => t("버스드라이버"),
+  "탑의 정상": () => t("탑의 정상"),
+  "끝말잇기": () => t("끝말잇기"),
+  "몽키매직": () => t("몽키매직"),
+  "전화기": () => t("전화기"),
+  "초신성": () => t("초신성"),
+  "메가진화의 계승자": () => t("메가진화의 계승자"),
+  "청출어람": () => t("청출어람"),
+  "스승": () => t("스승"),
+  "제자": () => t("제자"),
+};
+const EXPERT = /엑스퍼트$/, ELITE = /엘리트$/;
+export function titleWord(text) {
+  const said = String(text ?? "").trim().replace(/\s+/g, " ");
+  if (!said) return text;
+  if (OWN_WORDS[said]) return OWN_WORDS[said]();
+  const type = EXPERT.test(said) && typeOfTitle(said);
+  if (type) return t("{0} 엑스퍼트", [typeWord(type)]);
+  const region = ELITE.test(said) && regionOfTitle(said);
+  if (region) return t("{0} 엘리트", [regionName(region)]);
+  return text;
 }
 
 /* 이름에서 분류의 꼬리를 덜어낸 열쇠: "물 엑스퍼트" → "물", "성도 엘리트" → "성도", "3대 챔피언"/"초대 챔피언" → 3/1 */

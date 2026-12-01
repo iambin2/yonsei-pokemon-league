@@ -1,0 +1,1249 @@
+{
+  "(제목 없음)": {
+    "en": "(No title)",
+    "ja": "(タイトルなし)"
+  },
+  "YPL 대회 일정": {
+    "en": "YPL events",
+    "ja": "YPL大会日程"
+  },
+  "{0:object} 확인하지 못했습니다.": {
+    "en": "The {0} could not be checked.",
+    "ja": "{0}を確認できませんでした。"
+  },
+  "{0} {1}{2}||a count read aloud: label, number, unit": {
+    "en": "{0} {1} {2}",
+    "ja": "{0} {1}{2}"
+  },
+  "{0} 그 밖": {
+    "en": "{0}, other",
+    "ja": "{0}、その他"
+  },
+  "{0} 기록 보기": {
+    "en": "{0}'s records",
+    "ja": "{0}の記録"
+  },
+  "{0} 기록에 이어서 신청합니다.": {
+    "en": "Enter under {0}'s records.",
+    "ja": "{0}の記録に続けて申し込みます。"
+  },
+  "{0} 기술": {
+    "en": "{0}'s moves",
+    "ja": "{0}の技"
+  },
+  "{0} 삭제": {
+    "en": "Delete {0}",
+    "ja": "{0}の削除"
+  },
+  "{0} 샘플": {
+    "en": "{0} sample",
+    "ja": "{0}のサンプル"
+  },
+  "{0} 세팅 보기": {
+    "en": "View {0}'s set",
+    "ja": "{0}の育成を見る"
+  },
+  "{0} 소개글 쓰기": {
+    "en": "Write a {0} post",
+    "ja": "{0}の紹介を書く"
+  },
+  "{0} 수정": {
+    "en": "Edit {0}",
+    "ja": "{0}の編集"
+  },
+  "{0} 엑스퍼트": {
+    "en": "{0} Expert",
+    "ja": "{0}エキスパート"
+  },
+  "{0} 엘리트": {
+    "en": "{0} Elite",
+    "ja": "{0}エリート"
+  },
+  "{0} 오늘 진행 중": {
+    "en": "{0} on today",
+    "ja": "{0}本日開催中"
+  },
+  "{0} 올리기": {
+    "en": "Post a {0}",
+    "ja": "{0}を投稿"
+  },
+  "{0} 우승": {
+    "en": "{0} winner",
+    "ja": "{0}優勝"
+  },
+  "{0} 이름으로 새로 신청합니다.": {
+    "en": "Enter as {0}, a new name.",
+    "ja": "{0}の名前で新しく申し込みます。"
+  },
+  "{0} 이름으로 접수했습니다.": {
+    "en": "Entered as {0}.",
+    "ja": "{0}の名前で受け付けました。"
+  },
+  "{0} 일시": {
+    "en": "{0} date",
+    "ja": "{0}日時"
+  },
+  "{0} 챔피언": {
+    "en": "{0} Champion",
+    "ja": "{0}チャンピオン"
+  },
+  "{0} 파트너": {
+    "en": "{0} Partner",
+    "ja": "{0}パートナー"
+  },
+  "{0} 파티||a team named after its first Pokémon": {
+    "en": "{0} team",
+    "ja": "{0}のパーティ"
+  },
+  "{0}{1}||a number and its unit": {
+    "en": "{0} {1}",
+    "ja": "{0}{1}"
+  },
+  "{0}개 중 {1}개": {
+    "en": "{1} of {0}",
+    "ja": "{0}個中{1}個"
+  },
+  "{0}까지": {
+    "en": "Until {0}",
+    "ja": "{0}まで"
+  },
+  "{0}까지||a countdown's name: days until the event": {
+    "en": "{0} in",
+    "ja": "{0}まで"
+  },
+  "{0}님의 신청입니다. 이름을 바꾸려면 운영진에게 문의해 주세요.": {
+    "en": "This is {0}'s entry. To change the name, ask the organizers.",
+    "ja": "{0}さんの申込です。名前を変えるには運営に問い合わせてください。"
+  },
+  "{0}대": {
+    "en": "{0:ordinal}",
+    "ja": "{0}代目"
+  },
+  "{0}대 더블 챔피언": {
+    "en": "{0:ordinal} Doubles Champion",
+    "ja": "{0}代目ダブルチャンピオン"
+  },
+  "{0}대 싱글 챔피언": {
+    "en": "{0:ordinal} Singles Champion",
+    "ja": "{0}代目シングルチャンピオン"
+  },
+  "{0}대 챔피언": {
+    "en": "{0:ordinal} Champion",
+    "ja": "{0}代目チャンピオン"
+  },
+  "{0}마리": {
+    "en": {
+      "one": "{0} Pokémon",
+      "other": "{0} Pokémon"
+    },
+    "ja": "{0}匹"
+  },
+  "{0}월 {1}일": {
+    "en": "{0:month} {1}",
+    "ja": "{0}月{1}日"
+  },
+  "{0}의 파트너": {
+    "en": "{0}'s partners",
+    "ja": "{0}のパートナー"
+  },
+  "{0}의 파트너 {1}": {
+    "en": "{1}, partner of {0}",
+    "ja": "{0}のパートナー、{1}"
+  },
+  "{0}의 파트너||a trainer's partner Pokémon read aloud": {
+    "en": "Partner {0}",
+    "ja": "パートナー {0}"
+  },
+  "{0}이나 링크를 입력해 주세요.": {
+    "en": "Write something or add a link.{0:omit}",
+    "ja": "{0}かリンクを入力してください。"
+  },
+  "{0}일 남음": {
+    "en": {
+      "one": "{0} day left",
+      "other": "{0} days left"
+    },
+    "ja": "あと{0}日"
+  },
+  "{0}호 {1}, 기록 보기": {
+    "en": "{0:ordinal} {1}, view records",
+    "ja": "{0}番目 {1}、記録を見る"
+  },
+  "‘{0}’ 항목에 답해 주세요.": {
+    "en": "Answer ‘{0}’.",
+    "ja": "「{0}」に回答してください。"
+  },
+  "가라르": {
+    "en": "Galar",
+    "ja": "ガラル"
+  },
+  "가진 칭호": {
+    "en": "Titles held",
+    "ja": "持っている称号"
+  },
+  "같은 세대의 포켓몬만 사용해서 개인전 4강 이상 진출": {
+    "en": "Top 4 or better in an individual event with Pokémon of one generation",
+    "ja": "同じ世代のポケモンだけで個人戦ベスト4以上"
+  },
+  "같은 이름의 기록": {
+    "en": "Records under this name",
+    "ja": "同じ名前の記録"
+  },
+  "같은 타입만 사용해서 개인전 4강 이상 진출": {
+    "en": "Top 4 or better in an individual event with one type only",
+    "ja": "同じタイプだけで個人戦ベスト4以上"
+  },
+  "같은 포켓몬으로 2회 이상 우승": {
+    "en": "Won twice or more with the same Pokémon",
+    "ja": "同じポケモンで2回以上優勝"
+  },
+  "개인 마스터 참가 또는 개인 루키나 라이트 우승 이력이 있으면 마스터로 배정됩니다.": {
+    "en": "Trainers who have played an individual Master event, or won an individual Rookie or Light event, are placed in Master.",
+    "ja": "個人戦のマスターに参加したことがあるか、個人戦のルーキーかライトで優勝したことがあれば、マスターに割り当てられます。"
+  },
+  "개인정보": {
+    "en": "Personal information",
+    "ja": "個人情報"
+  },
+  "건의, 비공개": {
+    "en": "suggestion, private",
+    "ja": "要望、非公開"
+  },
+  "검색 결과가 없습니다.": {
+    "en": "No results.",
+    "ja": "検索結果はありません。"
+  },
+  "게시판": {
+    "en": "Board",
+    "ja": "掲示板"
+  },
+  "게시판 새 글": {
+    "en": "New board posts",
+    "ja": "掲示板の新着"
+  },
+  "게시판 종류": {
+    "en": "Board sections",
+    "ja": "掲示板の種類"
+  },
+  "게시판에서 가져온 팀": {
+    "en": "Team from the board",
+    "ja": "掲示板から取り込んだチーム"
+  },
+  "경로 미확인": {
+    "en": "Route unknown",
+    "ja": "経路未確認"
+  },
+  "계보": {
+    "en": "Lineage",
+    "ja": "系譜"
+  },
+  "계정 이름으로 쓰기": {
+    "en": "Post as my account",
+    "ja": "アカウント名で書く"
+  },
+  "계정으로 쓴 {0}입니다.": {
+    "en": "This {0} was written with an account.",
+    "ja": "アカウントで書かれた{0}です。"
+  },
+  "고정": {
+    "en": "Pinned",
+    "ja": "固定"
+  },
+  "공개 응답 새로고침": {
+    "en": "Refresh public answers",
+    "ja": "公開回答を更新"
+  },
+  "공지": {
+    "en": "Notices",
+    "ja": "お知らせ"
+  },
+  "공지 보기": {
+    "en": "View notice",
+    "ja": "お知らせを見る"
+  },
+  "공지 제목과 내용 검색": {
+    "en": "Search notices",
+    "ja": "お知らせを検索"
+  },
+  "공지를 불러오지 못했습니다.": {
+    "en": "Notices could not be loaded.",
+    "ja": "お知らせを読み込めませんでした。"
+  },
+  "공지를 찾을 수 없습니다.": {
+    "en": "Notice not found.",
+    "ja": "お知らせが見つかりません。"
+  },
+  "관동": {
+    "en": "Kanto",
+    "ja": "カントー"
+  },
+  "관리자 전용": {
+    "en": "Admins only",
+    "ja": "管理者専用"
+  },
+  "관리자 전용 글은 비밀번호가 있어야 다시 볼 수 있습니다.": {
+    "en": "An admin-only post needs a PIN for you to see it again.",
+    "ja": "管理者専用の投稿は、暗証番号がないと再び見られません。"
+  },
+  "관리자에게 삭제 요청을 해 주세요.": {
+    "en": "Ask an admin to delete it.",
+    "ja": "管理者に削除を依頼してください。"
+  },
+  "관리자에게 수정 요청을 해 주세요.": {
+    "en": "Ask an admin to edit it.",
+    "ja": "管理者に編集を依頼してください。"
+  },
+  "관리자에게만 보이기": {
+    "en": "Only admins can see",
+    "ja": "管理者にだけ表示"
+  },
+  "광고": {
+    "en": "Advertising",
+    "ja": "広告"
+  },
+  "구글 계정": {
+    "en": "Google account",
+    "ja": "Googleアカウント"
+  },
+  "구글 계정으로 로그인한 기기에서 받습니다.": {
+    "en": "Only devices signed in with Google get these.",
+    "ja": "Googleアカウントでログインした端末で受け取ります。"
+  },
+  "구글 계정으로 로그인했습니다.": {
+    "en": "Signed in with Google.",
+    "ja": "Googleアカウントでログインしました。"
+  },
+  "구글 계정으로 신청": {
+    "en": "Enter with Google",
+    "ja": "Googleアカウントで申込"
+  },
+  "구글 계정의 이름을 정하지 못했습니다.": {
+    "en": "The Google account's name could not be set.",
+    "ja": "Googleアカウントの名前を設定できませんでした。"
+  },
+  "그 밖의 이유": {
+    "en": "Something else",
+    "ja": "その他の理由"
+  },
+  "글": {
+    "en": "post",
+    "ja": "投稿"
+  },
+  "글 수정": {
+    "en": "Edit post",
+    "ja": "投稿の編集"
+  },
+  "글쓰기": {
+    "en": "Write",
+    "ja": "投稿する"
+  },
+  "글쓴이의 말": {
+    "en": "From the writer",
+    "ja": "投稿者のコメント"
+  },
+  "글을 등록했습니다.": {
+    "en": "Posted.",
+    "ja": "投稿しました。"
+  },
+  "글을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.": {
+    "en": "Posts could not be loaded. Try again in a moment.",
+    "ja": "投稿を読み込めませんでした。しばらくしてから、もう一度お試しください。"
+  },
+  "글을 올렸습니다.": {
+    "en": "Posted.",
+    "ja": "投稿しました。"
+  },
+  "글을 올리지 못했습니다. 잠시 뒤 다시 시도해 주세요.": {
+    "en": "Could not post. Try again in a moment.",
+    "ja": "投稿できませんでした。しばらくしてから、もう一度お試しください。"
+  },
+  "글을 찾을 수 없습니다.": {
+    "en": "Post not found.",
+    "ja": "投稿が見つかりません。"
+  },
+  "기술 없음": {
+    "en": "No move",
+    "ja": "技なし"
+  },
+  "기존 기록과 이어지려면 같은 이름으로 신청해 주세요.": {
+    "en": "To keep your past records, enter with the same name.",
+    "ja": "過去の記録とつなげるには、同じ名前で申し込んでください。"
+  },
+  "기타 칭호": {
+    "en": "Other titles",
+    "ja": "その他の称号"
+  },
+  "끝말잇기": {
+    "en": "Word Chain",
+    "ja": "しりとり"
+  },
+  "나중에": {
+    "en": "Later",
+    "ja": "あとで"
+  },
+  "내 경기": {
+    "en": "My matches",
+    "ja": "自分の試合"
+  },
+  "내 글의 댓글": {
+    "en": "Comments on my posts",
+    "ja": "自分の投稿へのコメント"
+  },
+  "내 기록에서 구글 계정으로 로그인한 뒤 다시 켜 주세요.": {
+    "en": "Sign in with Google in My records, then turn it on again.",
+    "ja": "マイ記録でGoogleアカウントにログインしてから、もう一度オンにしてください。"
+  },
+  "내용": {
+    "en": "Text",
+    "ja": "本文"
+  },
+  "내용이나 링크를 입력해 주세요.": {
+    "en": "Enter some text or a link.",
+    "ja": "本文かリンクを入力してください。"
+  },
+  "다가오는 대회": {
+    "en": "Upcoming events",
+    "ja": "今後の大会"
+  },
+  "다른 공지": {
+    "en": "Other notices",
+    "ja": "ほかのお知らせ"
+  },
+  "다른 기기에서 대진표를 변경했습니다. 최신 결과를 확인한 뒤 다시 입력해 주세요.": {
+    "en": "The bracket was changed on another device. Check the latest results and enter them again.",
+    "ja": "別の端末でトーナメント表が変更されました。最新の結果を確認してから、もう一度入力してください。"
+  },
+  "다시 시도": {
+    "en": "Try again",
+    "ja": "再試行"
+  },
+  "단위": {
+    "en": "Entry",
+    "ja": "参加単位"
+  },
+  "답글": {
+    "en": "Reply",
+    "ja": "返信"
+  },
+  "대 챔피언||the words after a generation's figure": {
+    "en": "Champion",
+    "ja": "代目チャンピオン"
+  },
+  "대||the words after a generation's figure": {
+    "en": "th",
+    "ja": "代目"
+  },
+  "대진표 생성 시 선택": {
+    "en": "Chosen when the bracket is made",
+    "ja": "トーナメント表の作成時に決定"
+  },
+  "대회": {
+    "en": "Event",
+    "ja": "大会"
+  },
+  "대회 일정": {
+    "en": "Tournament schedule",
+    "ja": "大会日程"
+  },
+  "댓글": {
+    "en": "Comment",
+    "ja": "コメント"
+  },
+  "댓글 {0}": {
+    "en": {
+      "one": "{0} comment",
+      "other": "{0} comments"
+    },
+    "ja": "コメント{0}"
+  },
+  "댓글 수정": {
+    "en": "Edit comment",
+    "ja": "コメントの編集"
+  },
+  "댓글을 등록했습니다.": {
+    "en": "Comment posted.",
+    "ja": "コメントを投稿しました。"
+  },
+  "더블 배틀": {
+    "en": "Double Battle",
+    "ja": "ダブルバトル"
+  },
+  "도전의 탑 달 1위": {
+    "en": "First in the Challenge Tower for a month",
+    "ja": "チャレンジタワーの月間1位"
+  },
+  "도전의 탑 순위": {
+    "en": "Challenge Tower ranking",
+    "ja": "チャレンジタワー順位"
+  },
+  "도전의 탑 신기록": {
+    "en": "Challenge Tower records",
+    "ja": "チャレンジタワー新記録"
+  },
+  "동명이인": {
+    "en": "Someone else",
+    "ja": "同名の別人"
+  },
+  "등록": {
+    "en": "Post",
+    "ja": "投稿"
+  },
+  "등록된 공지가 없습니다.": {
+    "en": "No notices yet.",
+    "ja": "お知らせはまだありません。"
+  },
+  "등록된 질문이 없습니다.": {
+    "en": "No questions yet.",
+    "ja": "質問はありません。"
+  },
+  "등록된 챔피언이 없습니다.": {
+    "en": "No champions yet.",
+    "ja": "登録されたチャンピオンはいません。"
+  },
+  "로그아웃": {
+    "en": "Sign out",
+    "ja": "ログアウト"
+  },
+  "루키 리그 우승": {
+    "en": "Won the Rookie league",
+    "ja": "ルーキーリーグ優勝"
+  },
+  "루키와 마스터 함께 접수": {
+    "en": "Rookie and Master together",
+    "ja": "ルーキーとマスターを同時受付"
+  },
+  "리그": {
+    "en": "League",
+    "ja": "リーグ"
+  },
+  "링크 바로가기": {
+    "en": "Open link",
+    "ja": "リンクを開く"
+  },
+  "마지막 확인 {0}": {
+    "en": "Checked {0}",
+    "ja": "最終確認 {0}"
+  },
+  "맞는 공지가 없습니다.": {
+    "en": "No matching notices.",
+    "ja": "該当するお知らせはありません。"
+  },
+  "메가진화의 계승자": {
+    "en": "Heir to Mega Evolution",
+    "ja": "メガシンカの継承者"
+  },
+  "명||unit after a count of entrants": {
+    "en": {
+      "one": "trainer",
+      "other": "trainers"
+    },
+    "ja": "人"
+  },
+  "명예의 전당": {
+    "en": "Hall of Fame",
+    "ja": "殿堂"
+  },
+  "명예의 전당을 불러오지 못했습니다.": {
+    "en": "The Hall of Fame could not be loaded.",
+    "ja": "殿堂を読み込めませんでした。"
+  },
+  "모두 {0}회 참가했습니다.": {
+    "en": {
+      "one": "{0} event in all.",
+      "other": "{0} events in all."
+    },
+    "ja": "合計{0}回参加しています。"
+  },
+  "몽키매직": {
+    "en": "Monkey Magic",
+    "ja": "モンキーマジック"
+  },
+  "미리보기": {
+    "en": "Preview",
+    "ja": "プレビュー"
+  },
+  "받은 알림": {
+    "en": "Received",
+    "ja": "受け取った通知"
+  },
+  "받을 알림": {
+    "en": "Alerts to get",
+    "ja": "受け取る通知"
+  },
+  "배틀 데이터를 불러오지 못해 세팅을 보여 줄 수 없습니다. 팀 빌더에서 열면 확인할 수 있습니다.": {
+    "en": "Battle data could not be loaded, so the sets cannot be shown. Open it in the team builder to see them.",
+    "ja": "バトルデータを読み込めず、育成を表示できません。チームビルダーで開くと確認できます。"
+  },
+  "배틀 데이터를 불러오지 못해 포켓몬 구성만 보입니다.": {
+    "en": "Battle data could not be loaded, so only the Pokémon are shown.",
+    "ja": "バトルデータを読み込めず、ポケモンの構成だけを表示しています。"
+  },
+  "배틀 형식": {
+    "en": "Battle format",
+    "ja": "バトル形式"
+  },
+  "버스드라이버": {
+    "en": "Bus Driver",
+    "ja": "バスドライバー"
+  },
+  "본선 제출": {
+    "en": "Final team due",
+    "ja": "本戦のパーティ提出"
+  },
+  "본선 파티 제출": {
+    "en": "Submit final team",
+    "ja": "本戦パーティ提出"
+  },
+  "본인": {
+    "en": "That's me",
+    "ja": "本人"
+  },
+  "본인 {0:object} 삭제하려면 작성할 때 정한 비밀번호를 입력해 주세요.": {
+    "en": "To delete your {0}, enter the PIN you set when writing it.",
+    "ja": "自分の{0}を削除するには、書いたときに決めた暗証番号を入力してください。"
+  },
+  "본인 {0:object} 수정하려면 작성할 때 정한 비밀번호를 입력해 주세요.": {
+    "en": "To edit your {0}, enter the PIN you set when writing it.",
+    "ja": "自分の{0}を編集するには、書いたときに決めた暗証番号を入力してください。"
+  },
+  "본인 확인": {
+    "en": "Is this you",
+    "ja": "本人確認"
+  },
+  "본인 확인 중": {
+    "en": "Being verified",
+    "ja": "本人確認中"
+  },
+  "본인인지 선택해 주세요.": {
+    "en": "Choose whether this is you.",
+    "ja": "ご本人かどうか選択してください。"
+  },
+  "브라우저 설정에서 이 사이트의 알림을 허용해 주세요.": {
+    "en": "Allow notifications for this site in your browser settings.",
+    "ja": "ブラウザの設定で、このサイトの通知を許可してください。"
+  },
+  "비밀번호": {
+    "en": "PIN",
+    "ja": "暗証番号"
+  },
+  "비밀번호 (선택)": {
+    "en": "PIN (optional)",
+    "ja": "暗証番号(任意)"
+  },
+  "비밀번호가 없는 {0}입니다.": {
+    "en": "This {0} has no PIN.",
+    "ja": "暗証番号のない{0}です。"
+  },
+  "비밀번호가 없는 글입니다. 관리자에게 요청해 주세요.": {
+    "en": "This post has no PIN. Ask an admin.",
+    "ja": "暗証番号のない投稿です。管理者に依頼してください。"
+  },
+  "비밀번호가 일치하지 않습니다.": {
+    "en": "The PIN does not match.",
+    "ja": "暗証番号が一致しません。"
+  },
+  "비밀번호는 숫자 4자리로 입력해 주세요.": {
+    "en": "Enter the PIN as 4 digits.",
+    "ja": "暗証番号は数字4桁で入力してください。"
+  },
+  "비슷한 이름의 기록": {
+    "en": "Records with similar names",
+    "ja": "似た名前の記録"
+  },
+  "사진을 올리지 못했습니다. 잠시 뒤 다시 시도해 주세요.": {
+    "en": "The photo could not be uploaded. Try again in a moment.",
+    "ja": "写真をアップロードできませんでした。しばらくしてから、もう一度お試しください。"
+  },
+  "사진을 올릴 수 없습니다.": {
+    "en": "Photos cannot be uploaded here.",
+    "ja": "写真をアップロードできません。"
+  },
+  "사진을 읽지 못했습니다.": {
+    "en": "The photo could not be read.",
+    "ja": "写真を読み込めませんでした。"
+  },
+  "사진이 너무 큽니다.": {
+    "en": "The photo is too large.",
+    "ja": "写真が大きすぎます。"
+  },
+  "삭제했습니다.": {
+    "en": "Deleted.",
+    "ja": "削除しました。"
+  },
+  "새 글": {
+    "en": "New",
+    "ja": "新着"
+  },
+  "새 글 작성": {
+    "en": "New post",
+    "ja": "新規投稿"
+  },
+  "새 소식을 알림으로 받습니다.": {
+    "en": "Get news as alerts.",
+    "ja": "新しいお知らせを通知で受け取ります。"
+  },
+  "새 알림": {
+    "en": "New",
+    "ja": "新着"
+  },
+  "샘플": {
+    "en": "Sample",
+    "ja": "サンプル"
+  },
+  "샘플로 올릴 포켓몬": {
+    "en": "Pokémon to post as a sample",
+    "ja": "サンプルにするポケモン"
+  },
+  "선발전": {
+    "en": "Qualifier",
+    "ja": "予選"
+  },
+  "선발전 제출": {
+    "en": "Qualifier team due",
+    "ja": "予選のパーティ提出"
+  },
+  "선발전 통과": {
+    "en": "Through the qualifier",
+    "ja": "予選通過"
+  },
+  "선발전 파티 제출": {
+    "en": "Submit qualifier team",
+    "ja": "予選パーティ提出"
+  },
+  "선택해 주세요.": {
+    "en": "Choose one",
+    "ja": "選択してください"
+  },
+  "성격": {
+    "en": "Nature",
+    "ja": "せいかく"
+  },
+  "성도": {
+    "en": "Johto",
+    "ja": "ジョウト"
+  },
+  "세대||the words after a generation of the games": {
+    "en": "gen",
+    "ja": "世代"
+  },
+  "소개": {
+    "en": "About",
+    "ja": "紹介"
+  },
+  "소개글 종류": {
+    "en": "Post type",
+    "ja": "紹介の種類"
+  },
+  "수정, 삭제 비밀번호 (선택, 숫자 4자리)": {
+    "en": "PIN to edit or delete (optional, 4 digits)",
+    "ja": "編集、削除用の暗証番号(任意、数字4桁)"
+  },
+  "수정||save an edited entry": {
+    "en": "Save",
+    "ja": "修正"
+  },
+  "수정됨": {
+    "en": "edited",
+    "ja": "編集済み"
+  },
+  "슈퍼루키": {
+    "en": "Super Rookie",
+    "ja": "スーパールーキー"
+  },
+  "스승": {
+    "en": "Mentor",
+    "ja": "師匠"
+  },
+  "시즌 {0}": {
+    "en": "Season {0}",
+    "ja": "シーズン{0}"
+  },
+  "신고": {
+    "en": "Report",
+    "ja": "通報"
+  },
+  "신고하지 못했습니다.": {
+    "en": "The report could not be sent.",
+    "ja": "通報できませんでした。"
+  },
+  "신고했습니다. 운영진이 확인합니다.": {
+    "en": "Reported. The organizers will look at it.",
+    "ja": "通報しました。運営が確認します。"
+  },
+  "신오": {
+    "en": "Sinnoh",
+    "ja": "シンオウ"
+  },
+  "신청 {0}까지": {
+    "en": "Enter by {0}",
+    "ja": "申込は{0}まで"
+  },
+  "신청 내용": {
+    "en": "Entry",
+    "ja": "申込内容"
+  },
+  "신청 마감": {
+    "en": "Entries close",
+    "ja": "申込締切"
+  },
+  "신청 불러오기": {
+    "en": "Load entry",
+    "ja": "申込を読み込む"
+  },
+  "신청 수정": {
+    "en": "Edit entry",
+    "ja": "申込の修正"
+  },
+  "신청 저장을 확인하지 못했습니다.": {
+    "en": "The entry could not be confirmed as saved.",
+    "ja": "申込の保存を確認できませんでした。"
+  },
+  "신청||send an entry": {
+    "en": "Enter",
+    "ja": "申込"
+  },
+  "신청||the count of entrants": {
+    "en": "Entered",
+    "ja": "申込"
+  },
+  "신청을 불러오지 못했습니다.": {
+    "en": "The entry could not be loaded.",
+    "ja": "申込を読み込めませんでした。"
+  },
+  "신청을 수정하지 못했습니다.": {
+    "en": "The entry could not be changed.",
+    "ja": "申込を修正できませんでした。"
+  },
+  "신청을 수정했습니다.": {
+    "en": "Your entry was changed.",
+    "ja": "申込を修正しました。"
+  },
+  "신청을 접수했습니다.": {
+    "en": "Your entry is in.",
+    "ja": "申込を受け付けました。"
+  },
+  "신청하면 입력한 이름이 이 계정의 트레이너 이름으로 등록됩니다. 기존 기록이 있는 이름은 운영진의 본인 확인 후 연결됩니다.": {
+    "en": "Entering sets this name as the account's trainer name. A name with past records is linked once the organizers verify you.",
+    "ja": "申し込むと、入力した名前がこのアカウントのトレーナー名になります。過去の記録がある名前は、運営の本人確認の後につながります。"
+  },
+  "싱글 배틀": {
+    "en": "Single Battle",
+    "ja": "シングルバトル"
+  },
+  "쓴 계정으로 로그인한 뒤 삭제해 주세요.": {
+    "en": "Sign in with that account to delete it.",
+    "ja": "書いたアカウントでログインしてから削除してください。"
+  },
+  "쓴 계정으로 로그인한 뒤 수정해 주세요.": {
+    "en": "Sign in with that account to edit it.",
+    "ja": "書いたアカウントでログインしてから編集してください。"
+  },
+  "아이폰과 아이패드는 Safari의 공유 버튼에서 홈 화면에 추가한 뒤, 그 앱의 알림 화면에서 알림을 켤 수 있습니다.": {
+    "en": "On iPhone and iPad, add the site to your Home Screen from Safari's Share button, then turn alerts on in that app's Alerts page.",
+    "ja": "iPhoneとiPadでは、Safariの共有ボタンからホーム画面に追加し、そのアプリの通知画面で通知をオンにできます。"
+  },
+  "아직 {0} {1} 글이 없습니다.": {
+    "en": "No {1} posts for {0} yet.",
+    "ja": "{0}の{1}の投稿はまだありません。"
+  },
+  "아직 글이 없습니다.": {
+    "en": "No posts yet.",
+    "ja": "まだ投稿はありません。"
+  },
+  "아직 신청자가 없습니다.": {
+    "en": "No entries yet.",
+    "ja": "まだ申込はありません。"
+  },
+  "아직 정하지 않았다면 지금 입력한 숫자 4자리가 제출 비밀번호가 됩니다.": {
+    "en": "If you haven't set one yet, these 4 digits become your submission PIN.",
+    "ja": "まだ決めていなければ、いま入力した数字4桁が提出用暗証番号になります。"
+  },
+  "아직 주인이 없습니다.": {
+    "en": "No one holds it yet.",
+    "ja": "まだ持ち主はいません。"
+  },
+  "알 수 없는 선수": {
+    "en": "Unknown trainer",
+    "ja": "不明なトレーナー"
+  },
+  "알로라": {
+    "en": "Alola",
+    "ja": "アローラ"
+  },
+  "알림": {
+    "en": "Alerts",
+    "ja": "通知"
+  },
+  "알림 받기": {
+    "en": "Turn on",
+    "ja": "通知を受け取る"
+  },
+  "알림 설정을 바꾸지 못했습니다.": {
+    "en": "Alert settings could not be changed.",
+    "ja": "通知の設定を変更できませんでした。"
+  },
+  "알림을 등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.": {
+    "en": "Alerts could not be turned on. Try again in a moment.",
+    "ja": "通知を登録できませんでした。しばらくしてから、もう一度お試しください。"
+  },
+  "알림을 불러오지 못했습니다.": {
+    "en": "Alerts could not be loaded.",
+    "ja": "通知を読み込めませんでした。"
+  },
+  "알림이 꺼져 있습니다.": {
+    "en": "Alerts are off.",
+    "ja": "通知はオフです。"
+  },
+  "여러 번 틀려 15분 동안 잠겼습니다.": {
+    "en": "Too many wrong tries. Locked for 15 minutes.",
+    "ja": "何度も間違えたため、15分間ロックされました。"
+  },
+  "역대 챔피언": {
+    "en": "Champions",
+    "ja": "歴代チャンピオン"
+  },
+  "예: 1234": {
+    "en": "e.g. 1234",
+    "ja": "例: 1234"
+  },
+  "오늘": {
+    "en": "Today",
+    "ja": "今日"
+  },
+  "오늘 진행 중": {
+    "en": "On today",
+    "ja": "本日開催中"
+  },
+  "오전 {0}": {
+    "en": "{0} AM",
+    "ja": "午前{0}"
+  },
+  "오후 {0}": {
+    "en": "{0} PM",
+    "ja": "午後{0}"
+  },
+  "올리기": {
+    "en": "Post",
+    "ja": "投稿"
+  },
+  "올릴 내용": {
+    "en": "What to post",
+    "ja": "投稿する内容"
+  },
+  "올릴 포켓몬이 없습니다.": {
+    "en": "No Pokémon to post.",
+    "ja": "投稿するポケモンがいません。"
+  },
+  "욕설과 비방": {
+    "en": "Abuse or insults",
+    "ja": "暴言、誹謗中傷"
+  },
+  "운영 대체": {
+    "en": "Replaced by organizers",
+    "ja": "運営による代替"
+  },
+  "운영진의 본인 확인이 끝나면 구글 계정으로 신청할 수 있습니다. 이번 신청은 이름으로 접수됩니다.": {
+    "en": "Once the organizers verify you, you can enter with your Google account. This entry goes in by name.",
+    "ja": "運営の本人確認が終わると、Googleアカウントで申し込めます。今回の申込は名前で受け付けます。"
+  },
+  "유튜브 영상": {
+    "en": "YouTube video",
+    "ja": "YouTube動画"
+  },
+  "응답": {
+    "en": "Answer",
+    "ja": "回答"
+  },
+  "이 {0:object} 삭제할까요? 삭제한 {0:topic} 되돌릴 수 없습니다.": {
+    "en": "Delete this {0}? It cannot be restored.",
+    "ja": "この{0}を削除しますか。削除した{0}は元に戻せません。"
+  },
+  "이 글을 쓴 계정으로 로그인해 주세요.": {
+    "en": "Sign in with the account that wrote this post.",
+    "ja": "この投稿を書いたアカウントでログインしてください。"
+  },
+  "이 기기 알림": {
+    "en": "Alerts on this device",
+    "ja": "この端末の通知"
+  },
+  "이 브라우저에서는 알림을 켤 수 없습니다.": {
+    "en": "This browser cannot show alerts.",
+    "ja": "このブラウザでは通知をオンにできません。"
+  },
+  "이 브라우저에서는 저장할 수 없습니다. 시크릿 창이라면 일반 창에서 다시 열어 주세요.": {
+    "en": "This browser cannot save it. If this is a private window, open it again in a normal one.",
+    "ja": "このブラウザでは保存できません。シークレットウィンドウなら、通常のウィンドウで開き直してください。"
+  },
+  "이 브라우저의 팀 빌더에 저장된 팀이 없습니다.": {
+    "en": "No teams saved in this browser's team builder.",
+    "ja": "このブラウザのチームビルダーに保存されたチームはありません。"
+  },
+  "이 우승 엔트리는 포켓몬 구성만 기록되어 있습니다.": {
+    "en": "Only the Pokémon of this winning team are on record.",
+    "ja": "この優勝エントリーはポケモンの構成だけが記録されています。"
+  },
+  "이미지 또는 유튜브 링크 (선택)": {
+    "en": "Image or YouTube link (optional)",
+    "ja": "画像またはYouTubeのリンク(任意)"
+  },
+  "이미지 저장": {
+    "en": "Save image",
+    "ja": "画像を保存"
+  },
+  "이미지를 만들지 못했습니다.": {
+    "en": "The image could not be made.",
+    "ja": "画像を作成できませんでした。"
+  },
+  "이미지를 저장했습니다.": {
+    "en": "Image saved.",
+    "ja": "画像を保存しました。"
+  },
+  "이벤트 칭호": {
+    "en": "Event titles",
+    "ja": "イベント称号"
+  },
+  "일||unit after a count of days": {
+    "en": {
+      "one": "day",
+      "other": "days"
+    },
+    "ja": "日"
+  },
+  "일시": {
+    "en": "Date",
+    "ja": "日時"
+  },
+  "자유": {
+    "en": "Free",
+    "ja": "フリー"
+  },
+  "작성할 때 입력한 숫자 4자리를 다시 확인해 주세요.": {
+    "en": "Check the 4 digits you entered when writing it.",
+    "ja": "書いたときに入力した数字4桁をもう一度確認してください。"
+  },
+  "작업 중인 팀": {
+    "en": "Team in progress",
+    "ja": "作業中のチーム"
+  },
+  "전승으로 팀전 우승": {
+    "en": "Won a team event without a loss",
+    "ja": "全勝でチーム戦優勝"
+  },
+  "전화기": {
+    "en": "Engineers",
+    "ja": "工学部"
+  },
+  "제목": {
+    "en": "Title",
+    "ja": "タイトル"
+  },
+  "제목, 내용, 글쓴이": {
+    "en": "Title, text, writer",
+    "ja": "タイトル、本文、投稿者"
+  },
+  "제목, 포켓몬, 글쓴이": {
+    "en": "Title, Pokémon, writer",
+    "ja": "タイトル、ポケモン、投稿者"
+  },
+  "제목을 입력해 주세요.": {
+    "en": "Enter a title.",
+    "ja": "タイトルを入力してください。"
+  },
+  "제자": {
+    "en": "Pupil",
+    "ja": "弟子"
+  },
+  "제출 비밀번호를 숫자 4자리로 입력해 주세요.": {
+    "en": "Enter a 4-digit submission PIN.",
+    "ja": "提出用暗証番号を数字4桁で入力してください。"
+  },
+  "조건": {
+    "en": "Condition",
+    "ja": "条件"
+  },
+  "주소를 복사해 주세요.": {
+    "en": "Copy the link.",
+    "ja": "アドレスをコピーしてください。"
+  },
+  "주인 {0}명": {
+    "en": {
+      "one": "{0} holder",
+      "other": "{0} holders"
+    },
+    "ja": "持ち主{0}人"
+  },
+  "지방 엘리트": {
+    "en": "Region Elites",
+    "ja": "地方エリート"
+  },
+  "직행": {
+    "en": "Direct",
+    "ja": "直行"
+  },
+  "질문": {
+    "en": "Question",
+    "ja": "質問"
+  },
+  "질문 {0}": {
+    "en": "Question {0}",
+    "ja": "質問{0}"
+  },
+  "참가 신청": {
+    "en": "Enter",
+    "ja": "参加申込"
+  },
+  "챔피언": {
+    "en": "Champion",
+    "ja": "チャンピオン"
+  },
+  "챔피언 기록을 불러오지 못했습니다.": {
+    "en": "Champion records could not be loaded.",
+    "ja": "チャンピオンの記録を読み込めませんでした。"
+  },
+  "챔피언스 선발전과 본선 정보를 확인하지 못했습니다.": {
+    "en": "The Champions qualifier and final could not be checked.",
+    "ja": "チャンピオンズの予選と本戦の情報を確認できませんでした。"
+  },
+  "챔피언스 시리즈 우승": {
+    "en": "Won the Champions series",
+    "ja": "チャンピオンズシリーズ優勝"
+  },
+  "첨부 이미지": {
+    "en": "Attached image",
+    "ja": "添付画像"
+  },
+  "청출어람": {
+    "en": "Beyond the Master",
+    "ja": "出藍の誉れ"
+  },
+  "초신성": {
+    "en": "Supernova",
+    "ja": "超新星"
+  },
+  "최근 7일의 알림이 없습니다.": {
+    "en": "No alerts in the last 7 days.",
+    "ja": "最近7日間の通知はありません。"
+  },
+  "최근 공지": {
+    "en": "Recent notices",
+    "ja": "最近のお知らせ"
+  },
+  "칭호": {
+    "en": "Titles",
+    "ja": "称号"
+  },
+  "칭호 분류": {
+    "en": "Title groups",
+    "ja": "称号の分類"
+  },
+  "카카오톡이나 디스코드 안에서 열었다면 최신 Chrome이나 Safari에서 다시 열어 주세요.": {
+    "en": "If you opened it inside KakaoTalk or Discord, open it again in the latest Chrome or Safari.",
+    "ja": "カカオトークやDiscordの中で開いた場合は、最新のChromeかSafariで開き直してください。"
+  },
+  "칼로스": {
+    "en": "Kalos",
+    "ja": "カロス"
+  },
+  "캘린더에 추가": {
+    "en": "Add to calendar",
+    "ja": "カレンダーに追加"
+  },
+  "타입 엑스퍼트": {
+    "en": "Type Experts",
+    "ja": "タイプエキスパート"
+  },
+  "탑의 정상": {
+    "en": "Tower Summit",
+    "ja": "タワーの頂点"
+  },
+  "특수 조건을 달성한 트레이너에게 주어지는 칭호": {
+    "en": "For trainers who met a special condition",
+    "ja": "特別な条件を達成したトレーナーに贈られる称号"
+  },
+  "팀 빌더에서 열기": {
+    "en": "Open in team builder",
+    "ja": "チームビルダーで開く"
+  },
+  "팀을 넘기지 못했습니다.": {
+    "en": "The team could not be passed on.",
+    "ja": "チームを渡せませんでした。"
+  },
+  "파이컵 라이트 등 이벤트 대회 우승": {
+    "en": "Won an event such as Pi Cup Light",
+    "ja": "パイカップライトなどのイベント大会で優勝"
+  },
+  "파트너": {
+    "en": "Partners",
+    "ja": "パートナー"
+  },
+  "파트너 {0}||a partner title named by its Pokémon": {
+    "en": "Partner {0}",
+    "ja": "パートナー {0}"
+  },
+  "파트너 {0}||how many partners a trainer has": {
+    "en": {
+      "one": "{0} partner",
+      "other": "{0} partners"
+    },
+    "ja": "パートナー{0}"
+  },
+  "파티 보기": {
+    "en": "View team",
+    "ja": "パーティを見る"
+  },
+  "파티 전체 {0}마리": {
+    "en": {
+      "one": "Whole team, {0} Pokémon",
+      "other": "Whole team, {0} Pokémon"
+    },
+    "ja": "パーティ全体{0}匹"
+  },
+  "파티 제출": {
+    "en": "Submit team",
+    "ja": "パーティ提出"
+  },
+  "팔데아": {
+    "en": "Paldea",
+    "ja": "パルデア"
+  },
+  "포켓몬별 세팅": {
+    "en": "Sets",
+    "ja": "ポケモンごとの育成"
+  },
+  "하나": {
+    "en": "Unova",
+    "ja": "イッシュ"
+  },
+  "한 마리 샘플": {
+    "en": "One-Pokémon sample",
+    "ja": "1匹のサンプル"
+  },
+  "현 챔피언": {
+    "en": "Reigning champion",
+    "ja": "現チャンピオン"
+  },
+  "현 챔피언 {0}": {
+    "en": "Reigning champion {0}",
+    "ja": "現チャンピオン {0}"
+  },
+  "현재까지 신청 현황": {
+    "en": "Entries so far",
+    "ja": "現在の申込状況"
+  },
+  "호||the words after a title holder's order": {
+    "en": "th",
+    "ja": "番目"
+  },
+  "호연": {
+    "en": "Hoenn",
+    "ja": "ホウエン"
+  },
+  "확인": {
+    "en": "OK",
+    "ja": "確認"
+  },
+  "히스이": {
+    "en": "Hisui",
+    "ja": "ヒスイ"
+  }
+}

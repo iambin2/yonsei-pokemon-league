@@ -55,23 +55,23 @@ export function emptyAnnouncementDeletionCounts() {
 export function announcementDeletionBlockedMessage(preflight) {
   const counts = preflight?.counts || emptyAnnouncementDeletionCounts();
   const champions = Boolean(preflight?.phase);
-  const phase = preflight?.phase === "qualifier" ? "선발전" : preflight?.phase === "final" ? "본선" : "";
-  const target = champions ? "이 챔피언스 공지를" : "공지를";
-  const league = preflight?.division === "master" ? "마스터 리그" : preflight?.division === "rookie" ? "루키 리그" : "";
-  const prefix = champions ? `${phase}에 ` : league ? `${league}에 ` : "";
+  const phase = preflight?.phase === "qualifier" ? "선발전" : preflight?.phase === "final" ? "본선" : ""; // i18n-keep: 관리자만 봄
+  const target = champions ? "이 챔피언스 공지를" : "공지를"; // i18n-keep: 관리자만 봄
+  const league = preflight?.division === "master" ? "마스터 리그" : preflight?.division === "rookie" ? "루키 리그" : ""; // i18n-keep: 관리자만 봄
+  const prefix = champions ? `${phase}에 ` : league ? `${league}에 ` : ""; // i18n-keep: 관리자만 봄
   switch (preflight?.reason) {
     case "record_applied":
-      return `${prefix}이미 기록이 반영된 대회라 ${target} 삭제할 수 없습니다. 먼저 기록 반영을 취소해 주세요.`;
+      return `${prefix}이미 기록이 반영된 대회라 ${target} 삭제할 수 없습니다. 먼저 기록 반영을 취소해 주세요.`; // i18n-keep: 관리자만 봄
     case "results_exist":
-      return `${prefix}경기 결과 또는 기록이 저장되어 있어 ${target} 삭제할 수 없습니다. 먼저 기록 상태를 정리해 주세요.`;
+      return `${prefix}경기 결과 또는 기록이 저장되어 있어 ${target} 삭제할 수 없습니다. 먼저 기록 상태를 정리해 주세요.`; // i18n-keep: 관리자만 봄
     case "bracket_progress_exists":
-      return `${prefix}이미 대진표가 생성되었거나 경기 진행 데이터가 있어 ${target} 삭제할 수 없습니다. 먼저 대진표 상태를 정리해 주세요.`;
+      return `${prefix}이미 대진표가 생성되었거나 경기 진행 데이터가 있어 ${target} 삭제할 수 없습니다. 먼저 대진표 상태를 정리해 주세요.`; // i18n-keep: 관리자만 봄
     case "submissions_exist":
-      return `${prefix}파티 제출 기록이 있어 ${target} 삭제할 수 없습니다. 현재 제출 ${Number(counts.submissions)}건, 신청 ${Number(counts.registrations)}건이 있습니다.`;
+      return `${prefix}파티 제출 기록이 있어 ${target} 삭제할 수 없습니다. 현재 제출 ${Number(counts.submissions)}건, 신청 ${Number(counts.registrations)}건이 있습니다.`; // i18n-keep: 관리자만 봄
     case "registrations_exist":
-      if (champions) return `${phase}에 참가 신청자 ${Number(counts.registrations)}명이 있어 ${target} 삭제할 수 없습니다.`;
-      return `${prefix}참가 신청자가 있어 ${target} 삭제할 수 없습니다. 현재 신청자 ${Number(counts.registrations)}명이 등록되어 있습니다.`;
+      if (champions) return `${phase}에 참가 신청자 ${Number(counts.registrations)}명이 있어 ${target} 삭제할 수 없습니다.`; // i18n-keep: 관리자만 봄
+      return `${prefix}참가 신청자가 있어 ${target} 삭제할 수 없습니다. 현재 신청자 ${Number(counts.registrations)}명이 등록되어 있습니다.`; // i18n-keep: 관리자만 봄
     default:
-      return "공지 삭제 가능 여부를 확인하지 못했습니다.";
+      return "공지 삭제 가능 여부를 확인하지 못했습니다."; // i18n-keep: 관리자만 봄
   }
 }

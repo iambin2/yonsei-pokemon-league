@@ -22,10 +22,11 @@ import {
 } from "./championsCore.js";
 import { draftSubtitle, formatEventName } from "./eventName.js";
 import { readAll } from "./pagedRead.js";
+import { t } from "../i18n/t.js";
 
 function db() {
   if (!client || NORMALIZED_DATA_SCHEMA !== "ypl_schema_validation") {
-    throw new Error("챔피언스 운영은 테스트 데이터베이스에서만 사용할 수 있습니다.");
+    throw new Error("챔피언스 운영은 테스트 데이터베이스에서만 사용할 수 있습니다."); // i18n-keep: 관리자만 봄
   }
   return client.schema(NORMALIZED_DATA_SCHEMA);
 }
@@ -56,7 +57,7 @@ export function championsOperationsEnabled() {
 }
 
 function databaseUuid() {
-  if (!globalThis.crypto?.randomUUID) throw new Error("이 브라우저에서는 저장할 수 없습니다. 최신 Chrome이나 Safari에서 다시 열어 주세요.");
+  if (!globalThis.crypto?.randomUUID) throw new Error("이 브라우저에서는 저장할 수 없습니다. 최신 Chrome이나 Safari에서 다시 열어 주세요."); // i18n-keep: 관리자만 봄
   return globalThis.crypto.randomUUID();
 }
 
@@ -71,14 +72,14 @@ export async function saveChampionshipApplicationEventPair({
 } = {}) {
   const draft = normalizeChampionshipApplicationDraft(eventDraft);
   const existingQualifier = qualifierEventId ? await readEvent(qualifierEventId) : null;
-  if (qualifierEventId && !existingQualifier) throw new Error("수정할 챔피언스 선발전 대회를 찾을 수 없습니다.");
+  if (qualifierEventId && !existingQualifier) throw new Error("수정할 챔피언스 선발전 대회를 찾을 수 없습니다."); // i18n-keep: 관리자만 봄
   if (existingQualifier && !isChampionshipQualifier(existingQualifier)) {
-    throw new Error("기존 공지가 선발전과 본선에 연결되어 있지 않아 자동으로 다시 만들지 않습니다.");
+    throw new Error("기존 공지가 선발전과 본선에 연결되어 있지 않아 자동으로 다시 만들지 않습니다."); // i18n-keep: 관리자만 봄
   }
   const finalEventId = existingQualifier?.championship_final_event_id || databaseUuid();
   const qualifierId = existingQualifier?.id || databaseUuid();
   if (existingQualifier && !existingQualifier.season_id) {
-    throw new Error("기존 챔피언스 대회의 시즌 정보가 없어 현재 시즌으로 변경하지 않습니다.");
+    throw new Error("기존 챔피언스 대회의 시즌 정보가 없어 현재 시즌으로 변경하지 않습니다."); // i18n-keep: 관리자만 봄
   }
   const seasonId = existingQualifier?.season_id || await currentSeasonId();
   const existingOrdinal = Number(existingQualifier?.round_number);
@@ -138,7 +139,7 @@ export async function saveChampionshipApplicationEventPair({
     p_qualifier_submission_target_at: draft.qualifierSubmissionTargetAt ? new Date(draft.qualifierSubmissionTargetAt).toISOString() : null,
     p_final_submission_target_at: draft.finalSubmissionTargetAt ? new Date(draft.finalSubmissionTargetAt).toISOString() : null,
   });
-  if (error) fail(error, "챔피언스 선발전과 본선을 저장하지 못했습니다.");
+  if (error) fail(error, "챔피언스 선발전과 본선을 저장하지 못했습니다."); // i18n-keep: 관리자만 봄
   const result = Array.isArray(data) ? data[0] : data;
   const [qualifierEvent, finalEvent] = await Promise.all([
     readEvent(result?.qualifier_event_id || qualifierId),
@@ -147,7 +148,7 @@ export async function saveChampionshipApplicationEventPair({
   if (!qualifierEvent || !finalEvent
       || qualifierEvent.championship_phase !== "qualifier"
       || finalEvent.championship_phase !== "final") {
-    throw new Error("저장된 챔피언스 선발전과 본선을 다시 확인하지 못했습니다.");
+    throw new Error("저장된 챔피언스 선발전과 본선을 다시 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
   }
   return { qualifierEvent, finalEvent, created: Boolean(result?.created) };
 }
@@ -161,7 +162,7 @@ export async function getChampionshipManagementSnapshot() {
       team_reveal_mode, team_revealed_at, record_applied_at,
       championship_phase, championship_final_event_id, qualification_slots
     `).eq("event_type", "champions").order("round_number", { ascending: true }),
-    "챔피언스 대회를 불러오지 못했습니다."
+    "챔피언스 대회를 불러오지 못했습니다." // i18n-keep: 관리자만 봄
   );
   const eventIds = ids(events);
   // Everything keyed by the Event ids goes in one round, then what is keyed by Registration/Player ids.
@@ -169,25 +170,25 @@ export async function getChampionshipManagementSnapshot() {
     rowsFor(
       "event_registrations",
       "id, event_id, player_id, registration_name, registration_data, registration_source, registered_at, final_submission_id",
-      "event_id", eventIds, "챔피언스 참가 신청을 불러오지 못했습니다."
+      "event_id", eventIds, "챔피언스 참가 신청을 불러오지 못했습니다." // i18n-keep: 관리자만 봄
     ),
     rowsFor(
       "championship_qualifier_direct_selections",
       "id, qualifier_event_id, qualifier_registration_id, player_id, created_at",
-      "qualifier_event_id", eventIds, "챔피언스 본선 직행 설정을 불러오지 못했습니다."
+      "qualifier_event_id", eventIds, "챔피언스 본선 직행 설정을 불러오지 못했습니다." // i18n-keep: 관리자만 봄
     ),
     rowsFor(
       "entries", "id, event_id, entry_type, display_name, status, seed", "event_id", eventIds,
-      "챔피언스 출전 정보를 불러오지 못했습니다."
+      "챔피언스 출전 정보를 불러오지 못했습니다." // i18n-keep: 관리자만 봄
     ),
     rowsFor(
       "entry_participants", "id, event_id, entry_id, registration_id, player_id, member_order, role", "event_id", eventIds,
-      "챔피언스 출전 선수를 불러오지 못했습니다."
+      "챔피언스 출전 선수를 불러오지 못했습니다." // i18n-keep: 관리자만 봄
     ),
-    rowsFor("results", "id, event_id, entry_id, placement_code, placement_label", "event_id", eventIds, "챔피언스 결과를 불러오지 못했습니다."),
-    rowsFor("hall_of_fame_entries", "id, event_id, result_id, player_id, generation_number, generation_label, image_ref, note", "event_id", eventIds, "명예의 전당을 불러오지 못했습니다."),
-    rowsFor("matches", "id, event_id, match_kind, source, source_node_key, entry_a_id, entry_b_id, winner_entry_id, resolution, played_at", "event_id", eventIds, "챔피언스 경기를 불러오지 못했습니다."),
-    rowsFor("bracket_runtimes", "id, event_id, topology_kind, projection_version", "event_id", eventIds, "챔피언스 대진표를 불러오지 못했습니다."),
+    rowsFor("results", "id, event_id, entry_id, placement_code, placement_label", "event_id", eventIds, "챔피언스 결과를 불러오지 못했습니다."), // i18n-keep: 관리자만 봄
+    rowsFor("hall_of_fame_entries", "id, event_id, result_id, player_id, generation_number, generation_label, image_ref, note", "event_id", eventIds, "명예의 전당을 불러오지 못했습니다."), // i18n-keep: 관리자만 봄
+    rowsFor("matches", "id, event_id, match_kind, source, source_node_key, entry_a_id, entry_b_id, winner_entry_id, resolution, played_at", "event_id", eventIds, "챔피언스 경기를 불러오지 못했습니다."), // i18n-keep: 관리자만 봄
+    rowsFor("bracket_runtimes", "id, event_id, topology_kind, projection_version", "event_id", eventIds, "챔피언스 대진표를 불러오지 못했습니다."), // i18n-keep: 관리자만 봄
   ]);
   const registrationIds = ids(registrations);
   const playerIds = [...new Set([...registrations.map((row) => row.player_id), ...entryParticipants.map((row) => row.player_id)].filter(Boolean))];
@@ -195,13 +196,13 @@ export async function getChampionshipManagementSnapshot() {
     rowsFor(
       "championship_advancements",
       "id, final_registration_id, source_entry_id, advancement_type, reason, created_at",
-      "final_registration_id", registrationIds, "챔피언스 본선 진출을 불러오지 못했습니다."
+      "final_registration_id", registrationIds, "챔피언스 본선 진출을 불러오지 못했습니다." // i18n-keep: 관리자만 봄
     ),
     rowsFor(
       "registration_submissions", "id, registration_id, snapshot_id, revision, submitted_at", "registration_id", registrationIds,
-      "챔피언스 제출을 불러오지 못했습니다."
+      "챔피언스 제출을 불러오지 못했습니다." // i18n-keep: 관리자만 봄
     ),
-    rowsFor("players", "id, display_name, status", "id", playerIds, "챔피언스 선수를 불러오지 못했습니다."),
+    rowsFor("players", "id, display_name, status", "id", playerIds, "챔피언스 선수를 불러오지 못했습니다."), // i18n-keep: 관리자만 봄
   ]);
   const sourceEntryIds = advancements.map((row) => row.source_entry_id).filter(Boolean);
   const sourceEntries = entries.filter((row) => sourceEntryIds.includes(row.id));
@@ -215,23 +216,23 @@ async function readEvent(eventId) {
       cup_rule_settings, registration_settings, held_on, submission_target_at, status, team_reveal_at,
     team_revealed_at, record_applied_at, championship_phase,
     championship_final_event_id, qualification_slots
-  `).eq("id", eventId), "챔피언스 대회를 확인하지 못했습니다.");
+  `).eq("id", eventId), "챔피언스 대회를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
   return data[0] || null;
 }
 
 export async function listChampionshipManualParticipantCandidates(eventId) {
   const event = await readEvent(eventId);
   if (!isChampionshipQualifier(event) && !isChampionshipFinal(event)) {
-    throw new Error("챔피언스 선발전 또는 본선만 수동 참가자를 추가할 수 있습니다.");
+    throw new Error("챔피언스 선발전 또는 본선만 수동 참가자를 추가할 수 있습니다."); // i18n-keep: 관리자만 봄
   }
   const [registrations, players] = await Promise.all([
     rows(
       db().from("event_registrations").select("player_id").eq("event_id", event.id),
-      "기존 챔피언스 참가자를 확인하지 못했습니다."
+      "기존 챔피언스 참가자를 확인하지 못했습니다." // i18n-keep: 관리자만 봄
     ),
     rows(
       db().from("players").select("id, display_name, status").neq("status", "inactive").order("display_name", { ascending: true }),
-      "추가할 선수 후보를 불러오지 못했습니다."
+      "추가할 선수 후보를 불러오지 못했습니다." // i18n-keep: 관리자만 봄
     ),
   ]);
   const existingPlayerIds = new Set(registrations.map(row => row.player_id).filter(Boolean));
@@ -239,14 +240,14 @@ export async function listChampionshipManualParticipantCandidates(eventId) {
 }
 
 export async function addChampionshipQualifierManualRegistration({ qualifierEventId, playerId } = {}) {
-  if (!qualifierEventId || !playerId) throw new Error("선발전과 선수를 선택해 주세요.");
+  if (!qualifierEventId || !playerId) throw new Error("선발전과 선수를 선택해 주세요."); // i18n-keep: 관리자만 봄
   const { data, error } = await db().rpc("add_championship_qualifier_manual_registration", {
     p_qualifier_event_id: qualifierEventId,
     p_player_id: playerId,
   });
-  if (error) fail(error, "선발전 수동 참가 신청을 생성하지 못했습니다.");
+  if (error) fail(error, "선발전 수동 참가 신청을 생성하지 못했습니다."); // i18n-keep: 관리자만 봄
   const result = Array.isArray(data) ? data[0] : data;
-  if (!result?.registration_id) throw new Error("선발전 수동 참가 신청 생성 결과를 확인하지 못했습니다.");
+  if (!result?.registration_id) throw new Error("선발전 수동 참가 신청 생성 결과를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
   return { registrationId: result.registration_id, created: Boolean(result.created) };
 }
 
@@ -255,14 +256,14 @@ export async function setChampionshipQualifierDirectSelections(qualifierEventId,
     p_qualifier_event_id: qualifierEventId,
     p_registration_ids: [...new Set((registrationIds || []).filter(Boolean))],
   });
-  if (error) fail(error, "본선 직행자를 저장하지 못했습니다.");
+  if (error) fail(error, "본선 직행자를 저장하지 못했습니다."); // i18n-keep: 관리자만 봄
   return Array.isArray(data) ? data[0] || null : data || null;
 }
 
 export async function listChampionshipQualifierDirectSelectionIds(qualifierEventId) {
   const values = await rows(
     db().from("championship_qualifier_direct_selections").select("qualifier_registration_id").eq("qualifier_event_id", qualifierEventId),
-    "저장된 본선 직행자를 불러오지 못했습니다."
+    "저장된 본선 직행자를 불러오지 못했습니다." // i18n-keep: 관리자만 봄
   );
   return values.map(row => row.qualifier_registration_id).filter(Boolean);
 }
@@ -277,10 +278,10 @@ export async function recommendChampionshipDirectEntrants(qualifierEventId, coun
 
 export async function resolveChampionshipSubmissionEvents(eventId) {
   const event = await readEvent(eventId);
-  if (!event) throw new Error("연결된 대회를 찾을 수 없습니다.");
+  if (!event) throw new Error("연결된 대회를 찾을 수 없습니다."); // i18n-keep: 관리자만 봄
   if (!isChampionshipQualifier(event)) return { isChampionship: false, event };
   const finalEvent = event.championship_final_event_id ? await readEvent(event.championship_final_event_id) : null;
-  if (!isChampionshipFinal(finalEvent)) throw new Error("연결된 챔피언스 본선 대회를 찾을 수 없습니다.");
+  if (!isChampionshipFinal(finalEvent)) throw new Error("연결된 챔피언스 본선 대회를 찾을 수 없습니다."); // i18n-keep: 관리자만 봄
   return { isChampionship: true, qualifierEvent: event, finalEvent };
 }
 
@@ -293,16 +294,16 @@ export async function preflightChampionshipFinalBracket(finalEventId) {
   const advancements = snapshot.advancements.filter(row => finalRegistrationIds.has(row.final_registration_id));
   const qualifierAdvancementCount = advancements.filter(row => row.advancement_type === "qualifier").length;
   const directAdvancementCount = advancements.filter(row => row.advancement_type === "ranking").length;
-  const runtimes = await rows(db().from("bracket_runtimes").select("id").eq("event_id", finalEventId), "본선 대진표 상태를 확인하지 못했습니다.");
+  const runtimes = await rows(db().from("bracket_runtimes").select("id").eq("event_id", finalEventId), "본선 대진표 상태를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
   return championshipFinalCreatePreflight({ finalEvent, qualifierEvent, qualifierAdvancementCount, directAdvancementCount, finalRegistrations, advancements, runtimeCount: runtimes.length });
 }
 
 export async function createChampionshipAdvancement({ finalEventId, playerId, advancementType, sourceEntryId = null, reason = "" } = {}) {
   if (advancementType !== "manual") {
-    throw new Error("직행/선발전 통과 본선 진출은 선발전 기록 반영에서만 생성할 수 있습니다.");
+    throw new Error("직행/선발전 통과 본선 진출은 선발전 기록 반영에서만 생성할 수 있습니다."); // i18n-keep: 관리자만 봄
   }
   const finalEvent = await readEvent(finalEventId);
-  if (!finalEvent) throw new Error("본선 대회를 찾을 수 없습니다.");
+  if (!finalEvent) throw new Error("본선 대회를 찾을 수 없습니다."); // i18n-keep: 관리자만 봄
   const snapshot = await getChampionshipManagementSnapshot();
   const qualifierEvent = snapshot.events.find((event) => event.championship_final_event_id === finalEvent.id) || null;
   const existing = snapshot.advancements
@@ -323,9 +324,9 @@ export async function createChampionshipAdvancement({ finalEventId, playerId, ad
   if (!preflight.ok) throw new Error(preflight.error);
   const sourceEntry = snapshot.entries.find((entry) => entry.id === sourceEntryId) || null;
   const player = snapshot.players.find((row) => row.id === playerId)
-    || (await rows(db().from("players").select("id, display_name, status").eq("id", playerId).neq("status", "inactive"), "챔피언스 선수를 확인하지 못했습니다."))[0]
+    || (await rows(db().from("players").select("id, display_name, status").eq("id", playerId).neq("status", "inactive"), "챔피언스 선수를 확인하지 못했습니다."))[0] // i18n-keep: 관리자만 봄
     || null;
-  if (!player) throw new Error("활성 선수만 본선 참가자로 추가할 수 있습니다.");
+  if (!player) throw new Error("활성 선수만 본선 참가자로 추가할 수 있습니다."); // i18n-keep: 관리자만 봄
   const errors = validateAdvancementInput({
     finalEvent,
     qualifierEvent,
@@ -347,10 +348,10 @@ export async function createChampionshipAdvancement({ finalEventId, playerId, ad
     p_source_entry_id: null,
     p_reason: String(reason || "").trim() || null,
   });
-  if (error) fail(error, "본선 진출 기록과 본선 참가 신청을 생성하지 못했습니다.");
+  if (error) fail(error, "본선 진출 기록과 본선 참가 신청을 생성하지 못했습니다."); // i18n-keep: 관리자만 봄
   const result = Array.isArray(data) ? data[0] : data;
   if (result?.advancement_id !== advancementId || result?.registration_id !== registrationId) {
-    throw new Error("챔피언스 본선 진출 생성 결과를 확인하지 못했습니다.");
+    throw new Error("챔피언스 본선 진출 생성 결과를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
   }
   return { advancementId, registrationId };
 }
@@ -361,40 +362,40 @@ export async function completeChampionshipQualifier(eventId) {
 
 export async function finalizeChampionshipQualifier(eventId) {
   const { data, error } = await db().rpc("finalize_championship_qualifier", { p_qualifier_event_id: eventId });
-  if (error) fail(error, "선발전 생존자를 본선 진출자로 확정하지 못했습니다.");
+  if (error) fail(error, "선발전 생존자를 본선 진출자로 확정하지 못했습니다."); // i18n-keep: 관리자만 봄
   return Array.isArray(data) ? data[0] || null : data || null;
 }
 
 export async function reopenChampionshipQualifier(eventId) {
   const { data, error } = await db().rpc("reopen_championship_qualifier", { p_qualifier_event_id: eventId });
-  if (error) fail(error, "선발전 종료를 취소하지 못했습니다.");
+  if (error) fail(error, "선발전 종료를 취소하지 못했습니다."); // i18n-keep: 관리자만 봄
   return Array.isArray(data) ? data[0] || null : data || null;
 }
 
 export async function ensureChampionshipHallOfFameEntry(eventId, { hallOfFameId = null } = {}) {
   const event = await readEvent(eventId);
   if (!event || !isChampionshipFinal(event)) return null;
-  if (event.status !== "completed" || !event.record_applied_at) throw new Error("본선 대회가 공식 완료되지 않아 명예의 전당에 등록할 수 없습니다.");
+  if (event.status !== "completed" || !event.record_applied_at) throw new Error("본선 대회가 공식 완료되지 않아 명예의 전당에 등록할 수 없습니다."); // i18n-keep: 관리자만 봄
   const ordinal = Number(event.round_number);
-  if (!Number.isInteger(ordinal) || ordinal < 1) throw new Error("본선의 공식 챔피언스 회차가 없어 명예의 전당에 등록할 수 없습니다.");
+  if (!Number.isInteger(ordinal) || ordinal < 1) throw new Error("본선의 공식 챔피언스 회차가 없어 명예의 전당에 등록할 수 없습니다."); // i18n-keep: 관리자만 봄
   const [results, existing] = await Promise.all([
-    rows(db().from("results").select("id, event_id, entry_id, placement_code").eq("event_id", event.id).eq("placement_code", "champion"), "우승 결과를 읽지 못했습니다."),
-    rows(db().from("hall_of_fame_entries").select("id, event_id, result_id, player_id, generation_number").eq("event_id", event.id), "기존 명예의 전당을 읽지 못했습니다."),
+    rows(db().from("results").select("id, event_id, entry_id, placement_code").eq("event_id", event.id).eq("placement_code", "champion"), "우승 결과를 읽지 못했습니다."), // i18n-keep: 관리자만 봄
+    rows(db().from("hall_of_fame_entries").select("id, event_id, result_id, player_id, generation_number").eq("event_id", event.id), "기존 명예의 전당을 읽지 못했습니다."), // i18n-keep: 관리자만 봄
   ]);
   if (existing.length) return existing[0];
-  if (results.length !== 1) throw new Error(`본선 우승 결과가 1건이 아니라 ${results.length}건입니다.`);
+  if (results.length !== 1) throw new Error(`본선 우승 결과가 1건이 아니라 ${results.length}건입니다.`); // i18n-keep: 관리자만 봄
   const result = results[0];
-  const participants = await rows(db().from("entry_participants").select("player_id").eq("event_id", event.id).eq("entry_id", result.entry_id), "우승자의 출전 선수 정보를 읽지 못했습니다.");
-  if (participants.length !== 1 || !participants[0].player_id) throw new Error("우승자의 선수 정보를 확인할 수 없습니다.");
+  const participants = await rows(db().from("entry_participants").select("player_id").eq("event_id", event.id).eq("entry_id", result.entry_id), "우승자의 출전 선수 정보를 읽지 못했습니다."); // i18n-keep: 관리자만 봄
+  if (participants.length !== 1 || !participants[0].player_id) throw new Error("우승자의 선수 정보를 확인할 수 없습니다."); // i18n-keep: 관리자만 봄
   const requestedHallOfFameId = hallOfFameId || databaseUuid();
   const { data, error } = await db().rpc("ensure_championship_final_hall_of_fame", {
     p_event_id: event.id,
     p_hall_of_fame_id: requestedHallOfFameId,
   });
-  if (error) fail(error, "명예의 전당 등록을 저장하지 못했습니다.");
+  if (error) fail(error, "명예의 전당 등록을 저장하지 못했습니다."); // i18n-keep: 관리자만 봄
   const row = Array.isArray(data) ? data[0] : data;
   if (!row?.hall_of_fame_id || row.result_id !== result.id || row.player_id !== participants[0].player_id || Number(row.generation_number) !== ordinal) {
-    throw new Error("명예의 전당 등록 결과를 확인하지 못했습니다.");
+    throw new Error("명예의 전당 등록 결과를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
   }
   return row;
 }
@@ -405,7 +406,7 @@ export async function removeChampionshipHallOfFameEntry(eventId) {
   const { data, error } = await db().rpc("remove_championship_final_hall_of_fame", {
     p_event_id: event.id,
   });
-  if (error) fail(error, "명예의 전당 등록을 취소하지 못했습니다.");
+  if (error) fail(error, "명예의 전당 등록을 취소하지 못했습니다."); // i18n-keep: 관리자만 봄
   const row = Array.isArray(data) ? data[0] : data;
   return {
     hallOfFameId: row?.hall_of_fame_id || null,
@@ -438,7 +439,7 @@ const HALL_OF_FAME_SELECT = `
 export async function fetchNormalizedChampionsHallOfFame() {
   if (!championsOperationsEnabled()) return [];
   const [hof, artworkLookup, pokemonDirectory] = await Promise.all([
-    rows(db().from("hall_of_fame_entries").select(HALL_OF_FAME_SELECT).order("generation_number", { ascending: false }), "명예의 전당을 불러오지 못했습니다."),
+    rows(db().from("hall_of_fame_entries").select(HALL_OF_FAME_SELECT).order("generation_number", { ascending: false }), t("명예의 전당을 불러오지 못했습니다.")),
     loadHallOfFameArtworkLookup().catch(() => new Map()),
     loadRecordsPokemonDirectory().catch(() => new Map()),
   ]);
@@ -461,10 +462,10 @@ export async function fetchNormalizedChampionsHallOfFame() {
       id: row.id,
       kind: normalized ? "normalized" : "legacy",
       generationNumber: row.generation_number,
-      gen: normalized ? normalizedChampionLabel(row.generation_number, event.battle_format) : (row.generation_label || `${row.generation_number}대`),
+      gen: normalized ? normalizedChampionLabel(row.generation_number, event.battle_format) : (row.generation_label || `${row.generation_number}대`), // i18n-keep: 저장된 세대 표기와 같은 데이터(화면은 generationWord로 읽는다)
       season: season.number || event.round_number || row.generation_number,
       slabel: normalized ? normalizedSeasonLabel(season) : (season.name || ""),
-      name: row.player?.display_name || "알 수 없는 선수",
+      name: row.player?.display_name || t("알 수 없는 선수"),
       team: party,
       sets,
       regulationId: snapshots[0]?.regulation_id || event.regulation_id || "",

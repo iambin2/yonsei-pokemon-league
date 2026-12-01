@@ -10,11 +10,15 @@ import {
   mergeHallOfFame,
   loadHallOfFameArtworkLookup,
   resolveHallOfFameArtwork,
+  championOfLabel,
+  generationUnit,
+  generationWord,
 } from "../services/hallOfFamePresentation.js";
 import { displaySeasonLabel, generationText } from "../services/seasonLabel.js";
 import { freshRead, peekRead } from "../services/readCache.js";
 import { CHAMPIONS_MAX_AGE_MS } from "../components/home/homeFacts.js";
 import { useItemTitle } from "../components/layout/title.js";
+import { t } from "../i18n/t.js";
 
 /* ============================== CHAMPIONS ==============================
    (DESIGN.md "Titles and hall of fame") 전당은 계보다(2026-11-24, 연감). 위: 현 챔피언의 항목, 세대가 356(폰 136)의 가는 숫자로 서고
@@ -65,7 +69,7 @@ export default function ChampionsPage({ data, admin, setModal, normTeam = normal
     if (c) url.searchParams.set("gen", reignKey(c)); else url.searchParams.delete("gen");
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
   };
-  useItemTitle(pop ? `${pop.name}, ${generationText(pop.gen) || "챔피언"}` : null);
+  useItemTitle(pop ? `${pop.name}, ${generationWord(pop.gen) || t("챔피언")}` : null);
   const restored = useRef(false);
   useEffect(() => {
     if (restored.current || !champs.length) return;
@@ -76,36 +80,36 @@ export default function ChampionsPage({ data, admin, setModal, normTeam = normal
   }, [champs.length, reading]);
 
   // 세대는 어디서나 숫자로("초대"가 아니라 "1대"), 문장은 "6대 챔피언, YPL 시즌 2 우승" 한 가지로 쓴다.
-  const genLabel = c => generationText(c.gen) ? `${generationText(c.gen)} 챔피언` : "챔피언";
-  const seasonLabel = c => displaySeasonLabel(c.slabel) || ("시즌 " + c.season);
+  const genLabel = c => championOfLabel(c.gen);
+  const seasonLabel = c => displaySeasonLabel(c.slabel) || t("시즌 {0}", [c.season]);
   const partyOf = c => normTeam(c.team).filter(m => m.name || m.img || m.pokemonId).slice(0, 6)
     .map(m => ({ name: m.name || "", img: resolveHallOfFameArtwork(m, artworkLookup) }));
   const genNo = c => c.generationNumber > 0 ? c.generationNumber : 0;
-  const title = c => seasonLabel(c) + " 우승";
+  const title = c => t("{0} 우승", [seasonLabel(c)]);
 
   const reigning = champs.length ? champs[champs.length - 1] : null;
   // the merge builds new rows on every render, so an open sheet's row is never the same object: a reign is its generation and name
   const sameReign = (a, b) => Boolean(a && b) && a.generationNumber === b.generationNumber && a.name === b.name && a.format === b.format;
   const past = champs.slice(0, -1).reverse();
   const plate = (c, h, unit) => genNo(c) > 0
-    ? <span className="hof-gen"><Fig value={String(genNo(c))} h={h} label={`${genNo(c)}대`} /><span className={unit}>대</span></span>
-    : <span className="t20">{generationText(c.gen)}</span>;
+    ? <span className="hof-gen"><Fig value={String(genNo(c))} h={h} label={t("{0}대", [genNo(c)])} /><span className={unit}>{generationUnit(genNo(c))}</span></span>
+    : <span className="t20">{generationWord(c.gen)}</span>;
   // the hero's figure is 356 on desktop and 136 on a phone (DESIGN.md "The golden law"), the lineage's 84 and 40; a cell of the six over 64 takes the large picture
   const wide = useWide();
 
   return (<section className="hof">
-    <header className="hof-head"><h1 className="page-title">명예의 전당</h1>{admin && <Button variant="link" onClick={() => setModal({ type: "champion" })}>이전 챔피언 추가</Button>}</header>
-    {failed && <ErrorNote action="다시 불러오기" onRetry={() => { setFailed(false); setTries(n => n + 1); }}>챔피언 기록을 불러오지 못했습니다.</ErrorNote>}
-    {!reigning && (reading ? <Loader /> : !failed && <Empty title="등록된 챔피언이 없습니다." />)}
-    {reigning && <section className="hof-crown" aria-label={`현 챔피언 ${reigning.name}`}>
+    <header className="hof-head"><h1 className="page-title">{t("명예의 전당")}</h1>{admin && <Button variant="link" onClick={() => setModal({ type: "champion" })}>이전 챔피언 추가</Button>} {/* // i18n-keep: 관리자만 봄 */}</header>
+    {failed && <ErrorNote action={t("다시 불러오기")} onRetry={() => { setFailed(false); setTries(n => n + 1); }}>{t("챔피언 기록을 불러오지 못했습니다.")}</ErrorNote>}
+    {!reigning && (reading ? <Loader /> : !failed && <Empty title={t("등록된 챔피언이 없습니다.")} />)}
+    {reigning && <section className="hof-crown" aria-label={t("현 챔피언 {0}", [reigning.name])}>
       <div className="hof-crown-who">
-        <span className="hof-crown-top"><span className="t15 dim">현 챔피언</span>{plate(reigning, wide ? 356 : 136, "t32")}</span>
+        <span className="hof-crown-top"><span className="t15 dim">{t("현 챔피언")}</span>{plate(reigning, wide ? 356 : 136, "t32")}</span>
         <span className="hof-crown-end">
           <h2 className="t32 hof-crown-name">{reigning.name}</h2>
           <span className="t15 dim">{title(reigning)}</span>
           <span className="hof-crown-act">
-            {go && <Button variant="link" size="lg" onClick={() => go("records", { trainer: reigning.name })}>{reigning.name} 기록 보기</Button>}
-            <Button variant="link" size="lg" onClick={() => setPop(reigning)}>파티 보기</Button>
+            {go && <Button variant="link" size="lg" onClick={() => go("records", { trainer: reigning.name })}>{t("{0} 기록 보기", [reigning.name])}</Button>}
+            <Button variant="link" size="lg" onClick={() => setPop(reigning)}>{t("파티 보기")}</Button>
           </span>
         </span>
       </div>
@@ -115,24 +119,24 @@ export default function ChampionsPage({ data, admin, setModal, normTeam = normal
     </section>}
 
     {past.length > 0 && <section className="hof-past" aria-labelledby="hof-past-h">
-      <SectionHead id="hof-past-h" title="계보" />
+      <SectionHead id="hof-past-h" title={t("계보")} />
       <div className="hof-line">
         {past.map((c, i) => (<div className="hof-slot" key={c.id || i}>
-          <button type="button" className="pn hof-row" onClick={() => setPop(c)} aria-label={`${genLabel(c)} ${c.name}, ${title(c)}, 파티 보기`}>
+          <button type="button" className="pn hof-row" onClick={() => setPop(c)} aria-label={`${genLabel(c)} ${c.name}, ${title(c)}, ${t("파티 보기")}`}>
             <span className="hof-row-head">{plate(c, wide ? 84 : 40, wide ? "t20" : "t15")}
               <span className="hof-row-who"><b className="t20">{c.name}</b><span className="t12 dim">{title(c)}</span></span></span>
             <span className="hof-row-six">{partyOf(c).map((m, k) => <span className="stand hof-row-mon" key={k}><i className="floor" aria-hidden="true" /><Mon src={m.img} small={!wide} /></span>)}</span>
           </button>
           {/* the edit stands under its own row as a link as wide as its words (Composing a screen 27), named by the generation, so two
               reigns of one trainer never read alike (2026-11-23: a 238 key under every plate) */}
-          {admin && c.kind !== "normalized" && <Button variant="link" className="hof-edit" onClick={() => setModal({ type: "champion", item: c })}>{[generationText(c.gen), c.name, "수정"].filter(Boolean).join(" ")}</Button>}
+          {admin && c.kind !== "normalized" && <Button variant="link" className="hof-edit" onClick={() => setModal({ type: "champion", item: c })}>{[generationText(c.gen), c.name, "수정"].filter(Boolean).join(" ")}</Button>} {/* // i18n-keep: 관리자만 봄 */}
         </div>))}
       </div>
     </section>}
 
-    {pop && <ChampionSheet name={pop.name} line={title(pop)} generation={genNo(pop)} genText={generationText(pop.gen)} reigning={sameReign(pop, reigning)}
+    {pop && <ChampionSheet name={pop.name} line={title(pop)} generation={genNo(pop)} genText={generationWord(pop.gen)} reigning={sameReign(pop, reigning)}
       party={partyOf(pop)} sets={pop.sets} regulationId={pop.regulationId} onClose={() => setPop(null)}>
-      {go && <Button variant="main" onClick={() => { setPop(null); go("records", { trainer: pop.name }); }}>{pop.name} 기록 보기</Button>}
+      {go && <Button variant="main" onClick={() => { setPop(null); go("records", { trainer: pop.name }); }}>{t("{0} 기록 보기", [pop.name])}</Button>}
     </ChampionSheet>}
   </section>);
 }
