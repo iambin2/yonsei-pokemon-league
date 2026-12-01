@@ -43,7 +43,7 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
       <div className="bt-tip-head"><b className="bt-tip-name">{res.text.moves[id]?.name || data.name || id}</b><span className={`tb-type type-${toID(type || data.type || "Normal")}`} title={res.text.types[type || data.type] || type}>{res.text.types[type || data.type] || type}</span></div>
       {ranges.map(([slot, lo, hi, cur, n, sure]) => <div key={slot} className="bt-dmg">
         <div className="bt-dmg-top">
-          <span><b>{`${lo}~${hi}%`}</b><small>{`${foeAt(slot)} HP ${cur}%`}</small></span>
+          <span><b>{t("{0}~{1}%||range", [lo, hi])}</b><small>{`${foeAt(slot)} HP ${cur}%`}</small></span>
           {n > 0 && <b>{markWord(n, sure === 1)}</b>}
         </div>
         <div className="bt-dmg-track" aria-hidden="true"><u style={{ width: pct(lo) }} /><i style={{ left: pct(lo), width: `calc(${pct(hi)} - ${pct(lo)})` }} /></div>

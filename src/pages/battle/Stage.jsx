@@ -17,7 +17,7 @@ export { STATUS, effLabel, effectWord, effectiveness };
 import Fig from "../../components/common/Fig.jsx";
 import { Bar, Mon } from "../../components/common/Board.jsx";
 import Icon from "../../components/common/Icon.jsx";
-import { trainerName } from "../../i18n/lang.js";
+import { lang, trainerName } from "../../i18n/lang.js";
 import { sep, t } from "../../i18n/t.js";
 
 /* 배틀 무대 (DESIGN.md "Battle", The stage). 경기장 위에 두 편이 마주 서고, 각 포켓몬 머리 위에 쇼다운처럼 상태 막대가 뜬다.
@@ -547,7 +547,7 @@ function Plate({ slotKey: key, mon, own, res, onInfo }) {
         <b className="bt-plate-name">{name}</b>
         {mon.gender && <i className={`bt-sex ${mon.gender}`} aria-hidden="true">{mon.gender === "M" ? "♂" : "♀"}</i>}
         {/* every Pokémon here is level 50; a level is shown only when it is not */}
-        {mon.level !== 50 && <span className="bt-plate-lv">{`Lv${mon.level}`}</span>}
+        {mon.level !== 50 && <span className="bt-plate-lv">{t("Lv{0}", [mon.level])}</span>}
         {status && <span className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status]}</span>}
         {/* on a phone in doubles the marks fold into their count (the sheet lists them), so two of our plates never hide a foe */}
         {boosts.length + vols.length > 0 && <span className="bt-plate-more">{`+${boosts.length + vols.length}`}</span>}
@@ -919,7 +919,7 @@ function MonInfo({ res, mon, own, onClose }) {
           <Mon src={spriteUrl(mon.species)} className="bt-info-mon" onError={onSpriteError()} />
           <span className="bt-info-id">
             <span className="tb-types">{types.map(typeTag)}</span>
-            <span className="t12 dim">{[`Lv${mon.level || 50}`, mon.gender === "M" ? t("수컷") : mon.gender === "F" ? t("암컷") : ""].filter(Boolean).join(sep())}</span>
+            <span className="t12 dim">{[t("Lv{0}", [mon.level || 50]), mon.gender === "M" ? t("수컷") : mon.gender === "F" ? t("암컷") : ""].filter(Boolean).join(sep())}</span>
           </span>
           <span className="bt-info-hp">
             {status && <span className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status]}</span>}
@@ -942,7 +942,7 @@ function MonInfo({ res, mon, own, onClose }) {
         </section>
 
         <div className="bt-info-facts">
-          <span className="pn"><small>{t("특성")}</small><b className={mon.ability ? "" : "unknown"}>{mon.ability ? abilityName(mon.ability) : (dex.abilities || []).map(abilityName).join(t(" 또는 "))}</b></span>
+          <span className="pn"><small>{t("특성")}</small><b className={mon.ability ? "" : "unknown"}>{mon.ability ? abilityName(mon.ability) : (lang() === "en" ? new Intl.ListFormat("en", { type: "disjunction" }).format((dex.abilities || []).map(abilityName)) : (dex.abilities || []).map(abilityName).join(t(" 또는 ")))}</b></span>
           <span className="pn"><small>{t("도구")}</small><b className={mon.item ? "" : "unknown"}>{mon.item ? res.text.items[toID(mon.item)]?.name || mon.item : t("모름")}</b></span>
         </div>
 
@@ -953,7 +953,7 @@ function MonInfo({ res, mon, own, onClose }) {
               <small>{STAT_SHORT(k)}</small>
               <Bar value={dex.baseStats[k] / 200} />
               <b>{dex.baseStats[k]}</b>
-              <span className="bt-info-stat-side">{k === "spe" ? <>{mark(k)}<span className="t12 dim">{`${lo}~${hi}`}</span></> : mark(k)}</span>
+              <span className="bt-info-stat-side">{k === "spe" ? <>{mark(k)}<span className="t12 dim">{t("{0}~{1}||range", [lo, hi])}</span></> : mark(k)}</span>
             </span>)}
           </div>
         </section>}

@@ -344,3 +344,15 @@ test("picks left by the operators count as picked and, for the match winner, won
   assert.deepEqual(usage.get("incineroar"), { picked: 2, leads: 0, wins: 1 });
   assert.deepEqual(battles.get("garchomp"), { picked: 2, leads: 1, wins: 1 });
 });
+
+test("English inflects a word by its value and names a form the way the team builder does", () => {
+  const en = JSON.parse(readFileSync(new URL("../src/data/battle-text-en.json", import.meta.url), "utf8"));
+  const reader = createBattleReader({ text: en, perspective: "p1" });
+  reader.read("|switch|p2a: Ninetales|Ninetales-Alola, L50|100/100");
+  assert.deepEqual(reader.read("|-hitcount|p2a: Ninetales|3").lines, ["The Pokémon was hit 3 times!"]);
+  assert.deepEqual(reader.read("|-hitcount|p2a: Ninetales|1").lines, ["The Pokémon was hit 1 time!"]);
+  assert.equal(reader.speciesName("Ninetales-Alola"), "Alolan Ninetales");
+  assert.equal(reader.speciesName("Maushold-Four"), "Maushold (Family of Four)");
+  const ja = JSON.parse(readFileSync(new URL("../src/data/battle-text-ja.json", import.meta.url), "utf8"));
+  assert.equal(ja.pokedex.raichualola, "ライチュウ（アローラのすがた）");
+});

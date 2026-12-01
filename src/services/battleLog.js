@@ -141,11 +141,16 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
   };
   const fill = (source, values) => {
     if (!source) return null;
-    const out = source.replace(/[{[]([A-Z0-9]+)((?::[a-z]+)*)[}\]]/g, (whole, key, modifiers, at) => {
+    // Showdown's English inflects a word by a value: {INFLECT:NUMBER:s=time:p=times} is "time" for 1, "times" otherwise
+    const inflected = source.replace(/\{INFLECT:([A-Z]+):s=([^:}]*):p=([^}]*)\}/g, (whole, key, one, many) => {
+      const v = values[key] ?? "", n = Number(v);
+      return (Number.isFinite(n) && v !== "" ? n === 1 : !/,| and |stats/i.test(v)) ? one : many;
+    });
+    const out = inflected.replace(/[{[]([A-Z0-9]+)((?::[a-z]+)*)[}\]]/g, (whole, key, modifiers, at) => {
       let word = values[key] ?? "";
       for (const modifier of modifiers.split(":").filter(Boolean)) word = josa(word, modifier);
       // Showdown's Korean writes both {X:directional}부터 and {X:directional}로부터: 로 is never said twice
-      if (modifiers.endsWith(":directional") && source[at + whole.length] === "로") word = word.slice(0, -1); // i18n-keep: reads Showdown's Korean particle
+      if (modifiers.endsWith(":directional") && inflected[at + whole.length] === "로") word = word.slice(0, -1); // i18n-keep: reads Showdown's Korean particle
       return word;
     });
     const trimmed = out.replace(/\*\*/g, "").trim();

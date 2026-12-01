@@ -111,7 +111,7 @@ export function LiveHall({ res, rows, onOpen, onRetry }) {
   return <>
     <div className="stack bt-hall-counts">
       <Counter label={t("진행 중")} value={count(all.length)} lamp={all.length > 0 ? "sig" : false} />
-      <Counter label={t("공식 경기")} value={count(all.filter(r => r.kind === "official").length)} />
+      <Counter label={t("공식 경기||count label")} value={count(all.filter(r => r.kind === "official").length)} />
       <Counter label={t("도전의 탑")} value={count(all.filter(r => r.kind === "streak").length)} />
     </div>
     <div className="bt-hall-filters">

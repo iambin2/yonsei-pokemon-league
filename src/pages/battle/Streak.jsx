@@ -944,9 +944,9 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
     <div className="stack streak-break-head">
       <Counter label={best ? t("이번 달 내 최고 기록") : t("이번 도전")} value={shown} after={<span className="t15">{t("연승||win streak")}</span>} />
       {/* a lost run: its place on the month's board as a counter of the same size beside the streak (the two stood at 84 and 116,
-          the place's panel holding the track under it); the floor it fell on stays in the head's window */}
+          the place's panel holding the track under it); the floor it fell on stays in the head's window; its track is the tower's top floor right under it, not drawn twice */}
       {place != null ? <Counter label={t("{0} 순위", [monthOf(0).label])} value={place} after={<span className="t15">{/* the place's own word after its figure (위, st) */ t("{0}위", [place]).slice(String(place).length)}</span>} />
-        : <div className="pn streak-next"><b className="t15 streak-named">{gameWords(wins)}<RunHearts lives={lives} was={livesWas} delay={DUR.light} /></b><FloorTrack wins={wins} lost /></div>}
+        : <div className="pn streak-next"><b className="t15 streak-named">{gameWords(wins)}<RunHearts lives={lives} was={livesWas} delay={DUR.light} /></b></div>}
     </div>
     {recap && <div className="stack streak-recap" role="group" aria-label={t("상대 파티")}>
       <span className="pn streak-trades-title"><b>{t("상대 파티")}</b></span>

@@ -1763,7 +1763,8 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
       <Choice name="bt-pov" options={[names.p1, names.p2]} value={names[perspective]} onChange={who => turnTo(who === names.p1 ? "p1" : "p2")} />
     </Question>}
     <LangQuestion id="bt-lang" />
-    {row.kind === "streak" && seat && !ended && <StreakStake wins={seat.wins ?? 0} lives={seat.lives} line={!compact} />}
+    {/* on a desktop's team preview the stake band stands over the menu already (bt-side), so the menu does not say it twice */}
+    {row.kind === "streak" && seat && !ended && (compact || started) && <StreakStake wins={seat.wins ?? 0} lives={seat.lives} line={!compact} />}
     {/* the links' row stands only when it holds a link: empty, it kept a row of the menu's grid and doubled the gap over 기권 (2026-11-23) */}
     {/* keys of one kind joined on the seam, not words floating on the ground (2026-11-24, the owner) */}
     {(!seat || ended || official) && <div className="stack bt-links">

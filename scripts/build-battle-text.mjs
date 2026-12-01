@@ -11,6 +11,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { formDisplayName } from "../src/services/recordsPokemon.js";
 import { KO } from "../src/data/teamBuilderLocalization.js";
+import { DATA_ID_OVERRIDES, localizedPokemonName } from "../src/services/teamBuilderCore.js";
+import { setCatalogForTest } from "../src/i18n/t.js";
+import { setLang } from "../src/i18n/lang.js";
 
 export const SHOWDOWN_COMMIT = "035c1a1f3c2ed286cda4c0d8623800699cd2c1c0";
 const BASE = `https://raw.githubusercontent.com/smogon/pokemon-showdown/${SHOWDOWN_COMMIT}/data/text`;
@@ -136,6 +139,7 @@ function merge(english = {}, korean = {}, fill = {}) {
 
 // A name Showdown has not translated (mega stones, the newest items) takes the one the team builder shows.
 const HANGUL = /[\uac00-\ud7a3]/;
+const toKey = name => String(name).toLowerCase().replace(/[^a-z0-9]/g, "");
 export const KANA = /[\u3040-\u30ff\u4e00-\u9fff\uff10-\uff5a]/;
 const named = (table, korean = {}, script = HANGUL) => {
   for (const [id, row] of Object.entries(table)) if (row.name && !script.test(row.name) && korean[id]) row.name = korean[id];
@@ -185,6 +189,11 @@ export function buildBattleTextJa(files, champions = { pokedex: {}, speciesNames
     const letter = mega?.[1] ? String.fromCharCode(mega[1].charCodeAt(0) + 0xfee0) : "";
     if (KANA.test(base)) pokedex[id] = mega ? `メガ${base}${letter}` : base;
   }
+  // a form whose Japanese name is the species' own (ライチュウ for Raichu-Alola) takes its form's words
+  const before = { ...pokedex };
+  const jaBase = record => before[toKey(record.baseSpecies)];
+  nameForms(pokedex, champions, record => (KANA.test(jaBase(record)) ? jaBase(record) : null),
+    { keep: id => (!champions.pokedex[id]?.forme ? !gendered(champions, id) : before[id] !== jaBase(champions.pokedex[id])) });
   return {
     commit: SHOWDOWN_COMMIT,
     default: merge(en("default"), ja("default"), JA_FILL.default),
@@ -206,11 +215,52 @@ export function validateBattleTextJa(data) {
   return data;
 }
 
+/* English and Japanese name a form the way the team builder does (localizedPokemonName, in the language lang() is set to): Showdown's
+   own "Ninetales-Alola" becomes "Alolan Ninetales" and 「キュウコン（アローラのすがた）」, a gendered form "Indeedee ♀". base(record) is the
+   species' name in the language; keep(id) leaves a name Showdown already gives its form (メガリザードンＸ). A form the team builder
+   never names stands after the name in brackets in English, and Japanese keeps the species' name. */
+const BUILDER_NAME = Object.fromEntries(Object.entries(DATA_ID_OVERRIDES).map(([name, id]) => [id, name]));
+const REGION = { Alola: "Alolan", Galar: "Galarian", Hisui: "Hisuian" };
+// the games' English words for forms the team builder does not name
+const FORM_EN = { "Rapid-Strike": "Rapid Strike Style", Wellspring: "Wellspring Mask", Hearthflame: "Hearthflame Mask",
+  Cornerstone: "Cornerstone Mask", Therian: "Therian Forme", Origin: "Origin Forme" };
+// a species whose female is a form of its own (Indeedee-F) has its male as the base: each carries its sign
+export const gendered = (champions, id) => !champions.pokedex[id]?.forme && champions.pokedex[`${id}f`]?.forme === "F";
+export function nameForms(pokedex, champions, base, { english = false, keep = () => false } = {}) {
+  const sign = (b, s) => (english ? `${b} ${s}` : `${b}${s}`);
+  for (const [id, record] of Object.entries(champions.pokedex)) {
+    if (!pokedex[id] || keep(id)) continue;
+    const b = base(record);
+    if (!b) continue;
+    const forme = String(record.forme || "");
+    const gender = forme.match(/^([MF])-Mega$/)?.[1];
+    const paldea = forme.match(/^Paldea(?:-(\w+))?$/);
+    const name = BUILDER_NAME[id] || (gender ? `${record.baseSpecies}-Mega` : /(^|-)Mega(-|$)/.test(forme) ? record.name
+      : REGION[forme] ? `${record.baseSpecies} [${REGION[forme]} Form]` : null);
+    pokedex[id] = !forme ? (gendered(champions, id) ? sign(b, "♂") : b)
+      : forme === "F" ? sign(b, "♀")
+      : gender ? sign(localizedPokemonName({ name }, { get: () => b }), gender === "F" ? "♀" : "♂")
+      : english && paldea ? `Paldean ${b}${paldea[1] ? ` (${paldea[1]} Breed)` : ""}`
+      : name ? localizedPokemonName({ name }, { get: () => b })
+      : paldea ? `${b}（パルデアのすがた）`
+      : english ? `${b} (${FORM_EN[forme] || forme.replace(/-/g, " ")})` : b;
+  }
+  return pokedex;
+}
+// the reader's language for localizedPokemonName, its catalog given here as the site's loader is not there in Node
+export async function inLanguage(code, catalog, build) {
+  setCatalogForTest(code, catalog);
+  await setLang(code);
+  try { return build(); } finally { await setLang("ko"); }
+}
+
 // English: Showdown's English as it is, no Korean under it
-export function buildBattleTextEn(files) {
+export function buildBattleTextEn(files, champions = { pokedex: {} }) {
   const en = name => Object.values(evaluate(files[`en/${name}`]))[0];
   const names = evaluate(files["en/names"]);
-  const pokedex = Object.fromEntries(Object.entries(merge(en("pokedex"))).map(([id, row]) => [id, row.name]));
+  const pokedex = nameForms(Object.fromEntries(Object.entries(merge(en("pokedex"))).map(([id, row]) => [id, row.name])), champions,
+    record => record.forme ? record.baseSpecies : record.name, { english: true });
+  Object.assign(pokedex, { nidoranf: "Nidoran♀", nidoranm: "Nidoran♂" }); // the games' own, where Showdown writes Nidoran-F
   return {
     commit: SHOWDOWN_COMMIT,
     default: merge(en("default")), moves: merge(en("moves")), abilities: merge(en("abilities")), items: merge(en("items")),
@@ -246,12 +296,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const json = JSON.stringify(validateBattleText(buildBattleText(files, champions)));
   writeFileSync(OUTPUT, json);
   console.log(`${fileURLToPath(OUTPUT)}: ${(json.length / 1024).toFixed(0)} KB`);
-  const english = buildBattleTextEn(files);
+  const catalog = code => JSON.parse(readFileSync(new URL(`../src/i18n/${code}.json`, import.meta.url), "utf8"));
+  const english = await inLanguage("en", catalog("en"), () => buildBattleTextEn(files, champions));
   if (english.moves?.flamethrower?.name !== "Flamethrower" || english.pokedex?.charizard !== "Charizard") throw new Error("the English battle text failed validation");
   writeFileSync(OUTPUT_EN, JSON.stringify(english));
   writeFileSync(INFO_EN, JSON.stringify(buildBattleInfoEn(files)));
   console.log(`${fileURLToPath(OUTPUT_EN)}, ${fileURLToPath(INFO_EN)}`);
-  const japanese = validateBattleTextJa(buildBattleTextJa(files, champions, JSON.parse(readFileSync(NAMES_JA, "utf8"))));
+  const japanese = validateBattleTextJa(await inLanguage("ja", catalog("ja"), () => buildBattleTextJa(files, champions, JSON.parse(readFileSync(NAMES_JA, "utf8")))));
   writeFileSync(OUTPUT_JA, JSON.stringify(japanese));
   const unnamed = (table) => Object.entries(table).filter(([, row]) => row.name && !KANA.test(row.name)).map(([id]) => id);
   console.log(`${fileURLToPath(OUTPUT_JA)}; left in English: moves ${unnamed(japanese.moves).length}, abilities ${unnamed(japanese.abilities).length}, items ${unnamed(japanese.items).length}, species ${Object.values(japanese.pokedex).filter((name) => !KANA.test(name)).length}`);

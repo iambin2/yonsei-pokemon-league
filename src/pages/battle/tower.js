@@ -190,7 +190,7 @@ function computeClimbers(tw) {
   if (!marks.length) return null;
 
   let last = -Infinity;
-  const gap = m.phone ? 26 : 34;
+  const gap = tw.tall ? (m.phone ? 40 : 48) : m.phone ? 26 : 34;
   for (const k of marks) { k.ly = Math.max(k.y, last + gap); last = k.ly; }
   const kept = marks.filter(k => k.ly < m.H - 18);
   if (!kept.length) return null;
@@ -212,7 +212,7 @@ function computeClimbers(tw) {
     }
   }
   const html = kept.map(k =>
-    `<span class="tw-tag${k.on ? " on" : ""}" style="left:${f1(col)}px;top:${f1(k.ly)}px">`
+    `<span class="tw-tag${k.on ? " on" : ""}${tw.tall ? " tall" : ""}" style="left:${f1(col)}px;top:${f1(k.ly)}px">`
     + `<b>${k.it.live ? `<i class="lamp sig" aria-hidden="true"></i>` : ""}${escapeHTML(t("{0}층", [k.it.f]))}</b>`
     + `<span>${k.it.n}<small>${t("명||player", [k.it.n])}</small></span></span>`
   ).join("");
@@ -229,9 +229,18 @@ function mark(el, show = true) {
     if (tw) { tw.leadAlpha = 0; paint(el); }
     return;
   }
-  const cm = computeClimbers(tw);
+  tw.tall = false;
+  let cm = computeClimbers(tw);
   if (!cm) { tw.leadAlpha = 0; paint(el); return; }
-  el.querySelector(".tw-cam")?.insertAdjacentHTML("beforeend", cm.html);
+  const cam = el.querySelector(".tw-cam");
+  cam?.insertAdjacentHTML("beforeend", cm.html);
+  // a tag wider than the room right of the tower ("Floor 1 1 player" at 390) stands its count under its floor, the tags further apart
+  if (cam && marksOf(el).some(x => x.offsetLeft + x.scrollWidth > cam.clientWidth)) {
+    marksOf(el).forEach(x => x.remove());
+    tw.tall = true;
+    cm = computeClimbers(tw);
+    if (cm) cam.insertAdjacentHTML("beforeend", cm.html);
+  }
   if (show && !reduced()) {
     marksOf(el).forEach((x, i) => void fade(x, 0, 1, DUR.tone, { delay: i * STAGGER.row }));
     void animate(el, DUR.tone, e => { tw.leadAlpha = e; }, out3);
