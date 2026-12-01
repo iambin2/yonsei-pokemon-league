@@ -1,25 +1,39 @@
 /* t("한국어 원문 {0}", [값]): a line of the screen in the reader's language. The Korean source is the key of en.json and ja.json, and
    Korean fills the source itself. {0}, {1} … are values; in the Korean only, {0:subject} (topic, object, conjunctive, directional)
    puts the particle that fits the value after it (josa.js). A catalog value is a string or, for English plurals, { one, other }
-   (one when values[0] is 1). A key the catalog lacks, or holds as null, is shown in Korean. */
+   (one when values[0] is 1). A translation may say a value its own way: {0:ordinal} (English 1st, 2nd), {0:month} (a month's number
+   as the language names it), or leave a value the Korean needs and it does not with {0:omit}. A key the catalog lacks, or holds as
+   null, is shown in Korean. The same Korean said two ways in another language carries the second way after || as its context
+   ("공격||Atk", a stat in a narrow column); Korean shows what is before it. */
 import { josa } from "../services/josa.js";
 import { lang } from "./lang.js";
 
 const catalogs = { ko: {} };
 
+const ordinal = n => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
+const SAY = {
+  ordinal: v => (lang() === "en" ? ordinal(Number(v)) : v),
+  month: v => new Date(Date.UTC(2000, Number(v) - 1)).toLocaleString(lang(), { month: "long", timeZone: "UTC" }),
+  omit: () => "",
+};
+
 function fill(text, values, korean) {
   return text.replace(/\{(\d+)(?::(\w+))?\}/g, (hole, i, kind) => {
     if (!values || !(i in values)) return hole;
     const v = String(values[i]);
-    return korean && kind ? josa(v, kind) : v;
+    return !kind ? v : korean ? josa(v, kind) : SAY[kind] ? SAY[kind](v) : v;
   });
 }
 
 export function t(ko, values) {
   const entry = catalogs[lang()]?.[ko];
   const text = typeof entry === "string" ? entry : entry && typeof entry.other === "string" ? (values?.[0] === 1 ? entry.one ?? entry.other : entry.other) : null;
-  return text == null ? fill(ko, values, true) : fill(text, values, false);
+  return text == null ? fill(ko.replace(/\|\|[\s\S]*$/, ""), values, true) : fill(text, values, false);
 }
+
+/* a line with marked-up values: rich(t("{0}연승, {1}회 도전"), [<b key="w">{wins}</b>, <b key="r">{runs}</b>]) is the line's words with
+   each value in its place (t() leaves the holes when it gets no values), for React to draw */
+export const rich = (text, values) => text.split(/\{(\d+)(?::\w+)?\}/).map((part, i) => (i % 2 ? values[part] : part)).filter(part => part !== "");
 
 /* a [key, label, …] row of a choice list made once at import, whose labels read the language when they are read:
    liveRow("open", () => t("공개 방")) destructures as [key, label] like the plain row it replaces */

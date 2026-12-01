@@ -4,15 +4,15 @@ import Button from "../../components/common/Button.jsx";
 import Icon from "../../components/common/Icon.jsx";
 import { Dock } from "../../components/common/Board.jsx";
 import { onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
-import { fourMoves, josa, parseHP, revives, slotPasses, toID } from "../../services/battleLog.js";
+import { fourMoves, parseHP, revives, slotPasses, toID } from "../../services/battleLog.js";
 import { STATUS, effLabel, effectiveness, nameOf } from "./Stage.jsx";
 import { SPEED_POWER, currentTypes, movePower, moveType } from "./battleWords.js";
 import { estimate, weaker } from "../../services/battleDamage.js";
 import { isInverse } from "../../services/battleService.js";
 import { MonCard, TeamPick } from "./Sets.jsx";
-import { L } from "../../services/battleLang.js";
+import { t } from "../../i18n/t.js";
 
-export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () => L("상대", "Opponent"), beaten = () => [] }) {
+export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () => t("상대||Opponent"), beaten = () => [] }) {
   const [kind, ...rest] = String(key).split(":");
   if (kind === "swap") {
     const [side, species, why] = rest;
@@ -33,11 +33,11 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
     /* the damage, right under the move's name so a phone's card shows it unscrolled (2026-11-16, the owner's draft 1-C in B): its range in percent of the foe's whole HP as
        numbers beside the foe it is for, and as a bar on a track of that HP, the hit mark at the right; in doubles one for each foe */
     const ranges = hits.split(",").filter(Boolean).map(s => s.split("~").map(Number));
-    const markWord = (n, sure) => (n >= 4 ? L("4타 이상", "4HKO+") : n > 0 ? L(`${sure ? "확정" : "난수"} ${n}타`, `${sure ? "Guaranteed" : "Possible"} ${n}HKO`) : "");
+    const markWord = (n, sure) => (n >= 4 ? t("4타 이상") : n > 0 ? (sure ? t("확정 {0}타", [n]) : t("난수 {0}타", [n])) : "");
     const pct = v => `${Math.max(0, Math.min(100, v))}%`;
     const data = res.detail.moves[id] || {};
-    const cells = [[L("분류", "Category"), CATEGORY()[data.category] || ""], data.category !== "Status" && Number(power || data.basePower) > 0 && [L("위력", "Power"), power || String(data.basePower)],
-      [L("명중", "Accuracy"), data.accuracy === true ? L("필중", "Never misses") : String(data.accuracy || "")], data.priority ? [L("우선도", "Priority"), `${data.priority > 0 ? "+" : ""}${data.priority}`] : null,
+    const cells = [[t("분류"), CATEGORY()[data.category] || ""], data.category !== "Status" && Number(power || data.basePower) > 0 && [t("위력"), power || String(data.basePower)],
+      [t("명중"), data.accuracy === true ? t("필중") : String(data.accuracy || "")], data.priority ? [t("우선도"), `${data.priority > 0 ? "+" : ""}${data.priority}`] : null,
       pp ? ["PP", pp] : null].filter(Boolean);
     return <div className="bt-tip">
       <div className="bt-tip-head"><b className="bt-tip-name">{res.text.moves[id]?.name || data.name || id}</b><span className={`tb-type type-${toID(type || data.type || "Normal")}`}>{res.text.types[type || data.type] || type}</span></div>
@@ -58,9 +58,9 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
     const form = Object.values(res.detail.pokedex || {}).find(p => /^Mega/.test(p.forme) && toID(p.requiredItem) === toID(item));
     const ability = form?.abilities?.[0];
     return <div className="bt-tip">
-      <div className="bt-tip-head"><b className="bt-tip-name">{L(`${nameOf(res, species)} 메가진화`, `${nameOf(res, species)} Mega Evolution`)}</b>{form && <span className="tb-types">{form.types.map(t => <span key={t} className={`tb-type type-${toID(t)}`}>{res.text.types[t] || t}</span>)}</span>}</div>
+      <div className="bt-tip-head"><b className="bt-tip-name">{t("{0} 메가진화", [nameOf(res, species)])}</b>{form && <span className="tb-types">{form.types.map(t => <span key={t} className={`tb-type type-${toID(t)}`}>{res.text.types[t] || t}</span>)}</span>}</div>
       {why && <p className="bt-tip-say">{why}</p>}
-      {ability && <div className="pn2 bt-tip-fact"><small>{L("특성", "Ability")}</small><b>{res.text.abilities[toID(ability)]?.name || ability}</b>{res.info?.abilities?.[toID(ability)] && <span>{res.info.abilities[toID(ability)]}</span>}</div>}
+      {ability && <div className="pn2 bt-tip-fact"><small>{t("특성")}</small><b>{res.text.abilities[toID(ability)]?.name || ability}</b>{res.info?.abilities?.[toID(ability)] && <span>{res.info.abilities[toID(ability)]}</span>}</div>}
     </div>;
   }
   return null;
@@ -68,10 +68,10 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
 
 /* ---------- choices: built from the request alone, as the engine asks ---------- */
 const NEEDS_TARGET = { normal: "any", any: "any", adjacentFoe: "foe", adjacentAlly: "ally", adjacentAllyOrSelf: "allyOrSelf" };
-const CATEGORY = () => ({ Physical: L("물리", "Physical"), Special: L("특수", "Special"), Status: L("변화", "Status") });
+const CATEGORY = () => ({ Physical: t("물리"), Special: t("특수"), Status: t("변화") });
 // on a move key the English words are cut to fit the two Korean letters' width (a phone's key held "Physical 1…")
-const KEY_CATEGORY = () => ({ Physical: L("물리", "Phys."), Special: L("특수", "Spec."), Status: L("변화", "Status") });
-const EFF_WORD = () => ({ 4: L("효과 매우 굉장 ×4", "Extremely effective ×4"), 2: L("효과 굉장 ×2", "Super effective ×2"), .5: L("효과 별로 ×½", "Not very effective ×½"), .25: L("효과 매우 별로 ×¼", "Mostly ineffective ×¼"), 0: L("효과 없음", "No effect") });
+const KEY_CATEGORY = () => ({ Physical: t("물리||Phys."), Special: t("특수||Spec."), Status: t("변화") });
+const EFF_WORD = () => ({ 4: t("효과 매우 굉장 ×4"), 2: t("효과 굉장 ×2"), .5: t("효과 별로 ×½"), .25: t("효과 매우 별로 ×¼"), 0: t("효과 없음") });
 const effClass = m => "bt-eff" + (m >= 2 ? " hard" : m === 0 ? " none" : "");
 // the hit mark's light: a sure one-hit inverted, a chance of one lit, two and three plain, four and more dim
 const koClass = ko => "bt-ko" + (ko.n === 1 ? (ko.sure ? " sure" : " one") : ko.n >= 4 ? " far" : "");
@@ -133,10 +133,10 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   // Revival Blessing: this place names a fainted Pokémon to bring back, not one to send in
   const reviving = !complete && revives(request, at);
   const question = request.teamPreview || complete ? ""
-    : reviving ? L("누구를 되살릴까?", "Which Pokémon will you revive?")
-    : forced ? L(`${name(slots[at].details)} 대신 누구를 내보낼까?`, `Who will replace ${name(slots[at].details)}?`)
-    : aimed ? L(`${name(slots[at].details)}의 ${moveName(aimed.id)}, 누구에게 쓸까?`, `${name(slots[at].details)}'s ${moveName(aimed.id)}, on whom?`)
-    : L(`${josa(name(slots[at].details), "topic")} 무엇을 할까?`, `What will ${name(slots[at].details)} do?`);
+    : reviving ? t("누구를 되살릴까?")
+    : forced ? t("{0} 대신 누구를 내보낼까?", [name(slots[at].details)])
+    : aimed ? t("{0}의 {1}, 누구에게 쓸까?", [name(slots[at].details), moveName(aimed.id)])
+    : t("{0:topic} 무엇을 할까?", [name(slots[at].details)]);
   useEffect(() => { if (!locked) setAsk(question); }, [question, locked]);
 
   // the team preview is chosen on its own screen (TeamPick, battle/Sets.jsx)
@@ -182,9 +182,9 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
       if (frozen) return null;
       const mon = side.pokemon[i];
       const fainted = mon.condition.endsWith(" fnt");
-      if (reviving) return !mon.active && fainted && !switchedIn.has(i) ? () => add(`switch ${i + 1}`, L(`${josa(name(mon.details), "object")} 되살린다`, `Revive ${name(mon.details)}`)) : null;
+      if (reviving) return !mon.active && fainted && !switchedIn.has(i) ? () => add(`switch ${i + 1}`, t("{0:object} 되살린다", [name(mon.details)])) : null;
       const free = !trapped && !mon.active && !fainted && !switchedIn.has(i);
-      return free ? () => add(`switch ${i + 1}`, L(`${who} 대신 ${name(mon.details)}`, `${name(mon.details)} in for ${who}`)) : null;
+      return free ? () => add(`switch ${i + 1}`, t("{0} 대신 {1}", [who, name(mon.details)])) : null;
     }} />;
   /* the four keys, always four (a locked move, a recharge or Struggle asks one alone: the rest stand off beside it); off: all locked.
      mega: the Mega key, a column at the moves' right end two rows tall (2026-11-16, the owner's draft 2-C: it left the bench row) */
@@ -207,12 +207,12 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
         const range = hits.map(x => [x.slot, Math.floor(x.e.lo * 10) / 10, Math.floor(x.e.hi * 10) / 10, x.e.cur, x.e.mark?.n || 0, x.e.mark?.sure ? 1 : 0].join("~")).join(",");
         // two lines, every move alike, as a game's move key: the name and how it lands; its type, category and power, its accuracy and priority, and its PP
         const power = powerOf(move), moved = power !== (data.basePower || 0);
-        const foot = [data.category !== "Status" && data.accuracy !== true && data.accuracy < 100 && L(`명중 ${data.accuracy}`, `Accuracy ${data.accuracy}`),
-          data.priority ? L(`우선도 ${data.priority > 0 ? "+" : ""}${data.priority}`, `Priority ${data.priority > 0 ? "+" : ""}${data.priority}`) : null, SPEED_POWER.has(move.id) && L("스피드에 따라", "By speed")].filter(Boolean).join(" ");
+        const foot = [data.category !== "Status" && data.accuracy !== true && data.accuracy < 100 && t("명중 {0}", [data.accuracy]),
+          data.priority ? t("우선도 {0}{1}", [data.priority > 0 ? "+" : "", data.priority]) : null, SPEED_POWER.has(move.id) && t("스피드에 따라")].filter(Boolean).join(" ");
         const info = `move:${move.id}:${type}:${power > 0 ? power : ""}:${move.pp != null ? `${move.pp}/${move.maxpp}` : ""}:${range}`;
         return <button key={move.id} type="button" className={`bt-move type-${toID(type)}${aiming === i ? " on" : ""}${move.disabled ? " off" : ""}`} disabled={off || move.disabled || sending} data-was={move.disabled ? undefined : ""} onClick={() => choose(move, i)} aria-pressed={aiming === i}
-          data-info={info} data-key={n + 1} title={narrow ? undefined : L(`단축키 ${n + 1}`, `Shortcut ${n + 1}`)}
-          aria-label={`${moveName(move.id)}, ${res.text.types[type] || type}, ${CATEGORY()[data.category] || ""}${power > 0 ? L(` 위력 ${power}${moved && data.basePower > 0 ? `, 기본 ${data.basePower}` : ""}`, `, Power ${power}${moved && data.basePower > 0 ? `, base ${data.basePower}` : ""}`) : ""}, ${data.accuracy === true ? L("필중", "Never misses") : L(`명중 ${data.accuracy}`, `Accuracy ${data.accuracy}`)}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko ? `, ${ko.word}` : ""}`}>
+          data-info={info} data-key={n + 1} title={narrow ? undefined : t("단축키 {0}", [n + 1])}
+          aria-label={`${moveName(move.id)}, ${res.text.types[type] || type}, ${CATEGORY()[data.category] || ""}${power > 0 ? (moved && data.basePower > 0 ? t(" 위력 {0}, 기본 {1}", [power, data.basePower]) : t(" 위력 {0}", [power])) : ""}, ${data.accuracy === true ? t("필중") : t("명중 {0}", [data.accuracy])}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko ? `, ${ko.word}` : ""}`}>
           <span className="bt-move-top">
             <b className="bt-move-name">{moveName(move.id)}</b>
             {shown.length > 0 && <span className="bt-effs" aria-hidden="true">{shown.map(x => <span key={x.f.slot} className={effClass(x.m)}>{effLabel(x.m)}</span>)}</span>}
@@ -256,7 +256,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     const want = doubles ? NEEDS_TARGET[move.target] : null;
     if (!want) return null;
     const data = res.detail.moves[move.id] || {}, type = typeOf(move), tail = mega ? " mega" : "";
-    const label = L(`${who}${mega ? "(메가진화)" : ""}의 ${moveName(move.id)}`, `${who}${mega ? " (Mega Evolution)" : ""}'s ${moveName(move.id)}`);
+    const label = (mega ? t("{0}(메가진화)의 {1}", [who, moveName(move.id)]) : t("{0}의 {1}", [who, moveName(move.id)]));
     const fits = (fieldSide, slot) => {
       const own = fieldSide === side.id;
       return want === "any" ? !(own && slot === at) : want === "foe" ? !own : want === "ally" ? own && slot !== at : own;
@@ -270,7 +270,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
       // a power that turns on who it hits (로킥, 병상첨병) is said at each place
       const power = types ? powerOf(move, targetAt(fieldSide, slot)) : null;
       const ko = !own && types && data.category !== "Status" ? hitsOn(move, fieldSide, slot)?.mark : null;
-      return { mark, ko, power: power !== powerOf(move, null) ? power : null, onPick: () => add(`move ${index + 1} ${own ? -(slot + 1) : slot + 1}${tail}`, L(`${label}, ${nameAt(fieldSide, slot)}에게`, `${label}, on ${nameAt(fieldSide, slot)}`)) };
+      return { mark, ko, power: power !== powerOf(move, null) ? power : null, onPick: () => add(`move ${index + 1} ${own ? -(slot + 1) : slot + 1}${tail}`, t("{0}, {1}에게", [label, nameAt(fieldSide, slot)])) };
     };
     return { standing, targeting };
   };
@@ -278,7 +278,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     const tail = mega ? " mega" : "";
     if (aiming === index) { back(); return; }
     const aim = reach(move, index);
-    if (!aim) { add(`move ${index + 1}${tail}`, L(`${who}${mega ? "(메가진화)" : ""}의 ${moveName(move.id)}`, `${who}${mega ? " (Mega Evolution)" : ""}'s ${moveName(move.id)}`)); return; }
+    if (!aim) { add(`move ${index + 1}${tail}`, (mega ? t("{0}(메가진화)의 {1}", [who, moveName(move.id)]) : t("{0}의 {1}", [who, moveName(move.id)]))); return; }
     // when only one is left (a lone foe for a move at foes, the partner for one at the ally), it goes there at once,
     // as the game does not ask a question with one answer
     if (aim.standing.length === 1) { aim.targeting(...aim.standing[0]).onPick(); return; }
@@ -297,11 +297,11 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   /* Mega Evolution: a key the moves' width above them, set before a move is chosen, as the game asks for it first. Its emblem is
      the games' rainbow helix (public/brand/mega-evolution.png) as given; the key inverts while it is on */
   // why the key is off, said by its information, never on the key (DESIGN.md "Battle", Mega Evolution)
-  const megaWhy = mega || (active?.canMegaEvo && !megaTaken) ? "" : active?.canMegaEvo ? L("이번 턴에 이미 메가진화를 골랐습니다.", "Mega Evolution is already chosen this turn.") : L("나와 있을 때 켤 수 있습니다.", "Available while it is in battle.");
+  const megaWhy = mega || (active?.canMegaEvo && !megaTaken) ? "" : active?.canMegaEvo ? t("이번 턴에 이미 메가진화를 골랐습니다.") : t("나와 있을 때 켤 수 있습니다.");
   const megaWho = active?.canMegaEvo || !holder ? slots[k] : holder;
   const megaKey = off => <button key="mega" type="button" className={"bt-mega" + (mega ? " on" : "") + (off ? " is-off" : "")} aria-pressed={mega} aria-disabled={off || undefined}
-      onClick={() => { if (!off) setMega(!mega); }} aria-label={L(`${name(megaWho.details)} 메가진화`, `Mega Evolve ${name(megaWho.details)}`)}
-      data-info={`mega:${species(megaWho.details)}:${megaWho.item || ""}:${megaWhy}`} data-key="m" title={narrow ? undefined : `${megaWhy || L(`${name(megaWho.details)} 메가진화`, `Mega Evolve ${name(megaWho.details)}`)} (M)`}>
+      onClick={() => { if (!off) setMega(!mega); }} aria-label={t("{0} 메가진화||Mega Evolve {0}", [name(megaWho.details)])}
+      data-info={`mega:${species(megaWho.details)}:${megaWho.item || ""}:${megaWhy}`} data-key="m" title={narrow ? undefined : `${megaWhy || t("{0} 메가진화||Mega Evolve {0}", [name(megaWho.details)])} (M)`}>
       <img className="bt-mega-mark" src="/brand/mega-evolution.png" alt="" draggable="false" />
     </button>;
   /* 처음부터 다시 고르기, where a choice has more than one place (doubles): a square at the bench row's end, standing every turn and off
@@ -310,7 +310,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
      over the moves (2026-11-10, the user: "기술과 상태 표시줄 사이의 의미 없는 큰 공백") */
   const undoOff = !picks.length || frozen;
   const undoKey = slots.length > 1 && <button key="undo" type="button" className={"bt-mega bt-undo" + (undoOff ? " is-off" : "")} aria-disabled={undoOff || undefined}
-      onClick={() => { if (!undoOff) reset(); }} aria-label={L("처음부터 다시 고르기", "Choose again from the start")}>
+      onClick={() => { if (!undoOff) reset(); }} aria-label={t("처음부터 다시 고르기")}>
       <Icon n="refresh" size={20} />
     </button>;
   const extras = (...keys) => keys.filter(Boolean);
@@ -328,24 +328,24 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   if (aiming != null && aimed) {
     const aim = reach(aimed, aiming);
     const cell = (fieldSide, slot) => {
-      const own = fieldSide === side.id, m = monAt(fieldSide, slot), t = aim?.targeting(fieldSide, slot);
-      if (!m || m.fainted) return <div key={slot} className={"bt-target empty" + (own ? " own" : "")}><span className="t12 mute">{L("빈 자리", "Empty")}</span></div>;
+      const own = fieldSide === side.id, m = monAt(fieldSide, slot), hit = aim?.targeting(fieldSide, slot);
+      if (!m || m.fainted) return <div key={slot} className={"bt-target empty" + (own ? " own" : "")}><span className="t12 mute">{t("빈 자리||Empty")}</span></div>;
       const hp = own ? `${m.hp}/${m.maxhp}` : `${Math.max(m.hp > 0 ? 1 : 0, Math.round(m.hp / (m.maxhp || 1) * 100))}%`;
-      const nm = `${own ? "" : L("상대 ", "Opposing ")}${nameOf(res, m.species)}`;
-      return <button key={slot} type="button" className={"bt-target" + (own ? " own" : "")} disabled={!t || sending} onClick={t?.onPick} data-key={(own ? 3 : 1) + slot}
-        aria-label={`${nm}, HP ${hp}${t?.power ? L(`, 위력 ${t.power}`, `, Power ${t.power}`) : ""}${t?.mark != null ? `, ${EFF_WORD()[t.mark] || effLabel(t.mark)}` : ""}${t?.ko ? `, ${t.ko.word}` : ""}${own && slot === at ? L(", 자신", ", Self") : ""}`}>
+      const nm = `${own ? "" : t("상대 ||Opposing ")}${nameOf(res, m.species)}`;
+      return <button key={slot} type="button" className={"bt-target" + (own ? " own" : "")} disabled={!hit || sending} onClick={hit?.onPick} data-key={(own ? 3 : 1) + slot}
+        aria-label={`${nm}, HP ${hp}${hit?.power ? t(", 위력 {0}", [hit.power]) : ""}${hit?.mark != null ? `, ${EFF_WORD()[hit.mark] || effLabel(hit.mark)}` : ""}${hit?.ko ? `, ${hit.ko.word}` : ""}${own && slot === at ? t(", 자신") : ""}`}>
         <img src={spriteUrl(m.species)} alt="" draggable="false" onError={onSpriteError()} />
         {/* the row says whose side it is (theirs over ours), so the name stands alone; the matchup sits by the HP */}
         <span className="bt-target-say"><b>{nameOf(res, m.species)}</b>
-          <span className="bt-target-line">{own && slot === at ? L("자신", "Self") : hp}{t?.power > 0 && <span className="bt-move-pow">{L(`위력 ${t.power}`, `Power ${t.power}`)}</span>}{t?.mark != null && <span className={effClass(t.mark)} aria-hidden="true">{effLabel(t.mark)}</span>}{t?.ko && <span className={koClass(t.ko)} aria-hidden="true">{t.ko.word}</span>}</span></span>
+          <span className="bt-target-line">{own && slot === at ? t("자신") : hp}{hit?.power > 0 && <span className="bt-move-pow">{t("위력 {0}", [hit.power])}</span>}{hit?.mark != null && <span className={effClass(hit.mark)} aria-hidden="true">{effLabel(hit.mark)}</span>}{hit?.ko && <span className={koClass(hit.ko)} aria-hidden="true">{hit.ko.word}</span>}</span></span>
       </button>;
     };
     return <div className={"bt-choices" + (locked ? " locked" : "")} ref={root}>
-      <div className="bt-targets" role="group" aria-label={L(`${moveName(aimed.id)}의 대상`, `${moveName(aimed.id)} target`)}>
+      <div className="bt-targets" role="group" aria-label={t("{0}의 대상", [moveName(aimed.id)])}>
         <div className="stack bt-target-row">{[0, 1].map(slot => cell(foeSide, slot))}</div>
         <div className="stack bt-target-row">{[0, 1].map(slot => cell(side.id, slot))}</div>
       </div>
-      <Button onClick={back}>{L("돌아가기", "Back")}</Button>
+      <Button onClick={back}>{t("돌아가기")}</Button>
       {toast && <Dock toast={toast} />}
     </div>;
   }
@@ -372,12 +372,12 @@ export function Bench({ pokemon, res, pick, narrow = false, extra = [], lit = fa
         const fainted = status === "fnt";
         const was = !mon.active && !String(mon.condition).endsWith(" fnt");
         return <button key={mon.ident + i} type="button" className="bt-sw" disabled={!go} onClick={go || undefined} data-was={was ? "" : undefined} data-info={`own:${i}`}
-          data-key={n < 2 ? String(5 + n) : undefined} title={narrow || n >= 2 ? undefined : L(`단축키 ${5 + n}`, `Shortcut ${5 + n}`)}
-          aria-label={L(`${nameOf(res, species)}${fainted ? ", 쓰러짐" : `, HP ${hp} / ${maxhp}`} 교체`, `Switch to ${nameOf(res, species)}${fainted ? ", fainted" : `, HP ${hp} / ${maxhp}`}`)}>
+          data-key={n < 2 ? String(5 + n) : undefined} title={narrow || n >= 2 ? undefined : t("단축키 {0}", [5 + n])}
+          aria-label={(fainted ? t("{0}, 쓰러짐 교체", [nameOf(res, species)]) : t("{0}, HP {1} / {2} 교체", [nameOf(res, species), hp, maxhp]))}>
           <img src={spriteUrl(species)} alt="" draggable="false" />
           <span className="bt-sw-say">
             <b className="t15">{nameOf(res, species)}</b>
-            <span className="t12 dim">{fainted ? L("쓰러짐", "Fainted") : `${hp}/${maxhp}`}{status && !fainted ? `, ${STATUS[status] || status}` : ""}</span>
+            <span className="t12 dim">{fainted ? t("쓰러짐") : `${hp}/${maxhp}`}{status && !fainted ? `, ${STATUS[status] || status}` : ""}</span>
           </span>
         </button>;
       })}

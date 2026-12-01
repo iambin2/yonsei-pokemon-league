@@ -1,4 +1,4 @@
-import { L } from "./battleLang.js";
+import { t } from "../i18n/t.js";
 import { callFunction, supa } from "../storage.js";
 
 /* 사이트 안 배틀의 통로. 엔진은 battle Edge Function 안에서만 돈다(supabase/functions/battle).
@@ -51,7 +51,7 @@ export async function takeOfficialSeat({ eventId, nodeKey, side, pin, player = "
 // account: a request that takes a seat (rematch, streakNext) goes as the signed-in account, so the battle is written as theirs
 const asSeat = (id, action, extra = {}, account = false) => {
   const seat = readSeat(id);
-  if (!seat) throw new Error("이 기기에는 이 배틀의 자리가 없습니다.");
+  if (!seat) throw new Error(t("이 기기에는 이 배틀의 자리가 없습니다."));
   return callFunction("battle", { action, id, token: seat.token, ...extra }, { account });
 };
 /* 연승 도전 (docs/BATTLE_STREAK.md): an ended game's answer carries the run (streak: { wins, lives, status, won, foe }). The run rests
@@ -267,7 +267,7 @@ export async function listEventBattles(eventId) {
   return error ? [] : data || [];
 }
 // 배틀이 어떻게 끝났는지(목록의 한 줄). 끝까지 싸운 배틀은 빈 문자열이다.
-export const endedByLine = b => ({ forfeit: "기권", timeout: "시간 초과", void: "무효" })[b?.ended_by] || "";
+export const endedByLine = b => ({ forfeit: t("기권"), timeout: t("시간 초과"), void: t("무효") })[b?.ended_by] || "";
 // PostgREST는 한 번에 1000행까지 준다. 기록은 하나도 빠지면 안 되므로 끝까지 나눠 읽는다. 하나라도 실패하면 빈 목록(읽지 못함)이다.
 async function readEvery(query, page = 1000) {
   const rows = [];
@@ -345,7 +345,7 @@ export const isDoubles = formatId => /vgc/.test(String(formatId));
 // 거꾸로 배틀 (engine.mjs INVERSE): the format's id ends in inverse
 export const isInverse = formatId => /inverse$/.test(String(formatId));
 // a battle's format as a line says it: 싱글, 더블, or either with 거꾸로 after it
-export const formatWord = formatId => L(`${isDoubles(formatId) ? "더블" : "싱글"}${isInverse(formatId) ? ", 거꾸로" : ""}`, `${isDoubles(formatId) ? "Doubles" : "Singles"}${isInverse(formatId) ? ", Inverse" : ""}`);
+export const formatWord = formatId => (isDoubles(formatId) ? (isInverse(formatId) ? t("더블, 거꾸로") : t("더블")) : isInverse(formatId) ? t("싱글, 거꾸로") : t("싱글"));
 
 // 끝난 배틀을 게시판에 올릴 때 넘기는 글 초안(제목과 리플레이 주소). 게시판이 열면서 한 번 읽고 지운다.
 export const BOARD_DRAFT_KEY = "ypl-board:incoming-draft:v1";

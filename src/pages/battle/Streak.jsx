@@ -28,14 +28,14 @@ import { STREAK_LIVES, STREAK_STEP, floorGame, gameWords, streakFloor, streakMas
 import { nameOf } from "./Stage.jsx";
 import { DUR, EASE_IN, EASE_OUT, STAGGER, climb, forgetLine, place, reduced, slideLine, tone } from "../../components/common/motion.js";
 import { ALIGNMENTS, STAT_KEYS, calculatedStat, onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
-import { josa, toID } from "../../services/battleLog.js";
+import { toID } from "../../services/battleLog.js";
 import { drawTower, standTower, towerBreak, towerDive, towerDrop, towerShow } from "./tower.js";
 import { MonCard } from "./Sets.jsx";
 import { useLayout } from "./layout.js";
 import { centreInk } from "../../components/common/inkCentre.js";
 import { useAccount } from "../../components/common/useMe.js";
 import { CupBoard, CupList, CupMake, askedCup, showCupInAddress, useCups } from "./Cups.jsx";
-import { L, isEnglish } from "../../services/battleLang.js";
+import { t } from "../../i18n/t.js";
 
 // the board's months are the run's months in KST, as the database counts them: "2026-11-01"
 const monthOf = back => {
@@ -43,11 +43,8 @@ const monthOf = back => {
   const now = kst.getUTCFullYear();
   let y = now, m = kst.getUTCMonth() + 1 - back;
   while (m < 1) { m += 12; y -= 1; }
-  const en = new Date(Date.UTC(y, m - 1)).toLocaleString("en", { month: "long", timeZone: "UTC" });
-  return { key: `${y}-${String(m).padStart(2, "0")}-01`, label: y === now ? L(`${m}월`, en) : L(`${y}년 ${m}월`, `${en} ${y}`) };
+  return { key: `${y}-${String(m).padStart(2, "0")}-01`, label: y === now ? t("{0}월", [m]) : t("{0}년 {1}월", [y, m]) };
 };
-// an English place's suffix: 1st, 2nd, 3rd, 11th
-const enOrdinal = n => ([11, 12, 13].includes(n % 100) ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 /* the boards kept (2026-11-22: only this month and the last could be seen, though every run stays): back through each month since the
    tower's rules were reset (2026-11-11, docs/BATTLE_STREAK.md 14장), then round to this month again */
 const FIRST_MONTH = { y: 2026, m: 11 };
@@ -137,7 +134,7 @@ export function RunHearts({ lives, was = lives, delay = 0 }) {
     });
   }, []);
   if (lives == null) return null;
-  return <span ref={ref} className="streak-hearts" role="img" aria-label={L(`남은 하트 ${lives}개`, `${lives} hearts left`)}>
+  return <span ref={ref} className="streak-hearts" role="img" aria-label={t("남은 하트 {0}개", [lives])}>
     {Array.from({ length: STREAK_LIVES }, (_, i) => <span key={i} className={"streak-heart" + (i < lives ? " on" : "")}>
       <Icon n="heart" size={16} /><Icon n="heart" size={16} className="on" />
     </span>)}
@@ -147,7 +144,7 @@ export function RunHearts({ lives, was = lives, delay = 0 }) {
    its five lit (wins then counts the next floor) */
 function FloorTrack({ wins, lost = false, playing = false, whole = false }) {
   const floor = whole ? streakFloor(wins) - 1 : streakFloor(wins), at = whole ? STREAK_STEP + 1 : floorGame(wins);
-  return <span className="streak-track" role="img" aria-label={L(`${floor}층, ${STREAK_STEP}판 가운데 ${at - 1}판 이김`, `Floor ${floor}, ${at - 1} of ${STREAK_STEP} games won`)}>
+  return <span className="streak-track" role="img" aria-label={t("{0}층, {1}판 가운데 {2}판 이김", [floor, STREAK_STEP, at - 1])}>
     <Fig value={String(floor)} h={32} label="" />
     <TrackBar at={at} lost={lost} playing={playing} />
   </span>;
@@ -170,7 +167,7 @@ function TowerHall({ wins, live, climbers = null, ready = true }) {
     seen.observe(el);
     return () => seen.disconnect();
   }, [key]);
-  return <div ref={ref} className="tw tw-hall" role="img" aria-label={L(`${floor}층 ${gameWords(wins)}`, gameWords(wins))} />;
+  return <div ref={ref} className="tw tw-hall" role="img" aria-label={t("{0}층 {1}", [floor, gameWords(wins)])} />;
 }
 
 /* the opening draft (2026-11-11, docs/BATTLE_STREAK.md 13장), in steps (rebuilt the same day, the user: "내가 어떤 포켓몬을 어떻게 얼마나
@@ -190,9 +187,9 @@ function TowerHall({ wins, live, climbers = null, ready = true }) {
 const MEGA = "/brand/mega-evolution.png";
 /* a set's six stats at level 50 (the stat points and the nature it carries, as the team builder counts them; with neither, the
    species' own at level 50); null without its base stats */
-const statWord = () => ({ hp: "HP", atk: L("공격", "Atk"), def: L("방어", "Def"), spa: L("특공", "SpA"), spd: L("특방", "SpD"), spe: L("스피", "Spe") });
+const statWord = () => ({ hp: "HP", atk: t("공격||Atk"), def: t("방어||Def"), spa: t("특공||SpA"), spd: t("특방||SpD"), spe: t("스피") });
 // the same six read out whole, for the bars' label
-const statName = () => ({ hp: "HP", atk: L("공격", "Attack"), def: L("방어", "Defense"), spa: L("특공", "Sp. Atk"), spd: L("특방", "Sp. Def"), spe: L("스피", "Speed") });
+const statName = () => ({ hp: "HP", atk: t("공격"), def: t("방어"), spa: t("특공"), spd: t("특방"), spe: t("스피||Speed") });
 const BAR_TOP = 230;
 export function statsAt50(res, species, evs = {}, nature = "") {
   const base = res?.detail?.pokedex?.[toID(species)]?.baseStats;
@@ -288,26 +285,26 @@ export function DraftBoard({ res, draft, picks, onPick }) {
       <span className={"streak-pick-stats" + (on ? " on" : "")} onClick={pick}>
         <StatBars stats={statsAt50(res, c.species, c.evs, c.nature)} />
       </span>
-      {c.mega && <img className="streak-mega-mark" src={MEGA} alt={L("메가진화", "Mega Evolution")} draggable="false" />}
+      {c.mega && <img className="streak-mega-mark" src={MEGA} alt={t("메가진화")} draggable="false" />}
     </span>;
   });
   const done = picks.filter(Boolean).length;
   // a short window (layout.js) gives the draft the window in two columns, as the battle has it (tower-play.css)
   const layout = useLayout();
   return <section className="streak-draft" data-layout={layout} aria-labelledby="streak-draft-title">
-    <div ref={head} className="pn streak-trades-title"><b id="streak-draft-title">{L("파티 고르기", "Pick your team")}</b><span className="t12 dim">{done} / {draft.length}</span></div>
+    <div ref={head} className="pn streak-trades-title"><b id="streak-draft-title">{t("파티 고르기")}</b><span className="t12 dim">{done} / {draft.length}</span></div>
     <div className="stack streak-party" ref={strip}>
       {draft.map((_, k) => {
         const sp = picks[k], shut = !sp && k > reached;
         return <button key={k} type="button" disabled={shut} className={"streak-slot" + (sp ? " full" : "") + (k === step ? " now" : "")} aria-current={k === step ? "step" : undefined}
-          data-current={k === step ? "" : undefined} aria-label={L(`${k + 1}번째 자리`, `Slot ${k + 1}`) + (sp ? `, ${nameOf(res, sp)}` : "")} onClick={() => go(k)}>
+          data-current={k === step ? "" : undefined} aria-label={t("{0}번째 자리", [k + 1]) + (sp ? `, ${nameOf(res, sp)}` : "")} onClick={() => go(k)}>
           {sp ? <img src={spriteUrl(sp)} alt="" draggable="false" onError={onSpriteError()} /> : <span>{k + 1}</span>}
           {megaOf(k) && <img className="streak-mega-mark" src={MEGA} alt="" draggable="false" />}
         </button>;
       })}
     </div>
     <div className="streak-draft-rows">
-      <div key={step} ref={cards} className="stack streak-draft-row" role="radiogroup" aria-label={L(`${step + 1}번째 자리`, `Slot ${step + 1}`)}>{row(step, true)}</div>
+      <div key={step} ref={cards} className="stack streak-draft-row" role="radiogroup" aria-label={t("{0}번째 자리", [step + 1])}>{row(step, true)}</div>
       {gone != null && gone !== step && <div key={`gone${gone}`} ref={old} className="stack streak-draft-row gone" aria-hidden="true" inert="">{row(gone, false)}</div>}
     </div>
   </section>;
@@ -332,19 +329,19 @@ export function DoorPick({ res, doors, value, onChange, at = 0 }) {
     if (on >= 0) drawRule(all[on], at + on * STAGGER.row + DUR.tone);
   }, []);
   if (!doors?.length) return null;
-  const word = { even: L("보통 상대", "Normal opponent"), hard: L("강한 상대", "Strong opponent"), gate: L("수문장", "Gatekeeper") };
+  const word = { even: t("보통 상대"), hard: t("강한 상대"), gate: t("수문장") };
   /* no strip of its own over the doors (2026-11-11: with it the break ran past a phone's stage and the trades lost their last row):
      each door names itself. The even door is blue and the strong one red, its hairline and its rule once chosen (no bar on its edge)
      (2026-11-11, the user: "약한 상대는 푸른 계열, 강한 상대는 붉은 계열"), in the water and fire type colours the site already has */
-  return <section className="streak-doors" aria-label={L("다음 상대", "Next opponent")}>
-    <div ref={ref} className={"stack streak-door-row" + (doors.length === 1 ? " one" : "")} role="radiogroup" aria-label={L("다음 상대", "Next opponent")}>
+  return <section className="streak-doors" aria-label={t("다음 상대")}>
+    <div ref={ref} className={"stack streak-door-row" + (doors.length === 1 ? " one" : "")} role="radiogroup" aria-label={t("다음 상대")}>
       {doors.map((d, i) => <button key={d.kind} type="button" role="radio" aria-checked={value === i} onClick={() => onChange(i)}
         className={"streak-door " + (d.kind === "gate" ? "gate" : d.kind === "hard" ? "type-fire" : "type-water") + (value === i ? " on" : "")}>
         <span className="streak-door-head"><b>{word[d.kind]}</b></span>
-        <span className="streak-door-gain" aria-label={d.kind === "even" ? L("보상 없음", "No reward") : d.kind === "hard" ? L("이기면 교환 승급", "Win for a trade upgrade") : L("이기면 하트 하나와 교환 승급", "Win for a heart and a trade upgrade")}>
-          <span className="streak-gain-k" aria-hidden="true">{L("보상", "Reward")}</span>
-          {d.kind === "even" ? <span className="streak-gain none">{L("없음", "None")}</span>
-            : <>{d.kind === "gate" && <span className="streak-gain"><Icon n="heart" size={16} className="on" />{L("하트 +1", "Heart +1")}</span>}<span className="streak-gain">{L("교환 승급", "Trade upgrade")}</span></>}
+        <span className="streak-door-gain" aria-label={d.kind === "even" ? t("보상 없음") : d.kind === "hard" ? t("이기면 교환 승급") : t("이기면 하트 하나와 교환 승급")}>
+          <span className="streak-gain-k" aria-hidden="true">{t("보상")}</span>
+          {d.kind === "even" ? <span className="streak-gain none">{t("없음")}</span>
+            : <>{d.kind === "gate" && <span className="streak-gain"><Icon n="heart" size={16} className="on" />{t("하트 +1")}</span>}<span className="streak-gain">{t("교환 승급")}</span></>}
         </span>
         {/* the six as their pictures alone (2026-11-18, the user: the type squares under them were "상당히 무의미") */}
         {d.species.length > 0 && <span className="streak-door-six">{d.species.map(s => <span key={s} className="streak-door-mon">
@@ -366,7 +363,7 @@ export function StreakStake({ wins, lives = null, line = false }) {
   return <div className="stack streak-stake">
     <div ref={head} className={(master ? "inv" : "pn") + " streak-stake-head"}>
       <span className="t12 dim streak-named">{gameWords(wins)}<RunHearts lives={lives} /></span>
-      <span className="streak-stake-board"><Fig value={String(wins)} h={line ? 32 : 52} label={L(`${wins}연승`, `${wins} win streak`)} /><span className="t15">{L("연승", "win streak")}</span></span>
+      <span className="streak-stake-board"><Fig value={String(wins)} h={line ? 32 : 52} label={t("{0}연승||{0} win streak", [wins])} /><span className="t15">{t("연승||win streak")}</span></span>
     </div>
     <div className="pn streak-stake-track"><FloorTrack wins={wins} playing /></div>
   </div>;
@@ -381,7 +378,7 @@ export function StreakBand({ wins, lives = null }) {
   useLayoutEffect(() => { if (master) drawRule(band.current); }, []);
   return <div ref={band} className={(master ? "inv" : "pn") + " streak-band"}>
     <b className="t15 streak-named">{gameWords(wins)}<RunHearts lives={lives} /></b>
-    <span className="streak-stake-board"><Fig value={String(wins)} h={32} label={L(`${wins}연승`, `${wins} win streak`)} /><span className="t15">{L("연승", "win streak")}</span></span>
+    <span className="streak-stake-board"><Fig value={String(wins)} h={32} label={t("{0}연승||{0} win streak", [wins])} /><span className="t15">{t("연승||win streak")}</span></span>
   </div>;
 }
 
@@ -450,10 +447,10 @@ export const floorCall = (dark, scope, wins, leaveNow = async () => {}, again = 
 function RunBoard({ run, best, approved, daily = false }) {
   const value = run ? run.wins : approved && best ? best : null;
   if (value == null) return null;
-  const label = run ? gameWords(run.wins) : daily ? L("오늘 내 기록", "My record today") : L("이번 달 내 최고 기록", "My best this month");
+  const label = run ? gameWords(run.wins) : daily ? t("오늘 내 기록") : t("이번 달 내 최고 기록");
   return <div className="pn streak-hero">
     <span className="t12 dim streak-named"><span className="streak-hero-label">{run?.playing && <i className="lamp sig" aria-hidden="true" />}{label}</span>{run && <RunHearts lives={run.lives} />}</span>
-    <span className="streak-hero-board"><Fig value={String(value)} h={120} label={L(`${value}연승`, `${value} win streak`)} /><span className="t20">{L("연승", "win streak")}</span></span>
+    <span className="streak-hero-board"><Fig value={String(value)} h={120} label={t("{0}연승||{0} win streak", [value])} /><span className="t20">{t("연승||win streak")}</span></span>
   </div>;
 }
 
@@ -550,7 +547,7 @@ export function StreakOpen({ res, onOpen, go, tabs, enter, goingIn, standUp, lea
   // a run begins with its draft (no game yet, so nothing goes dark): the candidates stand in the tower's place
   const start = async () => {
     if (busy) return;
-    if (run && !(await siteConfirm({ title: L("새로 도전할까요?", "Start a new challenge?"), body: L(`진행 중인 도전은 ${run.wins}연승으로 끝납니다.`, `Your current challenge ends at a ${run.wins} win streak.`), confirmLabel: L("새로 도전", "New challenge") }))) return;
+    if (run && !(await siteConfirm({ title: t("새로 도전할까요?"), body: t("진행 중인 도전은 {0}연승으로 끝납니다.", [run.wins]), confirmLabel: t("새로 도전") }))) return;
     setBusy(true); setError("");
     try {
       const made = await startStreakRun(daily, activeCupId);
@@ -568,32 +565,32 @@ export function StreakOpen({ res, onOpen, go, tabs, enter, goingIn, standUp, lea
         if (e.reason !== "gone") throw e;
         // the run left its draft (picked in another tab or on another device): drop it and show the run as it stands
         keepStreakDraft(null, daily); setSeen(n => n + 1); sync();
-        throw new Error(L("이미 출발한 도전입니다.", "This challenge has already started."));
+        throw new Error(t("이미 출발한 도전입니다."));
       }
     }, 0);
   };
   const resume = () => goInto(run.playing ? async () => ({ id: run.id }) : () => streakNextGame(run.id, null, door), run.playing ? null : run.wins, Boolean(run?.again));
   /* until the account can play, a battle with the computer stands beside the key, so a first visitor plays at once instead of waiting
      on a sign-in and an operator (DESIGN.md 연승 도전, 2026-11-09) */
-  const practice = onPractice && <Button onClick={onPractice}>{L("컴퓨터와 연습", "Practice vs computer")}</Button>;
+  const practice = onPractice && <Button onClick={onPractice}>{t("컴퓨터와 연습")}</Button>;
   const left = drafting ? drafting.length - picks.filter(Boolean).length : 0;
-  const keys = account === undefined || (canClimb && !synced) ?<Button variant="main" loading>{L("도전 시작", "Start challenge")}</Button>
-    : !canClimb ? <><Button variant="main" onClick={() => setGate(true)}>{L("도전 시작", "Start challenge")}</Button>{practice}</>
-    : drafting ? <Button variant="main" icon={left ? "check" : undefined} disabled={left > 0} onClick={depart} loading={busy}>{left ? L(`${left}마리 더 고르기`, `Pick ${left} more`) : L("출발", "Go")}</Button>
-    : run ? <><Button variant="main" onClick={resume} loading={busy}>{L("이어서 하기", "Continue")}</Button>{!daily && <Button onClick={start} disabled={busy}>{L("새로 도전", "New challenge")}</Button>}</>
-    : doneToday ? <Button variant="main" disabled>{L("오늘 도전 완료", "Done for today")}</Button>
-    : <Button variant="main" onClick={start} loading={busy}>{L("도전 시작", "Start challenge")}</Button>;
+  const keys = account === undefined || (canClimb && !synced) ?<Button variant="main" loading>{t("도전 시작")}</Button>
+    : !canClimb ? <><Button variant="main" onClick={() => setGate(true)}>{t("도전 시작")}</Button>{practice}</>
+    : drafting ? <Button variant="main" icon={left ? "check" : undefined} disabled={left > 0} onClick={depart} loading={busy}>{left ? t("{0}마리 더 고르기", [left]) : t("출발")}</Button>
+    : run ? <><Button variant="main" onClick={resume} loading={busy}>{t("이어서 하기")}</Button>{!daily && <Button onClick={start} disabled={busy}>{t("새로 도전")}</Button>}</>
+    : doneToday ? <Button variant="main" disabled>{t("오늘 도전 완료")}</Button>
+    : <Button variant="main" onClick={start} loading={busy}>{t("도전 시작")}</Button>;
   /* what the key cannot say by itself: why it waits. Signed out it says nothing: the key is 구글 로그인 and the month's board beside it
      shows the names it keeps (2026-11-10, the user: no sentence where the form already says it). Only a name waiting on the operators
      needs the sentence, as a grey line in the dock over the key that waits, never as a slab */
   /* the key is always the challenge (2026-11-18): what the account still needs is asked once it is pressed, in a sheet: the Google
      sign-in, the trainer's name, or the name the operators are still checking */
-  const gateSheet = gate && <Modal title={account === null ? L("구글 로그인", "Sign in with Google") : account?.status === "pending" ? L("이름 확인 중", "Name under review") : L("트레이너 이름 정하기", "Choose a trainer name")}
-    hint={account?.status === "pending" ? L("운영진이 트레이너 이름을 확인하면 도전할 수 있습니다.", "You can take the challenge once the organizers confirm your trainer name.") : account?.status === "rejected" ? L("연결 요청이 거절되었습니다.", "Your link request was declined.") : undefined} onClose={() => setGate(false)}>
+  const gateSheet = gate && <Modal title={account === null ? t("구글 로그인") : account?.status === "pending" ? t("이름 확인 중") : t("트레이너 이름 정하기")}
+    hint={account?.status === "pending" ? t("운영진이 트레이너 이름을 확인하면 도전할 수 있습니다.") : account?.status === "rejected" ? t("연결 요청이 거절되었습니다.") : undefined} onClose={() => setGate(false)}>
     <div className="modal-actions">
-      {account === null ? <Button variant="main" onClick={() => signInWithGoogle("", window.location.href.split("#")[0])}><GoogleMark />{L("구글 로그인", "Sign in with Google")}</Button>
-        : account?.status === "pending" ? <Button variant="main" onClick={() => setGate(false)}>{L("닫기", "Close")}</Button>
-        : <Button variant="main" onClick={() => go?.("records", { tab: "trainer", me: "1" })}>{L("내 기록 찾기", "Find my records")}</Button>}
+      {account === null ? <Button variant="main" onClick={() => signInWithGoogle("", window.location.href.split("#")[0])}><GoogleMark />{t("구글 로그인")}</Button>
+        : account?.status === "pending" ? <Button variant="main" onClick={() => setGate(false)}>{t("닫기")}</Button>
+        : <Button variant="main" onClick={() => go?.("records", { tab: "trainer", me: "1" })}>{t("내 기록 찾기")}</Button>}
     </div>
   </Modal>;
   // the board as the home's and the records' ranking reads it; a live run opens its game to watch
@@ -612,7 +609,7 @@ export function StreakOpen({ res, onOpen, go, tabs, enter, goingIn, standUp, lea
   const openCup = id => { showCupInAddress(id); setCup(id); };
   if (cup) return (
     <div className="bt-page">
-      <h1 className="page-title">{L("배틀", "Battle")}</h1>
+      <h1 className="page-title">{t("배틀")}</h1>
       {tabs}
       {gateSheet}
       <CupBoard id={cup} res={res} approved={approved} defaultName={approved ? account?.requested_name || "" : ""} onOpen={onOpen} onBack={() => { openCup(null); setCupsAsked(n => n + 1); }}
@@ -622,7 +619,7 @@ export function StreakOpen({ res, onOpen, go, tabs, enter, goingIn, standUp, lea
   );
   return (
     <div className="bt-page">
-      <h1 className="page-title">{L("배틀", "Battle")}</h1>
+      <h1 className="page-title">{t("배틀")}</h1>
       {tabs}
       {gateSheet}
       {!approved && guestCup && <BackLink to={guestCup.title} onClick={() => openCup(guestCup.id)} />}
@@ -648,11 +645,11 @@ export function StreakOpen({ res, onOpen, go, tabs, enter, goingIn, standUp, lea
           </div>
           {making && <CupMake defaultName={account?.requested_name || ""} onClose={() => setMaking(false)} onMade={id => { setMaking(false); openCup(id); }} />}
           <section aria-labelledby="streak-board">
-            <SectionHead id="streak-board" title={L(`${month.label} 순위`, `${month.label} ranking`)} link={nextBack ? L(`${other.label} 보기`, `View ${other.label}`) : L("이번 달 보기", "View this month")} onLink={() => setBack(nextBack)} />
-            {board === undefined ? <StandTable rows={null} en={isEnglish()} />
-              : !rows ? <ErrorNote action={L("다시 불러오기", "Reload")} onRetry={() => setBoardAsked(n => n + 1)}>{L("순위를 불러오지 못했습니다.", "Couldn't load the ranking.")}</ErrorNote>
-              : !rows.length ? <Row title={L("아직 기록이 없습니다.", "No records yet.")} />
-              : <StandTable rows={placed} placed open unit={L("연승", "wins")} en={isEnglish()} />}
+            <SectionHead id="streak-board" title={t("{0} 순위", [month.label])} link={nextBack ? t("{0} 보기", [other.label]) : t("이번 달 보기")} onLink={() => setBack(nextBack)} />
+            {board === undefined ? <StandTable rows={null} />
+              : !rows ? <ErrorNote action={t("다시 불러오기")} onRetry={() => setBoardAsked(n => n + 1)}>{t("순위를 불러오지 못했습니다.")}</ErrorNote>
+              : !rows.length ? <Row title={t("아직 기록이 없습니다.")} />
+              : <StandTable rows={placed} placed open unit={t("연승")} />}
           </section>
           <MyRuns approved={approved} asked={round} />
         </div>
@@ -682,20 +679,20 @@ function MyRuns({ approved, asked }) {
   const shown = runs.slice((cur - 1) * RUNS_PAGE, cur * RUNS_PAGE);
   const label = r => {
     const [y, m] = String(r.month).split("-").map(Number);
-    return r.daily ? L(`${formatDate(r.daily)} 오늘의 탑`, `${formatDate(r.daily)} Daily Tower`) : L(`${y}년 ${m}월`, `${new Date(Date.UTC(y, m - 1)).toLocaleString("en", { month: "long", timeZone: "UTC" })} ${y}`);
+    return r.daily ? t("{0} 오늘의 탑", [formatDate(r.daily)]) : t("{0}년 {1}월", [y, m]);
   };
   const month = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }).slice(0, 7);
   const best = list => list.reduce((n, r) => Math.max(n, r.wins || 0), 0);
   const thisMonth = runs.filter(r => !r.daily && String(r.month).slice(0, 7) === month);
   return <section className="streak-mine" aria-labelledby="streak-mine">
-    <SectionHead id="streak-mine" title={L("내 도전", "My challenges")} />
+    <SectionHead id="streak-mine" title={t("내 도전")} />
     <div className="stack streak-mine-counts">
-      <Counter label={L("최고 연승", "Best streak")} value={String(best(runs))} />
-      <Counter label={L("이번 달 최고", "Best this month")} value={String(best(thisMonth))} />
-      <Counter label={L("도전", "Challenges")} value={String(runs.length)} cells={runs.length > 99 ? 3 : 2} />
+      <Counter label={t("최고 연승")} value={String(best(runs))} />
+      <Counter label={t("이번 달 최고")} value={String(best(thisMonth))} />
+      <Counter label={t("도전||Challenges")} value={String(runs.length)} cells={runs.length > 99 ? 3 : 2} />
     </div>
-    <div className="stack">{shown.map(r => <Row key={r.run_id} title={L(`${label(r)}, ${r.wins}연승`, `${label(r)}, ${r.wins} win streak`)} lamp={r.status === "active" ? L("진행 중", "Live") : undefined} sig
-      line={r.status === "active" ? formatDate(r.started_at, { time: true }) : [formatDate(r.started_at, { time: true }), r.ended_at ? L(`${formatDate(r.ended_at, { time: true })} 끝`, `ended ${formatDate(r.ended_at, { time: true })}`) : ""].filter(Boolean).join(", ")} />)}</div>
+    <div className="stack">{shown.map(r => <Row key={r.run_id} title={t("{0}, {1}연승", [label(r), r.wins])} lamp={r.status === "active" ? t("진행 중") : undefined} sig
+      line={r.status === "active" ? formatDate(r.started_at, { time: true }) : [formatDate(r.started_at, { time: true }), r.ended_at ? t("{0} 끝", [formatDate(r.ended_at, { time: true })]) : ""].filter(Boolean).join(", ")} />)}</div>
     <div className="streak-mine-pager"><Pager page={cur} pages={pages} onGo={setPage} /></div>
   </section>;
 }
@@ -716,13 +713,13 @@ export function tradeRows(res, ours, theirs, party, foes, reach = 0, blocked = [
   const itemWord = item => res?.text?.items?.[toID(item)]?.name || item;
   return ours.map(o => {
     const can = [], held = [];
-    for (const t of theirs) {
-      const refused = blocked.find(x => x.give === o.species && x.take === t.species);
-      const made = refused ? null : swapParty(party, foes, o.species, t.species, reach);
-      if (Array.isArray(made)) can.push(t);
+    for (const them of theirs) {
+      const refused = blocked.find(x => x.give === o.species && x.take === them.species);
+      const made = refused ? null : swapParty(party, foes, o.species, them.species, reach);
+      if (Array.isArray(made)) can.push(them);
       else if (refused || made === "item") {
-        const item = foes.find(f => f.species === t.species)?.item;
-        held.push({ ...t, why: refused?.why || L(`파티에 ${josa(itemWord(item), "subject")} 있어 바꿀 수 없습니다.`, `Can't trade: your team already holds ${itemWord(item)}.`) });
+        const item = foes.find(f => f.species === them.species)?.item;
+        held.push({ ...them, why: refused?.why || t("파티에 {0:subject} 있어 바꿀 수 없습니다.", [itemWord(item)]) });
       }
     }
     return { ...o, can, held };
@@ -735,30 +732,30 @@ export function tradeRows(res, ours, theirs, party, foes, reach = 0, blocked = [
 export function SwapTable({ rows, chosen, onPick, onInfo = null, up = false }) {
   return <section className="streak-swap" aria-labelledby="streak-swap-title">
     <div className="stack streak-trades" role="table">
-      <span className="pn streak-trades-head" role="columnheader" id="streak-swap-title" aria-label={up ? L("포켓몬 교환 승급, 내 파티", "Pokémon trade upgrade, my team") : L("포켓몬 교환, 내 파티", "Pokémon trade, my team")}>{L("내 파티", "My team")}</span>
+      <span className="pn streak-trades-head" role="columnheader" id="streak-swap-title" aria-label={up ? t("포켓몬 교환 승급, 내 파티") : t("포켓몬 교환, 내 파티")}>{t("내 파티")}</span>
       <span className="pn streak-trades-mark" aria-hidden="true"><Icon n="swap" size={20} /></span>
-      <span className="pn streak-trades-head" role="columnheader">{L("받을 수 있는 포켓몬", "Pokémon you can get")}{up && <span className="streak-gain">{L("승급", "Upgrade")}</span>}</span>
+      <span className="pn streak-trades-head" role="columnheader">{t("받을 수 있는 포켓몬")}{up && <span className="streak-gain">{t("승급")}</span>}</span>
       {rows.map(r => {
         const mine = chosen?.give === r.species, none = !r.can.length;
         return <React.Fragment key={r.species}>
           {/* one of ours is its set's key: the picture, the name and the info mark in one panel (on a phone the name keeps its room) */}
           <button type="button" className={"pn streak-trade" + (mine ? " on" : "") + (none ? " off" : "")} disabled={!onInfo}
-            onClick={() => onInfo?.(`swap:own:${r.species}:`)} aria-label={L(`${r.name} 세트 보기`, `View ${r.name}'s set`)}>
+            onClick={() => onInfo?.(`swap:own:${r.species}:`)} aria-label={t("{0} 세트 보기", [r.name])}>
             <img src={spriteUrl(r.species)} alt="" draggable="false" onError={onSpriteError()} /><b>{r.name}</b>
             {onInfo && <b className="bt-i" aria-hidden="true">i</b>}
           </button>
           <span className={"pn streak-trades-mark" + (mine ? " on" : "") + (none ? " off" : "")} aria-hidden="true"><Icon n="swap" size={20} /></span>
-          <span className="streak-takes" role="group" aria-label={L(`${r.name}와 바꿀 수 있는 포켓몬${none ? " 없음" : ""}`, none ? `No Pokémon to trade for ${r.name}` : `Pokémon to trade for ${r.name}`)} style={{ "--n": Math.max(3, r.can.length + r.held.length) }}>
-            {r.can.map(t => {
-              const on = mine && chosen.take === t.species;
-              return <button key={t.species} type="button" className={"pn streak-take" + (on ? " on" : "")} aria-pressed={on}
-                aria-label={L(`${r.name} 대신 ${t.name}`, `${t.name} for ${r.name}`)} onClick={() => onPick(on ? null : { give: r.species, take: t.species })}>
-                <img src={spriteUrl(t.species)} alt="" draggable="false" onError={onSpriteError()} /><b>{t.name}</b>
+          <span className="streak-takes" role="group" aria-label={(none ? t("{0}와 바꿀 수 있는 포켓몬 없음", [r.name]) : t("{0}와 바꿀 수 있는 포켓몬", [r.name]))} style={{ "--n": Math.max(3, r.can.length + r.held.length) }}>
+            {r.can.map(them => {
+              const on = mine && chosen.take === them.species;
+              return <button key={them.species} type="button" className={"pn streak-take" + (on ? " on" : "")} aria-pressed={on}
+                aria-label={t("{0} 대신 {1}||{1} for {0}", [r.name, them.name])} onClick={() => onPick(on ? null : { give: r.species, take: them.species })}>
+                <img src={spriteUrl(them.species)} alt="" draggable="false" onError={onSpriteError()} /><b>{them.name}</b>
               </button>;
             })}
-            {r.held.map(t => <button key={t.species} type="button" className="pn streak-take off" aria-disabled="true" aria-label={L(`${t.name}, 바꿀 수 없음`, `${t.name}, can't trade`)}
-              onClick={() => onInfo?.(`swap:foe:${t.species}:${t.why}`)}>
-              <img src={spriteUrl(t.species)} alt="" draggable="false" onError={onSpriteError()} /><b>{t.name}</b>
+            {r.held.map(them => <button key={them.species} type="button" className="pn streak-take off" aria-disabled="true" aria-label={t("{0}, 바꿀 수 없음", [them.name])}
+              onClick={() => onInfo?.(`swap:foe:${them.species}:${them.why}`)}>
+              <img src={spriteUrl(them.species)} alt="" draggable="false" onError={onSpriteError()} /><b>{them.name}</b>
             </button>)}
             {/* the places left in a row of fewer than three stand as empty panels, so the board's grid stays whole */}
             {Array.from({ length: Math.max(0, 3 - r.can.length - r.held.length) }, (_, k) => <span key={`e${k}`} className="pn" />)}
@@ -789,7 +786,7 @@ function BreakTower({ wins, climbing, again }) {
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
-  return <div ref={ref} className="tw tw-hall" role="img" aria-label={L(`다음 판 ${gameWords(wins)}`, `Next game, ${gameWords(wins)}`)} />;
+  return <div ref={ref} className="tw tw-hall" role="img" aria-label={t("다음 판 {0}", [gameWords(wins)])} />;
 }
 export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, standUp, leaveNow = async () => {}, settle = async () => {}, onInfo = null, stage = null, away = false, ours: ourSix = [], theirs: theirSix = [] }) {
   const seat = readSeat(id);
@@ -924,14 +921,14 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
     }
   };
   const played = won ? Math.max(0, wins - 1) : wins;
-  const brk = resting ? <section ref={box} className={"streak-break beat-" + beat + (away ? " away" : "")} aria-label={beat === "door" ? L("다음 판", "Next game") : beat === "trade" ? L("교환", "Trade") : L("결과", "Result")}>
+  const brk = resting ? <section ref={box} className={"streak-break beat-" + beat + (away ? " away" : "")} aria-label={beat === "door" ? t("다음 판") : beat === "trade" ? t("교환") : t("결과")}>
     {beat === "result" && <div className="streak-result">
-      <span className="t15 dim">{L(`${gameWords(played)} ${won ? "승리" : "패배"}`, `${gameWords(played)}, ${won ? "Win" : "Loss"}`)}</span>
-      <span className="streak-result-count" role="img" aria-label={L(`${best ? "이번 달 내 최고 기록" : "이번 도전"} ${shown}연승`, `${best ? "My best this month" : "This challenge"}, ${shown} win streak`)}><Fig value={String(shown)} h={84} label="" /><span className="t20">{L("연승", "win streak")}</span></span>
-      {best && <span className="t12 dim">{L("이번 달 내 최고 기록", "My best this month")}</span>}
+      <span className="t15 dim">{(won ? t("{0} 승리||{0}, Win", [gameWords(played)]) : t("{0} 패배", [gameWords(played)]))}</span>
+      <span className="streak-result-count" role="img" aria-label={(best ? t("이번 달 내 최고 기록 {0}연승", [shown]) : t("이번 도전 {0}연승", [shown]))}><Fig value={String(shown)} h={84} label="" /><span className="t20">{t("연승||win streak")}</span></span>
+      {best && <span className="t12 dim">{t("이번 달 내 최고 기록")}</span>}
       <span className="streak-result-track"><FloorTrack wins={wins} whole={whole} /><RunHearts lives={lives} was={livesWas} delay={DUR.light} /></span>
-      {recap && <div className="stack streak-recap" role="group" aria-label={L("상대 파티", "Opponent's team")}>
-        <span className="pn streak-trades-title"><b>{L("상대 파티", "Opponent's team")}</b></span>
+      {recap && <div className="stack streak-recap" role="group" aria-label={t("상대 파티")}>
+        <span className="pn streak-trades-title"><b>{t("상대 파티")}</b></span>
         {recap.map(m => <MonCard key={m.species} res={res} species={m.species} ability={m.ability} item={m.item || null} moves={(m.moves || []).map(name => ({ id: name, pp: "" }))} compact />)}
       </div>}
     </div>}
@@ -941,34 +938,34 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
       <b className={(master ? "inv" : "pn") + " t15 streak-named streak-break-name"}>{gameWords(wins)}<RunHearts lives={lives} /></b>
       <DoorPick res={res} doors={seat?.doors} value={door} onChange={setDoor} at={STAGGER.row * 2} />
     </>}
-  </section> : <section ref={box} className={"streak-break" + (away ? " away" : "")} aria-label={L("도전 끝", "Challenge over")}>
+  </section> : <section ref={box} className={"streak-break" + (away ? " away" : "")} aria-label={t("도전 끝")}>
     <div className="stack streak-break-head">
-      <Counter label={best ? L("이번 달 내 최고 기록", "My best this month") : L("이번 도전", "This challenge")} value={shown} after={<span className="t15">{L("연승", "win streak")}</span>} />
+      <Counter label={best ? t("이번 달 내 최고 기록") : t("이번 도전")} value={shown} after={<span className="t15">{t("연승||win streak")}</span>} />
       {/* a lost run: its place on the month's board as a counter of the same size beside the streak (the two stood at 84 and 116,
           the place's panel holding the track under it); the floor it fell on stays in the head's window */}
-      {place != null ? <Counter label={L(`${monthOf(0).label} 순위`, `${monthOf(0).label} ranking`)} value={place} after={<span className="t15">{L("위", enOrdinal(place))}</span>} />
+      {place != null ? <Counter label={t("{0} 순위", [monthOf(0).label])} value={place} after={<span className="t15">{/* the place's own word after its figure (위, st) */ t("{0}위", [place]).slice(String(place).length)}</span>} />
         : <div className="pn streak-next"><b className="t15 streak-named">{gameWords(wins)}<RunHearts lives={lives} was={livesWas} delay={DUR.light} /></b><FloorTrack wins={wins} lost /></div>}
     </div>
-    {recap && <div className="stack streak-recap" role="group" aria-label={L("상대 파티", "Opponent's team")}>
-      <span className="pn streak-trades-title"><b>{L("상대 파티", "Opponent's team")}</b></span>
+    {recap && <div className="stack streak-recap" role="group" aria-label={t("상대 파티")}>
+      <span className="pn streak-trades-title"><b>{t("상대 파티")}</b></span>
       {recap.map(m => <MonCard key={m.species} res={res} species={m.species} ability={m.ability} item={m.item || null} moves={(m.moves || []).map(name => ({ id: name, pp: "" }))} compact />)}
     </div>}
     {/* a lost run stands as a scene of its own: the floors it climbed as a tower, the highest on top, then the month's first three */}
-    <div className="stack streak-tower" role="img" aria-label={L(`${streakFloor(wins)}층 ${gameWords(wins)}에서 끝났습니다.`, `Ended at ${gameWords(wins)}.`)}>
+    <div className="stack streak-tower" role="img" aria-label={t("{0}층 {1}에서 끝났습니다.", [streakFloor(wins), gameWords(wins)])}>
       {Array.from({ length: Math.min(streakFloor(wins), 5) }, (_, i) => streakFloor(wins) - i).map(f => <span key={f} className="pn streak-tower-floor">
         <Fig value={String(f)} h={32} label="" />
         <TrackBar at={f < streakFloor(wins) ? STREAK_STEP + 1 : floorGame(wins)} lost={f === streakFloor(wins)} />
       </span>)}
     </div>
     {board?.length > 0 && <section className="streak-break-board" aria-labelledby="streak-end-board">
-      <SectionHead id="streak-end-board" title={L(`${monthOf(0).label} 순위`, `${monthOf(0).label} ranking`)} />
-      <StandTable rows={board.slice(0, 3).map(r => ({ rank: r.place, name: r.trainer_name, points: r.wins, live: r.live, mine: r.mine }))} placed unit={L("연승", "wins")} en={isEnglish()} />
+      <SectionHead id="streak-end-board" title={t("{0} 순위", [monthOf(0).label])} />
+      <StandTable rows={board.slice(0, 3).map(r => ({ rank: r.place, name: r.trainer_name, points: r.wins, live: r.live, mine: r.mine }))} placed unit={t("연승")} />
     </section>}
   </section>;
   // the key goes from beat to beat, and from the next door into the game (2026-11-18)
-  const onward = beat === "result" ? <Button variant="main" onClick={() => toBeat(swapping ? "trade" : "door")}>{L("다음", "Next")}</Button>
-    : beat === "trade" ? <Button variant="main" onClick={() => toBeat("door")}>{swap ? L("바꾸고 다음", "Trade and continue") : L("바꾸지 않고 다음", "Continue without trading")}</Button>
-    : <Button variant="main" loading={busy} onClick={() => goInto(() => streakNextGame(id, swap, door), wins)}>{won ? L("다음 판", "Next game") : L("이어서 하기", "Continue")}</Button>;
+  const onward = beat === "result" ? <Button variant="main" onClick={() => toBeat(swapping ? "trade" : "door")}>{t("다음")}</Button>
+    : beat === "trade" ? <Button variant="main" onClick={() => toBeat("door")}>{swap ? t("바꾸고 다음") : t("바꾸지 않고 다음")}</Button>
+    : <Button variant="main" loading={busy} onClick={() => goInto(() => streakNextGame(id, swap, door), wins)}>{won ? t("다음 판") : t("이어서 하기")}</Button>;
   return <>
     {stage && standing && createPortal(brk, stage)}
     <Dock toast={error ? <Toast error>{error}</Toast> : null}>
@@ -980,8 +977,8 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
           : !seat?.daily && typeof seat?.won === "boolean" && <Button variant="main" icon="refresh" loading={busy} onClick={async () => {
             setBusy(true);
             try { keepStreakDraft(await startStreakRun(false, readGuestCup()?.id ?? null), false); onOut(); } catch (e) { setError(e.message); setBusy(false); }
-          }}>{L("다시 도전", "Try again")}</Button>}
-        <Button onClick={onOut} disabled={busy}>{L("나가기", "Leave")}</Button>
+          }}>{t("다시 도전")}</Button>}
+        <Button onClick={onOut} disabled={busy}>{t("나가기")}</Button>
       </div>
     </Dock>
   </>;

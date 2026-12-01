@@ -6,16 +6,14 @@ import { onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { parseHP, toID } from "../../services/battleLog.js";
 import { LobbyStage, STATUS, nameOf, typesOf } from "./Stage.jsx";
 import { maxPP, moveType } from "./battleWords.js";
-import { L } from "../../services/battleLang.js";
+import { t } from "../../i18n/t.js";
 
 /* 파티를 읽는 카드 (DESIGN.md "Battle", The party). 선출 화면과 배틀 중의 파티 정보가 같은 카드를 쓴다.
    내 포켓몬은 엔진이 가져온 그대로(특성, 도구, 네 기술과 남은 PP, 능력치), 상대는 보인 만큼(특성, 도구, 쓴 기술과 쓴 횟수).
    크기의 순서: 포켓몬과 이름이 가장 크고, 다음이 기술, 그 다음이 특성과 도구, 능력치는 가장 작게. */
 
-const STAT_ROW = [["atk", "공격", "Attack"], ["def", "방어", "Defense"], ["spa", "특공", "Sp. Atk"], ["spd", "특방", "Sp. Def"], ["spe", "스피드", "Speed"]];
+const STAT_ROW = [["atk", () => t("공격")], ["def", () => t("방어")], ["spa", () => t("특공")], ["spd", () => t("특방")], ["spe", () => t("스피드")]];
 const STATUS_TYPE = { brn: "fire", par: "electric", psn: "poison", tox: "poison", slp: "normal", frz: "ice" };
-// 1st, 2nd, 3rd, 4th: the English order of a pick (a party is six, so never 11th)
-const ordinal = n => `${n}${["st", "nd", "rd"][n - 1] || "th"}`;
 const hpTone = share => (share <= .2 ? "type-fire" : share <= .5 ? "type-electric" : "type-grass");
 const says = (res, table, id) => (id ? res.info?.[table]?.[toID(id)] || "" : "");
 const named = (res, table, id) => (id ? res.text[table]?.[toID(id)]?.name || res.detail[table]?.[toID(id)]?.name || id : "");
@@ -30,7 +28,7 @@ const Types = ({ res, species }) => <span className="bt-card-types">
    nothing to show stood six times over) */
 export function MonCard({ res, species, hp, share, status, fainted, ability, item, moves, stats, pick, out, unseen, compact, short, explain }) {
   const Box = pick ? "button" : "div";
-  const label = L(`${nameOf(res, species)}${fainted ? ", 쓰러짐" : ""}${pick?.order ? `, ${pick.order}번째로 선출` : ""}`, `${nameOf(res, species)}${fainted ? ", fainted" : ""}${pick?.order ? `, picked ${ordinal(pick.order)}` : ""}`);
+  const label = nameOf(res, species) + (fainted ? t(", 쓰러짐") : "") + (pick?.order ? t(", {0}번째로 선출", [pick.order]) : "");
   return <Box className={"bt-card" + (pick?.order ? " on" : "") + (pick?.off ? " off" : "") + (fainted ? " fnt" : "") + (out ? " out" : "") + (compact ? " compact" : "") + (short ? " short" : "") + (unseen ? " unseen" : "")}
     {...(pick ? { type: "button", onClick: pick.onPick, "aria-pressed": Boolean(pick.order), disabled: pick.locked } : {})} aria-label={pick ? label : undefined}>
     <span className="bt-card-head">
@@ -41,15 +39,15 @@ export function MonCard({ res, species, hp, share, status, fainted, ability, ite
       </span>
       {pick ? pick.order > 0 && <span className="bt-card-order" aria-hidden="true">{pick.order}</span>
         : <span className="bt-card-hp">
-          <span className="bt-card-num">{fainted ? L("쓰러짐", "Fainted") : unseen ? "" : hp}</span>
+          <span className="bt-card-num">{fainted ? t("쓰러짐") : unseen ? "" : hp}</span>
           {status && !fainted && <span className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status] || status}</span>}
         </span>}
     </span>
     {share != null && !unseen && <span className={`bt-hp ${hpTone(share)}`} aria-hidden="true"><b style={{ "--f": Math.max(0, Math.min(1, share)) }} /></span>}
     {short ? <span className="bt-card-item">{item ? named(res, "items", item) : ""}</span> : unseen ? null : <>
       <span className="bt-card-facts">
-        <span><small>{L("특성", "Ability")}</small><b className={ability ? "" : "unknown"}>{ability ? named(res, "abilities", ability) : L("모름", "Unknown")}</b></span>
-        <span><small>{L("도구", "Item")}</small><b className={item ? "" : "unknown"}>{item ? named(res, "items", item) : item === "" ? L("모름", "Unknown") : L("없음", "None")}</b></span>
+        <span><small>{t("특성")}</small><b className={ability ? "" : "unknown"}>{ability ? named(res, "abilities", ability) : t("모름")}</b></span>
+        <span><small>{t("도구")}</small><b className={item ? "" : "unknown"}>{item ? named(res, "items", item) : item === "" ? t("모름") : t("없음")}</b></span>
       </span>
       <span className="bt-card-moves">
         {moves.length ? moves.map(m => {
@@ -57,13 +55,13 @@ export function MonCard({ res, species, hp, share, status, fainted, ability, ite
           return <span key={m.id} className={`bt-cmove type-${toID(type)}${m.empty ? " empty" : ""}`}>
             <b>{named(res, "moves", m.id)}</b>{m.pp && <i>{m.pp}</i>}
           </span>;
-        }) : <span className="bt-card-note">{L("아직 보인 기술이 없습니다.", "No moves seen yet.")}</span>}
+        }) : <span className="bt-card-note">{t("아직 보인 기술이 없습니다.")}</span>}
       </span>
       {explain && (says(res, "abilities", ability) || says(res, "items", item)) && <span className="bt-card-says">
         {says(res, "abilities", ability) && <span><b>{named(res, "abilities", ability)}</b>{says(res, "abilities", ability)}</span>}
         {says(res, "items", item) && <span><b>{named(res, "items", item)}</b>{says(res, "items", item)}</span>}
       </span>}
-      {stats && <span className="bt-card-stats">{STAT_ROW.map(([k, ko, en]) => <span key={k}><small>{L(ko, en)}</small>{stats[k]}</span>)}</span>}
+      {stats && <span className="bt-card-stats">{STAT_ROW.map(([k, word]) => <span key={k}><small>{word()}</small>{stats[k]}</span>)}</span>}
     </>}
   </Box>;
 }
@@ -72,13 +70,13 @@ export function MonCard({ res, species, hp, share, status, fainted, ability, ite
    over the court and the near side's under it, nobody out until the battle begins. Until then both sixes stood as two tables of
    cells over an empty page, the one screen of a battle with no stage */
 export function WatchPick({ res, foe, own, foeName, ownName }) {
-  const six = (list, name) => <span className="bt-pv-six" role="img" aria-label={L(`${name}의 파티, ${list.map(sp => nameOf(res, sp)).join(", ")}`, `${name}'s team, ${list.map(sp => nameOf(res, sp)).join(", ")}`)}>
+  const six = (list, name) => <span className="bt-pv-six" role="img" aria-label={t("{0}의 파티, {1}", [name, list.map(sp => nameOf(res, sp)).join(", ")])}>
     {list.map((sp, i) => <span key={sp + i} className="bt-foe-cell"><img src={spriteUrl(sp)} alt="" draggable="false" onError={onSpriteError()} /></span>)}
   </span>;
   return <div className="bt-preview board watch">
     <div className="bt-pv-stage">
       <div className="bt-pv-strip foe">{six(foe, foeName)}</div>
-      <div className="bt-pv-room"><LobbyStage leads={[]} label={L("경기장", "Battlefield")} /></div>
+      <div className="bt-pv-room"><LobbyStage leads={[]} label={t("경기장||Battlefield")} /></div>
       <div className="bt-pv-strip own">{six(own, ownName)}</div>
     </div>
   </div>;
@@ -150,7 +148,7 @@ export function packedCards(res, inputLog, side) {
 // keeper: a 도전의 탑 gatekeeper's game, whose gatekeeper's cell is decided wherever the six stand
 export function FoeSix({ res, foe, foeName, keeper = false }) {
   return <div className={"bt-pv-strip foe" + (keeper ? " keeper" : "")}>
-    <span className="bt-pv-six" role="img" aria-label={L(`${foeName}의 파티, ${foe.map(sp => nameOf(res, sp)).join(", ")}`, `${foeName}'s team, ${foe.map(sp => nameOf(res, sp)).join(", ")}`)}>
+    <span className="bt-pv-six" role="img" aria-label={t("{0}의 파티, {1}", [foeName, foe.map(sp => nameOf(res, sp)).join(", ")])}>
       {foe.map((sp, i) => <span key={sp + i} className="bt-foe-cell"><img src={spriteUrl(sp)} alt="" draggable="false" onError={onSpriteError()} /></span>)}
     </span>
   </div>;
@@ -167,12 +165,12 @@ export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, l
     <div className="bt-pv-stage">
       {!aside && <FoeSix res={res} foe={foe} foeName={foeName} />}
       <div className="bt-pv-room">
-        <LobbyStage ball res={res} leads={leads} doubles={doubles} label={leads.length ? L(`경기장, 선두 ${leads.map(sp => nameOf(res, sp)).join(", ")}`, `Battlefield, leading ${leads.map(sp => nameOf(res, sp)).join(", ")}`) : L("경기장", "Battlefield")} />
+        <LobbyStage ball res={res} leads={leads} doubles={doubles} label={leads.length ? t("경기장, 선두 {0}", [leads.map(sp => nameOf(res, sp)).join(", ")]) : t("경기장||Battlefield")} />
       </div>
       <div className="bt-pv-strip own">
-        <ol className="bt-pv-order" aria-label={L(`선출 순서, ${picks.length} / ${n}`, `Pick order, ${picks.length} / ${n}`)}>
+        <ol className="bt-pv-order" aria-label={t("선출 순서, {0} / {1}", [picks.length, n])}>
           {Array.from({ length: n }, (_, k) => <li key={k} className={picks[k] != null ? "on" : ""}>
-            {picks[k] != null ? <img src={spriteUrl(cards[picks[k]].species)} alt={L(`${k + 1}번째 ${nameOf(res, cards[picks[k]].species)}`, `${ordinal(k + 1)} ${nameOf(res, cards[picks[k]].species)}`)} draggable="false" onError={onSpriteError()} /> : null}
+            {picks[k] != null ? <img src={spriteUrl(cards[picks[k]].species)} alt={t("{0}번째 {1}", [k + 1, nameOf(res, cards[picks[k]].species)])} draggable="false" onError={onSpriteError()} /> : null}
           </li>)}
         </ol>
       </div>
@@ -182,7 +180,7 @@ export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, l
       {cards.map(({ key, ...c }, i) => <div key={key} className="bt-pick" data-info={`pick:${i}`}>
         <MonCard res={res} {...c} hp={null} share={null} out={false} short
           pick={{ order: picks.indexOf(i) + 1, onPick: () => toggle(i), off: picks.length >= n && !picks.includes(i), locked }} />
-        {onInfo && <button type="button" className="bt-info-key" onClick={() => onInfo(i)} aria-label={L(`${nameOf(res, c.species)} 세트 보기`, `View ${nameOf(res, c.species)}'s set`)}><b className="bt-i" aria-hidden="true">i</b></button>}
+        {onInfo && <button type="button" className="bt-info-key" onClick={() => onInfo(i)} aria-label={t("{0} 세트 보기", [nameOf(res, c.species)])}><b className="bt-i" aria-hidden="true">i</b></button>}
       </div>)}
     </div>
   </div>;
@@ -202,7 +200,7 @@ export function PickDock({ res, pokemon, count, picks, setPicks, onSend, toast, 
   return <div className="bt-pickdock">
     <Dock toast={toast}>
       <Button variant="main" icon="check" loading={sending || (locked && picks.length === n)} disabled={picks.length !== n || locked} onClick={go}>
-        {picks.length === n ? L("선출 확정", "Lock in") : L(`${n - picks.length}마리 더 고르기`, `Pick ${n - picks.length} more`)}
+        {picks.length === n ? t("선출 확정") : t("{0}마리 더 고르기", [n - picks.length])}
       </Button>
     </Dock>
   </div>;
@@ -224,7 +222,7 @@ export function InfoPanel({ tabs, tab, onTab }) {
   const shown = tabs.find(t => t.key === tab) || tabs[0];
   if (!shown) return null;
   return <section className="bt-info">
-    {tabs.length > 1 && <Chips label={L("정보", "Info")} value={shown.key} onChange={onTab} options={tabs.map(t => [t.key, t.label])} />}
+    {tabs.length > 1 && <Chips label={t("정보")} value={shown.key} onChange={onTab} options={tabs.map(t => [t.key, t.label])} />}
     <div className="bt-info-body">{shown.body}</div>
   </section>;
 }

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../src/services/battleService.js", import.meta.url), "utf8")
   .replace('import { callFunction, supa } from "../storage.js";', "const callFunction = null, supa = null;")
-  .replace("from \"./battleLang.js\"", `from "${new URL("../src/services/battleLang.js", import.meta.url).href}"`);
+  .replace("from \"../i18n/t.js\"", `from "${new URL("../src/i18n/t.js", import.meta.url).href}"`);
 const { battlePollDelay, playerViewIsCurrent } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 
 test("an open battle is asked often, an idle one less, a finished one not at all", () => {

@@ -5,13 +5,16 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { I18N_PENDING, collectKeys, findUnwrapped, holes, readCatalog, sourceFiles, valueOf, visitorFiles } from "../scripts/i18n-keys.mjs";
 
+// a line's values by number; a modifier ({0:subject}, {0:ordinal}, {0:omit}) still uses its value
+const numbers = text => [...new Set(holes(text).map(h => h.split(":")[0]))];
+
 test("every t() key has an English and a Japanese entry with the same placeholders", () => {
   const keys = collectKeys(sourceFiles());
   for (const lang of ["en", "ja"]) {
     const catalog = readCatalog(lang);
     const missing = [...keys.keys()].filter(k => typeof valueOf(catalog[k]) !== "string");
     assert.deepEqual(missing, [], `${lang}.json is missing`);
-    for (const k of keys.keys()) assert.deepEqual(holes(valueOf(catalog[k])), holes(k).map(h => h.split(":")[0]), `${lang}: ${k}`);
+    for (const k of keys.keys()) assert.deepEqual(numbers(valueOf(catalog[k])), numbers(k), `${lang}: ${k}`);
   }
 });
 

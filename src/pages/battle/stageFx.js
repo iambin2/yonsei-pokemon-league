@@ -9,7 +9,7 @@ import { atlasPainted, atlasStep, glOf, rand, lerp, clamp, typeId, colorOf, TYPE
 import { paintAway, takeAtlas } from "./atlas.js";
 import { ballFrames, BALL_PX, FRAMES } from "./balls.js";
 import { audio, primeAudio } from "./cries.js";
-import { L } from "../../services/battleLang.js";
+import { t } from "../../i18n/t.js";
 import { setField } from "./arena.js";
 import "./arena.js";
 import { sfx, setSfxSpeed, setMoveType, warmSound } from "./sfx.js";
@@ -837,7 +837,7 @@ export async function final(stage, { winner, perspective }) {
     const el = strip(side);
     if (!el) continue;
     el.dataset.result = "";
-    el.style.setProperty("--result", `"${tie ? L("무승부", "Draw") : L("패배", "Loss")}"`);
+    el.style.setProperty("--result", `"${tie ? t("무승부") : t("패배")}"`);
     el.dataset.lost = "";
     [...el.children].forEach(c => c.animate([{ opacity: 1 }, { opacity: .382 }], { duration: DUR.tone, easing: OUT, fill: "backwards" }));
   }
@@ -847,7 +847,7 @@ export async function final(stage, { winner, perspective }) {
   const won = strip(winner);
   if (!won) return;
   won.dataset.result = "";
-  won.style.setProperty("--result", `"${L("승리", "Win")}"`);
+  won.style.setProperty("--result", `"${t("승리")}"`);
   won.dataset.won = "";
   [...won.children].forEach(c => c.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: DUR.light, easing: OUT, fill: "backwards" }));
 }
@@ -1112,7 +1112,7 @@ export function popup(stage, key, owner, name, own, kind = "ability") {
     el.classList.add("joined");
     // joined to its owner's plate, the plate names the Pokémon: the cell says only what it is, so the line is never cut on a phone's
     // narrow plate (2026-11-10: 상대 가라도스의 특… at 112 wide)
-    small.textContent = kind === "item" ? L("도구", "Item") : L("특성", "Ability");
+    small.textContent = kind === "item" ? t("도구") : t("특성");
     el.style.left = `${p.left - o.left}px`;
     el.style.width = `${p.width}px`;
     if (own) el.style.bottom = `${o.bottom - p.top + 2}px`; else el.style.top = `${p.bottom - o.top + 2}px`;

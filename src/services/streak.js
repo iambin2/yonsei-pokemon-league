@@ -4,7 +4,7 @@
 import { LEVELS } from "./cpuLevels.js";
 import TOWER_TIERS from "../data/tower-tiers.json" with { type: "json" };
 import { keyRating, ratingOf, setKey } from "./partyBalance.js";
-import { L } from "./battleLang.js";
+import { t } from "../i18n/t.js";
 
 // 싱글 랜덤 배틀 하나(4장의 측정이 모두 싱글). 규정이 바뀌면 여기만 바꾼다
 export const STREAK_REGULATION = "m-c";
@@ -62,8 +62,8 @@ export const floorGame = wins => (Math.max(0, wins) % STREAK_STEP) + 1;
 /* 한 판을 말로: 2층 첫 번째 판, 다섯 번째는 2층 수문장 (판 중의 머리, 중계, 다음 판). 2026-11-09 사용자: "1번째 라는 표현은 엄밀히
    말하면 적절한 표현은 아닌 걸로 알아", "주인이라는 표현 대신 쓸 말이 있을까": 서수는 고유어로, 층의 마지막 판은 층의 문을 지키는
    수문장이다 */
-const ORDINAL = ["첫 번째", "두 번째", "세 번째", "네 번째"];
-export const gameWords = wins => (streakMaster(wins) ? L(`${streakFloor(wins)}층 수문장`, `Floor ${streakFloor(wins)} Gatekeeper`) : L(`${streakFloor(wins)}층 ${ORDINAL[floorGame(wins) - 1]} 판`, `Floor ${streakFloor(wins)}, game ${floorGame(wins)}`));
+const GAMES = [f => t("{0}층 첫 번째 판", [f]), f => t("{0}층 두 번째 판", [f]), f => t("{0}층 세 번째 판", [f]), f => t("{0}층 네 번째 판", [f])];
+export const gameWords = wins => (streakMaster(wins) ? t("{0}층 수문장", [streakFloor(wins)]) : GAMES[floorGame(wins) - 1](streakFloor(wins)));
 // 이 판이 층의 수문장인가
 export const streakMaster = wins => floorGame(wins) === STREAK_STEP;
 // 이 판이 층의 첫 판인가: 층마다 파티를 새로 받는다(그 안에서는 이어 가고, 이길 때마다 상대와 같은 급끼리 바꿀 수 있다)

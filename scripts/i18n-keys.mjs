@@ -34,7 +34,6 @@ export const I18N_PENDING = [
   "src/components/common/PickerSheet.jsx",
   "src/components/common/PushControl.jsx",
   "src/components/common/SiteDialog.jsx",
-  "src/components/common/StandTable.jsx",
   "src/components/common/TeamSheet.jsx",
   "src/components/common/Toaster.jsx",
   "src/components/home/homeFacts.js",
@@ -46,7 +45,6 @@ export const I18N_PENDING = [
   "src/components/teamSheetImage.js",
   "src/pages/AboutPage.jsx",
   "src/pages/AlertsPage.jsx",
-  "src/pages/BattlePage.jsx",
   "src/pages/BoardPage.jsx",
   "src/pages/BracketsPage.jsx",
   "src/pages/CalculatorPage.jsx",
@@ -59,18 +57,7 @@ export const I18N_PENDING = [
   "src/pages/StatusPage.jsx",
   "src/pages/TeamBuilderPage.jsx",
   "src/pages/TitlesPage.jsx",
-  "src/pages/battle/Choices.jsx",
-  "src/pages/battle/Cups.jsx",
-  "src/pages/battle/Live.jsx",
-  "src/pages/battle/Replay.jsx",
-  "src/pages/battle/Sets.jsx",
-  "src/pages/battle/Stage.jsx",
-  "src/pages/battle/Streak.jsx",
-  "src/pages/battle/battleWords.js",
   "src/pages/battle/cpu.worker.js",
-  "src/pages/battle/cries.js",
-  "src/pages/battle/stageFx.js",
-  "src/pages/battle/tower.js",
   "src/pages/battleLabTeams.js",
   "src/pages/builder/BuilderPanels.jsx",
   "src/services/accountTeams.js",
@@ -78,9 +65,7 @@ export const I18N_PENDING = [
   "src/services/announcementPush.js",
   "src/services/announcementPushPolicy.js",
   "src/services/announcementTimes.js",
-  "src/services/battleDamage.js",
   "src/services/battleLog.js",
-  "src/services/battleService.js",
   "src/services/battleWatch.js",
   "src/services/bracketDrawLifecycle.js",
   "src/services/bracketLowerPlacements.js",
@@ -98,7 +83,6 @@ export const I18N_PENDING = [
   "src/services/communityItems.js",
   "src/services/communityReports.js",
   "src/services/communityStore.js",
-  "src/services/cpuLevels.js",
   "src/services/dateFormat.js",
   "src/services/eventName.js",
   "src/services/finalSubmissionLifecycle.js",
@@ -123,7 +107,6 @@ export const I18N_PENDING = [
   "src/services/recordsPresentation.js",
   "src/services/seasonLabel.js",
   "src/services/siteConfig.js",
-  "src/services/streak.js",
   "src/services/submissionDue.js",
   "src/services/teamBuilderCore.js",
   "src/services/teamSubmission.js",
@@ -168,7 +151,8 @@ export function findUnwrapped(files) {
     const src = blank(lines.join("\n"))
       .replace(KEY, "t(_")
       .replace(/(?<=[(,=:[!&|?{};]\s*)\/(?![*/])(?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\/[dgimsuy]*/g, "/_/")
-      .replace(/(?<=(?:^|[{,\s])\s*)[\p{L}\p{N}_$]*[가-힣][\p{L}\p{N}_$]*(?=\s*:(?!:))/gmu, "_");
+      .replace(/(?<=(?:^|[{,\s])\s*)[\p{L}\p{N}_$]*[가-힣][\p{L}\p{N}_$]*(?=\s*:(?!:))/gmu, "_")
+      .replace(/(?<=(?:^|[{,])\s*)"[^"\n]*[가-힣][^"\n]*"(?=\s*:(?!:))/gm, "_");
     src.split("\n").forEach((line, i) => {
       if (HANGUL.test(line) && !/\/\/\s*i18n-keep:/.test(lines[i])) found.push({ file: f, line: i + 1, text: lines[i].trim().slice(0, 160) });
     });

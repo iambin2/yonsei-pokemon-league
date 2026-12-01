@@ -3,7 +3,7 @@
    내 포켓몬: 요청은 능력치만 알려 주므로 그 능력치를 내는 성격과 능력 포인트를 되짚는다.
    상대: 배분을 모르므로 쇼다운 툴팁처럼 0에서 최대(성격 포함)까지의 범위다. 가장 단단한 배분의 최저 난수가 아래 끝,
    가장 무른 배분의 최고 난수가 위 끝. 특성과 도구는 드러나기 전까지 그 종의 흔한 세트(random-sets.json, 랭커 구축)로 둔다. */
-import { L } from "./battleLang.js";
+import { t } from "../i18n/t.js";
 import { GEN, buildPokemon, damageFor } from "./calculatorCore.js";
 import { ALIGNMENTS, STAT_KEYS, calculatedStat } from "./teamBuilderCore.js";
 import { toID } from "./championsData.js";
@@ -33,9 +33,9 @@ export function spreadOf(base, stats, maxhp) {
 export function koMark(lo, hi, cur = 100) {
   if (!(hi > 0) || !(cur > 0)) return null;
   const n = Math.ceil(cur / hi - 1e-9);
-  if (n >= 4) return { n: 4, sure: false, word: L("4타 이상", "4HKO+") };
+  if (n >= 4) return { n: 4, sure: false, word: t("4타 이상") };
   const sure = lo * n >= cur - 1e-9;
-  return { n, sure, word: L(`${sure ? "확정" : "난수"} ${n}타`, `${sure ? "Guaranteed" : "Possible"} ${n}HKO`) };
+  return { n, sure, word: sure ? t("확정 {0}타", [n]) : t("난수 {0}타", [n]) };
 }
 // the weaker of two marks (doubles: the lower of the two foes)
 export const weaker = (a, b) => (!a ? b : !b ? a : (b.n - a.n || Number(a.sure) - Number(b.sure)) > 0 ? b : a);
