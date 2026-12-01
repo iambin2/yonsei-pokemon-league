@@ -344,7 +344,7 @@ function DamageView({ sides, setSide, swapSides, field, setField, records, pokem
               <span className="t12 dim calc-vs-label">{index ? t("상대||Opponent") : SIDES[0]}</span>
               {pokemons[index] ? <Mon src={spriteUrl(pokemons[index].name)} /> : <span className="calc-vs-empty"><Icon n="plus" size={20} /></span>}
               <span className="floor calc-vs-band">
-                <b className="t15">{pokemons[index] ? nameOf(index) : t("{0} 선택", [SIDES[index]])}</b>
+                <b className="t15">{pokemons[index] ? nameOf(index) : t("{0} 선택||empty slot", [SIDES[index]])}</b>
                 {pokemons[index] && <span className="t12 reg dim">{spLine(sides[index])}</span>}
               </span>
             </button>

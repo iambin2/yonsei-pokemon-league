@@ -89,14 +89,14 @@ export function LiveCard({ res, row, label, lead = false, onOpen }) {
     <span className="bt-strip-row"><b className="bt-trainer">{name}</b><Roster list={list} slots={6} label={t("{0}의 파티, {1}", [name, rosterSaid(res, list)])} /></span>
   </div>;
   return <button type="button" className={"bt-arena bt-live" + (lead ? " bt-live-lead" : "")} onClick={() => onOpen(row.id)}
-    aria-label={t("{0} {1} 대 {2}, {3}턴, 관전", [KIND_WORD()[row.kind] || "", row.p1_name, row.p2_name, turn])}>
+    aria-label={t("{0} {1} 대 {2}, {3}턴, 관전", [KIND_WORD()[row.kind] || "", trainerName(row.p1_name), trainerName(row.p2_name), turn])}>
     <span className="bt-live-head">
       <i className="lamp sig" aria-hidden="true" />
       <span className="bt-live-say"><b>{KIND_WORD()[row.kind] || t("친선")}</b><span>{context(row, label)}</span></span>
       {turn > 0 && <span className="bt-win"><Fig value={String(Math.min(99, turn))} h={32} label={t("{0}턴", [turn])} /></span>}
     </span>
-    {strip(row.p2_name, p2, true)}
-    {strip(row.p1_name, p1, false)}
+    {strip(trainerName(row.p2_name), p2, true)}
+    {strip(trainerName(row.p1_name), p1, false)}
   </button>;
 }
 

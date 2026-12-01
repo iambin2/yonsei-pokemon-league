@@ -17,7 +17,7 @@ import {
 } from "../services/normalizedRecordsService.js";
 import { syncTournamentRounds } from "../services/recordSync.js";
 import { leagueName, leagueTitle, recordRoundTitle } from "../services/eventName.js";
-import { generationNumberFromLegacyLabel, generationText } from "../services/seasonLabel.js";
+import { displaySeasonLabel, generationNumberFromLegacyLabel, generationText } from "../services/seasonLabel.js";
 import { TrainerTitles } from "../components/TitleFaces.jsx";
 import Button from "../components/common/Button.jsx";
 import LinkRequests from "../components/LinkRequests.jsx";
@@ -356,7 +356,7 @@ function TrainerView({ snapshot, onOpen, finding = false }) {
       <div className="ctl-row rc-ctl">
         <ListSearch q={query} setQ={setQuery} placeholder={finding ? t("내 트레이너 이름") : t("트레이너 검색")} count={visible.length} />
         {!finding && <Chips value={order} onChange={setOrder} options={[["points", t("포인트순")], ["games", t("출전순")], ["name", t("이름순")]]} label={t("정렬")} />}
-        {!finding && seasons.length > 1 && <Dropdown value={season} onChange={setSeason} ariaLabel={t("시즌")} options={[{ value: "", label: t("모든 시즌") }, ...seasons.map(s => ({ value: s, label: s }))]} />}
+        {!finding && seasons.length > 1 && <Dropdown value={season} onChange={setSeason} ariaLabel={t("시즌")} options={[{ value: "", label: t("모든 시즌") }, ...seasons.map(s => ({ value: s, label: displaySeasonLabel(s) }))]} />}
       </div>
       {finding && <FindMe query={query} exact={exact} onOpen={onOpen} part="name" />}
       {visible.length ? (<>
@@ -519,7 +519,7 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
       {finding && <TrainerLink profile={profile} lead />}
       <MyRecord snapshot={snapshot} profile={profile} />
       {snapshot.seasons.length > 0 && <div className="rc-seasons"><Chips label={t("시즌")} value={season} onChange={(value) => { setSeason(value); setHistPage(1); }}
-        options={[["", t("전체 기록")], ...snapshot.seasons.map((name) => [name, name])]} /></div>}
+        options={[["", t("전체 기록")], ...snapshot.seasons.map((name) => [name, displaySeasonLabel(name)])]} /></div>}
       {/* the trainer's titles as the titles page draws them (DESIGN.md "Titles and hall of fame"): their own faces first, a reign by
           its place, then the type and region boards with only what they hold lit, so the empty places show too */}
       <section className="rc-sec" aria-labelledby="rc-title-h">
@@ -535,7 +535,7 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
               const teamName = displayTeamName(event.teamName);
               const rule = displayRecordMeta(event.rule);
               const label = event.resultLabel || placementLabel(event.placement, event.team);
-              const meta = [formatDate(event.date, yearly ? { now: new Date(0) } : undefined), event.season, teamName, rule].filter(Boolean).join(sep());
+              const meta = [formatDate(event.date, yearly ? { now: new Date(0) } : undefined), displaySeasonLabel(event.season), teamName, rule].filter(Boolean).join(sep());
               const roster = rosterOf(event);
               return <Row key={`${event.id}:${event.playerId || profile.playerId || profile.key}:${event.placement}`}
                 title={event.championSeries ? t("챔피언스 시리즈") : event.eventName || recordRoundTitle(event.tournamentName, event.round)}
@@ -816,7 +816,7 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
     // 챔피언스 시리즈는 회차를 쓰지 않는다(트레이너 이력과 같은 규칙). 예전 기록은 회차와 리그로 이름을 짓는다.
     const rl = championSeries ? "" : r.round || "";
     const title = championSeries ? t("챔피언스 시리즈") : r.eventName || (!rl ? leagueTitle(tour.label) : /^\d+$/.test(String(rl)) ? t("{0}회 {1}", [rl, leagueTitle(tour.label)]) : `${rl} ${leagueTitle(tour.label)}`);
-    const meta = [formatDate(r.date), r.season, championshipEmphasis && t("챔피언스 시리즈"), r.team && t("팀전"), rule]
+    const meta = [formatDate(r.date), displaySeasonLabel(r.season), championshipEmphasis && t("챔피언스 시리즈"), r.team && t("팀전"), rule]
       .filter((part, i, all) => part && !title.includes(part) && all.indexOf(part) === i).join(sep());
     const head = <span className="r2-head"><span className="r2-title">{title}</span>{meta && <span className="r2-meta">{meta}</span>}</span>;
     /* 순위마다 한 줄: 왼쪽은 순위의 말(작게, 흐리게), 오른쪽은 이름(우승은 20). 팀전은 팀마다 줄을 나눈다. */
@@ -902,7 +902,7 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
      시즌이 없는 옛 기록은 연도로 묶는다. items 는 이미 최신순이다. */
   const chapterOf = (round) => {
     const year = String(round.date || "").match(/\d{4}/)?.[0];
-    return round.season || (year ? t("{0}년", [year]) : "");
+    return displaySeasonLabel(round.season) || (year ? t("{0}년", [year]) : "");
   };
   const withChapters = (items, roundOf, render, countFrom = items) => {
     const counts = new Map();

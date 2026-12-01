@@ -50,7 +50,7 @@ function eventFacts(a){
   const rows=[
     // a row is [label, value, kind]: the sign-up sheet and the upcoming list pick rows by kind, never by the label's words
     ...held.filter(([,raw])=>raw).map(([k,raw,time])=>[k?t("{0} 일시",[k]):t("일시"),formatDate(at(raw,time),{time:true}),"held"]),
-    ...(a.form?.closesAt?[[t("신청 마감"),t("{0}까지",[formatDate(a.form.closesAt,{time:true})]),"closes"]]:[]),
+    ...(a.form?.closesAt?[[t("신청 마감||fact label"),t("{0}까지",[formatDate(a.form.closesAt,{time:true})]),"closes"]]:[]),
     ...(BATTLE[d.battleFormat]?[[t("형식"),BATTLE[d.battleFormat]()]]:[]),
     [t("대진 방식"),t("대진표 생성 시 선택")],
     [t("단위"),d.isTeamEvent?t("팀전"):t("개인전")],

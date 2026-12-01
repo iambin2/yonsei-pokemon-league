@@ -1331,7 +1331,7 @@
   "구글 계정": "Google account",
   "구글 계정으로 로그인한 기기에서 받습니다.": "Only devices signed in with Google get these.",
   "구글 계정으로 로그인했습니다.": "Signed in with Google.",
-  "구글 계정으로 신청": "Enter with Google",
+  "구글 계정으로 신청": "With Google",
   "구글 계정의 이름을 정하지 못했습니다.": "Couldn't set the Google account's name.",
   "그 밖의 이유": "Something else",
   "글": "post",
@@ -1452,7 +1452,7 @@
   "신오": "Sinnoh",
   "신청 {0}까지": "Enter by {0}",
   "신청 내용": "Entry",
-  "신청 마감": "Entries close",
+  "신청 마감": "Entries closed",
   "신청 불러오기": "Load entry",
   "신청 수정": "Edit entry",
   "신청 저장을 확인하지 못했습니다.": "Couldn't confirm the entry was saved.",
@@ -1905,7 +1905,7 @@
   "이 기기에서 꺼짐": "Off for this device",
   "내 계정": "My account",
   "구글 계정으로 로그인": "Sign in with Google",
-  "내 기록, 저장한 팀, 배틀을 계정에 둡니다.": "Keep your records, saved teams and battles in your account.",
+  "내 기록, 저장한 팀, 배틀을 계정에 둡니다.": "Records, teams and battles in your account.",
   "연결 요청 거절됨": "Link request declined",
   "기록 연결 전": "Records not linked yet",
   "이름 연결 전": "No name linked yet",
@@ -1978,5 +1978,7 @@
   "명예의 전당||top bar": "Champions",
   "팀 빌더||top bar": "Builder",
   "계산기||top bar": "Calc",
-  "공지||top bar": "News"
+  "공지||top bar": "News",
+  "신청 마감||fact label": "Closes",
+  "{0} 선택||empty slot": "Choose Pokémon{0:omit}"
 }
