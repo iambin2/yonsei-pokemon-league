@@ -1973,5 +1973,10 @@
   "{0}강||final placement": "Top {0}",
   "대회||events tab": "Events",
   "{0}팀||team name": "Team {0}",
-  "본선||main bracket after groups": "Main bracket"
+  "본선||main bracket after groups": "Main bracket",
+  "대진표||top bar": "Bracket",
+  "명예의 전당||top bar": "Champions",
+  "팀 빌더||top bar": "Builder",
+  "계산기||top bar": "Calc",
+  "공지||top bar": "News"
 }

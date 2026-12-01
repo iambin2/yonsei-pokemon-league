@@ -36,7 +36,7 @@ import { useLayout } from "./layout.js";
 import { centreInk } from "../../components/common/inkCentre.js";
 import { useAccount } from "../../components/common/useMe.js";
 import { CupBoard, CupList, CupMake, askedCup, showCupInAddress, useCups } from "./Cups.jsx";
-import { t } from "../../i18n/t.js";
+import { sep, t } from "../../i18n/t.js";
 
 // the board's months are the run's months in KST, as the database counts them: "2026-11-01"
 const monthOf = back => {
@@ -203,7 +203,7 @@ export function statsAt50(res, species, evs = {}, nature = "") {
 function StatBars({ stats, other = null }) {
   if (!stats) return null;
   const STAT_WORD = statWord(), STAT_NAME = statName();
-  return <span className="streak-stats" role="img" aria-label={STAT_KEYS.map(k => `${STAT_NAME[k]} ${stats[k]}`).join(", ")}>
+  return <span className="streak-stats" role="img" aria-label={STAT_KEYS.map(k => `${STAT_NAME[k]} ${stats[k]}`).join(sep())}>
     {STAT_KEYS.map(k => {
       const n = stats[k], o = other?.[k];
       return <span key={k} className={"streak-stat" + (o == null || o === n ? "" : n > o ? " up" : " down")}>
@@ -694,7 +694,7 @@ function MyRuns({ approved, asked }) {
       <Counter label={t("도전||Challenges")} value={String(runs.length)} cells={runs.length > 99 ? 3 : 2} />
     </div>
     <div className="stack">{shown.map(r => <Row key={r.run_id} title={t("{0}, {1}연승", [label(r), r.wins])} lamp={r.status === "active" ? t("진행 중") : undefined} sig
-      line={r.status === "active" ? formatDate(r.started_at, { time: true }) : [formatDate(r.started_at, { time: true }), r.ended_at ? t("{0} 끝", [formatDate(r.ended_at, { time: true })]) : ""].filter(Boolean).join(", ")} />)}</div>
+      line={r.status === "active" ? formatDate(r.started_at, { time: true }) : [formatDate(r.started_at, { time: true }), r.ended_at ? t("{0} 끝", [formatDate(r.ended_at, { time: true })]) : ""].filter(Boolean).join(sep())} />)}</div>
     <div className="streak-mine-pager"><Pager page={cur} pages={pages} onGo={setPage} /></div>
   </section>;
 }

@@ -7,7 +7,7 @@ import { championsData, getSubmissionWriteGate } from "../../services/index.js";
 import { STAT_KEYS, STAT_LABELS, TYPE_KO, typeName, dexRecord, moveName, speciesIdentity, spriteUrl, onSpriteError } from "../../services/teamBuilderCore.js";
 import { multiplierMark, teamMatchups } from "../../services/teamTypeChart.js";
 import Button from "../../components/common/Button.jsx";
-import { t } from "../../i18n/t.js";
+import { sep, t } from "../../i18n/t.js";
 
 export function TypeBadges({ types = [] }) {
   return <div className="tb-types">{types.map(type => <span key={type} className={`tb-type type-${championsData.toID(type)}`}>{TYPE_KO[type] || type}</span>)}</div>;
@@ -19,7 +19,7 @@ export function BaseStatStrip({ stats, sortId }) {
   if (!stats) return null;
   const values = { ...stats, bst: STAT_KEYS.reduce((sum, key) => sum + (stats[key] || 0), 0) };
   return (
-    <span className="tb-base-strip" aria-label={t("종족값 {0}, 합계 {1}", [STAT_KEYS.map(key => `${STAT_LABELS[key]} ${stats[key]}`).join(", "), values.bst])}>
+    <span className="tb-base-strip" aria-label={t("종족값 {0}, 합계 {1}", [STAT_KEYS.map(key => `${STAT_LABELS[key]} ${stats[key]}`).join(sep()), values.bst])}>
       {Object.keys(STAT_LETTERS).map(key => <span key={key} className={sortId === key ? "on" : ""} aria-hidden="true"><i>{STAT_LETTERS[key]}</i>{values[key]}</span>)}
     </span>
   );
@@ -259,7 +259,7 @@ export function OfficialSubmissionPanel({
           regulationName || eventContext.regulation_id || t("레귤레이션 확인 필요"),
           cupRuleSummary || eventContext.cup_rule_id || t("추가 룰 없음"),
           eventContext.submission_target_at && t("제출 마감 {0}", [formatDate(eventContext.submission_target_at, { time: true })]),
-        ].filter(Boolean).join(", ")}</p>}
+        ].filter(Boolean).join(sep())}</p>}
       </div>
       {/* an event that takes no party now says why under its name, and nothing it cannot use stands (2026-11-23 audit, Q-15) */}
       {blocked ? <ul className="tb-blocked">{errors.slice(0, 8).map((message, index) => <li className="error" key={`b-${index}`}><Bang />{message}</li>)}</ul>

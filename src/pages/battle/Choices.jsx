@@ -10,7 +10,7 @@ import { SPEED_POWER, currentTypes, movePower, moveType } from "./battleWords.js
 import { estimate, weaker } from "../../services/battleDamage.js";
 import { isInverse } from "../../services/battleService.js";
 import { MonCard, TeamPick } from "./Sets.jsx";
-import { t } from "../../i18n/t.js";
+import { sep, t } from "../../i18n/t.js";
 
 export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () => t("상대||Opponent"), beaten = () => [] }) {
   const [kind, ...rest] = String(key).split(":");
@@ -151,7 +151,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     setAiming(null); setMega(false);
     // the last Pokémon's choice sends the turn at once; the ones before it wait for it
     let i = next.length; while (i < slots.length && passes(i)) i += 1;
-    if (i >= slots.length) send(slots.map((_, k) => next[k] || "pass").join(", "), next.said.filter(Boolean).join(", "));
+    if (i >= slots.length) send(slots.map((_, k) => next[k] || "pass").join(", "), next.said.filter(Boolean).join(sep()));
   };
   const reset = () => { setPicks([]); setMega(false); setAiming(null); };
   // the picker gives the moves' place back as it took it: it dims to the locked light, the moves come up from there

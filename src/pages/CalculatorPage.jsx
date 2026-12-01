@@ -60,7 +60,7 @@ import {
 } from "../services/calculatorCore.js";
 import Button from "../components/common/Button.jsx";
 import { reduced } from "../components/common/motion.js";
-import { t } from "../i18n/t.js";
+import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 
 const REGULATION = REGULATIONS[DEFAULT_REGULATION_ID];
@@ -106,7 +106,7 @@ function Toggle({ on, onChange, children }) {
 }
 
 /* the points a side has spent, read like the draft's "H 32, B 0": only the ones that are not 0 */
-const spLine = side => STAT_KEYS.filter(key => side.sp[key]).map(key => `${STAT_LETTERS[key]} ${side.sp[key]}`).join(", ") || t("포인트 없음");
+const spLine = side => STAT_KEYS.filter(key => side.sp[key]).map(key => `${STAT_LETTERS[key]} ${side.sp[key]}`).join(sep()) || t("포인트 없음");
 const STAT_LETTERS = { hp: "H", atk: "A", def: "B", spa: "C", spd: "D", spe: "S" };
 
 function Stepper({ value, min, max, onChange, label }) {
@@ -510,7 +510,7 @@ function DexView({ pokemon, detailData, display, openPicker, onUse }) {
           <h2 className="t20">{display(pokemon)}</h2>
           <span className="t12 reg dim">{display(pokemon) !== record.name ? `${record.name}, ` : ""}{t("전국도감 {0}", [String(record.num).padStart(4, "0")])}{weight != null ? `, ${t("{0}kg (안다리걸기 위력 {1})", [weight, weightMovePower(weight)])}` : ""}</span>
           <TypeBadges types={record.types} />
-          <span className="t12 reg dim">{t("특성 {0}", [record.abilities.map(ability => abilityName(ability)).join(", ")])}</span>
+          <span className="t12 reg dim">{t("특성 {0}", [record.abilities.map(ability => abilityName(ability)).join(sep())])}</span>
         </div>
       </div>
       <div className="calc-dex-actions">

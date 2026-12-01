@@ -15,7 +15,7 @@ import { listEventBattles } from "../services/battleService.js";
 import { submissionDue } from "../services/submissionDue.js";
 import { applicationsOpen } from "../services/announcementTimes.js";
 import { readBracketSchedule, roundKeyOf, tableWord } from "../services/bracketSchedule.js";
-import { t } from "../i18n/t.js";
+import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 
 const DAY_MS = 86400000;
@@ -194,7 +194,7 @@ export default function HomePage({ data, go, admin, siteFailed = false, onRetryS
       if (!on || !sc) return;
       const at = sc.rounds[roundKeyOf(myNext.id)], table = sc.tables.get(myNext.id);
       const clock = at ? new Date(at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" }) : "";
-      setMyWhere([table ? tableWord(table) : "", clock ? t("{0} 시작", [clock]) : ""].filter(Boolean).join(", ") || null);
+      setMyWhere([table ? tableWord(table) : "", clock ? t("{0} 시작", [clock]) : ""].filter(Boolean).join(sep()) || null);
     }, () => {});
     return () => { on = false; };
   }, [myNext?.id, myNext?.runtimeId, language]);
@@ -215,7 +215,7 @@ export default function HomePage({ data, go, admin, siteFailed = false, onRetryS
   if (now?.today) {
     keys.push(<Key key="today" mark word={t("오늘 대회 진행 중")} sub={t("대진표")} label={t("{0}, 오늘 진행 중, 대진표 보기", [now.name])} onClick={() => go("bracket", myNext ? { eventId: myNext.eventId } : undefined)} />);
     if (now.due) keys.push(<Key key="due" mark={now.due.unit === "시간"} word={t("파티 제출")} sub={now.due.unit === "시간" ? t("{0}시간 남음", [now.due.value]) : t("{0}일 남음", [now.due.value])} onClick={() => go("news", { notice: now.noticeId })} />); // i18n-keep: the unit key submissionDue gives
-    if (myNext) keys.push(<Key key="mine" word={t("내 다음 경기")} sub={[myNext.stage, myNext.opponent ? t("상대 {0}", [myNext.opponent]) : t("상대 결정 전"), myWhere].filter(Boolean).join(", ")}
+    if (myNext) keys.push(<Key key="mine" word={t("내 다음 경기")} sub={[myNext.stage, myNext.opponent ? t("상대 {0}", [myNext.opponent]) : t("상대 결정 전"), myWhere].filter(Boolean).join(sep())}
       onClick={() => go("bracket", { eventId: myNext.eventId, m: myNext.id })} />);
     else if (checkin === "open") keys.push(<Key key="in" word={t("체크인")} onClick={checkIn} />);
     else if (checkin === "done") keys.push(<span key="in" className="ho-key done">{t("체크인 완료")}</span>);

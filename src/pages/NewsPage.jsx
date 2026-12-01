@@ -17,7 +17,7 @@ import { VISITOR_EVENT, accountsReady, myPlayerLink, requestPlayerLink, signInWi
 import { builderRouteSearch, editEventApplication, findApplicantNameRecord, listEventApplications, openEventApplication, playerNameKey, tidyApplicantName, listEventRegistrationSubmissionStatuses, loadPrivateAnswers, resetSubmissionPin, deleteEventRegistration, resolveChampionshipSubmissionEvents } from "../services/index.js";
 import { useItemTitle } from "../components/layout/title.js";
 import { lang } from "../i18n/lang.js";
-import { t } from "../i18n/t.js";
+import { sep, t } from "../i18n/t.js";
 
 /* the sign-up key's words: an operator may write their own, but the admin fills in 참가 신청 by default, and that default is said in the
    reader's language; words the operator wrote stay as written */
@@ -295,7 +295,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
       <div className="stack opens">{upcoming.map(({a:x,facts})=>{
         // the day in full, the closing short (a phone's line holds both): its date while it is ahead, 신청 마감 once it has passed
         const closes=x.form?.closesAt, closed=closes&&applicationsClosed(x.form);
-        const line=[...facts.rows.filter(row=>row[2]==="held").map(([,v])=>v), closes?(closed?t("신청 마감"):t("신청 {0}까지",[formatDate(closes)])):""].filter(Boolean).join(", ");
+        const line=[...facts.rows.filter(row=>row[2]==="held").map(([,v])=>v), closes?(closed?t("신청 마감"):t("신청 {0}까지",[formatDate(closes)])):""].filter(Boolean).join(sep());
         return <Row key={x.id} title={x.form?.eventDraft?.name||x.title} line={line} onClick={()=>openArticle(x.id)}
           value={<span className="num t15">{facts.next.dday===0?t("오늘"):`D-${facts.next.dday}`}</span>} label={`${x.form?.eventDraft?.name||x.title}, ${line}, ${facts.next.dday===0?t("오늘"):t("{0}일 남음",[facts.next.dday])}`}/>;
       })}</div>

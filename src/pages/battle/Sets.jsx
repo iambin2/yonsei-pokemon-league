@@ -6,7 +6,7 @@ import { onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { parseHP, toID } from "../../services/battleLog.js";
 import { LobbyStage, STATUS, nameOf, typesOf } from "./Stage.jsx";
 import { maxPP, moveType } from "./battleWords.js";
-import { t } from "../../i18n/t.js";
+import { sep, t } from "../../i18n/t.js";
 
 /* 파티를 읽는 카드 (DESIGN.md "Battle", The party). 선출 화면과 배틀 중의 파티 정보가 같은 카드를 쓴다.
    내 포켓몬은 엔진이 가져온 그대로(특성, 도구, 네 기술과 남은 PP, 능력치), 상대는 보인 만큼(특성, 도구, 쓴 기술과 쓴 횟수).
@@ -70,7 +70,7 @@ export function MonCard({ res, species, hp, share, status, fainted, ability, ite
    over the court and the near side's under it, nobody out until the battle begins. Until then both sixes stood as two tables of
    cells over an empty page, the one screen of a battle with no stage */
 export function WatchPick({ res, foe, own, foeName, ownName }) {
-  const six = (list, name) => <span className="bt-pv-six" role="img" aria-label={t("{0}의 파티, {1}", [name, list.map(sp => nameOf(res, sp)).join(", ")])}>
+  const six = (list, name) => <span className="bt-pv-six" role="img" aria-label={t("{0}의 파티, {1}", [name, list.map(sp => nameOf(res, sp)).join(sep())])}>
     {list.map((sp, i) => <span key={sp + i} className="bt-foe-cell"><img src={spriteUrl(sp)} alt="" draggable="false" onError={onSpriteError()} /></span>)}
   </span>;
   return <div className="bt-preview board watch">
@@ -148,7 +148,7 @@ export function packedCards(res, inputLog, side) {
 // keeper: a 도전의 탑 gatekeeper's game, whose gatekeeper's cell is decided wherever the six stand
 export function FoeSix({ res, foe, foeName, keeper = false }) {
   return <div className={"bt-pv-strip foe" + (keeper ? " keeper" : "")}>
-    <span className="bt-pv-six" role="img" aria-label={t("{0}의 파티, {1}", [foeName, foe.map(sp => nameOf(res, sp)).join(", ")])}>
+    <span className="bt-pv-six" role="img" aria-label={t("{0}의 파티, {1}", [foeName, foe.map(sp => nameOf(res, sp)).join(sep())])}>
       {foe.map((sp, i) => <span key={sp + i} className="bt-foe-cell"><img src={spriteUrl(sp)} alt="" draggable="false" onError={onSpriteError()} /></span>)}
     </span>
   </div>;
@@ -165,7 +165,7 @@ export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, l
     <div className="bt-pv-stage">
       {!aside && <FoeSix res={res} foe={foe} foeName={foeName} />}
       <div className="bt-pv-room">
-        <LobbyStage ball res={res} leads={leads} doubles={doubles} label={leads.length ? t("경기장, 선두 {0}", [leads.map(sp => nameOf(res, sp)).join(", ")]) : t("경기장||Battlefield")} />
+        <LobbyStage ball res={res} leads={leads} doubles={doubles} label={leads.length ? t("경기장, 선두 {0}", [leads.map(sp => nameOf(res, sp)).join(sep())]) : t("경기장||Battlefield")} />
       </div>
       <div className="bt-pv-strip own">
         <ol className="bt-pv-order" aria-label={t("선출 순서, {0} / {1}", [picks.length, n])}>
@@ -193,7 +193,7 @@ export function PickDock({ res, pokemon, count, picks, setPicks, onSend, toast, 
   const species = i => String(pokemon[i].details).split(", ")[0];
   const go = async () => {
     setSending(true);
-    const went = await onSend(`team ${picks.map(i => i + 1).join(", ")}`, picks.map(i => nameOf(res, species(i))).join(", "));
+    const went = await onSend(`team ${picks.map(i => i + 1).join(", ")}`, picks.map(i => nameOf(res, species(i))).join(sep()));
     setSending(false);
     if (!went) setPicks([]);
   };

@@ -1,6 +1,6 @@
 import { displaySeasonLabel } from "./seasonLabel.js";
 import { parseBoutKey } from "./teamBouts.js";
-import { t } from "../i18n/t.js";
+import { sep, t } from "../i18n/t.js";
 
 const BYE = "\u2205BYE";
 
@@ -33,7 +33,7 @@ export function displayRecordMeta(value) {
     .split("\u00B7") // 데이터에 저장된 규칙 문자열의 구분자
     .map(cleanDisplayValue)
     .filter((token) => token && !INTERNAL_RECORD_CODES.has(token.toLowerCase()))
-    .join(", ");
+    .join(sep());
 }
 
 export function parseParty(value) {

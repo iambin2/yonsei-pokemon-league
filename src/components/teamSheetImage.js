@@ -1,7 +1,7 @@
 import { WORDMARK_PATH } from "./layout/SiteHeader.jsx";
 import { formatDate } from "../services/dateFormat.js";
 import { lang } from "../i18n/lang.js";
-import { t } from "../i18n/t.js";
+import { sep, t } from "../i18n/t.js";
 
 /* 팀 시트 한 장을 PNG로 그린다(쇼다운 팀 이미지와 같은 쓰임). 사이트와 같은 토큰, 같은 글꼴과 워드마크,
    지금 보고 있는 테마 그대로, 리그 연감의 꼴로: 판 없이 바탕 위에, 포켓몬마다 굵은 줄 하나로 열고 항목은 가는 줄로 나눈다.
@@ -146,7 +146,7 @@ export async function renderTeamSheetCanvas(sheet, { title = "", meta = "", auth
   const fy = H - PAD + 4;
   const wm = wordmark(ctx, L, fy, 14, c.fg);
   ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`;
-  ctx.fillText([author ? t("{0} 작성", [author]) : "", formatDate(date.toISOString())].filter(Boolean).join(", "), L + wm + 12, fy - 1);
+  ctx.fillText([author ? t("{0} 작성", [author]) : "", formatDate(date.toISOString())].filter(Boolean).join(sep()), L + wm + 12, fy - 1);
   ctx.textAlign = "right"; ctx.font = `700 13px ${FONT}`; ctx.fillText(t("YPL 팀 빌더"), W - L, fy - 1); ctx.textAlign = "left";
   return cv;
 }

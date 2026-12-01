@@ -8,7 +8,7 @@ import { saveTeamSheetImage } from "../components/teamSheetImage.js";
 import { ShowcaseCompose } from "./BoardPage.jsx";
 import { STAGGER, place } from "../components/common/motion.js";
 import { dotDate, formatDate } from "../services/dateFormat.js";
-import { t } from "../i18n/t.js";
+import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 import { CUP_RULES, DEFAULT_REGULATION_ID, KO, REGULATIONS, TYPE_OPTIONS, resolveRegulationId } from "../data/index.js";
 import { championsData, findSubmissionRegistration, getEvent, getSubmissionWriteGate, listRegistrationSubmissions, submitEventTeamSnapshot } from "../services/index.js";
@@ -924,7 +924,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     setTextSheet(null);
     setLibraryOpen(false);
     const unresolved = restored.filter(member => member.resolutionState === "unresolved").length;
-    const notes = [unresolved && t("{0}마리는 {1}에서 쓸 수 없어 확인이 필요합니다.", [unresolved, regulation.shortName]), skipped.length && t("읽지 못한 줄: {0}", [skipped.slice(0, 4).join(", ")])].filter(Boolean);
+    const notes = [unresolved && t("{0}마리는 {1}에서 쓸 수 없어 확인이 필요합니다.", [unresolved, regulation.shortName]), skipped.length && t("읽지 못한 줄: {0}", [skipped.slice(0, 4).join(sep())])].filter(Boolean);
     if (notes.length) siteAlert(t("{0}마리를 가져왔습니다.", [restored.length]), notes.join(" "));
   }, [team.length, dirty, regulation, detailData]);
   const teamAsText = () => teamToText(serializeMembers(team, { detailData }), { item: id => itemEnglishName(detailData, id), move: id => moveEnglishName(detailData, id) });
@@ -1240,7 +1240,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
             <div><h2 className="t20">{t("포켓몬 선택||step")}</h2></div>
           </div>
           {/* the line keeps its place once both are ready, so the search under it does not rise (2026-11-23 audit, R-13) */}
-          <div className="tb-data-line">{(detailStatus!=="ready"||localizationStatus!=="ready")&&<>{detailStatus==="error"&&<Bang/>}{[detailStatus!=="ready"&&dataStatusText,localizationStatus!=="ready"&&localizationText].filter(Boolean).join(", ")}</>}</div>
+          <div className="tb-data-line">{(detailStatus!=="ready"||localizationStatus!=="ready")&&<>{detailStatus==="error"&&<Bang/>}{[detailStatus!=="ready"&&dataStatusText,localizationStatus!=="ready"&&localizationText].filter(Boolean).join(sep())}</>}</div>
           <div className="tb-search-row">
             <span className="search-input-icon" aria-hidden="true"><Icon n="search" size={20}/></span>
             <input
@@ -1313,7 +1313,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
           <div className="tb-team">
             <div className="tb-team-head">
               <h2 className="t20">{t("팀 구성")}</h2>
-              <span className="t12 reg dim tb-team-state">{/* one state a word: a new team says only that it is new; a saved one says when it has changed since */}{[currentSaved?.name || t("새 팀"), currentSaved && dirty && t("변경사항 있음"), hasWorkingState && draftText].filter(Boolean).join(", ")}</span>
+              <span className="t12 reg dim tb-team-state">{/* one state a word: a new team says only that it is new; a saved one says when it has changed since */}{[currentSaved?.name || t("새 팀"), currentSaved && dirty && t("변경사항 있음"), hasWorkingState && draftText].filter(Boolean).join(sep())}</span>
               <b className="t15 tb-team-count">{team.length} / {regulation.maxTeamSize || 6}</b>
             </div>
             <div className="tb-team-slots">
@@ -1341,7 +1341,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
               <>
                 <div className="tb-editor-head">
                   <h2 className="t20">{displayPokemon(selectedMember.pokemon)}</h2>
-                  {(displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name || selectedDetails?.num != null) && <span className="t12 reg dim">{[displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name && selectedMember.pokemon.name, selectedDetails?.num != null && t("전국도감 #{0}", [String(selectedDetails.num).padStart(4, "0")])].filter(Boolean).join(", ")}</span>}
+                  {(displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name || selectedDetails?.num != null) && <span className="t12 reg dim">{[displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name && selectedMember.pokemon.name, selectedDetails?.num != null && t("전국도감 #{0}", [String(selectedDetails.num).padStart(4, "0")])].filter(Boolean).join(sep())}</span>}
                   <TypeBadges types={selectedDetails?.types || []} />
                 </div>
 

@@ -18,7 +18,7 @@ import Fig from "../../components/common/Fig.jsx";
 import { Bar, Mon } from "../../components/common/Board.jsx";
 import Icon from "../../components/common/Icon.jsx";
 import { trainerName } from "../../i18n/lang.js";
-import { t } from "../../i18n/t.js";
+import { sep, t } from "../../i18n/t.js";
 
 /* 배틀 무대 (DESIGN.md "Battle", The stage). 경기장 위에 두 편이 마주 서고, 각 포켓몬 머리 위에 쇼다운처럼 상태 막대가 뜬다.
    날씨, 필드, 룸, 벽, 설치기는 무대 위에 그대로 남아 보이고, 기록 한 줄마다 stageFx.js의 연출이 돈다.
@@ -637,7 +637,7 @@ export function Roster({ list, slots = 0, label }) {
     {Array.from({ length: Math.max(0, slots - list.length) }, (_, i) => <span key={`e${i}`} className="stand bt-rm none"><i className="floor" /><b className="bt-rm-q">?</b></span>)}
   </span>;
 }
-export const rosterSaid = (res, list) => list.map(m => `${nameOf(res, m.species)}${m.light === "off" ? t(" 쓰러짐") : m.light === "lit" ? t(" 나와 있음") : m.light === "mute" ? t(" 아직 나오지 않음") : ""}${m.status ? ` ${STATUS[m.status]}` : ""}`).join(", ");
+export const rosterSaid = (res, list) => list.map(m => `${nameOf(res, m.species)}${m.light === "off" ? t(" 쓰러짐") : m.light === "lit" ? t(" 나와 있음") : m.light === "mute" ? t(" 아직 나오지 않음") : ""}${m.status ? ` ${STATUS[m.status]}` : ""}`).join(sep());
 
 /* own: our side, whose brought Pokémon (known) we know before they come out; the ones a team preview left at home are not shown, as
    the games show only the party brought. A player opens their own party's sets from it (onParty): the strip itself is the key, its
@@ -919,7 +919,7 @@ function MonInfo({ res, mon, own, onClose }) {
           <Mon src={spriteUrl(mon.species)} className="bt-info-mon" onError={onSpriteError()} />
           <span className="bt-info-id">
             <span className="tb-types">{types.map(typeTag)}</span>
-            <span className="t12 dim">{[`Lv${mon.level || 50}`, mon.gender === "M" ? t("수컷") : mon.gender === "F" ? t("암컷") : ""].filter(Boolean).join(", ")}</span>
+            <span className="t12 dim">{[`Lv${mon.level || 50}`, mon.gender === "M" ? t("수컷") : mon.gender === "F" ? t("암컷") : ""].filter(Boolean).join(sep())}</span>
           </span>
           <span className="bt-info-hp">
             {status && <span className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status]}</span>}

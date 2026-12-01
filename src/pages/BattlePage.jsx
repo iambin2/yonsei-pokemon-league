@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LANGS, setLang, trainerName } from "../i18n/lang.js";
-import { liveRow, t } from "../i18n/t.js";
+import { liveRow, sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 import { DUR, desktop, goOut, handOff, light, lineup, place, reduced, tone } from "../components/common/motion.js";
 import Button from "../components/common/Button.jsx";
@@ -201,7 +201,7 @@ function TeamRows({ teams, value, onChange, res }) {
     {teams.map(team => {
       const on = team.id === value;
       const reg = REGULATIONS[team.regulationId] || team.regulationId;
-      const said = `${team.name}, ${reg}, ${team.members.map(m => res.text.pokedex[m.pokemonId] || m.pokemonName).join(", ")}`;
+      const said = `${team.name}, ${reg}, ${team.members.map(m => res.text.pokedex[m.pokemonId] || m.pokemonName).join(sep())}`;
       return <label key={team.id} className={"bt-team pn" + (on ? " on" : "")}>
         <input type="radio" className="sr-only" name="battle-team" checked={on} onChange={() => onChange(team.id)} aria-label={said} />
         <span className="bt-team-head"><b className="t15">{team.name}</b><span className="t12 reg dim">{reg}</span>{on && <Icon n="check" size={20} />}</span>
@@ -274,7 +274,7 @@ function Lobby({ res, teams, teamId, setTeamId, name, setName, nameError = "", f
   const random = Boolean(team?.random);
   const six = random ? [] : (team?.members || []).map(m => res.detail.pokedex[m.pokemonId]?.name || m.pokemonName);
   const leads = six.slice(0, doubles ? 2 : 1);
-  const stageLabel = random ? t("경기장, 랜덤 파티는 배틀이 열리면 정해집니다.") : team ? `${t("경기장")}, ${leads.map(species => nameOf(res, species)).join(", ")}` : t("빈 경기장");
+  const stageLabel = random ? t("경기장, 랜덤 파티는 배틀이 열리면 정해집니다.") : team ? `${t("경기장")}, ${leads.map(species => nameOf(res, species)).join(sep())}` : t("빈 경기장");
   // the sheet a strip opened: "foe" (상대, 난이도, 형식) or "party" (규정, the parties)
   const [sheet, setSheet] = useState(null);
   /* from 860 what the sheets hold stands open in a column beside the court, as 도전의 탑's side stands beside its tower (2026-11-19,
@@ -907,7 +907,7 @@ export function Waiting({ row, res, team, code, rematch = false, onShare, onCanc
       <div className="bt-lobby bt-lobby-wait">
         <div className="bt-lobby-main">
           {res && <LobbyArena res={res} foe={t("참가 대기")} foeMuted waiting six={six} ours={<b className="bt-trainer">{row.p1_name || t("나")}</b>}>
-            <LobbyStage leads={leads} doubles={doubles} awaiting random={Boolean(team?.random)} label={(leads.length ? t("경기장, {0}, 상대 쪽은 비어 있음", [leads.map(s => nameOf(res, s)).join(", ")]) : t("경기장, 우리 쪽, 상대 쪽은 비어 있음"))} />
+            <LobbyStage leads={leads} doubles={doubles} awaiting random={Boolean(team?.random)} label={(leads.length ? t("경기장, {0}, 상대 쪽은 비어 있음", [leads.map(s => nameOf(res, s)).join(sep())]) : t("경기장, 우리 쪽, 상대 쪽은 비어 있음"))} />
           </LobbyArena>}
           {/* a phone keeps 대기 취소 in the dock beside 링크 공유, 1 to 1.618 as a dialog's two keys; a desktop under it (P-04: on a phone it
               stood under the tab bar) */}
@@ -985,7 +985,7 @@ function OfficialSeat({ eventId, nodeKey, res, onOpen }) {
   return (
     <div className="bt-page">
       <h1 className="page-title">{t("공식 경기")}</h1>
-      <Row title={t("{0} 대 {1}", [match.a, match.b])} line={[match.eventName, match.label].filter(Boolean).join(", ")} lamp={open ? t("진행 중") : null} />
+      <Row title={t("{0} 대 {1}", [match.a, match.b])} line={[match.eventName, match.label].filter(Boolean).join(sep())} lamp={open ? t("진행 중") : null} />
       {match.decided
         ? <Empty title={t("이미 승자가 정해진 경기입니다.")} desc={t("대진표에서 결과를 확인해 주세요.")} />
         : <>

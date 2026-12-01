@@ -33,6 +33,9 @@ export function t(ko, values) {
 
 /* a line with marked-up values: rich(t("{0}연승, {1}회 도전"), [<b key="w">{wins}</b>, <b key="r">{runs}</b>]) is the line's words with
    each value in its place (t() leaves the holes when it gets no values), for React to draw */
+// the separator a list's items take in the reader's language: ", " in Korean and English, "、" in Japanese
+export const sep = () => t(", ||list separator");
+
 export const rich = (text, values) => text.split(/\{(\d+)(?::\w+)?\}/).map((part, i) => (i % 2 ? values[part] : part)).filter(part => part !== "");
 
 /* a [key, label, …] row of a choice list made once at import, whose labels read the language when they are read:

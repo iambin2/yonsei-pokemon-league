@@ -4,7 +4,7 @@ import { splitTeams } from "../services/teamSplit.js";
 import { flushSync } from "react-dom";
 import { backWith, popHandlers, pushHistory } from "../components/layout/history.js";
 import { formatDate } from "../services/dateFormat.js";
-import { t } from "../i18n/t.js";
+import { sep, t } from "../i18n/t.js";
 import { Button, Dropdown, Empty, ErrorNote, Field, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Prose, STAGGER, Segmented, siteAlert, siteConfirm, sitePrompt, transition } from "../components/index.js";
 import { BackLink, Counter, Dock, Lead, Mon, Row, SectionHead, Status, Steps, TabsLine, Toast, useArrival } from "../components/common/Board.jsx";
 import { reduced } from "../components/common/motion.js";
@@ -128,8 +128,8 @@ async function downloadChampionPng(b,res,nameOf){
 
   // 챔피언 이름
   const champ=nameOf(res.champ); const part=(b.participants||[]).find(p=>p.id===res.champ);
-  let party=""; if(b.mode==="team"){ party=(part?.members||[]).join(", "); }
-  else if(part?.party){ party=part.party.split(/[,\n]/).map(x=>x.trim()).filter(Boolean).join(", "); }
+  let party=""; if(b.mode==="team"){ party=(part?.members||[]).join(sep()); }
+  else if(part?.party){ party=part.party.split(/[,\n]/).map(x=>x.trim()).filter(Boolean).join(sep()); }
   ctx.font=`700 136px ${BKF}`; const champTxt=bkClip(ctx,champ,W-180); const cw=ctx.measureText(champTxt).width;
   ctx.fillStyle=BKC.ink; ctx.fillText(champTxt,W/2,420);
 
@@ -290,7 +290,6 @@ const sideScore=(m,side)=>seriesScore(m,side)??(side==="a"?m.scoreA:m.scoreB)??n
 /* an entry the operators marked as having left the event (docs/db/handover_features.sql) says so first */
 const lossWord=(battle,m)=>m?.departed==="disqualified"?t("실격"):m?.departed==="withdrew"?t("기권"):battle?.ended_by==="forfeit"?t("기권"):battle?.ended_by==="timeout"?t("시간 초과"):t("불참");
 // the parts of a line said one after another (、 in Japanese)
-const sep=()=>t(", ||list separator");
 /* 나: a signed-in trainer's own name carries the records' league tag form after it (DESIGN.md "Records"), here 나 with its square lit */
 const MeTag=()=><span className="tb-type mb-me">{t("나")}</span>;
 /* the account's player as an entry of this bracket: approved links only (docs/db/player_accounts.sql); signed out or unlinked, none */
@@ -932,7 +931,7 @@ function GroupStageBoard({b,admin,busy,run,nameOf,battles,startable,refresh}){
   const roundRobin = {sp:slot=>slot?.pid};
   const renderMatch=(match,editable)=><div className="stack pn" key={match.id} data-match={match.id}>
     <Row title={`${nameOf(match.a.pid)} vs ${nameOf(match.b.pid)}`} line={!match.winner?t("경기 전"):[t("승자 {0}",[nameOf(match[match.winner].pid)]),
-      match.forfeit?`${nameOf(match[match.winner==="a"?"b":"a"].pid)} ${lossWord(battleForMatch(battles,match.id,[match.a.pid,match.b.pid]),match)}`:match.scoreA!=null?`${match.scoreA}:${match.scoreB}`:null].filter(Boolean).join(", ")}/>
+      match.forfeit?`${nameOf(match[match.winner==="a"?"b":"a"].pid)} ${lossWord(battleForMatch(battles,match.id,[match.a.pid,match.b.pid]),match)}`:match.scoreA!=null?`${match.scoreA}:${match.scoreB}`:null].filter(Boolean).join(sep())}/>
     {editable&&<div className="stack bk-pick">
       {["a","b"].map(side=><Button key={side} variant={match.winner===side?"main":"second"} disabled={busy}
         onClick={()=>run(()=>setGroupStageWinner(b,match,match.winner===side?null:match[side].pid))}>
@@ -1190,7 +1189,7 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
     if(match.winner){
       const cleared=clearedByPick(b,matchId,side);
       if(cleared.length){
-        const stages=[...new Set(cleared.map(id=>matchStage(b,id)).filter(Boolean))].join(", ");
+        const stages=[...new Set(cleared.map(id=>matchStage(b,id)).filter(Boolean))].join(sep());
         const cancel=match.winner===side;
         if(!(await siteConfirm({title:cancel?"승자 취소":"승자 바꾸기",body:`이 경기의 승자를 ${cancel?"취소하면":"바꾸면"} 이어진 경기 ${cleared.length}개의 결과가 지워집니다${stages?` (${stages})`:""}. 지운 결과는 다시 입력해야 합니다.`,confirmLabel:cancel?"승자 취소":"바꾸기",danger:true})))return; // i18n-keep: 관리자만 봄
       }

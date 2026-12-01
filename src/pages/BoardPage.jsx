@@ -23,7 +23,7 @@ import { useItemTitle } from "../components/layout/title.js";
 import { viewHref } from "../services/appRouting.js";
 import { visitorSignedIn } from "../services/visitorAuth.js";
 import { useAccount } from "../components/common/useMe.js";
-import { liveRow, t } from "../i18n/t.js";
+import { liveRow, sep, t } from "../i18n/t.js";
 
 const PAGE_SIZE = 8;
 /* 글 본문의 한도. 서버는 한 글을 32KB로 받으므로(visitor_gates.sql) 한글 8000자와 파티 여섯 마리가 함께 들어간다 */
@@ -279,7 +279,7 @@ function FreeBoard({ admin, flash, tabs }){
         <header className="bd-art-head">
           <BackLink to={t("게시판")} onClick={closePost}/>
           <h1 className="t32 bd-title-h" data-vt={"b-"+p.id}>{p.title||p.body||t("(제목 없음)")}</h1>
-          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[p.secret&&t("관리자 전용"),p.nick].filter(Boolean).join(", ")}{p.createdAt&&<>, <DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><button className="bd-act t12" onClick={()=>editPost(p)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>delPost(p)}>{t("삭제")}</button>{reportOn&&<button className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}</p>
+          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[p.secret&&t("관리자 전용"),p.nick].filter(Boolean).join(sep())}{p.createdAt&&<>, <DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><button className="bd-act t12" onClick={()=>editPost(p)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>delPost(p)}>{t("삭제")}</button>{reportOn&&<button className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}</p>
         </header>
         {(p.body||p.link)&&<div className="bd-body">
           {p.body&&<Prose text={p.body}/>}
@@ -330,7 +330,7 @@ const formatOf=post=>post?.format==="double"?"double":"single";
 export function ruleSummary(team){
   const reg=REGULATIONS[team?.regulationId]; const cup=CUP_RULES[team?.cupRuleId];
   const type=TYPE_OPTIONS.find(t=>t.id===team?.cupRuleSettings?.assignedType);
-  return [reg?.name,cup&&cup.kind!=="none"?`${cup.name}${type?" "+typeName(type):""}`:""].filter(Boolean).join(", ");
+  return [reg?.name,cup&&cup.kind!=="none"?`${cup.name}${type?" "+typeName(type):""}`:""].filter(Boolean).join(sep());
 }
 function PartySprites({ members=[], big=false }){
   return <span className={"sc-sprites"+(big?" big":"")} aria-hidden="true">
@@ -468,7 +468,7 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
   const saveEdit=async v=>{ const next=editing.cap?{...v,body:v.body.slice(0,BODY_MAX)}:v; if(await run(()=>patchCommunityItem(SHOWCASE_KEY,editing.id,{...next,editedAt:new Date().toISOString()},{pin:editing.pin}),t("수정했습니다."))) setEditing(null); };
   const [imageBusy,setImageBusy]=useState(false);
   const saveImage=async(post,sheet)=>{ if(imageBusy)return; setImageBusy(true);
-    try{ const r=await saveTeamSheetImage(sheet,{title:post.title,meta:[FORMAT_LABEL[formatOf(post)],ruleSummary(post.team),t("{0}마리",[sheet.length])].join(", "),author:post.nick,date:new Date(post.createdAt)}); if(r==="downloaded")flash(t("이미지를 저장했습니다.")); }
+    try{ const r=await saveTeamSheetImage(sheet,{title:post.title,meta:[FORMAT_LABEL[formatOf(post)],ruleSummary(post.team),t("{0}마리",[sheet.length])].join(sep()),author:post.nick,date:new Date(post.createdAt)}); if(r==="downloaded")flash(t("이미지를 저장했습니다.")); }
     catch(error){ siteAlert(t("이미지를 만들지 못했습니다."),error?.message||t("잠시 뒤 다시 시도해 주세요.")); } finally{ setImageBusy(false); } };
   const share=async(post)=>{ const r=await shareLink({view:"board",tab:post.kind,...(formatOf(post)==="double"&&{format:"double"}),post:post.id},post.title); if(r==="copied")flash(t("주소를 복사했습니다.")); };
 
@@ -484,7 +484,7 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
         <header className="bd-art-head">
           <BackLink to={label} onClick={closePost}/>
           <h1 className="t32 bd-title-h" data-vt={"s-"+p.id}>{p.title}</h1>
-          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[label,FORMAT_LABEL[formatOf(p)],ruleSummary(p.team),p.nick].filter(Boolean).join(", ")}{p.createdAt&&<>, <DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><button className="bd-act t12" onClick={()=>editPost(p)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>delPost(p)}>{t("삭제")}</button>{reportOn&&<button className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}</p>
+          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[label,FORMAT_LABEL[formatOf(p)],ruleSummary(p.team),p.nick].filter(Boolean).join(sep())}{p.createdAt&&<>, <DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><button className="bd-act t12" onClick={()=>editPost(p)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>delPost(p)}>{t("삭제")}</button>{reportOn&&<button className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}</p>
         </header>
         {!one&&<div className="bd-six">{(p.team?.members||[]).map((m,i)=>{ const name=(sheet[i]?.name)||m.pokemonName;
           return <button type="button" className="pn stand bd-cell" key={i} onClick={()=>toCase(i)} aria-label={t("{0} 세팅 보기",[name])}><Mon src={spriteUrl(m.pokemonName)}/><span className="floor bd-band"><b className="t15">{name}</b></span></button>; })}</div>}
@@ -524,9 +524,9 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
         ? <Empty title={t("검색 결과가 없습니다.")}/>
         : <Empty title={t("아직 {0} {1} 글이 없습니다.",[FORMAT_LABEL[format],label])}/>)}
       {shown.map(post=>{ const cc=(post.comments||[]).length; const d=dotDay(post.createdAt);
-        const by=[post.nick,kind==="party"?REGULATIONS[post.team?.regulationId]?.shortName:post.names?.[0]].filter(Boolean).join(", ");
+        const by=[post.nick,kind==="party"?REGULATIONS[post.team?.regulationId]?.shortName:post.names?.[0]].filter(Boolean).join(sep());
         // 기록의 파티 줄과 같은 꼴: 제목과 회색 줄, 그리고 그림(파티는 여섯, 샘플은 한 마리를 앞에)
-        return <button type="button" className={"pn bd-post"+(kind==="sample"?" one":"")} key={post.id} onClick={()=>openPost(post.id)} aria-label={[post.title,by,d&&`${d.day} ${d.weekday}`,cc>0&&t("댓글 {0}",[cc])].filter(Boolean).join(", ")}>
+        return <button type="button" className={"pn bd-post"+(kind==="sample"?" one":"")} key={post.id} onClick={()=>openPost(post.id)} aria-label={[post.title,by,d&&`${d.day} ${d.weekday}`,cc>0&&t("댓글 {0}",[cc])].filter(Boolean).join(sep())}>
           <span className="bd-post-top"><b className="t15" data-vt={"s-"+post.id}>{post.title}</b><span className="t12 dim reg">{by}{by&&d&&", "}{d&&<><span className="num">{d.day}</span> {d.weekday}</>}</span></span>
           <span className="bd-minis" aria-hidden="true">{(post.team?.members||[]).map((m,i)=><span className="stand bd-mini" key={i}><i className="floor"/><Mon src={spriteUrl(m.pokemonName)} small/></span>)}</span>
           {cc>0&&<span className="bd-post-cc"><span className="t12 dim">{t("댓글 {0}",[cc])}</span></span>}

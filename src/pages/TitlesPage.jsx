@@ -11,7 +11,7 @@ import { displaySeasonLabel, generationText } from "../services/seasonLabel.js";
 import { REGIONS, TITLE_TYPES, championMedal, generationOfTitle, ownMedal, regionMedal, regionName, regionOfTitle, titleWord, typeMedal, typeOfTitle, typeWord } from "../services/titleLooks.js";
 import { championOfLabel, generationUnit, orderUnit } from "../services/hallOfFamePresentation.js";
 import { useItemTitle } from "../components/layout/title.js";
-import { t } from "../i18n/t.js";
+import { sep, t } from "../i18n/t.js";
 
 /* ============================== TITLES ==============================
    (DESIGN.md "Titles and hall of fame", 2026-11-13) 모든 칭호는 메달이고, 칭호 페이지는 채워 갈 메달 도감이다.
@@ -45,7 +45,7 @@ function ChampionLine({ medals, desk }) {
     <span className="tl-gen"><Fig value={String(m.gen)} h={m.reign ? (desk ? 136 : 84) : (desk ? 52 : 32)} /><span className="t12 dim">{generationUnit(m.gen)}</span></span>
     <Medal spec={m.spec} off={!m.on} big={bigAt(m.reign ? (desk ? 204 : 132) : (desk ? 120 : 84))} />
     <span className="tl-rmain"><b className={m.reign ? "t32" : "t20"}>{m.name}</b>
-      {(m.reign || m.season) && <span className="t12 dim">{[m.reign && t("현 챔피언"), m.season].filter(Boolean).join(", ")}</span>}</span>
+      {(m.reign || m.season) && <span className="t12 dim">{[m.reign && t("현 챔피언"), m.season].filter(Boolean).join(sep())}</span>}</span>
   </button>)}</LitBoard>;
 }
 
@@ -85,27 +85,27 @@ function groupMedals(group, items, open, champions, partnerMedalOf, ownOpts) {
     const reign = Math.max(0, ...hung.filter(x => holdersOf(x.item).length).map(x => x.gen));
     const seasonOf = gen => { const c = (champions || []).find(x => parseInt(generationText(x.gen), 10) === gen); return c ? (c.slabel ? displaySeasonLabel(c.slabel) : t("시즌 {0}", [c.season])) : ""; };
     return hung.map(({ item, gen }) => {
-      const who = holdersOf(item).join(", "), season = seasonOf(gen), now = gen === reign;
+      const who = holdersOf(item).join(sep()), season = seasonOf(gen), now = gen === reign;
       return medal(item, { key: `g${gen}`, gen, season, n: 0, name: who || t("{0}대", [gen]), sub: now ? t("현 챔피언") : season, reign: now, spec: championMedal(gen),
         label: `${t("{0}대 챔피언", [gen])} ${who || t("없음")}${season ? `, ${season}` : ""}${now ? `, ${t("현 챔피언")}` : ""}` });
     });
   }
   if (group.key === "type") {
     const by = new Map(items.map(item => [typeOfTitle(item.name), item]));
-    return TITLE_TYPES.map(type => medal(by.get(type.id), { key: type.id, name: typeWord(type.id), spec: typeMedal(type.id), label: `${t("{0} 엑스퍼트", [typeWord(type.id)])}${holdersOf(by.get(type.id)).length ? `, ${holdersOf(by.get(type.id)).join(", ")}` : `, ${t("없음")}`}` }));
+    return TITLE_TYPES.map(type => medal(by.get(type.id), { key: type.id, name: typeWord(type.id), spec: typeMedal(type.id), label: `${t("{0} 엑스퍼트", [typeWord(type.id)])}${holdersOf(by.get(type.id)).length ? `, ${holdersOf(by.get(type.id)).join(sep())}` : `, ${t("없음")}`}` }));
   }
   if (group.key === "region") {
     const by = new Map(items.map(item => [regionOfTitle(item.name), item]));
-    return REGIONS.map(([r]) => medal(by.get(r), { key: r, name: regionName(r), gen: REGION_GEN[r], spec: regionMedal(r), label: `${t("{0} 엘리트", [regionName(r)])}${holdersOf(by.get(r)).length ? `, ${holdersOf(by.get(r)).join(", ")}` : `, ${t("없음")}`}` }));
+    return REGIONS.map(([r]) => medal(by.get(r), { key: r, name: regionName(r), gen: REGION_GEN[r], spec: regionMedal(r), label: `${t("{0} 엘리트", [regionName(r)])}${holdersOf(by.get(r)).length ? `, ${holdersOf(by.get(r)).join(sep())}` : `, ${t("없음")}`}` }));
   }
   if (group.key === "partner") {
     /* 파트너는 거꾸로 적힌다: 항목의 이름이 트레이너, holders 가 포켓몬. 같은 포켓몬은 메달 하나에 그 트레이너들이 함께 선다. */
     const by = new Map();
     items.forEach(item => holdersOf(item).forEach(p => { const g = by.get(p) || { item, trainers: [] }; g.trainers.push(item.name); by.set(p, g); }));
     return [...by].map(([p, g]) => ({ key: p, item: g.item, trainers: g.trainers, on: true, n: g.trainers.length, name: p, onClick: open(g.item, { pokemon: p, trainers: g.trainers }),
-      spec: partnerMedalOf ? partnerMedalOf(p) : null, label: t("{0}의 파트너 {1}", [g.trainers.join(", "), p]) }));
+      spec: partnerMedalOf ? partnerMedalOf(p) : null, label: t("{0}의 파트너 {1}", [g.trainers.join(sep()), p]) }));
   }
-  return items.map(item => medal(item, { key: item.name, name: titleWord(item.name), spec: ownMedal(item, ownOpts), label: `${titleWord(item.name)}${holdersOf(item).length ? `, ${holdersOf(item).join(", ")}` : `, ${t("없음")}`}` }));
+  return items.map(item => medal(item, { key: item.name, name: titleWord(item.name), spec: ownMedal(item, ownOpts), label: `${titleWord(item.name)}${holdersOf(item).length ? `, ${holdersOf(item).join(sep())}` : `, ${t("없음")}`}` }));
 }
 
 /* 칭호의 시트: 그 칭호의 메달과 조건, 주인 수, 주인을 받은 순서대로. 이름을 누르면 그 트레이너의 기록. */

@@ -14,7 +14,7 @@ import { createBattleReader } from "../../services/battleLog.js";
 import { formatDate } from "../../services/dateFormat.js";
 import { stopIndex } from "../../services/battleReplay.js";
 import { trainerName } from "../../i18n/lang.js";
-import { rich, t } from "../../i18n/t.js";
+import { rich, sep, t } from "../../i18n/t.js";
 
 /* 리플레이와 다시 찾기 (DESIGN.md "Battle", Replay; Finding a battle again).
    끝난 배틀은 무대 아래의 리플레이 줄로 이전 턴, 재생, 다음 턴을 오가고, 무대의 바닥선을 끌어 원하는 턴으로 간다. */
@@ -98,7 +98,7 @@ export function downloadReplay({ row, log, res, perspective, names }) {
 }
 
 /* ---------- finding a battle again: the ones being played now, and the ones this device played or watched ---------- */
-const kindLine = b => [b.kind === "official" ? t("공식") : t("친선"), formatWord(b.format_id), formatDate(b.updated_at), b.turn ? t("{0}턴||{0} turns", [b.turn]) : ""].filter(Boolean).join(", ");
+const kindLine = b => [b.kind === "official" ? t("공식") : t("친선"), formatWord(b.format_id), formatDate(b.updated_at), b.turn ? t("{0}턴||{0} turns", [b.turn]) : ""].filter(Boolean).join(sep());
 const endedBy = b => endedByLine(b);
 const vs = b => (b.p2_name ? t("{0} 대 {1}", [b.p1_name, trainerName(b.p2_name)]) : t("{0} 대 상대 대기", [b.p1_name]));
 function result(b) {
@@ -113,7 +113,7 @@ function result(b) {
 function BattleRows({ rows, onOpen }) {
   return <div className="stack">
     {rows.map(b => <Row key={b.id} title={vs(b)}
-      line={[kindLine(b), endedBy(b)].filter(Boolean).join(", ")}
+      line={[kindLine(b), endedBy(b)].filter(Boolean).join(sep())}
       value={result(b)} onClick={() => onOpen(b.id)}
       label={`${vs(b)}, ${b.status === "active" ? t("관전") : b.status === "ended" ? t("리플레이 보기") : t("열기||Open")}`} />)}
   </div>;
@@ -172,7 +172,7 @@ export function BattleLists({ onOpen, onCleared }) {
           {shown.map(b => {
             const can = mayForget(b), on = picked.has(b.id);
             return <Row key={b.id} className={"bt-pickrow" + (can ? "" : " off")} title={vs(b)}
-              line={[kindLine(b), endedBy(b)].filter(Boolean).join(", ")}
+              line={[kindLine(b), endedBy(b)].filter(Boolean).join(sep())}
               lead={can ? <span className={"box" + (on ? " on" : "")} aria-hidden="true">{on && <Icon n="check" size={16} />}</span> : <span className="box box--none" aria-hidden="true" />}
               value={result(b)} onClick={can ? () => toggle(b.id) : undefined}
               label={can ? `${vs(b)}, ${on ? t("선택됨") : t("선택 안 됨")}` : undefined} />;

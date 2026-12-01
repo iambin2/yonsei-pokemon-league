@@ -13,7 +13,7 @@ import { matchStage } from "../../services/recordsAnalytics.js";
 import { gameWords, runTrack } from "../../services/streak.js";
 import { Roster, rosterSaid, sceneOf } from "./Stage.jsx";
 import { trainerName } from "../../i18n/lang.js";
-import { t } from "../../i18n/t.js";
+import { sep, t } from "../../i18n/t.js";
 
 /* 중계 (DESIGN.md "Battle", 중계, 2026-11-07): every battle being played now, on a page of its own beside 방 목록. A match is shown,
    not listed: each is the arena's own frame without its stage, a head (the amber lamp, what it is, the turn) over the two strips,
@@ -81,7 +81,7 @@ export function useLabels(rows) {
   }, [official, streak]);
   return labels;
 }
-const context = (row, label) => [label, formatWord(row.format_id)].filter(Boolean).join(", ");
+const context = (row, label) => [label, formatWord(row.format_id)].filter(Boolean).join(sep());
 
 export function LiveCard({ res, row, label, lead = false, onOpen }) {
   const { p1, p2, turn } = useMemo(() => sidesOf(res, row), [res, row]);

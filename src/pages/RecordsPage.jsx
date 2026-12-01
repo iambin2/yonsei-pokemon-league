@@ -33,7 +33,7 @@ import { VISITOR_EVENT, accountsKnown, accountsReady, myPlayerLink, requestPlaye
 import { useItemTitle } from "../components/layout/title.js";
 import { useMe } from "../components/common/useMe.js";
 import AccountKeys from "../components/AccountKeys.jsx";
-import { liveRow, rich, t } from "../i18n/t.js";
+import { liveRow, rich, sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 
 /* 사이트 배틀로 치른 공식 경기(DESIGN.md "Battle"): 트레이너의 배틀 이력과 포켓몬의 실제 선출, 선봉, 승률.
@@ -57,7 +57,7 @@ function TrainerBattles({ playerIds, go }) {
         const won = b.winner === mine;
         const result = b.winner === "tie" ? t("무승부") : won ? t("승리") : t("패배");
         return <Row key={b.id} title={t("상대 {0}", [mine === "p1" ? b.p2_name : b.p1_name])}
-          line={[formatDate(b.updated_at), t("{0}턴||turns", [b.turn]), endedByLine(b)].filter(Boolean).join(", ")}
+          line={[formatDate(b.updated_at), t("{0}턴||turns", [b.turn]), endedByLine(b)].filter(Boolean).join(sep())}
           value={<span className={"rc-place t12" + (won ? " inv" : " dim")}>{result}</span>}
           label={t("상대 {0}, {1}, 리플레이 보기", [mine === "p1" ? b.p2_name : b.p1_name, result])}
           onClick={() => { if (go) go("battle", { battle: b.id }); else window.location.search = battleHref(b.id); }} />;
@@ -127,7 +127,7 @@ function PartySheet({ open, onClose, onTrainer }) {
   const sheet = rosterSheet(roster, display, set);
   return (
     // a party is six and takes the content's width; a sample is one case, which keeps the sheet's own 576 instead of leaving the right empty
-    <Modal title={set ? t("{0}의 샘플", [roster.owner]) : t("{0}의 파티", [roster.owner])} hint={[rosterTitle(roster), formatDate(roster.date)].filter(Boolean).join(", ")} className={"rc-sheet" + (set ? "" : " wide")} onClose={onClose}>
+    <Modal title={set ? t("{0}의 샘플", [roster.owner]) : t("{0}의 파티", [roster.owner])} hint={[rosterTitle(roster), formatDate(roster.date)].filter(Boolean).join(sep())} className={"rc-sheet" + (set ? "" : " wide")} onClose={onClose}>
       {!detailed && <>
         <div className="rc-six">{rosterParty(roster).map((m, i) => <span className="pn stand rc-cell" key={i}><Mon src={m.img} /><span className="floor rc-band t12">{m.name}</span></span>)}</div>
         <p className="rc-lead-note">{t("이 파티는 포켓몬 구성만 기록되어 있습니다.")}</p>
@@ -276,7 +276,7 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
 
 /* 트레이너 시트의 머리 아래 한 줄: 참가 횟수와 가진 챔피언 세대 */
 function trainerHint(profile) {
-  return [trainerLeague(profile) === "master" ? t("마스터") : t("루키"), t("참가 {0}회", [profile.history.length]), ...profile.champions.map((c) => championOfLabel(c.gen))].join(", ");
+  return [trainerLeague(profile) === "master" ? t("마스터") : t("루키"), t("참가 {0}회", [profile.history.length]), ...profile.champions.map((c) => championOfLabel(c.gen))].join(sep());
 }
 
 /* 주소의 한 칸을 쓰거나 지운다. 지금 기록 항목을 바꿀 뿐 새 항목을 쌓지 않는다. */
@@ -535,7 +535,7 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
               const teamName = displayTeamName(event.teamName);
               const rule = displayRecordMeta(event.rule);
               const label = event.resultLabel || placementLabel(event.placement, event.team);
-              const meta = [formatDate(event.date, yearly ? { now: new Date(0) } : undefined), event.season, teamName, rule].filter(Boolean).join(", ");
+              const meta = [formatDate(event.date, yearly ? { now: new Date(0) } : undefined), event.season, teamName, rule].filter(Boolean).join(sep());
               const roster = rosterOf(event);
               return <Row key={`${event.id}:${event.playerId || profile.playerId || profile.key}:${event.placement}`}
                 title={event.championSeries ? t("챔피언스 시리즈") : event.eventName || recordRoundTitle(event.tournamentName, event.round)}
@@ -554,8 +554,8 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
         <SectionHead id="rc-party-h" title={t("사용한 파티 {0}개", [parties.length])} />
         <div className="stack">
           {(allParties ? parties : parties.slice(0, 4)).map((roster) => (
-            <button type="button" key={roster.id || roster.snapshotId} className="pn rc-party-row" onClick={() => onParty({ roster })} aria-label={t("{0} 파티 보기, {1}", [rosterTitle(roster), (roster.pokemon || []).join(", ")])}>
-              <span className="rc-party-who"><b className="t15">{rosterTitle(roster)}</b><span className="t12 dim">{[formatDate(roster.date), roster.team && displayTeamName(roster.teamName)].filter(Boolean).join(", ")}</span></span>
+            <button type="button" key={roster.id || roster.snapshotId} className="pn rc-party-row" onClick={() => onParty({ roster })} aria-label={t("{0} 파티 보기, {1}", [rosterTitle(roster), (roster.pokemon || []).join(sep())])}>
+              <span className="rc-party-who"><b className="t15">{rosterTitle(roster)}</b><span className="t12 dim">{[formatDate(roster.date), roster.team && displayTeamName(roster.teamName)].filter(Boolean).join(sep())}</span></span>
               <span className="rc-party-six" aria-hidden="true">{rosterParty(roster).map((m, k) => <span className="stand rc-party-mon" key={k}><i className="floor" /><Mon src={m.img} small /></span>)}</span>
             </button>
           ))}
@@ -817,7 +817,7 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
     const rl = championSeries ? "" : r.round || "";
     const title = championSeries ? t("챔피언스 시리즈") : r.eventName || (!rl ? leagueTitle(tour.label) : /^\d+$/.test(String(rl)) ? t("{0}회 {1}", [rl, leagueTitle(tour.label)]) : `${rl} ${leagueTitle(tour.label)}`);
     const meta = [formatDate(r.date), r.season, championshipEmphasis && t("챔피언스 시리즈"), r.team && t("팀전"), rule]
-      .filter((part, i, all) => part && !title.includes(part) && all.indexOf(part) === i).join(", ");
+      .filter((part, i, all) => part && !title.includes(part) && all.indexOf(part) === i).join(sep());
     const head = <span className="r2-head"><span className="r2-title">{title}</span>{meta && <span className="r2-meta">{meta}</span>}</span>;
     /* 순위마다 한 줄: 왼쪽은 순위의 말(작게, 흐리게), 오른쪽은 이름(우승은 20). 팀전은 팀마다 줄을 나눈다. */
     const resultLines = (lines) => (
@@ -834,7 +834,7 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
                   : <span key={`${name}:${n}`} className={cls}>{name}</span>;
               })}
               {/* a team's members always take the line under its name, as a grey line with commas, so no strip wraps differently */}
-              {entry.members?.length > 0 && <span className="r2-mems">{entry.members.join(", ")}</span>}
+              {entry.members?.length > 0 && <span className="r2-mems">{entry.members.join(sep())}</span>}
             </span>
           </div>
         )))}
@@ -867,11 +867,11 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
             <FoldOut as="ul" className="records-round-detail stack">
               {partyRows.map((row, index) => {
                 const roster = row.roster?.pokemon?.length ? row.roster : null;
-                const line = [row.label, row.teamName && displayTeamName(row.teamName), !roster && t("파티 미제출")].filter(Boolean).join(", ");
+                const line = [row.label, row.teamName && displayTeamName(row.teamName), !roster && t("파티 미제출")].filter(Boolean).join(sep());
                 // 파티는 이름 대신 여섯 마리의 그림으로 읽는다. 이름은 읽는 사람을 위해 라벨에 남긴다.
                 const Box = roster ? "button" : "div";
                 return <li key={`${row.placement}:${row.name}:${index}`}>
-                  <Box {...(roster ? { type: "button", onClick: () => onParty({ roster }), "aria-label": t("{0} 파티 보기, {1}||person", [row.name, (roster.pokemon || []).join(", ")]) } : {})} className="pn rc-party-row">
+                  <Box {...(roster ? { type: "button", onClick: () => onParty({ roster }), "aria-label": t("{0} 파티 보기, {1}||person", [row.name, (roster.pokemon || []).join(sep())]) } : {})} className="pn rc-party-row">
                     <span className="rc-party-who"><b className="t15">{row.name}</b><span className="t12 dim">{line}</span></span>
                     {roster && <span className="rc-party-six" aria-hidden="true">{rosterParty(roster).map((m, k) => <span className="stand rc-party-mon" key={k}><i className="floor" /><Mon src={m.img} small /></span>)}</span>}
                   </Box>
@@ -1107,7 +1107,7 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
           <SectionHead id="rc-pk-sm-h" title={t("사용한 샘플")} />
           <div className="stack">
             {(more ? samples : samples.slice(0, 8)).map(({ roster, set }) => (
-              <Row key={roster.id} title={roster.owner} line={[formatDate(roster.date), rosterTitle(roster), ...(detail ? [set.item_id && itemName(detail, set.item_id), set.ability_id && abilityName(set.ability_id)] : [])].filter(Boolean).join(", ")} onClick={() => onParty({ roster, set })} />
+              <Row key={roster.id} title={roster.owner} line={[formatDate(roster.date), rosterTitle(roster), ...(detail ? [set.item_id && itemName(detail, set.item_id), set.ability_id && abilityName(set.ability_id)] : [])].filter(Boolean).join(sep())} onClick={() => onParty({ roster, set })} />
             ))}
           </div>
           {!more && samples.length > 8 && <div className="rc-more"><Button variant="second" line onClick={() => setMore(true)}>{t("{0}개 전체 보기", [samples.length])}</Button></div>}
