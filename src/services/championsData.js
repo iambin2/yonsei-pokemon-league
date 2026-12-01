@@ -1,3 +1,4 @@
+import { lang } from "../i18n/lang.js";
 const MB_ONLY_ITEM_IDS = new Set([
   // Regulation M-B newly added standard held items.
   'widelens', 'muscleband', 'wiseglasses', 'expertbelt', 'lightclay',
@@ -259,12 +260,16 @@ async function load() {
   return { pokedex, learnsets, moves, items };
 }
 
-// { koreanById: Map(dex number → 한국어), koreanByEnglish: Map(English key → 한국어) }
-async function loadSpeciesNames() {
+/* { koreanById: Map(dex number → name), koreanByEnglish: Map(English key → name) } in the reader's language (src/i18n/lang.js):
+   Korean as before, Japanese from speciesNames.japaneseById / japaneseByEnglish, and English empty, so every reader of these maps
+   falls back to the Showdown name it already holds. The maps keep their old names so their readers stay as they were; a screen that
+   keeps them in state loads them again when the language changes (useLang in its effect's deps). */
+async function loadSpeciesNames(language = lang()) {
   const { speciesNames } = JSON.parse(await fetchData());
+  const pick = language === "ja" ? ["japaneseById", "japaneseByEnglish"] : language === "en" ? [] : ["koreanById", "koreanByEnglish"];
   return {
-    koreanById: new Map(Object.entries(speciesNames.koreanById)),
-    koreanByEnglish: new Map(Object.entries(speciesNames.koreanByEnglish)),
+    koreanById: new Map(Object.entries(speciesNames[pick[0]] || {})),
+    koreanByEnglish: new Map(Object.entries(speciesNames[pick[1]] || {})),
   };
 }
 
