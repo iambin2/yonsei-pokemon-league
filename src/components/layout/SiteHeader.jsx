@@ -93,6 +93,8 @@ export default function SiteHeader({ view, onNavigate, dark, themePref = "dark",
   const navRef = useSlideLine(`${cur}:${wide}`);
   const themeRef = useRef(null);
   const [themeOpen, setThemeOpen] = useState(false);
+  const langRef = useRef(null);
+  const [langOpen, setLangOpen] = useState(false);
   const icon = contrast ? "contrast" : dark ? "sun" : "moon";
   const siteLang = useLang();
   const themeName = THEMES.find(([key]) => key === themePref)?.[1] || t("어둡게");
@@ -114,6 +116,9 @@ export default function SiteHeader({ view, onNavigate, dark, themePref = "dark",
       {live
         ? <a href={viewHref("bracket")} className="onair t12" onClick={follow(() => onNavigate("bracket"))} aria-label={t("{0} 진행 중, 대진표 보기", [live.name])}><i className="lamp sig" aria-hidden="true" />{t("진행 중")}</a>
         : null}
+      <button type="button" className="iconbtn lang-btn" ref={langRef} onClick={() => setLangOpen(o => !o)} aria-label={t("언어, 지금 {0}", [LANGS.find(([key]) => key === siteLang)?.[1] || ""])} aria-haspopup="menu" aria-expanded={langOpen}>
+        <Icon n="globe" size={24} />
+      </button>
       <button type="button" className="iconbtn theme-btn" ref={themeRef} onClick={() => setThemeOpen(o => !o)} aria-label={themeLabel} aria-haspopup="menu" aria-expanded={themeOpen}>
         <Icon key={icon} n={icon} size={24} />
       </button>
@@ -122,10 +127,11 @@ export default function SiteHeader({ view, onNavigate, dark, themePref = "dark",
           ...THEMES.map(([key, label]) => ({ key, label, current: key === themePref, onSelect: () => { if (key !== themePref) onTheme?.(key); } })),
           { key: "sep-contrast", sep: true },
           { key: "contrast", label: t("고대비"), checked: contrast, keepOpen: true, onSelect: () => onToggleContrast?.() },
-          // the site's language, each named in its own words so it is found in any of them (src/i18n/lang.js)
-          { key: "sep-lang", sep: true },
-          ...LANGS.map(([key, label]) => ({ key: `lang-${key}`, label, current: key === siteLang, onSelect: () => { if (key !== siteLang) setLang(key); } })),
         ]} />}
+      {/* the site's language has its own key beside the screen's (2026-12-01, the owner: "다크 모드 라이트 모드 선택에 해놓으니까 직관적이지
+          않아. 따로 빼는 게 나을 것 같아"): the globe, and each language named in its own words, so it is found in any of them */}
+      {langOpen && <Menu anchor={langRef} title={t("언어")} onClose={() => { setLangOpen(false); langRef.current?.focus({ preventScroll: true }); }}
+        items={LANGS.map(([key, label]) => ({ key, label, current: key === siteLang, onSelect: () => { if (key !== siteLang) setLang(key); } }))} />}
     </header>
   );
 }

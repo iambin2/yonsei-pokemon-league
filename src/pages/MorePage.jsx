@@ -14,6 +14,7 @@ import { readAccountTeams, readMyBattles } from "../services/accountTeams.js";
 import { accountsEnabled, readStreakBoard, signInWithGoogle } from "../services/visitorAuth.js";
 import { t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
+import { LANGS, setLang } from "../i18n/lang.js";
 
 /* 더보기 (DESIGN.md "Bars and navigation"): 탭 바에 없는 화면을 묶음 제목 아래 같은 줄로 두고,
    그 아래에 설정(테마)과 관리자 로그인을 둔다. 알림 화면은 함께하기의 첫 줄이고, 새 알림이 있으면 그 말이 켜진다. 줄은 52, 오른쪽 끝에 → 또는 바깥으로 나가는 표시. */
@@ -86,6 +87,7 @@ export default function MorePage({ go, themePref, onTheme, contrast = false, onT
   const fresh = useNewAlerts();
   const account = useAccount();
   const own = accountsEnabled() && Boolean(account);
+  const language = useLang();
   return (
     <section className="more">
       <h1 className="page-title">{t("더보기")}</h1>
@@ -107,6 +109,10 @@ export default function MorePage({ go, themePref, onTheme, contrast = false, onT
           {/* Choice's radiogroup takes no name of its own (Board.jsx), so the group around it carries one */}
           <div role="group" aria-label={t("테마")}>
             <Choice name="theme" options={THEMES.map(([, label]) => label)} value={THEMES.find(([key]) => key === themePref)?.[1]} onChange={v => { const key = THEMES.find(([, label]) => label === v)?.[0]; if (key && key !== themePref) onTheme(key); }} />
+          </div>
+          {/* the site's language, each named in its own words (src/i18n/lang.js), beside the theme it no longer shares a menu with */}
+          <div role="group" aria-label={t("언어")}>
+            <Choice name="lang" options={LANGS.map(([, label]) => label)} value={LANGS.find(([key]) => key === language)?.[1]} onChange={v => { const key = LANGS.find(([, label]) => label === v)?.[0]; if (key && key !== language) setLang(key); }} />
           </div>
           <div className="stack">
             <button type="button" className="pn row switch-row" role="switch" aria-checked={contrast} onClick={onToggleContrast}>

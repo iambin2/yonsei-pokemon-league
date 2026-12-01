@@ -793,7 +793,7 @@ Words are under the law too. Korean, plain and factual: what happens, then what 
 
 **Don't.** Claims with no fact behind them, pushing, invitations to a feeling, and 당신.
 
-**Other languages (2026-12-01).** The site reads in 한국어, English and 日本語 (the switch is in the top bar's 화면 menu; `src/i18n/`). Korean is the source: every word the site writes is `t("한국어 원문 {0}", [값])`, and `src/i18n/en.json` and `ja.json` hold the same line keyed by that Korean. What people and operators wrote (notices, posts, event and player names, bracket labels) and the admin stay as written. The rules above hold in every language, each in its own form:
+**Other languages (2026-12-01).** The site reads in 한국어, English and 日本語 (`src/i18n/`). The language has its own key in the top bar, a globe beside the theme button, opening a menu of the three each named in its own words, and the same choice stands in 더보기's 설정 under the theme (2026-12-01, the owner: "다크 모드 라이트 모드 선택에 해놓으니까 직관적이지 않아. 따로 빼는 게 나을 것 같아"); the battle's menu shows the same choice. Korean is the source: every word the site writes is `t("한국어 원문 {0}", [값])`, and `src/i18n/en.json` and `ja.json` hold the same line keyed by that Korean. What people and operators wrote (notices, posts, event and player names, bracket labels) and the admin stay as written. The rules above hold in every language, each in its own form:
 
 | | English | 日本語 |
 |---|---|---|

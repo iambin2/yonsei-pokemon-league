@@ -1980,5 +1980,7 @@
   "계산기||top bar": "Calc",
   "공지||top bar": "News",
   "신청 마감||fact label": "Closes",
-  "{0} 선택||empty slot": "Choose Pokémon{0:omit}"
+  "{0} 선택||empty slot": "Choose Pokémon{0:omit}",
+  "언어": "Language",
+  "언어, 지금 {0}": "Language, now {0}"
 }
