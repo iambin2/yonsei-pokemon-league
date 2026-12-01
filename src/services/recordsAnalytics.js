@@ -1,5 +1,6 @@
 import { displaySeasonLabel } from "./seasonLabel.js";
 import { parseBoutKey } from "./teamBouts.js";
+import { t } from "../i18n/t.js";
 
 const BYE = "\u2205BYE";
 
@@ -22,7 +23,7 @@ function cleanDisplayValue(value) {
 export function displayTeamName(value) {
   const next = cleanDisplayValue(value);
   if (/^\d+\s*팀$/i.test(next)) return next.replace(/\s+/g, "");
-  if (/^\d+$/.test(next)) return `${next}팀`;
+  if (/^\d+$/.test(next)) return t("{0}팀", [next]);
   return next;
 }
 
@@ -105,39 +106,40 @@ function evalGraph(graph) {
 
 /* 지금 경기 (홈의 대회 당일): 두 선수가 정해졌고 아직 승자가 없는 경기를 대진 순서대로,
    그리고 그 첫 경기가 속한 라운드에서 끝난 경기 수. 읽기만 한다. */
-const STAGE_KO = { "Grand Final": "결승", "Reset Final": "리셋 결승", "Third Place": "3위 결정전" };
+const namedStage = stage => ({ "Grand Final": t("결승"), "Reset Final": t("리셋 결승"), "Third Place": t("3위 결정전") })[stage];
 function stageLabel(graph, stage) {
-  if (STAGE_KO[stage]) return STAGE_KO[stage];
+  const named = namedStage(stage);
+  if (named) return named;
   const [, side, round] = stage.match(/^(?:(WB|LB) )?R(\d+)$/) || [];
-  if (side === "WB") return `승자조 ${round}라운드`;
-  if (side === "LB") return `패자조 ${round}라운드`;
+  if (side === "WB") return t("승자조 {0}라운드", [round]);
+  if (side === "LB") return t("패자조 {0}라운드", [round]);
   const matches = graph.rounds?.[round - 1]?.length || 0;
-  return matches === 1 ? "결승" : `${matches * 2}강`;
+  return matches === 1 ? t("결승") : t("{0}강", [matches * 2]);
 }
 // the round a match of a bracket stands in (8강, 결승, 승자조 2라운드), by its id: 중계 names an official battle's match with it
 export function matchStage(bracket, id) {
   for (const pool of bracket?.groups || []) {
-    if ((pool.playoffs || []).some(m=>m.id===id)) return `${pool.name}조 순위 결정전`;
-    if ((pool.matches || []).some(m=>m.id===id)) return `${pool.name}조`;
+    if ((pool.playoffs || []).some(m=>m.id===id)) return t("{0}조 순위 결정전", [pool.name]);
+    if ((pool.matches || []).some(m=>m.id===id)) return t("{0}조", [pool.name]);
   }
   // a team bout (teamBouts.js) is said as its match and the bout: "결승 2경기", "결승 에이스 결정전"
   const bout = parseBoutKey(id);
   const graph = bracket?.knockout || bracket?.graph;
   const row = graph && collectGraphMatches(graph).find(({ match }) => match.id === (bout ? bout.parent : id));
   if (!row) return "";
-  return bout ? `${stageLabel(graph, row.stage)} ${bout.ace ? "에이스 결정전" : `${bout.bout}경기`}` : stageLabel(graph, row.stage);
+  return bout ? (bout.ace ? t("{0} 에이스 결정전", [stageLabel(graph, row.stage)]) : t("{0} {1}경기", [stageLabel(graph, row.stage), bout.bout])) : stageLabel(graph, row.stage);
 }
 export function liveMatches(bracket) {
   const nameOf = pid => (bracket.participants || []).find(p => p.id === pid)?.name || "";
   if (bracket?.groups?.length && !bracket.knockout) {
     const poolGames=bracket.groups.flatMap(pool=>[
-      ...pool.matches.map(match=>({match,stage:`${pool.name}조`})),
-      ...(pool.playoffs || []).map(match=>({match,stage:`${pool.name}조 순위 결정전`})),
+      ...pool.matches.map(match=>({match,stage:t("{0}조", [pool.name])})),
+      ...(pool.playoffs || []).map(match=>({match,stage:t("{0}조 순위 결정전", [pool.name])})),
     ]);
     const live=poolGames.filter(({match})=>!match.winner).map(({match,stage})=>({
       id:match.id,stage,a:nameOf(match.a.pid),b:nameOf(match.b.pid),
     }));
-    return {live,stage:"조별리그",done:poolGames.length-live.length,total:poolGames.length};
+    return {live,stage:t("조별리그"),done:poolGames.length-live.length,total:poolGames.length};
   }
   const graph = bracket?.knockout || bracket?.graph;
   if (!graph) return { live: [], stage: "", done: 0, total: 0 };
@@ -172,7 +174,7 @@ export function myNextMatch(bracket, playerId) {
   const nameOf = pid => (bracket.participants || []).find(p => p.id === pid)?.name || "";
   if (bracket?.groups?.length && !bracket.knockout) {
     for (const pool of bracket.groups) {
-      for (const [match, stage] of [...pool.matches.map(m => [m, `${pool.name}조`]), ...(pool.playoffs || []).map(m => [m, `${pool.name}조 순위 결정전`])]) {
+      for (const [match, stage] of [...pool.matches.map(m => [m, t("{0}조", [pool.name])]), ...(pool.playoffs || []).map(m => [m, t("{0}조 순위 결정전", [pool.name])])]) {
         if (match.winner || ![match.a?.pid, match.b?.pid].includes(mine.id)) continue;
         const other = match.a?.pid === mine.id ? match.b?.pid : match.a?.pid;
         return { id: match.id, stage, me: mine.name, opponent: nameOf(other) };
@@ -257,8 +259,8 @@ function bracketTournamentMeta(bracket, data) {
   return {
     bracketId: bracket.id,
     tournamentKey: applied.tournamentKey || "",
-    tournamentName: tournament?.label || bracket.name || "대회",
-    bracketName: bracket.name || tournament?.label || "대회",
+    tournamentName: tournament?.label || bracket.name || t("대회||Event"),
+    bracketName: bracket.name || tournament?.label || t("대회||Event"),
     roundId: linkedRound?.id || applied.roundId || "",
     round: linkedRound?.round || "",
     season: linkedRound?.season || applied.season || "",
@@ -348,7 +350,7 @@ function buildMatchRecords(data) {
 
         pushRecord({
           id: `${bracket.id}:${match.id}:team:${i}`,
-          stage: `${stage} ${i + 1}경기`,
+          stage: t("{0} {1}경기", [stage, i + 1]),
           winner: side === "a" ? a : b,
           loser: side === "a" ? b : a,
           extra: {
@@ -367,7 +369,7 @@ function buildMatchRecords(data) {
         if (a && b) {
           pushRecord({
             id: `${bracket.id}:${match.id}:ace`,
-            stage: `${stage} 에이스 결정전`,
+            stage: t("{0} 에이스 결정전", [stage]),
             winner: ace.winner === "a" ? a : b,
             loser: ace.winner === "a" ? b : a,
             extra: {
@@ -485,12 +487,12 @@ function singleEliminationFinishMap(graph) {
       if (!loser || loser === BYE) continue;
 
       if (ri === lastRoundIndex) {
-        result.set(loser, { placement: "ru", resultLabel: "준우승", rank: 2 });
+        result.set(loser, { placement: "ru", resultLabel: t("준우승"), rank: 2 });
       } else {
         const cut = (round?.length || 0) * 2;
         result.set(loser, {
           placement: cut === 4 ? "sf" : "participant",
-          resultLabel: `${cut}강`,
+          resultLabel: t("{0}강", [cut]),
           rank: null,
         });
       }
@@ -500,7 +502,7 @@ function singleEliminationFinishMap(graph) {
   const finalMatch = graph.rounds[lastRoundIndex]?.[0];
   const champion = finalMatch ? ev.win[finalMatch.id] : null;
   if (champion && champion !== BYE) {
-    result.set(champion, { placement: "win", resultLabel: "우승", rank: 1 });
+    result.set(champion, { placement: "win", resultLabel: t("우승"), rank: 1 });
   }
 
   return result;
@@ -530,7 +532,7 @@ function doubleEliminationFinishMap(graph) {
     if (!losers.length) continue;
     remaining = Math.max(0, remaining - losers.length);
     const rank = remaining + 1;
-    const resultLabel = losers.length > 1 ? `공동 ${rank}위` : `${rank}위`;
+    const resultLabel = losers.length > 1 ? t("공동 {0}위", [rank]) : t("{0}위", [rank]);
     const placement = rank <= 4 ? "sf" : "participant";
 
     for (const loser of losers) {
@@ -539,10 +541,10 @@ function doubleEliminationFinishMap(graph) {
   }
 
   if (finalResult?.ru) {
-    result.set(finalResult.ru, { placement: "ru", resultLabel: "준우승", rank: 2 });
+    result.set(finalResult.ru, { placement: "ru", resultLabel: t("준우승"), rank: 2 });
   }
   if (finalResult?.champ) {
-    result.set(finalResult.champ, { placement: "win", resultLabel: "우승", rank: 1 });
+    result.set(finalResult.champ, { placement: "win", resultLabel: t("우승"), rank: 1 });
   }
 
   return result;
@@ -564,7 +566,7 @@ function bracketFinishMap(bracket) {
       if (!result.has(participant.id)) {
         result.set(participant.id, {
           placement: "participant",
-          resultLabel: "조별리그 탈락",
+          resultLabel: t("조별리그 탈락"),
           rank: null,
         });
       }
@@ -576,17 +578,13 @@ function bracketFinishMap(bracket) {
 }
 
 function resultLabelFor(placement, team = false) {
-  const base =
-    placement === "win" ? "우승" :
-    placement === "ru" ? "준우승" :
-    placement === "sf" ? "4강" :
-    "참가";
-  return team ? `팀 ${base}` : base;
+  if (team) return placement === "win" ? t("팀 우승") : placement === "ru" ? t("팀 준우승") : placement === "sf" ? t("팀 4강") : t("팀 참가");
+  return placement === "win" ? t("우승") : placement === "ru" ? t("준우승") : placement === "sf" ? t("4강") : t("참가||Entered");
 }
 
 function withTeamPrefix(label, team) {
-  if (!team) return label || "참가";
-  return `팀 ${label || "참가"}`;
+  if (!team) return label || t("참가||Entered");
+  return label ? t("팀 {0}", [label]) : t("팀 참가");
 }
 
 function buildParticipationRecords(data) {
@@ -602,7 +600,7 @@ function buildParticipationRecords(data) {
       for (const team of bracket.participants || []) {
         const finish = finishMap.get(team.id) || {
           placement: "participant",
-          resultLabel: "참가",
+          resultLabel: t("참가||Entered"),
           rank: null,
         };
 
@@ -627,7 +625,7 @@ function buildParticipationRecords(data) {
         if (!name) continue;
         const finish = finishMap.get(participant.id) || {
           placement: "participant",
-          resultLabel: "참가",
+          resultLabel: t("참가||Entered"),
           rank: null,
         };
 
@@ -656,7 +654,7 @@ function buildPlacementHistory(data) {
         id: round.id || `${tournament.key}:${index}`,
         roundId: round.id || `${tournament.key}:${index}`,
         tournamentKey: tournament.key,
-        tournamentName: tournament.label || tournament.key || "대회",
+        tournamentName: tournament.label || tournament.key || t("대회||Event"),
         date: round.date || "",
         round: round.round || "",
         season: round.season || "",
@@ -769,7 +767,7 @@ function buildArchives(data, rosterEntries) {
       archives.push({
         id: round.id || `${tournament.key}:${index}`,
         tournamentKey: tournament.key,
-        tournamentName: tournament.label || tournament.key || "대회",
+        tournamentName: tournament.label || tournament.key || t("대회||Event"),
         color: tournament.color,
         date: round.date || "",
         round: round.round || "",
@@ -866,7 +864,7 @@ function titleRecordsFor(data, name) {
       if (group.key === "partner") {
         if (cleanName(item.name) === name) {
           // key and pokemon let the trainer's sheet draw each title as its own face (TitleFaces.jsx)
-          for (const pokemon of item.holders || []) items.push({ group: group.name, icon: group.icon, name: `파트너 ${pokemon}`, desc: group.desc || "", key: group.key, pokemon });
+          for (const pokemon of item.holders || []) items.push({ group: group.name, icon: group.icon, name: t("파트너 {0}", [pokemon]), desc: group.desc || "", key: group.key, pokemon });
         }
         continue;
       }
@@ -892,7 +890,7 @@ function championRecordsFor(data, name) {
   const out = [];
   for (const c of data.champions || []) {
     if (cleanName(c.name) !== name) continue;
-    const season = displaySeasonLabel(c.slabel) || `시즌 ${c.season}`;
+    const season = displaySeasonLabel(c.slabel) || t("시즌 {0}", [c.season]);
     const key = `${c.gen}|${season}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -1009,7 +1007,7 @@ export function buildPokemonStats(rosters, champions) {
       championMap.get(pokemon).push({
         name: cleanName(champion.name),
         gen: champion.gen,
-        season: displaySeasonLabel(champion.slabel) || `시즌 ${champion.season}`,
+        season: displaySeasonLabel(champion.slabel) || t("시즌 {0}", [champion.season]),
       });
     }
   }

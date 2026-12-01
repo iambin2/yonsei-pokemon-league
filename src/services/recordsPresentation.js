@@ -1,6 +1,9 @@
 const asArray = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value || "").trim();
-const LABELS = { win: "우승", ru: "준우승", sf: "4강", participant: "참가" };
+import { t } from "../i18n/t.js";
+
+const label = placement => ({ win: t("우승"), ru: t("준우승"), sf: t("4강"), participant: t("참가||Entered") })[placement];
+const teamLabel = placement => ({ win: t("팀 우승"), ru: t("팀 준우승"), sf: t("팀 4강"), participant: t("팀 참가") })[placement];
 
 /* 트레이너의 리그 (운영위, 2026-11-05): 개인전 마스터 리그에 나간 기록이 있거나, 루키나 라이트 또는 리그가 나뉘기 전의
    클래식 파이컵에서 개인전 우승을 했으면 마스터, 아니면 루키. 통합 접수의 리그 배정과 같은 기준이다. 챔피언스 시리즈와 팀전은
@@ -17,7 +20,7 @@ export function buildTeamPartyPreviewRows(round) {
     const placement = ["win", "ru", "sf"].includes(participant.placement) ? participant.placement : "participant";
     return {
       placement,
-      label: `팀 ${LABELS[placement]}`,
+      label: teamLabel(placement),
       name: clean(participant.name),
       teamName: clean(participant.teamName),
       entryId: participant.entryId,
@@ -37,7 +40,7 @@ export function buildIndividualPartyPreviewRows(round) {
         : "participant";
       return {
         placement,
-        label: LABELS[placement],
+        label: label(placement),
         name: clean(participant.name),
         entryId: participant.entryId || null,
         roster: participant.roster || null,
@@ -50,12 +53,12 @@ export function buildIndividualPartyPreviewRows(round) {
     ? round.ru
     : String(round.ru || "").split("/").map(clean).filter(Boolean);
   const rows = [];
-  if (clean(round.win)) rows.push({ placement: "win", label: "우승", name: clean(round.win), roster: round.partyPreviews?.win?.[0] || null });
+  if (clean(round.win)) rows.push({ placement: "win", label: t("우승"), name: clean(round.win), roster: round.partyPreviews?.win?.[0] || null });
   runnerUps.forEach((name, index) => {
-    if (clean(name)) rows.push({ placement: "ru", label: "준우승", name: clean(name), roster: round.partyPreviews?.ru?.[index] || null });
+    if (clean(name)) rows.push({ placement: "ru", label: t("준우승"), name: clean(name), roster: round.partyPreviews?.ru?.[index] || null });
   });
   asArray(round.sf).forEach((name, index) => {
-    if (clean(name)) rows.push({ placement: "sf", label: "4강", name: clean(name), roster: round.partyPreviews?.sf?.[index] || null });
+    if (clean(name)) rows.push({ placement: "sf", label: t("4강"), name: clean(name), roster: round.partyPreviews?.sf?.[index] || null });
   });
   return rows;
 }

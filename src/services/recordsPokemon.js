@@ -10,15 +10,15 @@ export function formDisplayName(record, korean) {
   if (!korean) return clean(record?.name);
   // Official Korean mega naming, matching legacy snapshots such as 메가메타그로스.
   const mega = clean(record?.forme).match(/^Mega(?:-([A-Z]))?$/);
-  if (mega) return `메가${korean}${mega[1] || ""}`;
-  if (id.endsWith("alola")) return `알로라 ${korean}`;
-  if (id.endsWith("hisui")) return `히스이 ${korean}`;
-  if (id.endsWith("galar")) return `가라르 ${korean}`;
-  if (id === "rotomheat") return `히트${korean}`;
-  if (id === "rotomwash") return `워시${korean}`;
-  if (id === "rotomfrost") return `프로스트${korean}`;
-  if (id === "rotomfan") return `스핀${korean}`;
-  if (id === "rotommow") return `커트${korean}`;
+  if (mega) return `메가${korean}${mega[1] || ""}`; // i18n-keep: 데이터를 빌드할 때 쓰는 한국어 이름
+  if (id.endsWith("alola")) return `알로라 ${korean}`; // i18n-keep: 데이터를 빌드할 때 쓰는 한국어 이름
+  if (id.endsWith("hisui")) return `히스이 ${korean}`; // i18n-keep: 데이터를 빌드할 때 쓰는 한국어 이름
+  if (id.endsWith("galar")) return `가라르 ${korean}`; // i18n-keep: 데이터를 빌드할 때 쓰는 한국어 이름
+  if (id === "rotomheat") return `히트${korean}`; // i18n-keep: 데이터를 빌드할 때 쓰는 한국어 이름
+  if (id === "rotomwash") return `워시${korean}`; // i18n-keep: 데이터를 빌드할 때 쓰는 한국어 이름
+  if (id === "rotomfrost") return `프로스트${korean}`; // i18n-keep: 데이터를 빌드할 때 쓰는 한국어 이름
+  if (id === "rotomfan") return `스핀${korean}`; // i18n-keep: 데이터를 빌드할 때 쓰는 한국어 이름
+  if (id === "rotommow") return `커트${korean}`; // i18n-keep: 데이터를 빌드할 때 쓰는 한국어 이름
   return korean;
 }
 

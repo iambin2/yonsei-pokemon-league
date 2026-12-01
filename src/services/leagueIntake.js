@@ -1,3 +1,5 @@
+import { t } from "../i18n/t.js";
+
 export function announcementEventType(draft = {}) {
   return (draft.eventType||"pokecup")==="pokecup"&&draft.division==="other" ? "general" : draft.eventType||"pokecup";
 }
@@ -26,7 +28,7 @@ export function leagueIntakeOptions(events = []) {
     if (!intakeId) return [{ value: event.id, event }];
     if (seen.has(intakeId)) return [];
     seen.add(intakeId);
-    return [{ value: `intake:${intakeId}`, event, label: event.registration_settings.intakeName || "파이컵 통합 접수" }];
+    return [{ value: `intake:${intakeId}`, event, label: event.registration_settings.intakeName || t("파이컵 통합 접수") }];
   });
 }
 

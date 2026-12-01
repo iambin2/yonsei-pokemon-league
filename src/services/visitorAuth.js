@@ -4,6 +4,7 @@
    익명으로 한다(구글로 들어온 authenticated 역할은 방문자 쓰기 정책을 통과하지 못한다). */
 
 import { setAccountToken, supa } from "../storage.js";
+import { t } from "../i18n/t.js";
 
 const URL_BASE = String(import.meta.env?.VITE_SUPABASE_URL || "").replace(/\/?$/, "/");
 const KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY || "";
@@ -76,13 +77,13 @@ setAccountToken(visitorToken);
 
 async function rest(path, { method = "GET", body, auth = true, profile = null } = {}) {
   const bearer = auth ? await token() : null;
-  if (auth && !bearer) throw Object.assign(new Error("로그인이 만료되었습니다. 다시 로그인해 주세요."), { signedOut: true });
+  if (auth && !bearer) throw Object.assign(new Error(t("로그인이 만료되었습니다. 다시 로그인해 주세요.")), { signedOut: true });
   const response = await fetch(`${URL_BASE}rest/v1/${path}`, {
     method, headers: { apikey: KEY, Authorization: `Bearer ${bearer || KEY}`, "Content-Type": "application/json", ...(profile ? { "Content-Profile": profile, "Accept-Profile": profile } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = await response.json().catch(() => null);
-  if (!response.ok) throw Object.assign(new Error(json?.message || "잠시 뒤 다시 시도해 주세요."), { status: response.status, code: json?.code });
+  if (!response.ok) throw Object.assign(new Error(json?.message || t("잠시 뒤 다시 시도해 주세요.")), { status: response.status, code: json?.code });
   return json;
 }
 
@@ -129,10 +130,9 @@ export const applyWithAccount = (eventId, registrationData) =>
 
 /* the account's own rights (docs/db/account_self.sql, 2026-11-22, the privacy policy's 제8조): 연결 해제 drops the record link and keeps the
    account; 계정 삭제 deletes the Google account with what hangs on it (teams, tower runs) and signs out. The league's records stay. */
-const SQL_MISSING = "아직 준비되지 않은 기능입니다. 운영진에게 요청해 주세요.";
 async function selfRpc(name) {
   try { return await rest(`rpc/${name}`, { method: "POST", body: {} }); }
-  catch (error) { if (error.status === 404 || error.code === "PGRST202") throw new Error(SQL_MISSING); throw error; }
+  catch (error) { if (error.status === 404 || error.code === "PGRST202") throw new Error(t("아직 준비되지 않은 기능입니다. 운영진에게 요청해 주세요.")); throw error; }
 }
 export const unlinkMyAccount = () => selfRpc("account_unlink").then(out => { announce(); return out; });
 export const deleteMyAccount = () => selfRpc("account_delete").then(out => { signOutVisitor(); return out; });
@@ -140,17 +140,17 @@ export const deleteMyAccount = () => selfRpc("account_delete").then(out => { sig
 /* ---------- the operators' side, on the admin session (storage.js) ---------- */
 export async function listLinkRequests() {
   const { data, error } = await supa.from("player_accounts").select("auth_user_id,email,account_name,requested_name,player_id,status,requested_at").order("requested_at", { ascending: false });
-  if (error) throw new Error("연결 요청을 불러오지 못했습니다.");
+  if (error) throw new Error("연결 요청을 불러오지 못했습니다."); // i18n-keep: 관리자만 봄
   return data || [];
 }
 // an approved link undone (account_self.sql): a wrong approval no longer needs SQL
 export async function unlinkPlayerAccount(user) {
   const { error } = await supa.rpc("admin_unlink_player", { p_user: user });
-  if (error) throw new Error(error.code === "PGRST202" ? "docs/db/account_self.sql을 먼저 실행해야 합니다." : error.message || "연결을 풀지 못했습니다.");
+  if (error) throw new Error(error.code === "PGRST202" ? "docs/db/account_self.sql을 먼저 실행해야 합니다." : error.message || "연결을 풀지 못했습니다."); // i18n-keep: 관리자만 봄
 }
 export async function decideLinkRequest(user, approve) {
   const { error } = await supa.rpc("decide_player_link", { p_user: user, p_approve: approve });
-  if (error) throw new Error(error.message || "결정을 저장하지 못했습니다.");
+  if (error) throw new Error(error.message || "결정을 저장하지 못했습니다."); // i18n-keep: 관리자만 봄
 }
 
 const CUP_GUEST_TOKEN = "ypl-cup-guest-token";
@@ -171,15 +171,15 @@ export const readCupGuestName = () => read(CUP_GUEST_NAME) || "";
    등반전 guest (cupId + guestToken); the battle function checks the token itself. A refusal keeps the function's own sentence. */
 async function asStreak(body, cupId = null) {
   const bearer = await token();
-  if (!bearer && !cupId) throw Object.assign(new Error("로그인이 만료되었습니다. 다시 로그인해 주세요."), { signedOut: true });
+  if (!bearer && !cupId) throw Object.assign(new Error(t("로그인이 만료되었습니다. 다시 로그인해 주세요.")), { signedOut: true });
   const payload = cupId ? { ...body, cupId, guestToken: cupGuestToken() } : body;
   const response = await fetch(`${URL_BASE}functions/v1/battle`, {
     method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${bearer || KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   }).catch(() => null);
-  if (!response) throw Object.assign(new Error("연결이 끊겼습니다. 연결을 확인하고 다시 시도해 주세요."), { status: 0 });
+  if (!response) throw Object.assign(new Error(t("연결이 끊겼습니다. 연결을 확인하고 다시 시도해 주세요.")), { status: 0 });
   const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(json.error || "잠시 뒤 다시 시도해 주세요."), { status: response.status, reason: json.reason });
+  if (!response.ok) throw Object.assign(new Error(json.error || t("잠시 뒤 다시 시도해 주세요.")), { status: response.status, reason: json.reason });
   return json;
 }
 /* a run begins with its draft (2026-11-11, BATTLE_STREAK.md 13장): { run, draft }, the candidates of each tier. daily: 오늘의 탑 */

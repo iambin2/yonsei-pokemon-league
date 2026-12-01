@@ -1,4 +1,5 @@
 import { buildPokemonStats, buildRecordsSnapshot } from "./recordsAnalytics.js";
+import { t } from "../i18n/t.js";
 import { resolveRecordsPokemonName, resolveRecordsSpriteName } from "./recordsPokemon.js";
 
 const cleanName = (value) => String(value || "").trim();
@@ -31,15 +32,15 @@ const PLACEMENT = {
   semifinalist: "sf",
 };
 
-const TEAM_RESULT_LABEL = {
-  champion: "팀 우승",
-  runner_up: "팀 준우승",
-  semifinalist: "팀 4강",
-};
+const teamResultLabel = code => ({
+  champion: t("팀 우승"),
+  runner_up: t("팀 준우승"),
+  semifinalist: t("팀 4강"),
+})[code];
 
 function resultLabel(result, team) {
-  if (team) return TEAM_RESULT_LABEL[result?.placement_code] || result?.placement_label || "참가";
-  return result?.placement_label || "참가";
+  if (team) return teamResultLabel(result?.placement_code) || result?.placement_label || t("참가||Entered");
+  return result?.placement_label || t("참가||Entered");
 }
 
 function uniqueRows(rows, keyFor) {
@@ -80,11 +81,11 @@ function tournamentDescriptor(event, season, legacyData) {
 
   const legacy = asArray(legacyData?.tournaments).find((item) => item.key === key);
   const fallbackLabel =
-    key === "pylite" ? "파이컵 라이트" :
-    key === "master" ? "마스터 리그" :
-    key === "rookie" ? "루키 리그" :
-    key === "pycup" ? "클래식 파이컵" :
-    event.name || "대회";
+    key === "pylite" ? "파이컵 라이트" : // i18n-keep: 리그 이름은 데이터로 비교되고, 보일 때 leagueName이 말한다
+    key === "master" ? "마스터 리그" : // i18n-keep: 리그 이름은 데이터로 비교되고, 보일 때 leagueName이 말한다
+    key === "rookie" ? "루키 리그" : // i18n-keep: 리그 이름은 데이터로 비교되고, 보일 때 leagueName이 말한다
+    key === "pycup" ? "클래식 파이컵" : // i18n-keep: 리그 이름은 데이터로 비교되고, 보일 때 leagueName이 말한다
+    event.name || t("대회||Event");
 
   return { key, label: legacy?.label || fallbackLabel, color: legacy?.color || "#9FB3C8" };
 }
@@ -457,7 +458,7 @@ function mergeChampionshipHistory(rows, models) {
       eventId: finalRow?.eventId || qualifierRow?.eventId || finalEventId,
       entryId: finalRow?.entryId || qualifierRow?.entryId || base.entryId,
       placement: finalRow?.placement || qualifierRow?.placement || "participant",
-      resultLabel: finalRow?.resultLabel || qualifierRow?.resultLabel || "참가",
+      resultLabel: finalRow?.resultLabel || qualifierRow?.resultLabel || t("참가||Entered"),
       resultRank: finalRow?.resultRank || qualifierRow?.resultRank || null,
       championSeries: true,
       championshipPhase: finalRow ? "final" : "qualifier",
@@ -646,11 +647,12 @@ function rankingRows(raw, models, legacyData) {
     )
     .map((seriesName) => {
     const legacy = legacySeries.find((item) =>
-      seriesName === "classic" ? String(item.label || "").includes("클래식") : String(item.label || "").toLowerCase() === seriesName.toLowerCase()
+      seriesName === "classic" ? String(item.label || "").includes("클래식") // i18n-keep: 예전 기록의 이름과 비교한다
+      : String(item.label || "").toLowerCase() === seriesName.toLowerCase()
     );
     return {
       key: legacy?.key || `normalized-series-${seriesName}`,
-      label: legacy?.label || (seriesName === "ypl" ? "YPL" : seriesName === "classic" ? "클래식" : seriesName),
+      label: legacy?.label || (seriesName === "ypl" ? "YPL" : seriesName === "classic" ? t("클래식") : seriesName),
       source: "normalized",
       rows: [...seriesRows.entries()]
         .filter(([key, row]) => key.startsWith(`${seriesName}:`) && row.name)

@@ -5,7 +5,7 @@ import { db, fail, getEvent, loadPlayerNames } from "./normalizedDb.js";
 
 function newDatabaseId() {
   if (!globalThis.crypto?.randomUUID) {
-    throw new Error("이 브라우저에서는 저장할 수 없습니다. 최신 Chrome이나 Safari에서 다시 열어 주세요.");
+    throw new Error("이 브라우저에서는 저장할 수 없습니다. 최신 Chrome이나 Safari에서 다시 열어 주세요."); // i18n-keep: 관리자만 봄
   }
   return globalThis.crypto.randomUUID();
 }
@@ -22,7 +22,7 @@ async function createRecordPlayer(displayName, playerId = newDatabaseId()) {
     .select("id, display_name")
     .single();
 
-  if (createError) fail(createError, `${name}의 신규 선수를 생성하지 못했습니다.`);
+  if (createError) fail(createError, `${name}의 신규 선수를 생성하지 못했습니다.`); // i18n-keep: 관리자만 봄
   return created;
 }
 
@@ -39,9 +39,9 @@ function actualIndividualParticipants(participants = [], emptyMessage) {
 
   const participantIds = new Set();
   for (const participant of actual) {
-    if (!participant.id) throw new Error(`'${participant.name}' 참가자의 대진표 ID가 없습니다.`);
+    if (!participant.id) throw new Error(`'${participant.name}' 참가자의 대진표 ID가 없습니다.`); // i18n-keep: 관리자만 봄
     if (participantIds.has(participant.id)) {
-      throw new Error(`'${participant.name}' 참가자가 대진표에 중복되어 있습니다.`);
+      throw new Error(`'${participant.name}' 참가자가 대진표에 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     participantIds.add(participant.id);
   }
@@ -62,9 +62,9 @@ function actualTeamParticipants(participants = [], emptyMessage) {
 
   const participantIds = new Set();
   for (const participant of actual) {
-    if (!participant.id) throw new Error(`'${participant.name}' 팀의 대진표 ID가 없습니다.`);
+    if (!participant.id) throw new Error(`'${participant.name}' 팀의 대진표 ID가 없습니다.`); // i18n-keep: 관리자만 봄
     if (participantIds.has(participant.id)) {
-      throw new Error(`'${participant.name}' 팀이 대진표에 중복되어 있습니다.`);
+      throw new Error(`'${participant.name}' 팀이 대진표에 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     participantIds.add(participant.id);
   }
@@ -79,19 +79,19 @@ async function preflightEventParticipantIdentities(
 ) {
   const actualParticipants = actualIndividualParticipants(
     participants,
-    "확정할 실제 참가자가 없습니다."
+    "확정할 실제 참가자가 없습니다." // i18n-keep: 관리자만 봄
   );
 
   const event = await getEvent(eventId);
-  if (!event) throw new Error("연결된 대회를 찾을 수 없습니다.");
+  if (!event) throw new Error("연결된 대회를 찾을 수 없습니다."); // i18n-keep: 관리자만 봄
   if (requireTeamEvent && !event.is_team_event) {
-    throw new Error("개인전 대회에는 팀 참가자를 확정할 수 없습니다.");
+    throw new Error("개인전 대회에는 팀 참가자를 확정할 수 없습니다."); // i18n-keep: 관리자만 봄
   }
   if (!requireTeamEvent && event.is_team_event) {
-    throw new Error("팀전 대회에는 개인 참가자를 확정할 수 없습니다.");
+    throw new Error("팀전 대회에는 개인 참가자를 확정할 수 없습니다."); // i18n-keep: 관리자만 봄
   }
   if (!["open", "running"].includes(event.status) || event.record_applied_at) {
-    throw new Error("현재 참가자를 확정할 수 없는 대회입니다.");
+    throw new Error("현재 참가자를 확정할 수 없는 대회입니다."); // i18n-keep: 관리자만 봄
   }
 
   const { data: registrations, error: registrationError } = await db()
@@ -99,7 +99,7 @@ async function preflightEventParticipantIdentities(
     .select("id, event_id, player_id, registration_name, registration_source")
     .eq("event_id", eventId);
 
-  if (registrationError) fail(registrationError, "대회 참가 신청 정보를 확인하지 못했습니다.");
+  if (registrationError) fail(registrationError, "대회 참가 신청 정보를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
 
   if (requireEmptyEntries) {
     const { data: existingEntries, error: entryError } = await db()
@@ -108,9 +108,9 @@ async function preflightEventParticipantIdentities(
       .eq("event_id", eventId)
       .limit(1);
 
-    if (entryError) fail(entryError, "기존 참가 확정 정보를 확인하지 못했습니다.");
+    if (entryError) fail(entryError, "기존 참가 확정 정보를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
     if (existingEntries?.length) {
-      throw new Error("이 대회에는 이미 확정된 출전 정보가 있습니다. 대회당 대진표는 하나만 생성할 수 있습니다.");
+      throw new Error("이 대회에는 이미 확정된 출전 정보가 있습니다. 대회당 대진표는 하나만 생성할 수 있습니다."); // i18n-keep: 관리자만 봄
     }
   }
 
@@ -123,18 +123,18 @@ async function preflightEventParticipantIdentities(
     if (participant.registrationId) {
       registration = registrationById.get(participant.registrationId) || null;
       if (!registration) {
-        throw new Error(`${participant.name}의 참가 신청이 이 대회에 속하지 않거나 존재하지 않습니다.`);
+        throw new Error(`${participant.name}의 참가 신청이 이 대회에 속하지 않거나 존재하지 않습니다.`); // i18n-keep: 관리자만 봄
       }
     } else {
       const matches = registrationRows.filter(row => playerNameKey(row.registration_name) === playerNameKey(participant.name));
       if (matches.length > 1) {
-        throw new Error(`'${participant.name}' 이름의 참가 신청이 중복되어 있습니다. 참가 확정 전에 확인이 필요합니다.`);
+        throw new Error(`'${participant.name}' 이름의 참가 신청이 중복되어 있습니다. 참가 확정 전에 확인이 필요합니다.`); // i18n-keep: 관리자만 봄
       }
       registration = matches[0] || null;
     }
 
     if (registration && claimedRegistrationIds.has(registration.id)) {
-      throw new Error(`'${participant.name}' 참가 신청이 대진표에 중복되어 있습니다.`);
+      throw new Error(`'${participant.name}' 참가 신청이 대진표에 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     if (registration) claimedRegistrationIds.add(registration.id);
 
@@ -154,7 +154,7 @@ async function preflightEventParticipantIdentities(
     if (player && player.display_name !== plan.identityName) {
       // 신청 이름은 바꾸지 않는다. 운영진이 표기를 맞춘 뒤 다시 확정한다.
       if (plan.registration) {
-        throw new Error(`'${plan.identityName}' 참가 신청이 기존 선수 '${player.display_name}'과 표기만 다릅니다. 신청 이름을 맞춘 뒤 다시 확정해 주세요.`);
+        throw new Error(`'${plan.identityName}' 참가 신청이 기존 선수 '${player.display_name}'과 표기만 다릅니다. 신청 이름을 맞춘 뒤 다시 확정해 주세요.`); // i18n-keep: 관리자만 봄
       }
       plan.identityName = player.display_name;
     }
@@ -165,7 +165,7 @@ async function preflightEventParticipantIdentities(
   for (const plan of plans) {
     const key = plan.playerId ? `player:${plan.playerId}` : `new:${playerNameKey(plan.identityName)}`;
     if (claimedIdentity.has(key)) {
-      throw new Error(`'${plan.identityName}' 참가자가 대진표에 중복되어 있습니다. 식별 정보를 자동 확정할 수 없습니다.`);
+      throw new Error(`'${plan.identityName}' 참가자가 대진표에 중복되어 있습니다. 식별 정보를 자동 확정할 수 없습니다.`); // i18n-keep: 관리자만 봄
     }
     claimedIdentity.set(key, plan);
 
@@ -174,7 +174,7 @@ async function preflightEventParticipantIdentities(
         row.player_id === plan.playerId && row.id !== plan.registration?.id
       );
       if (conflictingRegistration) {
-        throw new Error(`'${plan.identityName}' 선수가 이 대회의 다른 참가 신청에 이미 연결되어 있습니다.`);
+        throw new Error(`'${plan.identityName}' 선수가 이 대회의 다른 참가 신청에 이미 연결되어 있습니다.`); // i18n-keep: 관리자만 봄
       }
     }
   }
@@ -185,7 +185,7 @@ async function preflightEventParticipantIdentities(
 function rollbackFailure(originalError, rollbackErrors) {
   const rollbackSummary = rollbackErrors.map(error => error.message).join(" / ");
   const combined = new Error(
-    `${originalError?.message || "참가자를 확정하지 못했습니다."} (자동으로 되돌리지도 못했습니다. ${rollbackSummary})`
+    `${originalError?.message || "참가자를 확정하지 못했습니다."} (자동으로 되돌리지도 못했습니다. ${rollbackSummary})` // i18n-keep: 관리자만 봄
   );
   combined.code = "YPL_PARTICIPANT_CONFIRMATION_ROLLBACK_FAILED";
   combined.cause = originalError;
@@ -202,9 +202,9 @@ export async function rollbackEventParticipantIdentityChanges(
 
   if (requireUnappliedEvent) {
     const event = await getEvent(eventId);
-    if (!event) throw new Error("참가 확정을 되돌릴 대회를 찾을 수 없습니다.");
+    if (!event) throw new Error("참가 확정을 되돌릴 대회를 찾을 수 없습니다."); // i18n-keep: 관리자만 봄
     if (event.record_applied_at || event.status === "completed") {
-      throw new Error("기록이 반영된 대회의 참가 확정은 대진표 삭제로 되돌릴 수 없습니다.");
+      throw new Error("기록이 반영된 대회의 참가 확정은 대진표 삭제로 되돌릴 수 없습니다."); // i18n-keep: 관리자만 봄
     }
   }
 
@@ -225,9 +225,9 @@ export async function rollbackEventParticipantIdentityChanges(
       .eq("id", change.entryParticipantId)
       .eq("event_id", eventId)
       .select("id");
-    remember(error, `${change.name || "참가자"}의 출전 선수를 정리하지 못했습니다.`);
+    remember(error, `${change.name || "참가자"}의 출전 선수를 정리하지 못했습니다.`); // i18n-keep: 관리자만 봄
     if (requireExactRows && !error && (data || []).length !== 1) {
-      remember(new Error(`${change.name || "참가자"}의 출전 선수가 예상한 소속과 일치하지 않습니다.`), "출전 선수 소속을 확인하지 못했습니다.");
+      remember(new Error(`${change.name || "참가자"}의 출전 선수가 예상한 소속과 일치하지 않습니다.`), "출전 선수 소속을 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
     }
   }
 
@@ -239,9 +239,9 @@ export async function rollbackEventParticipantIdentityChanges(
       .eq("id", change.entryId)
       .eq("event_id", eventId)
       .select("id");
-    remember(error, `${change.name || "참가자"}의 출전 정보를 정리하지 못했습니다.`);
+    remember(error, `${change.name || "참가자"}의 출전 정보를 정리하지 못했습니다.`); // i18n-keep: 관리자만 봄
     if (requireExactRows && !error && (data || []).length !== 1) {
-      remember(new Error(`${change.name || "참가자"}의 출전 정보가 예상한 소속과 일치하지 않습니다.`), "출전 정보 소속을 확인하지 못했습니다.");
+      remember(new Error(`${change.name || "참가자"}의 출전 정보가 예상한 소속과 일치하지 않습니다.`), "출전 정보 소속을 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
     }
   }
 
@@ -255,9 +255,9 @@ export async function rollbackEventParticipantIdentityChanges(
         .eq("id", change.registrationId)
         .eq("event_id", eventId)
         .select("id");
-      remember(error, `${change.name || "참가자"}의 신규 참가 등록을 정리하지 못했습니다.`);
+      remember(error, `${change.name || "참가자"}의 신규 참가 등록을 정리하지 못했습니다.`); // i18n-keep: 관리자만 봄
       if (requireExactRows && !error && (data || []).length !== 1) {
-        remember(new Error(`${change.name || "참가자"}의 신규 참가 신청이 예상한 소속과 일치하지 않습니다.`), "참가 신청 소속을 확인하지 못했습니다.");
+        remember(new Error(`${change.name || "참가자"}의 신규 참가 신청이 예상한 소속과 일치하지 않습니다.`), "참가 신청 소속을 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
       }
       continue;
     }
@@ -272,7 +272,7 @@ export async function rollbackEventParticipantIdentityChanges(
         .eq("id", change.registrationId)
         .eq("event_id", eventId)
         .eq("player_id", change.playerId);
-      remember(error, `${change.name || "참가자"}의 선수 연결을 정리하지 못했습니다.`);
+      remember(error, `${change.name || "참가자"}의 선수 연결을 정리하지 못했습니다.`); // i18n-keep: 관리자만 봄
     }
   }
 
@@ -289,7 +289,7 @@ export async function rollbackEventParticipantIdentityChanges(
       .eq("id", playerId);
 
     if (error && String(error.code || "") !== "23503") {
-      remember(error, "참가 확정 과정에서 생성된 선수를 정리하지 못했습니다.");
+      remember(error, "참가 확정 과정에서 생성된 선수를 정리하지 못했습니다."); // i18n-keep: 관리자만 봄
     }
   }
 
@@ -346,7 +346,7 @@ async function writeEventParticipantIdentities(eventId, plans, { createEntries =
           .select("id, player_id")
           .single();
 
-        if (error) fail(error, `${identityName}의 선수 연결을 저장하지 못했습니다.`);
+        if (error) fail(error, `${identityName}의 선수 연결을 저장하지 못했습니다.`); // i18n-keep: 관리자만 봄
         Object.assign(resolvedParticipant, {
           registrationId: updated.id,
           playerId: updated.player_id,
@@ -373,7 +373,7 @@ async function writeEventParticipantIdentities(eventId, plans, { createEntries =
           .select("id, player_id")
           .single();
 
-        if (error) fail(error, `${identityName}의 참가자 등록을 생성하지 못했습니다.`);
+        if (error) fail(error, `${identityName}의 참가자 등록을 생성하지 못했습니다.`); // i18n-keep: 관리자만 봄
         Object.assign(resolvedParticipant, {
           registrationId: createdRegistration.id,
           playerId: createdRegistration.player_id,
@@ -395,7 +395,7 @@ async function writeEventParticipantIdentities(eventId, plans, { createEntries =
           .select("id")
           .single();
 
-        if (entryError) fail(entryError, `${identityName}의 출전 정보를 생성하지 못했습니다.`);
+        if (entryError) fail(entryError, `${identityName}의 출전 정보를 생성하지 못했습니다.`); // i18n-keep: 관리자만 봄
         resolvedParticipant.entryId = entry.id;
 
         const entryParticipantId = newDatabaseId();
@@ -413,7 +413,7 @@ async function writeEventParticipantIdentities(eventId, plans, { createEntries =
           .select("id")
           .single();
 
-        if (participantError) fail(participantError, `${identityName}의 출전 선수를 생성하지 못했습니다.`);
+        if (participantError) fail(participantError, `${identityName}의 출전 선수를 생성하지 못했습니다.`); // i18n-keep: 관리자만 봄
         resolvedParticipant.entryParticipantId = entryParticipant.id;
       }
     }
@@ -430,7 +430,7 @@ async function writeEventParticipantIdentities(eventId, plans, { createEntries =
 }
 
 export async function confirmEventTeamsForBracket(eventId, participants = []) {
-  if (!eventId) throw new Error("연결된 대회가 없습니다.");
+  if (!eventId) throw new Error("연결된 대회가 없습니다."); // i18n-keep: 관리자만 봄
 
   const { teams, members } = buildTeamMemberCandidates(participants);
   const { event, actualParticipants, plans } = await preflightEventParticipantIdentities(
@@ -464,7 +464,7 @@ export async function confirmEventTeamsForBracket(eventId, participants = []) {
         .select("id")
         .single();
 
-      if (entryError) fail(entryError, `'${team.name}' 팀 출전 정보를 생성하지 못했습니다.`);
+      if (entryError) fail(entryError, `'${team.name}' 팀 출전 정보를 생성하지 못했습니다.`); // i18n-keep: 관리자만 봄
 
       for (const member of teamMembers) {
         const entryParticipantId = newDatabaseId();
@@ -486,7 +486,7 @@ export async function confirmEventTeamsForBracket(eventId, participants = []) {
           .single();
 
         if (participantError) {
-          fail(participantError, `'${team.name}' 팀의 ${member.name} 출전 선수를 생성하지 못했습니다.`);
+          fail(participantError, `'${team.name}' 팀의 ${member.name} 출전 선수를 생성하지 못했습니다.`); // i18n-keep: 관리자만 봄
         }
         member.entryParticipantId = entryParticipant.id;
       }
@@ -496,7 +496,7 @@ export async function confirmEventTeamsForBracket(eventId, participants = []) {
       resolved.length !== actualParticipants.length ||
       resolved.some(row => !row.playerId || !row.registrationId || !row.entryId || !row.entryParticipantId)
     ) {
-      throw new Error("모든 팀 참가자의 선수, 참가 신청, 출전 정보를 확정하지 못했습니다.");
+      throw new Error("모든 팀 참가자의 선수, 참가 신청, 출전 정보를 확정하지 못했습니다."); // i18n-keep: 관리자만 봄
     }
 
     const confirmedTeams = attachConfirmedTeamIdentities(teams, resolved);
@@ -532,30 +532,30 @@ export async function confirmEventTeamsForBracket(eventId, participants = []) {
 }
 
 export async function validateEventParticipantEntries(eventId, participants = []) {
-  if (!eventId) throw new Error("연결된 대회가 없습니다.");
+  if (!eventId) throw new Error("연결된 대회가 없습니다."); // i18n-keep: 관리자만 봄
 
   const actualParticipants = actualIndividualParticipants(
     participants,
-    "기록에 반영할 실제 참가자가 없습니다."
+    "기록에 반영할 실제 참가자가 없습니다." // i18n-keep: 관리자만 봄
   );
   const event = await getEvent(eventId);
-  if (!event) throw new Error("연결된 대회를 찾을 수 없습니다.");
-  if (event.is_team_event) throw new Error("팀전 대회의 출전 정보 검증은 아직 지원하지 않습니다.");
+  if (!event) throw new Error("연결된 대회를 찾을 수 없습니다."); // i18n-keep: 관리자만 봄
+  if (event.is_team_event) throw new Error("팀전 대회의 출전 정보 검증은 아직 지원하지 않습니다."); // i18n-keep: 관리자만 봄
   if (!["open", "running"].includes(event.status) || event.record_applied_at) {
-    throw new Error("현재 기록을 반영할 수 없는 대회입니다.");
+    throw new Error("현재 기록을 반영할 수 없는 대회입니다."); // i18n-keep: 관리자만 봄
   }
 
   if (actualParticipants.some(row => !row.registrationId || !row.playerId || !row.entryId)) {
-    throw new Error("일부 참가자에게 출전 정보가 없습니다. 전환 이전 대진표는 기존 식별 정보 확정 경로를 사용해야 합니다.");
+    throw new Error("일부 참가자에게 출전 정보가 없습니다. 전환 이전 대진표는 기존 식별 정보 확정 경로를 사용해야 합니다."); // i18n-keep: 관리자만 봄
   }
 
   for (const [label, values] of [
-    ["참가 신청", actualParticipants.map(row => row.registrationId)],
-    ["선수", actualParticipants.map(row => row.playerId)],
-    ["출전", actualParticipants.map(row => row.entryId)],
+    ["참가 신청", actualParticipants.map(row => row.registrationId)], // i18n-keep: 관리자만 봄
+    ["선수", actualParticipants.map(row => row.playerId)], // i18n-keep: 관리자만 봄
+    ["출전", actualParticipants.map(row => row.entryId)], // i18n-keep: 관리자만 봄
   ]) {
     if (new Set(values).size !== values.length) {
-      throw new Error(`동일한 ${label} 식별 정보가 대진표 참가자 두 명 이상에게 연결되어 있습니다.`);
+      throw new Error(`동일한 ${label} 식별 정보가 대진표 참가자 두 명 이상에게 연결되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
   }
 
@@ -579,9 +579,9 @@ export async function validateEventParticipantEntries(eventId, participants = []
       .in("entry_id", entryIds),
   ]);
 
-  if (registrationError) fail(registrationError, "참가자의 참가 신청 정보를 확인하지 못했습니다.");
-  if (entryError) fail(entryError, "참가자의 출전 정보를 확인하지 못했습니다.");
-  if (participantError) fail(participantError, "참가자의 출전 선수 정보를 확인하지 못했습니다.");
+  if (registrationError) fail(registrationError, "참가자의 참가 신청 정보를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
+  if (entryError) fail(entryError, "참가자의 출전 정보를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
+  if (participantError) fail(participantError, "참가자의 출전 선수 정보를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
 
   const registrationById = new Map((registrations || []).map(row => [row.id, row]));
   const entryById = new Map((entries || []).map(row => [row.id, row]));
@@ -593,10 +593,10 @@ export async function validateEventParticipantEntries(eventId, participants = []
     const entryParticipant = participantByEntryId.get(participant.entryId);
 
     if (!registration || registration.player_id !== participant.playerId) {
-      throw new Error(`'${participant.name}' 참가자의 참가 신청과 선수 연결이 현재 데이터베이스와 일치하지 않습니다.`);
+      throw new Error(`'${participant.name}' 참가자의 참가 신청과 선수 연결이 현재 데이터베이스와 일치하지 않습니다.`); // i18n-keep: 관리자만 봄
     }
     if (!entry || entry.entry_type !== "individual" || entry.status !== "active") {
-      throw new Error(`'${participant.name}' 참가자의 활성 개인 출전 정보를 찾을 수 없습니다.`);
+      throw new Error(`'${participant.name}' 참가자의 활성 개인 출전 정보를 찾을 수 없습니다.`); // i18n-keep: 관리자만 봄
     }
     if (
       !entryParticipant ||
@@ -604,7 +604,7 @@ export async function validateEventParticipantEntries(eventId, participants = []
       entryParticipant.player_id !== participant.playerId ||
       entryParticipant.member_order !== 1
     ) {
-      throw new Error(`'${participant.name}' 참가자의 출전 선수 연결이 현재 데이터베이스와 일치하지 않습니다.`);
+      throw new Error(`'${participant.name}' 참가자의 출전 선수 연결이 현재 데이터베이스와 일치하지 않습니다.`); // i18n-keep: 관리자만 봄
     }
 
     return { ...participant, entryParticipantId: entryParticipant.id };
@@ -612,28 +612,28 @@ export async function validateEventParticipantEntries(eventId, participants = []
 }
 
 export async function validateEventTeamEntries(eventId, teams = []) {
-  if (!eventId) throw new Error("연결된 대회가 없습니다.");
+  if (!eventId) throw new Error("연결된 대회가 없습니다."); // i18n-keep: 관리자만 봄
 
   const actualTeams = actualTeamParticipants(
     teams,
-    "기록에 반영할 실제 참가 팀이 없습니다."
+    "기록에 반영할 실제 참가 팀이 없습니다." // i18n-keep: 관리자만 봄
   );
   const event = await getEvent(eventId);
-  if (!event) throw new Error("연결된 대회를 찾을 수 없습니다.");
-  if (!event.is_team_event) throw new Error("개인전 대회에는 팀 출전 정보를 검증할 수 없습니다.");
+  if (!event) throw new Error("연결된 대회를 찾을 수 없습니다."); // i18n-keep: 관리자만 봄
+  if (!event.is_team_event) throw new Error("개인전 대회에는 팀 출전 정보를 검증할 수 없습니다."); // i18n-keep: 관리자만 봄
   if (![
     "open",
     "running",
   ].includes(event.status) || event.record_applied_at) {
-    throw new Error("현재 기록을 반영할 수 없는 대회입니다.");
+    throw new Error("현재 기록을 반영할 수 없는 대회입니다."); // i18n-keep: 관리자만 봄
   }
 
   const entryIds = actualTeams.map(team => team.entryId);
   if (entryIds.some(entryId => !entryId)) {
-    throw new Error("일부 팀에 출전 정보가 없습니다. 참가 확정 이후 대진표를 다시 확인해 주세요.");
+    throw new Error("일부 팀에 출전 정보가 없습니다. 참가 확정 이후 대진표를 다시 확인해 주세요."); // i18n-keep: 관리자만 봄
   }
   if (new Set(entryIds).size !== entryIds.length) {
-    throw new Error("동일한 팀 출전 정보가 대진표 팀 두 개 이상에 연결되어 있습니다.");
+    throw new Error("동일한 팀 출전 정보가 대진표 팀 두 개 이상에 연결되어 있습니다."); // i18n-keep: 관리자만 봄
   }
 
   const expectedMembersByEntryId = new Map();
@@ -641,16 +641,16 @@ export async function validateEventTeamEntries(eventId, teams = []) {
   for (const team of actualTeams) {
     const members = getConfirmedTeamMemberIdentities(team);
     if (members.some(member => !member.registrationId || !member.playerId || !member.entryParticipantId)) {
-      throw new Error(`'${team.name}' 팀의 참가 신청, 선수, 출전 선수 정보가 완전하지 않습니다.`);
+      throw new Error(`'${team.name}' 팀의 참가 신청, 선수, 출전 선수 정보가 완전하지 않습니다.`); // i18n-keep: 관리자만 봄
     }
 
     const playerIds = members.map(member => member.playerId);
     if (new Set(playerIds).size !== playerIds.length) {
-      throw new Error(`'${team.name}' 팀의 선수 정보가 중복되어 있습니다.`);
+      throw new Error(`'${team.name}' 팀의 선수 정보가 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
     const entryParticipantIds = members.map(member => member.entryParticipantId);
     if (new Set(entryParticipantIds).size !== entryParticipantIds.length) {
-      throw new Error(`'${team.name}' 팀의 출전 선수 정보가 중복되어 있습니다.`);
+      throw new Error(`'${team.name}' 팀의 출전 선수 정보가 중복되어 있습니다.`); // i18n-keep: 관리자만 봄
     }
 
     expectedMembersByEntryId.set(team.entryId, members);
@@ -676,9 +676,9 @@ export async function validateEventTeamEntries(eventId, teams = []) {
       .in("entry_id", entryIds),
   ]);
 
-  if (registrationError) fail(registrationError, "팀 참가자의 참가 신청 정보를 확인하지 못했습니다.");
-  if (entryError) fail(entryError, "팀의 출전 정보를 확인하지 못했습니다.");
-  if (participantError) fail(participantError, "팀의 출전 선수 정보를 확인하지 못했습니다.");
+  if (registrationError) fail(registrationError, "팀 참가자의 참가 신청 정보를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
+  if (entryError) fail(entryError, "팀의 출전 정보를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
+  if (participantError) fail(participantError, "팀의 출전 선수 정보를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
 
   const registrationById = new Map((registrations || []).map(row => [row.id, row]));
   const entryById = new Map((entries || []).map(row => [row.id, row]));
@@ -692,20 +692,20 @@ export async function validateEventTeamEntries(eventId, teams = []) {
   return actualTeams.map(team => {
     const entry = entryById.get(team.entryId);
     if (!entry || entry.entry_type !== "team" || entry.status !== "active") {
-      throw new Error(`'${team.name}' 팀의 활성 팀 출전 정보를 찾을 수 없습니다.`);
+      throw new Error(`'${team.name}' 팀의 활성 팀 출전 정보를 찾을 수 없습니다.`); // i18n-keep: 관리자만 봄
     }
 
     const members = expectedMembersByEntryId.get(team.entryId) || [];
     const dbMembers = participantsByEntryId.get(team.entryId) || [];
     if (dbMembers.length !== members.length) {
-      throw new Error(`'${team.name}' 팀의 출전 선수 구성이 현재 데이터베이스와 일치하지 않습니다.`);
+      throw new Error(`'${team.name}' 팀의 출전 선수 구성이 현재 데이터베이스와 일치하지 않습니다.`); // i18n-keep: 관리자만 봄
     }
 
     const verifiedMembers = members.map(member => {
       const registration = registrationById.get(member.registrationId);
       const entryParticipant = dbMembers.find(row => row.id === member.entryParticipantId);
       if (!registration || registration.player_id !== member.playerId) {
-        throw new Error(`'${team.name}' 팀원 '${member.name}'의 참가 신청과 선수 연결이 현재 데이터베이스와 일치하지 않습니다.`);
+        throw new Error(`'${team.name}' 팀원 '${member.name}'의 참가 신청과 선수 연결이 현재 데이터베이스와 일치하지 않습니다.`); // i18n-keep: 관리자만 봄
       }
       if (
         !entryParticipant ||
@@ -714,7 +714,7 @@ export async function validateEventTeamEntries(eventId, teams = []) {
         entryParticipant.player_id !== member.playerId ||
         entryParticipant.member_order !== member.memberOrder
       ) {
-        throw new Error(`'${team.name}' 팀원 '${member.name}'의 출전 선수 연결이 현재 데이터베이스와 일치하지 않습니다.`);
+        throw new Error(`'${team.name}' 팀원 '${member.name}'의 출전 선수 연결이 현재 데이터베이스와 일치하지 않습니다.`); // i18n-keep: 관리자만 봄
       }
 
       return { ...member, entryParticipantId: entryParticipant.id };
@@ -742,7 +742,7 @@ export async function inspectEventParticipantIdentities(eventId, participants = 
     .select("id, event_id, player_id, registration_name, registration_source")
     .eq("event_id", eventId);
 
-  if (registrationError) fail(registrationError, "대회 참가자 식별 정보를 확인하지 못했습니다.");
+  if (registrationError) fail(registrationError, "대회 참가자 식별 정보를 확인하지 못했습니다."); // i18n-keep: 관리자만 봄
 
   const registrationById = new Map((registrations || []).map(row => [row.id, row]));
 
@@ -788,7 +788,7 @@ export async function inspectEventParticipantIdentities(eventId, participants = 
         registrationId: null,
         playerId: null,
         status: "ambiguous",
-        reason: "동일 이름의 참가 신청이 여러 건 존재",
+        reason: "동일 이름의 참가 신청이 여러 건 존재", // i18n-keep: 관리자만 봄
         willCreateRegistration: false,
       };
     }

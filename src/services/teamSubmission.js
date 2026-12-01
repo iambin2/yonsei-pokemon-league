@@ -1,21 +1,22 @@
 import { CUP_RULES } from "../data/index.js";
 import { toTeamSnapshotV1 } from "./teamBuilderCore.js";
+import { t } from "../i18n/t.js";
 
 export const SUBMISSION_REGISTRATION_SOURCES = ["application", "advancement", "manual"];
 
 export function getSubmissionWriteGate(event, { now = new Date() } = {}) {
   if (!event) {
-    return { allowed: false, code: "event_missing", error: "연결된 대회를 찾을 수 없습니다.", late: false, warning: "" };
+    return { allowed: false, code: "event_missing", error: t("연결된 대회를 찾을 수 없습니다."), late: false, warning: "" };
   }
   if (!["open", "running"].includes(event.status)) {
-    return { allowed: false, code: "event_closed", error: "현재 파티를 제출할 수 없는 대회입니다.", late: false, warning: "" };
+    return { allowed: false, code: "event_closed", error: t("현재 파티를 제출할 수 없는 대회입니다."), late: false, warning: "" };
   }
   if (event.record_applied_at) {
-    return { allowed: false, code: "record_applied", error: "기록 반영이 완료된 대회에는 파티를 제출할 수 없습니다.", late: false, warning: "" };
+    return { allowed: false, code: "record_applied", error: t("기록 반영이 완료된 대회에는 파티를 제출할 수 없습니다."), late: false, warning: "" };
   }
   const cupRuleId = String(event.cup_rule_id || "none");
   if (!CUP_RULES[cupRuleId]) {
-    return { allowed: false, code: "unsupported_cup_rule", error: "대회의 추가 룰을 현재 팀 빌더에서 확인할 수 없어 제출할 수 없습니다.", late: false, warning: "" };
+    return { allowed: false, code: "unsupported_cup_rule", error: t("대회의 추가 룰을 현재 팀 빌더에서 확인할 수 없어 제출할 수 없습니다."), late: false, warning: "" };
   }
 
   const targetAt = event.submission_target_at ? new Date(event.submission_target_at) : null;
@@ -26,7 +27,7 @@ export function getSubmissionWriteGate(event, { now = new Date() } = {}) {
     code: late ? "late_allowed" : "open",
     error: "",
     late,
-    warning: late ? "제출 마감 시각이 지났습니다. 대회가 진행 중이라 지금은 제출할 수 있습니다." : "",
+    warning: late ? t("제출 마감 시각이 지났습니다. 대회가 진행 중이라 지금은 제출할 수 있습니다.") : "",
   };
 }
 
@@ -50,15 +51,15 @@ export function buildTeamSnapshotSubmission({
   }
 
   const name = String(registrationName || "").trim();
-  if (!name) throw new Error("신청자 이름을 입력해 주세요.");
+  if (!name) throw new Error(t("신청자 이름을 입력해 주세요."));
   if (!registration || registration.event_id !== event.id || registration.registration_name !== name) {
-    throw new Error("대회 신청자 이름을 정확히 확인해야 합니다.");
+    throw new Error(t("대회 신청자 이름을 정확히 확인해야 합니다."));
   }
   if (!SUBMISSION_REGISTRATION_SOURCES.includes(registration.registration_source)) {
-    throw new Error("제출할 수 있는 신청 출처가 아닙니다.");
+    throw new Error(t("제출할 수 있는 신청 출처가 아닙니다."));
   }
   if (!eligibility?.eligible) {
-    throw new Error("제출 자격 검증을 통과한 파티만 제출할 수 있습니다.");
+    throw new Error(t("제출 자격 검증을 통과한 파티만 제출할 수 있습니다."));
   }
 
   const built = toTeamSnapshotV1({

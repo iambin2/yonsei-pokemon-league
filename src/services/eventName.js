@@ -1,12 +1,13 @@
 /* 대회 이름은 입력받지 않고 회차, 종류, 리그, 팀전 여부와 부제로 조립한다.
    모든 대회 이름이 같은 문법("37회 파이컵 팀전 리전 워즈")을 따르게 하는 유일한 곳이다.
    DB의 events_name_clean 제약(docs/db/event_name_constraint.sql)이 같은 규칙의 마지막 방어선이다. */
+import { t } from "../i18n/t.js";
 
 /* 구분자(| · •)를 공백으로, 붙여 쓴 리그명을 띄우고, 공백을 하나로 접는다. */
 export function cleanEventNamePart(value) {
   return String(value ?? "")
     .replace(/\s*[|·•]\s*/g, " ")
-    .replace(/(마스터|루키)리그/g, "$1 리그")
+    .replace(/(마스터|루키)리그/g, "$1 리그") // i18n-keep: 저장되는 대회 이름
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -14,14 +15,14 @@ export function cleanEventNamePart(value) {
 /* 정규 체계의 이름 앞부분. 체계 밖의 대회(정모 이벤트 같은 기타 구분)는 null이고, 부제가 곧 이름이다. */
 export function eventNameBase({ round, eventType, division, isTeamEvent, battleFormat } = {}) {
   const n = Number(round);
-  const prefix = Number.isInteger(n) && n > 0 ? `${n}회 ` : "";
-  if (eventType === "champions") return `${prefix}챔피언스 시리즈${battleFormat==="singles"?" 싱글":battleFormat==="doubles"?" 더블":""}`;
+  const prefix = Number.isInteger(n) && n > 0 ? `${n}회 ` : ""; // i18n-keep: 저장되는 대회 이름
+  if (eventType === "champions") return `${prefix}챔피언스 시리즈${battleFormat==="singles"?" 싱글":battleFormat==="doubles"?" 더블":""}`; // i18n-keep: 저장되는 대회 이름
   const light = eventType === "light" || division === "light";
-  if (isTeamEvent && (light || division === "master")) return `${prefix}파이컵${light ? " 라이트" : ""} 팀전`;
-  if (light) return `${prefix}파이컵 라이트`;
-  if (division === "master") return `${prefix}파이컵 마스터 리그`;
-  if (division === "rookie") return `${prefix}파이컵 루키 리그`;
-  if (eventType === "pokecup" && !division) return `${prefix}파이컵`;
+  if (isTeamEvent && (light || division === "master")) return `${prefix}파이컵${light ? " 라이트" : ""} 팀전`; // i18n-keep: 저장되는 대회 이름
+  if (light) return `${prefix}파이컵 라이트`; // i18n-keep: 저장되는 대회 이름
+  if (division === "master") return `${prefix}파이컵 마스터 리그`; // i18n-keep: 저장되는 대회 이름
+  if (division === "rookie") return `${prefix}파이컵 루키 리그`; // i18n-keep: 저장되는 대회 이름
+  if (eventType === "pokecup" && !division) return `${prefix}파이컵`; // i18n-keep: 저장되는 대회 이름
   return null;
 }
 
@@ -36,11 +37,19 @@ export function formatEventName({ subtitle = "", ...fields } = {}) {
    leagueTitle("마스터 리그") → "파이컵 마스터 리그", recordRoundTitle("마스터 리그", 36) → "36회 파이컵 마스터 리그". */
 export function leagueTitle(name) {
   const clean = cleanEventNamePart(name);
-  return /^(마스터|루키) 리그/.test(clean) ? `파이컵 ${clean}` : clean;
+  const league = clean.match(/^(마스터|루키) 리그/);
+  if (!league) return leagueName(clean);
+  const rest = clean.slice(league[0].length);
+  return (/^마스터/).test(clean) ? t("파이컵 마스터 리그{0}", [rest]) : t("파이컵 루키 리그{0}", [rest]);
 }
 export function recordRoundTitle(name, round) {
-  const n = /^\d+$/.test(String(round ?? "")) ? `${round}회 ` : "";
-  return `${n}${leagueTitle(name)}`.trim();
+  const title = leagueTitle(name);
+  return (/^\d+$/.test(String(round ?? "")) ? t("{0}회 {1}", [round, title]) : title).trim();
+}
+/* a league's own name in the reader's language (the records keep it in Korean and compare it); any other name stays as written */
+export function leagueName(name) {
+  const known = { "마스터 리그": t("마스터 리그"), "루키 리그": t("루키 리그"), "파이컵 라이트": t("파이컵 라이트"), "클래식 파이컵": t("클래식 파이컵") };
+  return known[name] || name;
 }
 
 /* 부제가 따로 저장되지 않은 예전 이름에서 부제를 되찾는다. 회차 표기는 무시하고 앞부분이 맞을 때만 떼어 낸다. */
@@ -80,5 +89,5 @@ export function copyEventRules(from, into) {
   const source = from?.form || {};
   const rules = Object.fromEntries(RULE_KEYS.filter(key => source.eventDraft?.[key] !== undefined).map(key => [key, source.eventDraft[key]]));
   const fields = (source.fields || []).map(field => ({ ...field, id: Math.random().toString(36).slice(2, 9), options: [...(field.options || [])] }));
-  return { ...(into || {}), enabled: true, buttonLabel: source.buttonLabel || into?.buttonLabel || "참가 신청", fields, eventDraft: { ...(into?.eventDraft || {}), linked: true, ...rules } };
+  return { ...(into || {}), enabled: true, buttonLabel: source.buttonLabel || into?.buttonLabel || "참가 신청", fields, eventDraft: { ...(into?.eventDraft || {}), linked: true, ...rules } }; // i18n-keep: 관리자만 봄
 }

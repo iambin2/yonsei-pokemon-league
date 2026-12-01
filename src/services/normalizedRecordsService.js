@@ -1,13 +1,14 @@
 import { supa as client } from "../storage.js";
+import { t } from "../i18n/t.js";
 import { NORMALIZED_DATA_SCHEMA } from "./normalizedCompetitionService.js";
 import { readAll } from "./pagedRead.js";
 
 const CONFIGURED_SCHEMA = import.meta.env.VITE_YPL_DATA_SCHEMA || "";
 
 function db() {
-  if (!client) throw new Error("데이터베이스 연결이 설정되지 않았습니다.");
+  if (!client) throw new Error(t("데이터베이스 연결이 설정되지 않았습니다."));
   if (!normalizedRecordsReadEnabled()) {
-    throw new Error("기록 조회 설정이 없습니다.");
+    throw new Error(t("기록 조회 설정이 없습니다."));
   }
   return client.schema(NORMALIZED_DATA_SCHEMA);
 }
@@ -29,7 +30,7 @@ function inEventIds(table, select, eventIds) {
   if (!eventIds.length) return Promise.resolve([]);
   return rows(
     () => db().from(table).select(select).in("event_id", eventIds),
-    `${table} 기록 데이터를 읽지 못했습니다.`
+    t("{0} 기록 데이터를 읽지 못했습니다.", [table])
   );
 }
 
@@ -52,21 +53,21 @@ export async function fetchNormalizedRecordsSnapshot() {
           team_revealed_at, championship_phase, championship_final_event_id
         `)
         .eq("status", "completed"),
-      "공식 대회를 읽지 못했습니다."
+      t("공식 대회를 읽지 못했습니다.")
     ),
     rows(
       () => db().from("seasons").select("id, code, name, series, number, sort_order, status"),
-      "시즌을 읽지 못했습니다."
+      t("시즌을 읽지 못했습니다.")
     ),
     rows(
       () => db().from("players").select("id, display_name, status"),
-      "선수를 읽지 못했습니다."
+      t("선수를 읽지 못했습니다.")
     ),
     rows(
       () => db()
         .from("ranking_baselines")
         .select("id, player_id, scope, series, season_id, points, wins, runner_ups, top4s, source, note"),
-      "랭킹 기준 점수를 읽지 못했습니다."
+      t("랭킹 기준 점수를 읽지 못했습니다.")
     ),
   ]);
 

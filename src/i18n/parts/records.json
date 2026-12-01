@@ -1,0 +1,959 @@
+{
+  "공식 배틀 {0}판": {
+    "en": {
+      "one": "{0} official battle",
+      "other": "{0} official battles"
+    },
+    "ja": "公式バトル {0}戦"
+  },
+  "상대 {0}": {
+    "en": "vs {0}",
+    "ja": "対戦相手 {0}"
+  },
+  "{0}턴||turns": {
+    "en": {
+      "one": "{0} turn",
+      "other": "{0} turns"
+    },
+    "ja": "{0}ターン"
+  },
+  "상대 {0}, {1}, 리플레이 보기": {
+    "en": "vs {0}, {1}, watch the replay",
+    "ja": "対戦相手 {0}、{1}、リプレイを見る"
+  },
+  "팀 우승": {
+    "en": "Team winner",
+    "ja": "チーム優勝"
+  },
+  "팀 준우승": {
+    "en": "Team runner-up",
+    "ja": "チーム準優勝"
+  },
+  "준우승": {
+    "en": "Runner-up",
+    "ja": "準優勝"
+  },
+  "팀 4강": {
+    "en": "Team top 4",
+    "ja": "チームベスト4"
+  },
+  "4강": {
+    "en": "Top 4",
+    "ja": "ベスト4"
+  },
+  "참가||Entered": {
+    "en": "Entered",
+    "ja": "参加"
+  },
+  "트레이너||Trainers": {
+    "en": "Trainers",
+    "ja": "トレーナー"
+  },
+  "대회": {
+    "en": "Events",
+    "ja": "大会"
+  },
+  "포켓몬": {
+    "en": "Pokémon",
+    "ja": "ポケモン"
+  },
+  "랭킹": {
+    "en": "Rankings",
+    "ja": "ランキング"
+  },
+  "챔피언스 시리즈": {
+    "en": "Champions Series",
+    "ja": "チャンピオンズシリーズ"
+  },
+  "{0}의 샘플": {
+    "en": "{0}'s set",
+    "ja": "{0}のサンプル"
+  },
+  "이 파티는 포켓몬 구성만 기록되어 있습니다.": {
+    "en": "Only the Pokémon of this team were recorded.",
+    "ja": "このパーティはポケモンの構成だけが記録されています。"
+  },
+  "배틀 데이터를 불러오지 못해 세부 샘플을 보여 줄 수 없습니다.": {
+    "en": "Couldn't load the battle data, so the set details can't be shown.",
+    "ja": "バトルデータを読み込めず、サンプルの詳細を表示できません。"
+  },
+  "{0} 기록 보기": {
+    "en": "See {0}'s records",
+    "ja": "{0}の記録を見る"
+  },
+  "기록||Records": {
+    "en": "Records",
+    "ja": "記録"
+  },
+  "공식 기록을 읽지 못해 아래에는 기존 기록만 표시됩니다. 다시 시도해 주세요.": {
+    "en": "Couldn't read the official records, so only the older records are shown below. Try again.",
+    "ja": "公式記録を読み込めなかったため、以下には過去の記録だけを表示しています。もう一度お試しください。"
+  },
+  "기록 보기": {
+    "en": "Records view",
+    "ja": "記録の表示"
+  },
+  "마스터": {
+    "en": "Master",
+    "ja": "マスター"
+  },
+  "루키": {
+    "en": "Rookie",
+    "ja": "ルーキー"
+  },
+  "참가 {0}회": {
+    "en": {
+      "one": "{0} event",
+      "other": "{0} events"
+    },
+    "ja": "参加 {0}回"
+  },
+  "{0} 챔피언": {
+    "en": "{0} Champion",
+    "ja": "{0}チャンピオン"
+  },
+  "트레이너 기록이 없습니다.": {
+    "en": "No trainer records.",
+    "ja": "トレーナーの記録はありません。"
+  },
+  "{0}위 {1}": {
+    "en": "{0:ordinal} {1}",
+    "ja": "{0}位 {1}"
+  },
+  "{0}, {1}점, 우승 {2}, 준우승 {3}, 4강 {4}": {
+    "en": "{0}, {1} points, winner {2}, runner-up {3}, top 4 {4}",
+    "ja": "{0}、{1}点、優勝 {2}、準優勝 {3}、ベスト4 {4}"
+  },
+  "내 트레이너 이름": {
+    "en": "Your trainer name",
+    "ja": "自分のトレーナー名"
+  },
+  "트레이너 검색": {
+    "en": "Search trainers",
+    "ja": "トレーナーを検索"
+  },
+  "포인트순": {
+    "en": "Points",
+    "ja": "ポイント順"
+  },
+  "출전순": {
+    "en": "Events",
+    "ja": "出場順"
+  },
+  "이름순": {
+    "en": "Name",
+    "ja": "名前順"
+  },
+  "정렬": {
+    "en": "Sort",
+    "ja": "並び替え"
+  },
+  "시즌": {
+    "en": "Season",
+    "ja": "シーズン"
+  },
+  "모든 시즌": {
+    "en": "All seasons",
+    "ja": "すべてのシーズン"
+  },
+  "{0}점, 우승 {1}, 준우승 {2}, 4강 {3}": {
+    "en": "{0} pts, winner {1}, runner-up {2}, top 4 {3}",
+    "ja": "{0}点、優勝 {1}、準優勝 {2}、ベスト4 {3}"
+  },
+  "우승||Wins": {
+    "en": "Wins",
+    "ja": "優勝"
+  },
+  "준우승||Runner-up count": {
+    "en": "2nd",
+    "ja": "準優勝"
+  },
+  "검색 결과가 없습니다.": {
+    "en": "No results.",
+    "ja": "検索結果はありません。"
+  },
+  "내 전적": {
+    "en": "My record",
+    "ja": "自分の戦績"
+  },
+  "나에게만 보입니다.": {
+    "en": "Only you can see this.",
+    "ja": "自分にだけ表示されます。"
+  },
+  "승": {
+    "en": "Won",
+    "ja": "勝ち"
+  },
+  "판": {
+    "en": "",
+    "ja": "戦"
+  },
+  "패": {
+    "en": "Lost",
+    "ja": "負け"
+  },
+  "승률": {
+    "en": "Win rate",
+    "ja": "勝率"
+  },
+  "자주 만난 상대": {
+    "en": "Most met opponents",
+    "ja": "よく対戦した相手"
+  },
+  "게임 {0}:{1}": {
+    "en": "Games {0}:{1}",
+    "ja": "ゲーム {0}:{1}"
+  },
+  "{0}승 {1}패": {
+    "en": "{0}W {1}L",
+    "ja": "{0}勝 {1}敗"
+  },
+  "전체 기록": {
+    "en": "All records",
+    "ja": "すべての記録"
+  },
+  "칭호 {0}개": {
+    "en": {
+      "one": "{0} title",
+      "other": "{0} titles"
+    },
+    "ja": "称号 {0}個"
+  },
+  "최근 대회": {
+    "en": "Recent events",
+    "ja": "最近の大会"
+  },
+  "확인 가능한 대회 기록이 없습니다.": {
+    "en": "No event records to show.",
+    "ja": "確認できる大会の記録はありません。"
+  },
+  "사용한 파티 {0}개": {
+    "en": {
+      "one": "{0} team used",
+      "other": "{0} teams used"
+    },
+    "ja": "使用したパーティ {0}個"
+  },
+  "{0} 파티 보기, {1}": {
+    "en": "View the {0} team, {1}",
+    "ja": "{0}のパーティを見る、{1}"
+  },
+  "{0}개 전체 보기": {
+    "en": "See all {0}",
+    "ja": "{0}件をすべて見る"
+  },
+  "자주 쓴 포켓몬": {
+    "en": "Most used Pokémon",
+    "ja": "よく使ったポケモン"
+  },
+  "등록한 파티가 없습니다.": {
+    "en": "No teams registered.",
+    "ja": "登録したパーティはありません。"
+  },
+  "운영진 확인을 기다리는 중입니다.": {
+    "en": "Waiting for the organizers to check.",
+    "ja": "運営の確認を待っています。"
+  },
+  "내 기록으로 연결되었습니다.": {
+    "en": "Linked to your account.",
+    "ja": "自分の記録として連携しました。"
+  },
+  "연결 요청이 거절되었습니다.": {
+    "en": "The link request was declined.",
+    "ja": "連携リクエストが拒否されました。"
+  },
+  "내 기록 연결": {
+    "en": "Link my records",
+    "ja": "自分の記録と連携"
+  },
+  "{0} 님의 기록이라면": {
+    "en": "If you are {0}",
+    "ja": "{0}さんの記録なら"
+  },
+  "연결 상태를 확인하는 중입니다.": {
+    "en": "Checking the link.",
+    "ja": "連携の状態を確認しています。"
+  },
+  "운영진이 확인하면 이 기록이 내 계정과 이어집니다.": {
+    "en": "Once the organizers check, these records join your account.",
+    "ja": "運営が確認すると、この記録があなたのアカウントと連携されます。"
+  },
+  "다른 이름으로 다시 요청할 수 있습니다.": {
+    "en": "You can ask again with another name.",
+    "ja": "別の名前でもう一度リクエストできます。"
+  },
+  "{0} 대신 이 기록으로 요청": {
+    "en": "Ask for these records instead of {0}",
+    "ja": "{0}の代わりにこの記録でリクエスト"
+  },
+  "내 기록으로 연결": {
+    "en": "Link to my account",
+    "ja": "自分の記録として連携"
+  },
+  "구글로 내 기록 연결": {
+    "en": "Link with Google",
+    "ja": "Googleで記録を連携"
+  },
+  "구글 계정으로 연결": {
+    "en": "Link with a Google account",
+    "ja": "Googleアカウントで連携"
+  },
+  "구글 로그인": {
+    "en": "Sign in with Google",
+    "ja": "Googleでログイン"
+  },
+  "내 기록으로 연결 요청": {
+    "en": "Ask to link my records",
+    "ja": "自分の記録として連携をリクエスト"
+  },
+  "지금은 {0} 기록에 요청되어 있습니다.": {
+    "en": "You have asked for {0}'s records for now.",
+    "ja": "現在は{0}の記録にリクエストしています。"
+  },
+  "운영진이 확인한 뒤 연결됩니다.": {
+    "en": "Linked once the organizers check.",
+    "ja": "運営の確認後に連携されます。"
+  },
+  "요청": {
+    "en": "Ask",
+    "ja": "リクエスト"
+  },
+  "목록에서 내 이름을 누르면 그 기록을 구글 계정과 연결할 수 있습니다.": {
+    "en": "Tap your name in the list to link those records to your Google account.",
+    "ja": "リストで自分の名前を押すと、その記録をGoogleアカウントと連携できます。"
+  },
+  "목록에서 내 이름을 누르거나, 기록이 아직 없으면 새 이름으로 시작합니다.": {
+    "en": "Tap your name in the list, or start with a new name if you have no records yet.",
+    "ja": "リストで自分の名前を押すか、まだ記録がなければ新しい名前で始めます。"
+  },
+  "내 계정과 연결된 이름입니다.": {
+    "en": "This name is linked to your account.",
+    "ja": "あなたのアカウントと連携した名前です。"
+  },
+  "연결 요청이 거절되었습니다. 다른 이름으로 다시 요청할 수 있습니다.": {
+    "en": "The link request was declined. You can ask again with another name.",
+    "ja": "連携リクエストが拒否されました。別の名前でもう一度リクエストできます。"
+  },
+  "{0} 이름으로 시작": {
+    "en": "Start as {0}",
+    "ja": "{0}の名前で始める"
+  },
+  "기록이 아직 없는 이름입니다.": {
+    "en": "No records under this name yet.",
+    "ja": "まだ記録のない名前です。"
+  },
+  "시작||Start": {
+    "en": "Start",
+    "ja": "始める"
+  },
+  "내 기록 찾기": {
+    "en": "Find my records",
+    "ja": "自分の記録を探す"
+  },
+  "내 기록 보기": {
+    "en": "My records",
+    "ja": "自分の記録を見る"
+  },
+  "{0}, {1}회, 포켓몬 기록 보기": {
+    "en": "{0}, {1} times, view the Pokémon's records",
+    "ja": "{0}、{1}回、ポケモンの記録を見る"
+  },
+  "{0}회||times": {
+    "en": "{0}×",
+    "ja": "{0}回"
+  },
+  "{0}회 {1}": {
+    "en": "{1} #{0}",
+    "ja": "第{0}回 {1}"
+  },
+  "팀전": {
+    "en": "Team event",
+    "ja": "チーム戦"
+  },
+  "팀원별 공식 파티": {
+    "en": "Official teams by member",
+    "ja": "メンバー別の公式パーティ"
+  },
+  "입상자별 공식 파티": {
+    "en": "Official teams by finisher",
+    "ja": "入賞者別の公式パーティ"
+  },
+  "파티 미제출": {
+    "en": "No team submitted",
+    "ja": "パーティ未提出"
+  },
+  "{0} 파티 보기, {1}||person": {
+    "en": "View {0}'s team, {1}",
+    "ja": "{0}のパーティを見る、{1}"
+  },
+  "대회 기록이 없습니다.": {
+    "en": "No event records.",
+    "ja": "大会の記録はありません。"
+  },
+  "{0}년": {
+    "en": "{0}",
+    "ja": "{0}年"
+  },
+  "{0}회||events": {
+    "en": {
+      "one": "{0} event",
+      "other": "{0} events"
+    },
+    "ja": "{0}回"
+  },
+  "회||events": {
+    "en": {
+      "one": "event",
+      "other": "events"
+    },
+    "ja": "回"
+  },
+  "대회명, 시즌, 룰, 입상자, 포켓몬 검색": {
+    "en": "Search events, seasons, rules, finishers, Pokémon",
+    "ja": "大会名、シーズン、ルール、入賞者、ポケモンを検索"
+  },
+  "대회 종류": {
+    "en": "Event type",
+    "ja": "大会の種類"
+  },
+  "전체 {0}": {
+    "en": "All {0}",
+    "ja": "すべて {0}"
+  },
+  "기록에 연결된 파티 엔트리가 없습니다.": {
+    "en": "No team entries are linked to the records.",
+    "ja": "記録に連携したパーティのエントリーはありません。"
+  },
+  "포켓몬 검색": {
+    "en": "Search Pokémon",
+    "ja": "ポケモンを検索"
+  },
+  "{0}, {1}위, {2}회 등록": {
+    "en": "{0}, {1:ordinal}, entered {2} times",
+    "ja": "{0}、{1}位、{2}回登録"
+  },
+  "{0}종 전체 보기": {
+    "en": "See all {0}",
+    "ja": "{0}種をすべて見る"
+  },
+  "보정 없음": {
+    "en": "Neutral",
+    "ja": "補正なし"
+  },
+  "{0}, 전국도감 {1}": {
+    "en": "{0}, National Dex {1}",
+    "ja": "{0}、全国図鑑 {1}"
+  },
+  "채용 순위": {
+    "en": "Usage rank",
+    "ja": "採用順位"
+  },
+  "채용 {0}위": {
+    "en": "Usage {0:ordinal}",
+    "ja": "採用 {0}位"
+  },
+  "위": {
+    "en": "",
+    "ja": "位"
+  },
+  "채용률": {
+    "en": "Usage",
+    "ja": "採用率"
+  },
+  "등록 엔트리": {
+    "en": "Entries",
+    "ja": "登録エントリー"
+  },
+  "사용 트레이너": {
+    "en": "Trainers",
+    "ja": "使用トレーナー"
+  },
+  "우승 엔트리": {
+    "en": "Winning entries",
+    "ja": "優勝エントリー"
+  },
+  "채용률 {0}%는 저장된 파티 엔트리 {1}개를 기준으로 계산합니다.": {
+    "en": "Usage {0}% is counted over {1} saved team entries.",
+    "ja": "採用率{0}%は、保存されたパーティのエントリー{1}件をもとに計算しています。"
+  },
+  " 아래의 선출과 승률은 사이트 배틀과 운영진이 남긴 경기의 선출을, 선봉은 사이트 배틀만 셉니다.": {
+    "en": " Picks and win rate below count site battles and the picks the organizers recorded; leads count site battles only.",
+    "ja": "以下の選出と勝率はサイトのバトルと運営が記録した試合の選出を、先発はサイトのバトルだけを数えます。"
+  },
+  " 이 포켓몬의 공식 경기 선출 기록은 아직 없습니다.": {
+    "en": " This Pokémon has no official match picks yet.",
+    "ja": "このポケモンの公式試合の選出記録はまだありません。"
+  },
+  "선출||Picked": {
+    "en": "Picked",
+    "ja": "選出"
+  },
+  "선봉": {
+    "en": "Leads",
+    "ja": "先発"
+  },
+  "능력치": {
+    "en": "Stats",
+    "ja": "能力値"
+  },
+  "합계 {0}": {
+    "en": "Total {0}",
+    "ja": "合計 {0}"
+  },
+  "평균 능력 포인트 (샘플 {0}개)": {
+    "en": "Average stat points ({0} sets)",
+    "ja": "平均能力ポイント（サンプル{0}件）"
+  },
+  "한 능력 최대 32": {
+    "en": "Max 32 per stat",
+    "ja": "1能力につき最大32"
+  },
+  "많이 쓴 구성 (샘플 {0}개 기준)": {
+    "en": "Common builds ({0} sets)",
+    "ja": "よく使われた構成（サンプル{0}件）"
+  },
+  "도구||Items": {
+    "en": "Items",
+    "ja": "持ち物"
+  },
+  "특성||Abilities": {
+    "en": "Abilities",
+    "ja": "特性"
+  },
+  "성격": {
+    "en": "Natures",
+    "ja": "性格"
+  },
+  "배틀 데이터를 불러오지 못해 구성을 보여 줄 수 없습니다.": {
+    "en": "Couldn't load the battle data, so the builds can't be shown.",
+    "ja": "バトルデータを読み込めず、構成を表示できません。"
+  },
+  "사용한 샘플": {
+    "en": "Sets used",
+    "ja": "使用されたサンプル"
+  },
+  "많이 등록한 트레이너": {
+    "en": "Top trainers",
+    "ja": "よく登録したトレーナー"
+  },
+  "등록 엔트리 {0}회 중": {
+    "en": "Of {0} entries",
+    "ja": "登録エントリー{0}回中"
+  },
+  "함께 많이 등록된 포켓몬": {
+    "en": "Common teammates",
+    "ja": "よく一緒に登録されたポケモン"
+  },
+  "동반 엔트리 기록이 없습니다.": {
+    "en": "No teammate records.",
+    "ja": "一緒に登録された記録はありません。"
+  },
+  "역대 챔피언 엔트리": {
+    "en": "Past champions' entries",
+    "ja": "歴代チャンピオンのエントリー"
+  },
+  "누적 랭킹": {
+    "en": "All-time",
+    "ja": "通算ランキング"
+  },
+  "{0} 누적": {
+    "en": "{0} all-time",
+    "ja": "{0} 通算"
+  },
+  "랭킹 기록이 없습니다.": {
+    "en": "No rankings yet.",
+    "ja": "ランキングの記録はありません。"
+  },
+  "{0} 성적은 아직 없습니다.": {
+    "en": "No results for {0} yet.",
+    "ja": "{0}の成績はまだありません。"
+  },
+  "{0}팀": {
+    "en": "Team {0}",
+    "ja": "チーム{0}"
+  },
+  "결승": {
+    "en": "Final",
+    "ja": "決勝"
+  },
+  "리셋 결승": {
+    "en": "Reset final",
+    "ja": "リセット決勝"
+  },
+  "3위 결정전": {
+    "en": "Third place match",
+    "ja": "3位決定戦"
+  },
+  "승자조 {0}라운드": {
+    "en": "Winners round {0}",
+    "ja": "勝者側 {0}回戦"
+  },
+  "패자조 {0}라운드": {
+    "en": "Losers round {0}",
+    "ja": "敗者側 {0}回戦"
+  },
+  "{0}강": {
+    "en": "Top {0}",
+    "ja": "ベスト{0}"
+  },
+  "{0}조 순위 결정전": {
+    "en": "Group {0} playoff",
+    "ja": "{0}組 順位決定戦"
+  },
+  "{0}조": {
+    "en": "Group {0}",
+    "ja": "{0}組"
+  },
+  "{0} 에이스 결정전": {
+    "en": "{0} ace decider",
+    "ja": "{0} エース決定戦"
+  },
+  "{0} {1}경기": {
+    "en": "{0} game {1}",
+    "ja": "{0} 第{1}試合"
+  },
+  "조별리그": {
+    "en": "Group stage",
+    "ja": "グループリーグ"
+  },
+  "대회||Event": {
+    "en": "Event",
+    "ja": "大会"
+  },
+  "조별리그 탈락": {
+    "en": "Out in the groups",
+    "ja": "グループリーグ敗退"
+  },
+  "팀 참가": {
+    "en": "Team entered",
+    "ja": "チーム参加"
+  },
+  "팀 {0}": {
+    "en": "Team {0}",
+    "ja": "チーム{0}"
+  },
+  "파트너 {0}": {
+    "en": "Partner {0}",
+    "ja": "パートナー {0}"
+  },
+  "시즌 {0}": {
+    "en": "Season {0}",
+    "ja": "シーズン{0}"
+  },
+  "클래식": {
+    "en": "Classic",
+    "ja": "クラシック"
+  },
+  "데이터베이스 연결이 설정되지 않았습니다.": {
+    "en": "The database connection isn't set up.",
+    "ja": "データベースの接続が設定されていません。"
+  },
+  "기록 조회 설정이 없습니다.": {
+    "en": "Records reading isn't set up.",
+    "ja": "記録の読み込み設定がありません。"
+  },
+  "{0} 기록 데이터를 읽지 못했습니다.": {
+    "en": "Couldn't read the {0} records.",
+    "ja": "{0}の記録データを読み込めませんでした。"
+  },
+  "공식 대회를 읽지 못했습니다.": {
+    "en": "Couldn't read the official events.",
+    "ja": "公式大会を読み込めませんでした。"
+  },
+  "시즌을 읽지 못했습니다.": {
+    "en": "Couldn't read the seasons.",
+    "ja": "シーズンを読み込めませんでした。"
+  },
+  "선수를 읽지 못했습니다.": {
+    "en": "Couldn't read the trainers.",
+    "ja": "トレーナーを読み込めませんでした。"
+  },
+  "랭킹 기준 점수를 읽지 못했습니다.": {
+    "en": "Couldn't read the ranking baselines.",
+    "ja": "ランキングの基準点を読み込めませんでした。"
+  },
+  "{0}을 읽지 못했습니다.": {
+    "en": "Couldn't read {0}.",
+    "ja": "{0}を読み込めませんでした。"
+  },
+  "날짜": {
+    "en": "Date",
+    "ja": "日付"
+  },
+  "최고 순위": {
+    "en": "Best rank",
+    "ja": "最高順位"
+  },
+  "최저 순위": {
+    "en": "Lowest rank",
+    "ja": "最低順位"
+  },
+  "출전": {
+    "en": "Entry",
+    "ja": "出場"
+  },
+  "단계": {
+    "en": "Stage",
+    "ja": "ステージ"
+  },
+  "경기": {
+    "en": "Match",
+    "ja": "試合"
+  },
+  "승자": {
+    "en": "Winner",
+    "ja": "勝者"
+  },
+  "A 점수": {
+    "en": "A score",
+    "ja": "Aのスコア"
+  },
+  "B 점수": {
+    "en": "B score",
+    "ja": "Bのスコア"
+  },
+  "입력 시각": {
+    "en": "Entered at",
+    "ja": "入力日時"
+  },
+  "포인트": {
+    "en": "Points",
+    "ja": "ポイント"
+  },
+  "신청 이름": {
+    "en": "Entry name",
+    "ja": "申込名"
+  },
+  "신청 경로": {
+    "en": "Entry route",
+    "ja": "申込経路"
+  },
+  "신청 시각": {
+    "en": "Entered at",
+    "ja": "申込日時"
+  },
+  "불참": {
+    "en": "No-show",
+    "ja": "不参加"
+  },
+  "운영 판정": {
+    "en": "Organizer ruling",
+    "ja": "運営判定"
+  },
+  "결과 전": {
+    "en": "Pending",
+    "ja": "結果待ち"
+  },
+  "통합 접수의 리그 연결을 확인하지 못했습니다.": {
+    "en": "Couldn't check the leagues of the combined entry.",
+    "ja": "統合受付のリーグの連結を確認できませんでした。"
+  },
+  "공지와 리그 연결이 일치하지 않습니다.": {
+    "en": "The notice and its leagues don't match.",
+    "ja": "お知らせとリーグの連結が一致しません。"
+  },
+  "통합 접수의 대회 소유권이 일치하지 않습니다.": {
+    "en": "The events of the combined entry don't match.",
+    "ja": "統合受付の大会の所属が一致しません。"
+  },
+  "대진표를 불러오지 못했습니다.": {
+    "en": "Couldn't load the bracket.",
+    "ja": "トーナメント表を読み込めませんでした。"
+  },
+  "대진표 목록을 불러오지 못했습니다.": {
+    "en": "Couldn't load the brackets.",
+    "ja": "トーナメント表の一覧を読み込めませんでした。"
+  },
+  "대회 정보를 불러오지 못했습니다.": {
+    "en": "Couldn't load the event.",
+    "ja": "大会の情報を読み込めませんでした。"
+  },
+  "참가자 이름을 입력해 주세요.": {
+    "en": "Enter the entrant's name.",
+    "ja": "参加者の名前を入力してください。"
+  },
+  "같은 이름의 기록을 불러오지 못했습니다.": {
+    "en": "Couldn't load the records under that name.",
+    "ja": "同じ名前の記録を読み込めませんでした。"
+  },
+  "이 신청서에 연결된 대회가 없습니다.": {
+    "en": "This form isn't linked to an event.",
+    "ja": "この申込フォームに連結された大会がありません。"
+  },
+  "이미 신청된 참가자입니다. 내용을 고치려면 공지의 신청 수정을 이용해 주세요.": {
+    "en": "This name has already entered. To change the entry, use Edit entry on the notice.",
+    "ja": "すでに申し込み済みの参加者です。内容を直すには、お知らせの申込修正を使ってください。"
+  },
+  "이름은 100자 안으로 입력해 주세요.": {
+    "en": "Keep the name within 100 characters.",
+    "ja": "名前は100文字以内で入力してください。"
+  },
+  "연결된 대회를 찾을 수 없습니다.": {
+    "en": "Couldn't find the linked event.",
+    "ja": "連結された大会が見つかりません。"
+  },
+  "현재 참가 신청을 받고 있는 대회가 아닙니다.": {
+    "en": "This event isn't taking entries now.",
+    "ja": "現在、参加申込を受け付けている大会ではありません。"
+  },
+  "기존 신청 여부를 확인하지 못했습니다.": {
+    "en": "Couldn't check for an earlier entry.",
+    "ja": "既存の申込を確認できませんでした。"
+  },
+  "신청 내용이 너무 길어 저장할 수 없습니다.": {
+    "en": "The entry is too long to save.",
+    "ja": "申込の内容が長すぎて保存できません。"
+  },
+  "참가 신청을 저장하지 못했습니다.": {
+    "en": "Couldn't save the entry.",
+    "ja": "参加申込を保存できませんでした。"
+  },
+  "신청 정보를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.": {
+    "en": "Couldn't check the entry. Try again in a moment.",
+    "ja": "申込の情報を確認できませんでした。しばらくしてからもう一度お試しください。"
+  },
+  "이 이름으로 접수된 신청이 없습니다. 신청할 때 쓴 이름을 입력해 주세요.": {
+    "en": "No entry under this name. Enter the name you entered with.",
+    "ja": "この名前の申込はありません。申し込んだときの名前を入力してください。"
+  },
+  "신청을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.": {
+    "en": "Couldn't load the entry. Try again in a moment.",
+    "ja": "申込を読み込めませんでした。しばらくしてからもう一度お試しください。"
+  },
+  "신청을 불러오지 못했습니다.": {
+    "en": "Couldn't load the entry.",
+    "ja": "申込を読み込めませんでした。"
+  },
+  "신청을 수정하지 못했습니다. 잠시 뒤 다시 시도해 주세요.": {
+    "en": "Couldn't edit the entry. Try again in a moment.",
+    "ja": "申込を修正できませんでした。しばらくしてからもう一度お試しください。"
+  },
+  "신청을 수정하지 못했습니다.": {
+    "en": "Couldn't edit the entry.",
+    "ja": "申込を修正できませんでした。"
+  },
+  "대회를 찾을 수 없습니다.": {
+    "en": "Couldn't find the event.",
+    "ja": "大会が見つかりません。"
+  },
+  "현재 파티를 제출할 수 없는 대회입니다.": {
+    "en": "Teams can't be submitted to this event now.",
+    "ja": "現在パーティを提出できない大会です。"
+  },
+  "기존 파티 제출 상태를 확인하지 못했습니다.": {
+    "en": "Couldn't check the earlier team submission.",
+    "ja": "既存のパーティ提出状況を確認できませんでした。"
+  },
+  "제출 기록을 불러오지 못했습니다.": {
+    "en": "Couldn't load the submissions.",
+    "ja": "提出記録を読み込めませんでした。"
+  },
+  "제출 비밀번호를 숫자 4자리로 입력해 주세요.": {
+    "en": "Enter a 4-digit submission PIN.",
+    "ja": "提出用暗証番号を数字4桁で入力してください。"
+  },
+  "제출 비밀번호가 일치하지 않습니다. 잊었다면 운영진에게 초기화를 요청해 주세요.": {
+    "en": "The submission PIN doesn't match. If you forgot it, ask the organizers to reset it.",
+    "ja": "提出用暗証番号が一致しません。忘れた場合は運営にリセットを依頼してください。"
+  },
+  "비밀번호를 여러 번 틀려 15분 동안 잠겼습니다. 운영진이 바로 풀어 줄 수 있습니다.": {
+    "en": "Too many wrong PINs, so it is locked for 15 minutes. The organizers can unlock it right away.",
+    "ja": "暗証番号を何度も間違えたため、15分間ロックされました。運営がすぐに解除できます。"
+  },
+  "파티 제출을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.": {
+    "en": "Couldn't save the team submission. Try again in a moment.",
+    "ja": "パーティの提出を保存できませんでした。しばらくしてからもう一度お試しください。"
+  },
+  "파티 제출을 저장하지 못했습니다.": {
+    "en": "Couldn't save the team submission.",
+    "ja": "パーティの提出を保存できませんでした。"
+  },
+  "파티 제출 저장 결과를 확인하지 못했습니다.": {
+    "en": "Couldn't confirm the team submission was saved.",
+    "ja": "パーティ提出の保存結果を確認できませんでした。"
+  },
+  "신청 대회를 찾을 수 없습니다.": {
+    "en": "Couldn't find the event of the entry.",
+    "ja": "申込の大会が見つかりません。"
+  },
+  "신청 기록을 불러오지 못했습니다.": {
+    "en": "Couldn't load the entries.",
+    "ja": "申込記録を読み込めませんでした。"
+  },
+  "대회 참가자 제출 상태를 불러오지 못했습니다.": {
+    "en": "Couldn't load the entrants' submissions.",
+    "ja": "大会参加者の提出状況を読み込めませんでした。"
+  },
+  "기록 반영이 완료된 대회에는 파티를 제출할 수 없습니다.": {
+    "en": "This event's records are final, so teams can't be submitted.",
+    "ja": "記録が反映済みの大会にはパーティを提出できません。"
+  },
+  "대회의 추가 룰을 현재 팀 빌더에서 확인할 수 없어 제출할 수 없습니다.": {
+    "en": "The team builder can't check this event's extra rule, so the team can't be submitted.",
+    "ja": "大会の追加ルールをチームビルダーで確認できないため、提出できません。"
+  },
+  "제출 마감 시각이 지났습니다. 대회가 진행 중이라 지금은 제출할 수 있습니다.": {
+    "en": "The submission deadline has passed. The event is still running, so you can submit now.",
+    "ja": "提出の締切を過ぎました。大会が進行中のため、今は提出できます。"
+  },
+  "신청자 이름을 입력해 주세요.": {
+    "en": "Enter the entrant's name.",
+    "ja": "申込者の名前を入力してください。"
+  },
+  "대회 신청자 이름을 정확히 확인해야 합니다.": {
+    "en": "Check the entrant's name exactly.",
+    "ja": "大会の申込者名を正確に確認してください。"
+  },
+  "제출할 수 있는 신청 출처가 아닙니다.": {
+    "en": "This entry can't submit a team.",
+    "ja": "提出できる申込ではありません。"
+  },
+  "제출 자격 검증을 통과한 파티만 제출할 수 있습니다.": {
+    "en": "Only a team that passed the eligibility check can be submitted.",
+    "ja": "提出資格の確認を通過したパーティだけを提出できます。"
+  },
+  "파이컵 마스터 리그{0}": {
+    "en": "Pi Cup Master League{0}",
+    "ja": "パイカップ マスターリーグ{0}"
+  },
+  "파이컵 루키 리그{0}": {
+    "en": "Pi Cup Rookie League{0}",
+    "ja": "パイカップ ルーキーリーグ{0}"
+  },
+  "마스터 리그": {
+    "en": "Master League",
+    "ja": "マスターリーグ"
+  },
+  "루키 리그": {
+    "en": "Rookie League",
+    "ja": "ルーキーリーグ"
+  },
+  "파이컵 라이트": {
+    "en": "Pi Cup Lite",
+    "ja": "パイカップ ライト"
+  },
+  "클래식 파이컵": {
+    "en": "Classic Pi Cup",
+    "ja": "クラシック パイカップ"
+  },
+  "로그인이 만료되었습니다. 다시 로그인해 주세요.": {
+    "en": "Your sign-in has expired. Sign in again.",
+    "ja": "ログインの有効期限が切れました。もう一度ログインしてください。"
+  },
+  "잠시 뒤 다시 시도해 주세요.": {
+    "en": "Try again in a moment.",
+    "ja": "しばらくしてからもう一度お試しください。"
+  },
+  "아직 준비되지 않은 기능입니다. 운영진에게 요청해 주세요.": {
+    "en": "This isn't ready yet. Ask the organizers.",
+    "ja": "まだ準備中の機能です。運営に依頼してください。"
+  },
+  "연결이 끊겼습니다. 연결을 확인하고 다시 시도해 주세요.": {
+    "en": "The connection dropped. Check it and try again.",
+    "ja": "接続が切れました。接続を確認してもう一度お試しください。"
+  },
+  "파이컵 통합 접수": {
+    "en": "Pi Cup combined entry",
+    "ja": "パイカップ統合受付"
+  }
+}
