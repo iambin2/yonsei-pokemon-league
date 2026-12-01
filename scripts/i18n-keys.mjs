@@ -13,9 +13,6 @@ const at = f => join(ROOT, f);
 // the admin's and the developers' screens stay Korean (docs/superpowers/plans/2026-12-01-site-languages.md, Global Constraints)
 const ADMIN = new Set(["AdminEditors.jsx", "BracketWizard.jsx", "BracketApply.jsx", "LinkRequests.jsx", "ClientErrors.jsx", "DevKitPage.jsx",
   "BattleLabPage.jsx", "ChampionsBracketControls.jsx", "adminTasks.js", "changeLog.js"]);
-/* the visitor files not moved to t() yet; each screen's task takes its own files off (the plan's Task 7), and the list goes when empty */
-export const I18N_PENDING = [
-];
 
 function walk(dir) {
   return readdirSync(at(dir), { withFileTypes: true }).flatMap(e => {
@@ -26,7 +23,7 @@ function walk(dir) {
 // every source file that may call t(), as paths from the repository's root
 export const sourceFiles = () => walk("src").filter(f => !f.startsWith("src/data/"));
 export const visitorFiles = () => ["src/pages", "src/components", "src/services"].flatMap(walk)
-  .filter(f => /\.jsx?$/.test(f) && !ADMIN.has(f.split("/").pop()) && !I18N_PENDING.includes(f));
+  .filter(f => /\.jsx?$/.test(f) && !ADMIN.has(f.split("/").pop()));
 
 const read = f => readFileSync(at(f), "utf8").replace(/\r/g, "");
 const KEY = /(?<![\w.$])t\(\s*("(?:[^"\\\n]|\\.)*"|`(?:[^`\\$]|\\.|\$(?!\{))*`)/g;

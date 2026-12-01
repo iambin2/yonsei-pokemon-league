@@ -793,6 +793,18 @@ Words are under the law too. Korean, plain and factual: what happens, then what 
 
 **Don't.** Claims with no fact behind them, pushing, invitations to a feeling, and 당신.
 
+**Other languages (2026-12-01).** The site reads in 한국어, English and 日本語 (the switch is in the top bar's 화면 menu; `src/i18n/`). Korean is the source: every word the site writes is `t("한국어 원문 {0}", [값])`, and `src/i18n/en.json` and `ja.json` hold the same line keyed by that Korean. What people and operators wrote (notices, posts, event and player names, bracket labels) and the admin stay as written. The rules above hold in every language, each in its own form:
+
+| | English | 日本語 |
+|---|---|---|
+| Register | Plain, short, sentence case; no "Please" | です・ます for sentences, plain nouns for labels |
+| Errors | Couldn't save. Try again in a moment. | 保存できませんでした。しばらくしてからもう一度お試しください。 |
+| Lists | Commas | 、 (never ・ as a separator) |
+| Spacing | As written | None between phrases; the games' spacing only in the battle's own questions (`{0}は どうする？`) |
+| Never | Exclamation marks, em dashes, middle dots | ！ outside the battle's own lines, em dashes |
+
+Game words are each language's own games' words (Showdown's English and Japanese text, PokeAPI's names); 파이컵 is PY-CUP in both, 도전의 탑 is Challenge Tower / チャレンジタワー. A page name must stand on one line at 390: the shortest natural word wins (Builder / ビルダー, トーナメント). The same Korean meaning two things takes a context key, `"확인||review step"`, which Korean reads only up to `||`.
+
 ## Accessibility
 
 - **AA** in both themes for all text; the amber mark at 3 or more.

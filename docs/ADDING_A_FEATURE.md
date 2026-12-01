@@ -25,6 +25,8 @@ CSS 값은 모두 `src/styles/tokens.css`의 시맨틱 토큰(`--ground`, `--lit
 
 한국어 문구는 `DESIGN.md`의 Voice and tone을 따릅니다. 합니다체로 쓰고, 느낌표, 줄표, 가운데 점(`·`)을 쓰지 않습니다.
 
+사이트는 한국어, 영어, 일본어로 읽힙니다. 화면에 쓰는 모든 문구는 `t("한국어 원문 {0}", [값])`(`src/i18n/t.js`)로 쓰고, `npm run i18n:keys`로 `src/i18n/en.json`과 `ja.json`에 키를 넣은 뒤 두 언어를 채웁니다. 모듈 상수의 문구는 그릴 때 읽도록 함수로 둡니다. 조사는 `{0:subject}`처럼 자리표시자에 붙이고, 영어와 일본어의 문체는 `DESIGN.md` Voice and tone의 "Other languages"를 따릅니다.
+
 ## 4. 새 화면 추가 체크리스트
 
 새 화면(`?view=example`)을 추가할 때는 아래 5곳을 순서대로 연결합니다.
