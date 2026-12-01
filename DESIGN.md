@@ -348,7 +348,7 @@ An 8px amber square (`--signal`) beside a word, for what is live now and nothing
 
 ## Type
 
-Albert Sans for Latin and digits, Freesentation for Korean, as before (unicode-range slices for Freesentation).
+Albert Sans for Latin and digits, Freesentation for Korean, Noto Sans JP for Japanese kana and kanji (unicode-range slices for both).
 
 | Role | Size / line | Weight | For |
 |---|---|---|---|
@@ -370,7 +370,7 @@ The page name is the one size outside the four: it is set on the space series (5
 
 **The faces**
 
-- **Two faces and no third.** `--font` sets Albert Sans first, so the Latin letters and every digit in a Korean line are Albert Sans and the Hangul falls through to Freesentation; the system fonts after them only stand in until a slice arrives. No serif, no monospace, no display face, no handwriting, no web font from a CDN.
+- **Two faces, and a third only for Japanese.** `--font` sets Albert Sans first, so the Latin letters and every digit in a Korean line are Albert Sans and the Hangul falls through to Freesentation; kana and kanji, which neither has, fall through to Noto Sans JP (`YPL Noto JP`), which never claims Hangul, and punctuation both carry stays Freesentation's; the system fonts after them only stand in until a slice arrives. No serif, no monospace, no display face, no handwriting, no web font from a CDN.
 - **Upright only.** Nothing is italic or oblique: Hangul has no italic, and a slanted Hangul is a machine's. `i` and `em` are upright, and a word is stressed by light or weight 700, never by a slant, an underline that is not a link, or quotation marks.
 - **Nothing is faked.** `font-synthesis: none`: a weight or a style the files do not have is never drawn by the browser, so a missing 700 shows as a missing file, never as a smeared bold.
 - **Three weights for words, each with a job.** 400 reads (a paragraph, a grey line), 600 labels and operates (a label, a field, a tab, a chip), 700 names (a title, a name, a key's word). A figure takes its own weight by its size (200 from 84, 300 from 40, 400 under; Figures), from Albert Sans's own files. A line never mixes weights to decorate; a 700 inside a 400 sentence is a figure or a name, never a phrase for stress.
