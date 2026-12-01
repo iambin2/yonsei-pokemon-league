@@ -1,0 +1,1813 @@
+{
+  "팔데아의 모습, 컴뱃종": {
+    "en": "Paldean Form (Combat Breed)",
+    "ja": "パルデアのすがた、コンバット種"
+  },
+  "팔데아의 모습, 블레이즈종": {
+    "en": "Paldean Form (Blaze Breed)",
+    "ja": "パルデアのすがた、ブレイズ種"
+  },
+  "팔데아의 모습, 워터종": {
+    "en": "Paldean Form (Aqua Breed)",
+    "ja": "パルデアのすがた、ウォーター種"
+  },
+  "한밤중의 모습": {
+    "en": "Midnight Form",
+    "ja": "まよなかのすがた"
+  },
+  "황혼의 모습": {
+    "en": "Dusk Form",
+    "ja": "たそがれのすがた"
+  },
+  "4마리 가족": {
+    "en": "Family of Four",
+    "ja": "4ひきかぞく"
+  },
+  "로우한 모습": {
+    "en": "Low Key Form",
+    "ja": "ローなすがた"
+  },
+  "블루 페더": {
+    "en": "Blue Plumage",
+    "ja": "ブルーフェザー"
+  },
+  "옐로 페더": {
+    "en": "Yellow Plumage",
+    "ja": "イエローフェザー"
+  },
+  "화이트 페더": {
+    "en": "White Plumage",
+    "ja": "ホワイトフェザー"
+  },
+  "영원의 꽃": {
+    "en": "Eternal Flower",
+    "ja": "えいえんのはな"
+  },
+  "황야의 모양": {
+    "en": "High Plains Pattern",
+    "ja": "こうやのもよう"
+  },
+  "화원의 모양": {
+    "en": "Meadow Pattern",
+    "ja": "はなぞののもよう"
+  },
+  "빙설의 모양": {
+    "en": "Icy Snow Pattern",
+    "ja": "ひょうせつのもよう"
+  },
+  "설국의 모양": {
+    "en": "Polar Pattern",
+    "ja": "ゆきぐにのもよう"
+  },
+  "설원의 모양": {
+    "en": "Tundra Pattern",
+    "ja": "せつげんのもよう"
+  },
+  "대륙의 모양": {
+    "en": "Continental Pattern",
+    "ja": "たいりくのもよう"
+  },
+  "정원의 모양": {
+    "en": "Garden Pattern",
+    "ja": "ていえんのもよう"
+  },
+  "우아한 모양": {
+    "en": "Elegant Pattern",
+    "ja": "こうがなもよう"
+  },
+  "모던한 모양": {
+    "en": "Modern Pattern",
+    "ja": "モダンなもよう"
+  },
+  "마린의 모양": {
+    "en": "Marine Pattern",
+    "ja": "マリンのもよう"
+  },
+  "군도의 모양": {
+    "en": "Archipelago Pattern",
+    "ja": "ぐんとうのもよう"
+  },
+  "사진의 모양": {
+    "en": "Sandstorm Pattern",
+    "ja": "さじんのもよう"
+  },
+  "대하의 모양": {
+    "en": "River Pattern",
+    "ja": "たいがのもよう"
+  },
+  "스콜의 모양": {
+    "en": "Monsoon Pattern",
+    "ja": "スコールのもよう"
+  },
+  "사바나의 모양": {
+    "en": "Savanna Pattern",
+    "ja": "サバンナのもよう"
+  },
+  "태양의 모양": {
+    "en": "Sun Pattern",
+    "ja": "たいようのもよう"
+  },
+  "오션의 모양": {
+    "en": "Ocean Pattern",
+    "ja": "オーシャンのもよう"
+  },
+  "정글의 모양": {
+    "en": "Jungle Pattern",
+    "ja": "ジャングルのもよう"
+  },
+  "팬시한 모양": {
+    "en": "Fancy Pattern",
+    "ja": "ファンシーなもよう"
+  },
+  "볼의 모양": {
+    "en": "Poké Ball Pattern",
+    "ja": "ボールのもよう"
+  },
+  "하트컷": {
+    "en": "Heart Trim",
+    "ja": "ハートカット"
+  },
+  "스타컷": {
+    "en": "Star Trim",
+    "ja": "スターカット"
+  },
+  "다이아컷": {
+    "en": "Diamond Trim",
+    "ja": "ダイヤカット"
+  },
+  "레이디컷": {
+    "en": "Debutante Trim",
+    "ja": "レディカット"
+  },
+  "퀸컷": {
+    "en": "La Reine Trim",
+    "ja": "クイーンカット"
+  },
+  "가부키컷": {
+    "en": "Kabuki Trim",
+    "ja": "カブキカット"
+  },
+  "킹덤컷": {
+    "en": "Pharaoh Trim",
+    "ja": "キングダムカット"
+  },
+  "노란 꽃": {
+    "en": "Yellow Flower",
+    "ja": "きいろのはな"
+  },
+  "오렌지색 꽃": {
+    "en": "Orange Flower",
+    "ja": "オレンジいろのはな"
+  },
+  "파란 꽃": {
+    "en": "Blue Flower",
+    "ja": "あおいはな"
+  },
+  "하얀 꽃": {
+    "en": "White Flower",
+    "ja": "しろいはな"
+  },
+  "마담컷": {
+    "en": "Matron Trim",
+    "ja": "マダムカット"
+  },
+  "젠틀컷": {
+    "en": "Dandy Trim",
+    "ja": "ジェントルカット"
+  },
+  "작은 사이즈": {
+    "en": "Small Variety",
+    "ja": "ちいさいサイズ"
+  },
+  "큰 사이즈": {
+    "en": "Large Variety",
+    "ja": "おおきいサイズ"
+  },
+  "특대 사이즈": {
+    "en": "Jumbo Variety",
+    "ja": "とくだいサイズ"
+  },
+  "진작폼": {
+    "en": "Antique Form",
+    "ja": "しんさくフォルム"
+  },
+  "밀키루비": {
+    "en": "Ruby Cream",
+    "ja": "ミルキィルビー"
+  },
+  "밀키말차": {
+    "en": "Matcha Cream",
+    "ja": "ミルキィまっちゃ"
+  },
+  "밀키민트": {
+    "en": "Mint Cream",
+    "ja": "ミルキィミント"
+  },
+  "밀키레몬": {
+    "en": "Lemon Cream",
+    "ja": "ミルキィレモン"
+  },
+  "밀키솔트": {
+    "en": "Salted Cream",
+    "ja": "ミルキィソルト"
+  },
+  "루비믹스": {
+    "en": "Ruby Swirl",
+    "ja": "ルビーミックス"
+  },
+  "캐러멜믹스": {
+    "en": "Caramel Swirl",
+    "ja": "キャラメルミックス"
+  },
+  "트리플믹스": {
+    "en": "Rainbow Swirl",
+    "ja": "トリプルミックス"
+  },
+  "걸작의 모습": {
+    "en": "Masterpiece Form",
+    "ja": "けっさくのすがた"
+  },
+  " (암컷)": {
+    "en": " (F)",
+    "ja": "(メス)"
+  },
+  " (수컷)": {
+    "en": " (M)",
+    "ja": "(オス)"
+  },
+  "메가{0}{1}{2}": {
+    "en": "Mega {0}{1}{2}",
+    "ja": "メガ{0}{1}{2}"
+  },
+  "알로라 {0}": {
+    "en": "Alolan {0}",
+    "ja": "{0}(アローラのすがた)"
+  },
+  "히스이 {0}": {
+    "en": "Hisuian {0}",
+    "ja": "{0}(ヒスイのすがた)"
+  },
+  "가라르 {0}": {
+    "en": "Galarian {0}",
+    "ja": "{0}(ガラルのすがた)"
+  },
+  "히트{0}": {
+    "en": "Heat {0}",
+    "ja": "ヒート{0}"
+  },
+  "워시{0}": {
+    "en": "Wash {0}",
+    "ja": "ウォッシュ{0}"
+  },
+  "프로스트{0}": {
+    "en": "Frost {0}",
+    "ja": "フロスト{0}"
+  },
+  "스핀{0}": {
+    "en": "Fan {0}",
+    "ja": "スピン{0}"
+  },
+  "커트{0}": {
+    "en": "Mow {0}",
+    "ja": "カット{0}"
+  },
+  "{0} ({1})||form": {
+    "en": "{0} ({1})",
+    "ja": "{0}({1})"
+  },
+  "이름 없는 팀": {
+    "en": "Untitled team",
+    "ja": "名前のないチーム"
+  },
+  "확인할 수 없는 포켓몬": {
+    "en": "Unknown Pokémon",
+    "ja": "確認できないポケモン"
+  },
+  "{0}의 포켓몬 정보를 확인할 수 없습니다.": {
+    "en": "Couldn't read the Pokémon in {0}.",
+    "ja": "{0}のポケモン情報を確認できません。"
+  },
+  "슬롯 {0}": {
+    "en": "Slot {0}",
+    "ja": "スロット{0}"
+  },
+  "지원하지 않는 제출 팀 형식입니다.": {
+    "en": "This submitted team's format isn't supported.",
+    "ja": "対応していない提出チームの形式です。"
+  },
+  "보정 없음": {
+    "en": "Neutral",
+    "ja": "補正なし"
+  },
+  "이름순": {
+    "en": "Name",
+    "ja": "名前順"
+  },
+  "특수공격": {
+    "en": "Sp. Atk",
+    "ja": "特攻"
+  },
+  "특수방어": {
+    "en": "Sp. Def",
+    "ja": "特防"
+  },
+  "종족값 합계": {
+    "en": "Base stat total",
+    "ja": "種族値合計"
+  },
+  "{0}, {1}, 위력 {2}, 명중 {3}, PP {4}": {
+    "en": "{0}, {1}, power {2}, accuracy {3}, PP {4}",
+    "ja": "{0}、{1}、威力 {2}、命中 {3}、PP {4}"
+  },
+  "대회의 레귤레이션을 현재 팀 빌더에서 확인할 수 없습니다.": {
+    "en": "The team builder can't read this event's regulation.",
+    "ja": "この大会のレギュレーションはチームビルダーで確認できません。"
+  },
+  "대회의 추가 룰을 현재 팀 빌더에서 확인할 수 없습니다.": {
+    "en": "The team builder can't read this event's extra rule.",
+    "ja": "この大会の追加ルールはチームビルダーで確認できません。"
+  },
+  "모노타입 챌린지의 타입을 선택해 주세요.": {
+    "en": "Choose the type for the Monotype Challenge.",
+    "ja": "モノタイプチャレンジのタイプを選んでください。"
+  },
+  "모노타입 룰 위반: {0:topic} {1} 타입을 포함하지 않습니다.": {
+    "en": "Monotype rule: {0} isn't {1} type.",
+    "ja": "モノタイプルール違反: {0}は{1}タイプを持っていません。"
+  },
+  "{0:topic} {1}에서 사용할 수 없습니다.": {
+    "en": "{0} can't be used in {1}.",
+    "ja": "{0}は{1}で使えません。"
+  },
+  "{0:topic} {1:object} 반드시 지녀야 합니다.": {
+    "en": "{0} must hold {1}.",
+    "ja": "{0}は{1}を必ず持たせる必要があります。"
+  },
+  "같은 포켓몬 중복 금지 위반: {0} / {1}{2}": {
+    "en": "Species clause: {0} / {1}{2}",
+    "ja": "同じポケモンの重複禁止に違反: {0} / {1}{2}"
+  },
+  "{0}의 {1:topic} {2}에서 사용할 수 없습니다.": {
+    "en": "{0}'s {1} can't be used in {2}.",
+    "ja": "{0}の{1}は{2}で使えません。"
+  },
+  "같은 도구 중복 금지 위반: {0:object} 두 마리가 사용하고 있습니다.": {
+    "en": "Item clause: two Pokémon hold {0}.",
+    "ja": "同じ道具の重複禁止に違反: {0}を2匹が持っています。"
+  },
+  "{0}의 능력 포인트 배분이 한도를 초과했습니다.": {
+    "en": "{0}'s stat points are over the limit.",
+    "ja": "{0}の能力ポイントが上限を超えています。"
+  },
+  "{0}에게 같은 기술을 중복 배치할 수 없습니다.": {
+    "en": "{0} can't have the same move twice.",
+    "ja": "{0}に同じ技を2つ覚えさせることはできません。"
+  },
+  "{0:subject} 사용할 수 없는 특성입니다.": {
+    "en": "{0} can't have this ability.",
+    "ja": "{0}が使えない特性です。"
+  },
+  "{0:topic} {1:object} 배울 수 없습니다.": {
+    "en": "{0} can't learn {1}.",
+    "ja": "{0}は{1}を覚えられません。"
+  },
+  "{0}의 기술이 {1}/4개 설정되었습니다.": {
+    "en": "{0} has {1}/4 moves set.",
+    "ja": "{0}の技は{1}/4つ設定されています。"
+  },
+  "포켓몬이 {0}/{1}마리 선택되었습니다.": {
+    "en": "{0}/{1} Pokémon chosen.",
+    "ja": "ポケモンが{0}/{1}匹選ばれています。"
+  },
+  "배틀 상세 데이터를 불러오는 중이라 최종 검증이 아직 완료되지 않았습니다.": {
+    "en": "Battle data is still loading, so the final check isn't done yet.",
+    "ja": "バトルの詳細データを読み込み中のため、最終チェックはまだ終わっていません。"
+  },
+  "상세 배틀 데이터를 연결하지 못해 기술과 도구의 사용 가능 여부를 최종 검증할 수 없습니다.": {
+    "en": "Battle data couldn't be loaded, so moves and items can't be fully checked.",
+    "ja": "バトルの詳細データを読み込めないため、技と道具が使えるか最終チェックできません。"
+  },
+  "포켓몬을 1마리 이상 선택해 주세요.": {
+    "en": "Choose at least one Pokémon.",
+    "ja": "ポケモンを1匹以上選んでください。"
+  },
+  "포켓몬은 최대 {0}마리까지 제출할 수 있습니다.": {
+    "en": "You can submit up to {0} Pokémon.",
+    "ja": "ポケモンは最大{0}匹まで提出できます。"
+  },
+  "파티 적합성을 확인할 수 없습니다. 데이터를 다시 불러온 후 시도해 주세요.": {
+    "en": "Couldn't check the team. Reload the data and try again.",
+    "ja": "パーティを確認できません。データを読み込み直してからお試しください。"
+  },
+  "파티 적합성을 확인할 수 없습니다. 사용 가능 도구 데이터를 다시 불러온 후 시도해 주세요.": {
+    "en": "Couldn't check the team. Reload the item data and try again.",
+    "ja": "パーティを確認できません。使える道具のデータを読み込み直してからお試しください。"
+  },
+  "알 수 없는 포켓몬": {
+    "en": "Unknown Pokémon",
+    "ja": "不明なポケモン"
+  },
+  "포켓몬이 {0}/{1}마리 설정되었습니다. 미완성 상태로 제출할 수 있습니다.": {
+    "en": "{0}/{1} Pokémon set. You can submit an unfinished team.",
+    "ja": "ポケモンが{0}/{1}匹設定されています。未完成のまま提出できます。"
+  },
+  "포켓몬": {
+    "en": "Pokémon",
+    "ja": "ポケモン"
+  },
+  "이름 없음": {
+    "en": "No name",
+    "ja": "名前なし"
+  },
+  "동일한 이름의 신청자가 있어 자동으로 확인할 수 없습니다. 운영진에게 문의해 주세요.": {
+    "en": "Another entrant has the same name, so this can't be checked automatically. Please contact the organizers.",
+    "ja": "同じ名前の申込者がいるため自動で確認できません。運営にお問い合わせください。"
+  },
+  "현재 파티를 제출할 수 없는 대회입니다.": {
+    "en": "This event isn't taking teams now.",
+    "ja": "現在パーティを提出できない大会です。"
+  },
+  "'{0}' 이름의 선수가 2명 이상 존재합니다. 관리자가 직접 확인해야 합니다.": {
+    "en": "There are two or more trainers named '{0}'. An admin must check this.",
+    "ja": "「{0}」という名前のトレーナーが2人以上います。管理者が確認する必要があります。"
+  },
+  "상태이상 없음": {
+    "en": "No status",
+    "ja": "状態異常なし"
+  },
+  "날씨 없음": {
+    "en": "No weather",
+    "ja": "天気なし"
+  },
+  "쾌청": {
+    "en": "Sun",
+    "ja": "はれ"
+  },
+  "비": {
+    "en": "Rain",
+    "ja": "あめ"
+  },
+  "모래바람": {
+    "en": "Sandstorm",
+    "ja": "すなあらし"
+  },
+  "설경": {
+    "en": "Snow",
+    "ja": "ゆき"
+  },
+  "필드 없음": {
+    "en": "No terrain",
+    "ja": "フィールドなし"
+  },
+  "일렉트릭필드": {
+    "en": "Electric Terrain",
+    "ja": "エレキフィールド"
+  },
+  "그래스필드": {
+    "en": "Grassy Terrain",
+    "ja": "グラスフィールド"
+  },
+  "미스트필드": {
+    "en": "Misty Terrain",
+    "ja": "ミストフィールド"
+  },
+  "사이코필드": {
+    "en": "Psychic Terrain",
+    "ja": "サイコフィールド"
+  },
+  "도우미": {
+    "en": "Helping Hand",
+    "ja": "てだすけ"
+  },
+  "배터리": {
+    "en": "Battery",
+    "ja": "バッテリー"
+  },
+  "파워스폿": {
+    "en": "Power Spot",
+    "ja": "パワースポット"
+  },
+  "강철정신": {
+    "en": "Steely Spirit",
+    "ja": "はがねのせいしん"
+  },
+  "플라워기프트": {
+    "en": "Flower Gift",
+    "ja": "フラワーギフト"
+  },
+  "리플렉터": {
+    "en": "Reflect",
+    "ja": "リフレクター"
+  },
+  "빛의장막": {
+    "en": "Light Screen",
+    "ja": "ひかりのかべ"
+  },
+  "오로라베일": {
+    "en": "Aurora Veil",
+    "ja": "オーロラベール"
+  },
+  "프렌드가드": {
+    "en": "Friend Guard",
+    "ja": "フレンドガード"
+  },
+  "순풍": {
+    "en": "Tailwind",
+    "ja": "おいかぜ"
+  },
+  "스텔스록": {
+    "en": "Stealth Rock",
+    "ja": "ステルスロック"
+  },
+  "재앙의목간": {
+    "en": "Tablets of Ruin",
+    "ja": "わざわいのおふだ"
+  },
+  "재앙의검": {
+    "en": "Sword of Ruin",
+    "ja": "わざわいのつるぎ"
+  },
+  "재앙의그릇": {
+    "en": "Vessel of Ruin",
+    "ja": "わざわいのうつわ"
+  },
+  "재앙의구슬": {
+    "en": "Beads of Ruin",
+    "ja": "わざわいのたま"
+  },
+  "페어리오라": {
+    "en": "Fairy Aura",
+    "ja": "フェアリーオーラ"
+  },
+  "다크오라": {
+    "en": "Dark Aura",
+    "ja": "ダークオーラ"
+  },
+  "오라브레이크": {
+    "en": "Aura Break",
+    "ja": "オーラブレイク"
+  },
+  "중력": {
+    "en": "Gravity",
+    "ja": "じゅうりょく"
+  },
+  "트릭룸": {
+    "en": "Trick Room",
+    "ja": "トリックルーム"
+  },
+  "난수 {0}타 ({1}%)": {
+    "en": "{1}% chance to {0}HKO",
+    "ja": "乱数{0}発({1}%)"
+  },
+  "{0}타 이상": {
+    "en": "{0}HKO or more",
+    "ja": "{0}発以上"
+  },
+  "0.5배 (마비)": {
+    "en": "×0.5 (paralysis)",
+    "ja": "0.5倍(まひ)"
+  },
+  "마비||cause": {
+    "en": "Paralysis",
+    "ja": "まひ"
+  },
+  "1.5배 (스카프, 랭크 +1)": {
+    "en": "×1.5 (Scarf, +1 stage)",
+    "ja": "1.5倍(スカーフ、ランク+1)"
+  },
+  "스카프, +1": {
+    "en": "Scarf, +1",
+    "ja": "スカーフ、+1"
+  },
+  "2배 (순풍, 랭크 +2)": {
+    "en": "×2 (Tailwind, +2 stage)",
+    "ja": "2倍(おいかぜ、ランク+2)"
+  },
+  "순풍, +2": {
+    "en": "Tailwind, +2",
+    "ja": "おいかぜ、+2"
+  },
+  "최속": {
+    "en": "Max speed",
+    "ja": "最速"
+  },
+  "준속": {
+    "en": "Neutral max",
+    "ja": "準速"
+  },
+  "무보정": {
+    "en": "Uninvested",
+    "ja": "無振り"
+  },
+  "최저": {
+    "en": "Min speed",
+    "ja": "最遅"
+  },
+  "지금 데이터에서 확인할 수 없는 포켓몬입니다.": {
+    "en": "This Pokémon can't be found in the current data.",
+    "ja": "今のデータでは確認できないポケモンです。"
+  },
+  "성격": {
+    "en": "Nature",
+    "ja": "性格"
+  },
+  "능력 포인트": {
+    "en": "Stat points",
+    "ja": "能力ポイント"
+  },
+  "{0} 능력치": {
+    "en": "{0} stats",
+    "ja": "{0}の能力値"
+  },
+  "기술 없음": {
+    "en": "No move",
+    "ja": "技なし"
+  },
+  "{0} 작성": {
+    "en": "By {0}",
+    "ja": "{0} 作成"
+  },
+  "YPL 팀 빌더": {
+    "en": "YPL team builder",
+    "ja": "YPL チームビルダー"
+  },
+  "포켓몬을 1마리 이상 추가해 주세요.": {
+    "en": "Add at least one Pokémon.",
+    "ja": "ポケモンを1匹以上追加してください。"
+  },
+  "YPL 팀": {
+    "en": "YPL team",
+    "ja": "YPL パーティ"
+  },
+  "스피드||Spe": {
+    "en": "Spe",
+    "ja": "素早さ"
+  },
+  "합||BST": {
+    "en": "BST",
+    "ja": "合計"
+  },
+  "종족값 {0}, 합계 {1}": {
+    "en": "Base stats {0}, total {1}",
+    "ja": "種族値 {0}、合計 {1}"
+  },
+  "검색 결과가 없습니다.": {
+    "en": "No results.",
+    "ja": "検索結果がありません。"
+  },
+  "세팅할 포켓몬을 선택해 주세요.": {
+    "en": "Choose a Pokémon to set up.",
+    "ja": "設定するポケモンを選んでください。"
+  },
+  "기술 {0}": {
+    "en": "Move {0}",
+    "ja": "技{0}"
+  },
+  "{0}번 칸 비어 있음": {
+    "en": "Slot {0} empty",
+    "ja": "{0}番目の枠は空です"
+  },
+  "도구 없음": {
+    "en": "No item",
+    "ja": "道具なし"
+  },
+  "기술 {0}/4": {
+    "en": "Moves {0}/4",
+    "ja": "技 {0}/4"
+  },
+  "현재 규칙에서 확인할 수 없는 포켓몬": {
+    "en": "a Pokémon the current rules can't find",
+    "ja": "現在のルールでは確認できないポケモン"
+  },
+  "{0} 제거": {
+    "en": "Remove {0}",
+    "ja": "{0}を外す"
+  },
+  "방어 상성": {
+    "en": "Defense",
+    "ja": "防御相性"
+  },
+  "공격 상성": {
+    "en": "Offense",
+    "ja": "攻撃相性"
+  },
+  "타입 상성": {
+    "en": "Type matchups",
+    "ja": "タイプ相性"
+  },
+  "특성 반영": {
+    "en": "Abilities counted",
+    "ja": "特性を反映"
+  },
+  "공격 타입": {
+    "en": "Attacking type",
+    "ja": "攻撃タイプ"
+  },
+  "타입별로 받는 대미지 배율과 약점, 내성인 포켓몬 수": {
+    "en": "Damage taken from each type, and how many Pokémon are weak or resistant",
+    "ja": "タイプごとに受けるダメージ倍率と、弱点、耐性のポケモンの数"
+  },
+  "약점": {
+    "en": "Weak",
+    "ja": "弱点"
+  },
+  "내성": {
+    "en": "Resist",
+    "ja": "耐性"
+  },
+  "약점이 내성보다 많은 타입": {
+    "en": "Types with more weaknesses than resistances",
+    "ja": "弱点が耐性より多いタイプ"
+  },
+  "약점이 내성보다 많은 타입이 없습니다.": {
+    "en": "No type has more weaknesses than resistances.",
+    "ja": "弱点が耐性より多いタイプはありません。"
+  },
+  "상대 타입": {
+    "en": "Target type",
+    "ja": "相手のタイプ"
+  },
+  "타입별로 기술이 주는 가장 큰 대미지 배율과 2배로 칠 수 있는 포켓몬 수": {
+    "en": "Best damage multiplier against each type, and how many Pokémon hit it for ×2",
+    "ja": "タイプごとに技で与える最大のダメージ倍率と、2倍で攻撃できるポケモンの数"
+  },
+  "2배": {
+    "en": "×2",
+    "ja": "2倍"
+  },
+  "2배로 칠 기술이 없는 타입": {
+    "en": "Types no move hits for ×2",
+    "ja": "2倍で攻撃できる技がないタイプ"
+  },
+  "모든 타입을 2배로 칠 기술이 있습니다.": {
+    "en": "Every type can be hit for ×2.",
+    "ja": "すべてのタイプを2倍で攻撃できる技があります。"
+  },
+  "규정 위반": {
+    "en": "Rule violation",
+    "ja": "ルール違反"
+  },
+  "{0}개의 규정 위반을 확인했습니다.": {
+    "en": {
+      "one": "Found {0} rule violation.",
+      "other": "Found {0} rule violations."
+    },
+    "ja": "ルール違反が{0}件見つかりました。"
+  },
+  "규정 통과": {
+    "en": "Rules passed",
+    "ja": "ルール通過"
+  },
+  "{0}, {1} 기준으로 포켓몬 구성과 세팅이 최종 검증을 통과했습니다.": {
+    "en": "The team and its sets passed the final check under {0}, {1}.",
+    "ja": "{0}、{1}の基準で、ポケモンの構成と設定が最終チェックを通過しました。"
+  },
+  "미완성": {
+    "en": "Unfinished",
+    "ja": "未完成"
+  },
+  "팀을 구성해 주세요.": {
+    "en": "Build a team.",
+    "ja": "チームを組んでください。"
+  },
+  "규정 위반은 확인되지 않았지만 최종 검증에 필요한 룰 설정 또는 팀 세팅이 아직 완료되지 않았습니다.": {
+    "en": "No rule violations found, but the rule settings or the team's sets aren't finished for the final check.",
+    "ja": "ルール違反はありませんが、ルールかチームの設定が終わっていません。"
+  },
+  "포켓몬을 선택하고 각 포켓몬의 세팅을 완료해 주세요.": {
+    "en": "Choose Pokémon and finish each one's set.",
+    "ja": "ポケモンを選び、それぞれの設定を終えてください。"
+  },
+  "외 {0}개": {
+    "en": "{0} more",
+    "ja": "ほか{0}件"
+  },
+  "공식 파티 제출": {
+    "en": "Submit an official team",
+    "ja": "公式パーティ提出"
+  },
+  "레귤레이션 확인 필요": {
+    "en": "Regulation to be checked",
+    "ja": "レギュレーション要確認"
+  },
+  "추가 룰 없음": {
+    "en": "No extra rule",
+    "ja": "追加ルールなし"
+  },
+  "제출 마감 {0}": {
+    "en": "Due {0}",
+    "ja": "提出締切 {0}"
+  },
+  "팀 고르기": {
+    "en": "Pick team",
+    "ja": "チームを選ぶ"
+  },
+  "확인": {
+    "en": "Check",
+    "ja": "確認"
+  },
+  "제출": {
+    "en": "Submit",
+    "ja": "提出"
+  },
+  "제출했습니다.": {
+    "en": "Submitted.",
+    "ja": "提出しました。"
+  },
+  "이 파티가 지금의 공식 파티입니다.": {
+    "en": "This is now your official team.",
+    "ja": "このパーティが現在の公式パーティです。"
+  },
+  "다시 제출": {
+    "en": "Submit again",
+    "ja": "再提出"
+  },
+  "지금 팀이 규정을 통과했습니다.": {
+    "en": "This team passes the rules.",
+    "ja": "このチームはルールを通過しました。"
+  },
+  "팀을 구성해 규정을 통과하면 제출할 수 있습니다.": {
+    "en": "Build a team that passes the rules to submit it.",
+    "ja": "ルールを通過するチームを組むと提出できます。"
+  },
+  "신청자 이름": {
+    "en": "Entrant name",
+    "ja": "申込者の名前"
+  },
+  "신청할 때 쓴 이름": {
+    "en": "The name you entered with",
+    "ja": "申し込みに使った名前"
+  },
+  "신청자 확인": {
+    "en": "Find entry",
+    "ja": "申込者を確認"
+  },
+  "{0}님의 신청을 확인했습니다.": {
+    "en": "Found {0}'s entry.",
+    "ja": "{0}さんの申し込みを確認しました。"
+  },
+  "처음 제출할 때 정한 비밀번호입니다. 잊었다면 운영진에게 문의해 주세요.": {
+    "en": "The PIN you set on your first submission. If you forgot it, contact the organizers.",
+    "ja": "初めて提出したときに決めた暗証番号です。忘れた場合は運営にお問い合わせください。"
+  },
+  "파티 제출": {
+    "en": "Submit team",
+    "ja": "パーティ提出"
+  },
+  "제출 기록": {
+    "en": "Submissions",
+    "ja": "提出記録"
+  },
+  "{0}회차": {
+    "en": "Revision {0}",
+    "ja": "{0}回目"
+  },
+  "지금의 공식 파티": {
+    "en": "Current official team",
+    "ja": "現在の公式パーティ"
+  },
+  "이전 제출": {
+    "en": "Earlier submission",
+    "ja": "以前の提出"
+  },
+  "다시 제출하면 {0}회차로 남고, 이전 회차는 지워지지 않습니다.": {
+    "en": "Submitting again saves revision {0}; earlier revisions are kept.",
+    "ja": "再提出すると{0}回目として残り、以前の回は消えません。"
+  },
+  "내 포켓몬": {
+    "en": "My Pokémon",
+    "ja": "自分のポケモン"
+  },
+  "상대 포켓몬": {
+    "en": "Opposing Pokémon",
+    "ja": "相手のポケモン"
+  },
+  "4배": {
+    "en": "×4",
+    "ja": "4倍"
+  },
+  "0.5배": {
+    "en": "×0.5",
+    "ja": "0.5倍"
+  },
+  "0.25배": {
+    "en": "×0.25",
+    "ja": "0.25倍"
+  },
+  "위력순": {
+    "en": "Power",
+    "ja": "威力順"
+  },
+  "타입순": {
+    "en": "Type",
+    "ja": "タイプ順"
+  },
+  "포인트 없음": {
+    "en": "No points",
+    "ja": "ポイントなし"
+  },
+  "{0} 내리기": {
+    "en": "Lower {0}",
+    "ja": "{0}を下げる"
+  },
+  "{0} 올리기": {
+    "en": "Raise {0}",
+    "ja": "{0}を上げる"
+  },
+  "대미지 {0}% 에서 {1}%": {
+    "en": "Damage {0}% to {1}%",
+    "ja": "ダメージ {0}% から {1}%"
+  },
+  "{0}% ~ {1}%, 대미지 {2} ~ {3}, 상대 HP {4}": {
+    "en": "{0}% ~ {1}%, damage {2} ~ {3}, target HP {4}",
+    "ja": "{0}% ~ {1}%、ダメージ {2} ~ {3}、相手のHP {4}"
+  },
+  "난수 닫기": {
+    "en": "Hide rolls",
+    "ja": "乱数を閉じる"
+  },
+  "난수 보기": {
+    "en": "Show rolls",
+    "ja": "乱数を見る"
+  },
+  "변화 기술": {
+    "en": "Status move",
+    "ja": "変化技"
+  },
+  "계산할 수 없음": {
+    "en": "Can't calculate",
+    "ja": "計算できません"
+  },
+  "기술 선택": {
+    "en": "Choose a move",
+    "ja": "技を選ぶ"
+  },
+  "기술 검색": {
+    "en": "Search moves",
+    "ja": "技を検索"
+  },
+  "배우는 기술 정보를 찾지 못했습니다.": {
+    "en": "Couldn't find this Pokémon's moves.",
+    "ja": "覚える技の情報が見つかりませんでした。"
+  },
+  "{0} 바꾸기": {
+    "en": "Change {0}",
+    "ja": "{0}を変える"
+  },
+  "{0:object} 골라 주세요.": {
+    "en": "Choose {0}.",
+    "ja": "{0}を選んでください。"
+  },
+  "비우기": {
+    "en": "Clear",
+    "ja": "クリア"
+  },
+  "상태이상": {
+    "en": "Status",
+    "ja": "状態異常"
+  },
+  "남은 HP": {
+    "en": "HP left",
+    "ja": "残りHP"
+  },
+  "남은 HP 퍼센트": {
+    "en": "HP left in percent",
+    "ja": "残りHP(%)"
+  },
+  "{0} 능력 포인트 0으로": {
+    "en": "Set {0} stat points to 0",
+    "ja": "{0}の能力ポイントを0に"
+  },
+  "{0} 능력 포인트 32로": {
+    "en": "Set {0} stat points to 32",
+    "ja": "{0}の能力ポイントを32に"
+  },
+  "{0} 능력 포인트 슬라이더": {
+    "en": "{0} stat points slider",
+    "ja": "{0}の能力ポイントのスライダー"
+  },
+  "{0} 능력 포인트": {
+    "en": "{0} stat points",
+    "ja": "{0}の能力ポイント"
+  },
+  "{0} 랭크": {
+    "en": "{0} stage",
+    "ja": "{0}ランク"
+  },
+  "조건": {
+    "en": "Conditions",
+    "ja": "条件"
+  },
+  "급소": {
+    "en": "Critical hit",
+    "ja": "急所"
+  },
+  "{0} 발동": {
+    "en": "{0} active",
+    "ja": "{0}発動"
+  },
+  "도구 검색": {
+    "en": "Search items",
+    "ja": "道具を検索"
+  },
+  "배틀 형식": {
+    "en": "Battle format",
+    "ja": "バトル形式"
+  },
+  "날씨": {
+    "en": "Weather",
+    "ja": "天気"
+  },
+  "필드": {
+    "en": "Terrain",
+    "ja": "フィールド"
+  },
+  "{0:object} 선택해 주세요.": {
+    "en": "Choose {0}.",
+    "ja": "{0}を選んでください。"
+  },
+  "{0} 선택": {
+    "en": "Choose {0}",
+    "ja": "{0}を選ぶ"
+  },
+  "{0} 비우기": {
+    "en": "Clear {0}",
+    "ja": "{0}をクリア"
+  },
+  "스피드가 같아 먼저 움직일 쪽은 무작위입니다.": {
+    "en": "Speed tie: who moves first is random.",
+    "ja": "素早さが同じため、先に動く方はランダムです。"
+  },
+  "{0:subject} 먼저 움직입니다 (트릭룸).": {
+    "en": "{0} moves first (Trick Room).",
+    "ja": "{0}が先に動きます(トリックルーム)。"
+  },
+  "{0:subject} 먼저 움직입니다.": {
+    "en": "{0} moves first.",
+    "ja": "{0}が先に動きます。"
+  },
+  "서로 바꾸기": {
+    "en": "Swap sides",
+    "ja": "入れ替える"
+  },
+  "{0}의 공격": {
+    "en": "{0} attacking",
+    "ja": "{0}の攻撃"
+  },
+  "배틀 조건": {
+    "en": "Battle conditions",
+    "ja": "バトル条件"
+  },
+  "세부 설정": {
+    "en": "Details",
+    "ja": "詳細設定"
+  },
+  "편집할 포켓몬": {
+    "en": "Pokémon to edit",
+    "ja": "編集するポケモン"
+  },
+  "{0}, 현재 설정": {
+    "en": "{0}, current set",
+    "ja": "{0}、現在の設定"
+  },
+  "기준 포켓몬": {
+    "en": "Base Pokémon",
+    "ja": "基準のポケモン"
+  },
+  "기준 포켓몬, {0}": {
+    "en": "Base Pokémon, {0}",
+    "ja": "基準のポケモン、{0}"
+  },
+  "스피드 {0}": {
+    "en": "Speed {0}",
+    "ja": "素早さ {0}"
+  },
+  "{0}마리 중 {1}마리가 더 빠릅니다.": {
+    "en": "{1} of {0} Pokémon are faster.",
+    "ja": "{0}匹中{1}匹が速いです。"
+  },
+  "{0}마리는 같습니다.": {
+    "en": {
+      "one": "{0} ties.",
+      "other": "{0} tie."
+    },
+    "ja": "{0}匹は同じです。"
+  },
+  "내 위치": {
+    "en": "Find mine",
+    "ja": "自分の位置"
+  },
+  "기준 포켓몬을 골라 주세요.": {
+    "en": "Choose a base Pokémon.",
+    "ja": "基準のポケモンを選んでください。"
+  },
+  "포켓몬 선택": {
+    "en": "Choose Pokémon",
+    "ja": "ポケモンを選ぶ"
+  },
+  "상대 스피드 기준": {
+    "en": "Opponents' speed spread",
+    "ja": "相手の素早さの基準"
+  },
+  "상대 스피드 보정": {
+    "en": "Opponents' speed modifier",
+    "ja": "相手の素早さ補正"
+  },
+  "포켓몬 검색": {
+    "en": "Search Pokémon",
+    "ja": "ポケモンを検索"
+  },
+  "검색어 지우기": {
+    "en": "Clear search",
+    "ja": "検索語を消す"
+  },
+  "종족값 {0}": {
+    "en": "Base {0}",
+    "ja": "種族値 {0}"
+  },
+  "동속": {
+    "en": "Tie",
+    "ja": "同速"
+  },
+  "도감에서 볼 포켓몬을 골라 주세요.": {
+    "en": "Choose a Pokémon to look up.",
+    "ja": "図鑑で見るポケモンを選んでください。"
+  },
+  "전국도감 {0}": {
+    "en": "National Dex {0}",
+    "ja": "全国図鑑 {0}"
+  },
+  "{0}kg (안다리걸기 위력 {1})": {
+    "en": "{0} kg (Low Kick power {1})",
+    "ja": "{0}kg(けたぐり威力 {1})"
+  },
+  "특성 {0}": {
+    "en": "Abilities {0}",
+    "ja": "特性 {0}"
+  },
+  "다른 포켓몬": {
+    "en": "Other Pokémon",
+    "ja": "ほかのポケモン"
+  },
+  "내 포켓몬으로 계산": {
+    "en": "Use as mine",
+    "ja": "自分のポケモンで計算"
+  },
+  "상대로 계산": {
+    "en": "Use as opponent",
+    "ja": "相手として計算"
+  },
+  "종족값 합계 {0}": {
+    "en": "Base stat total {0}",
+    "ja": "種族値合計 {0}"
+  },
+  "배우는 기술": {
+    "en": "Learnable moves",
+    "ja": "覚える技"
+  },
+  "타입": {
+    "en": "Type",
+    "ja": "タイプ"
+  },
+  "기술 타입": {
+    "en": "Move type",
+    "ja": "技のタイプ"
+  },
+  "모든 타입": {
+    "en": "All types",
+    "ja": "すべてのタイプ"
+  },
+  "기술 분류": {
+    "en": "Move category",
+    "ja": "技の分類"
+  },
+  "모든 분류": {
+    "en": "All categories",
+    "ja": "すべての分類"
+  },
+  "정렬": {
+    "en": "Sort",
+    "ja": "並び替え"
+  },
+  "기술||Move": {
+    "en": "Move",
+    "ja": "技"
+  },
+  "명중||Acc.": {
+    "en": "Acc.",
+    "ja": "命中"
+  },
+  "조건에 맞는 기술이 없습니다.": {
+    "en": "No moves match.",
+    "ja": "条件に合う技がありません。"
+  },
+  "내 팀": {
+    "en": "My teams",
+    "ja": "自分のチーム"
+  },
+  "계산기": {
+    "en": "Calculator",
+    "ja": "ダメージ計算"
+  },
+  "계산기 보기": {
+    "en": "Calculator view",
+    "ja": "ダメージ計算の表示"
+  },
+  "대미지": {
+    "en": "Damage",
+    "ja": "ダメージ"
+  },
+  "도감": {
+    "en": "Pokédex",
+    "ja": "図鑑"
+  },
+  "포켓몬 데이터를 불러오지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.": {
+    "en": "Couldn't load the Pokémon data. Check your connection and try again.",
+    "ja": "ポケモンのデータを読み込めませんでした。接続を確認してからもう一度お試しください。"
+  },
+  "포켓몬이나 팀 이름 검색": {
+    "en": "Search Pokémon or team names",
+    "ja": "ポケモンやチーム名を検索"
+  },
+  "이름, 영문 이름 검색": {
+    "en": "Search names",
+    "ja": "名前、英語名で検索"
+  },
+  "최근 고른 포켓몬": {
+    "en": "Recently chosen",
+    "ja": "最近選んだポケモン"
+  },
+  "계정에 저장하지 못했습니다. 이 기기에는 저장했습니다.": {
+    "en": "Couldn't save to your account. Saved on this device.",
+    "ja": "アカウントに保存できませんでした。この端末には保存しました。"
+  },
+  "팀 {0}개를 계정에 올렸습니다.": {
+    "en": {
+      "one": "Uploaded {0} team to your account.",
+      "other": "Uploaded {0} teams to your account."
+    },
+    "ja": "チーム{0}件をアカウントにアップロードしました。"
+  },
+  "계정에 올리지 못했습니다.": {
+    "en": "Couldn't upload to your account.",
+    "ja": "アカウントにアップロードできませんでした。"
+  },
+  "해당 이름의 참가 신청을 찾을 수 없습니다.": {
+    "en": "No entry found under that name.",
+    "ja": "その名前の参加申し込みが見つかりません。"
+  },
+  "{0:object} 팀에서 뺐습니다.": {
+    "en": "Removed {0} from the team.",
+    "ja": "{0}をチームから外しました。"
+  },
+  "되돌리기": {
+    "en": "Undo",
+    "ja": "元に戻す"
+  },
+  "팀 초기화": {
+    "en": "Reset team",
+    "ja": "チームをリセット"
+  },
+  "현재 팀 구성을 모두 초기화할까요?": {
+    "en": "Clear the whole team?",
+    "ja": "現在のチーム構成をすべてリセットしますか。"
+  },
+  "초기화": {
+    "en": "Reset",
+    "ja": "リセット"
+  },
+  "{0} {1} 모노타입": {
+    "en": "{0} {1} monotype",
+    "ja": "{0} {1}モノタイプ"
+  },
+  "{0} 팀": {
+    "en": "{0} team",
+    "ja": "{0} チーム"
+  },
+  "이 브라우저에서는 저장할 수 없습니다. 시크릿 창이라면 일반 창에서 다시 열어 주세요.": {
+    "en": "This browser can't save. In a private window, open the page in a normal one.",
+    "ja": "このブラウザでは保存できません。シークレットウィンドウの場合は通常のウィンドウで開き直してください。"
+  },
+  "포켓몬을 1마리 이상 추가한 뒤 저장해 주세요.": {
+    "en": "Add at least one Pokémon before saving.",
+    "ja": "ポケモンを1匹以上追加してから保存してください。"
+  },
+  "팀 이름을 입력해 주세요.": {
+    "en": "Enter a team name.",
+    "ja": "チーム名を入力してください。"
+  },
+  "팀을 저장하지 못했습니다. 시크릿 창이라면 일반 창에서 다시 열어 주세요.": {
+    "en": "Couldn't save the team. In a private window, open the page in a normal one.",
+    "ja": "チームを保存できませんでした。シークレットウィンドウの場合は通常のウィンドウで開き直してください。"
+  },
+  "저장되었습니다.": {
+    "en": "Saved.",
+    "ja": "保存しました。"
+  },
+  "팀을 불러올 수 없습니다.": {
+    "en": "Can't open this team.",
+    "ja": "チームを開けません。"
+  },
+  "저장된 레귤레이션({0})을 현재 팀 빌더에서 찾을 수 없습니다.": {
+    "en": "The team builder doesn't have this team's regulation ({0}).",
+    "ja": "保存されたレギュレーション({0})がチームビルダーにありません。"
+  },
+  "일부 포켓몬을 확인할 수 없습니다.": {
+    "en": "Some Pokémon can't be found.",
+    "ja": "一部のポケモンを確認できません。"
+  },
+  "{0}마리는 현재 {1} 데이터에서 확인할 수 없습니다. 원본 데이터는 보존되며 복구 후 제출할 수 있습니다.": {
+    "en": "{0} can't be found in the current {1} data. The original data is kept, and the team can be submitted once they're restored.",
+    "ja": "{0}匹は現在の{1}のデータで確認できません。元のデータは保存されており、復元後に提出できます。"
+  },
+  "가져올 포켓몬이 없습니다.": {
+    "en": "No Pokémon to import.",
+    "ja": "取り込むポケモンがありません。"
+  },
+  "쇼다운이나 포케페이스트에서 복사한 팀을 붙여 넣어 주세요.": {
+    "en": "Paste a team copied from Showdown or PokePaste.",
+    "ja": "ShowdownやPokePasteからコピーしたチームを貼り付けてください。"
+  },
+  "팀 바꾸기": {
+    "en": "Switch team",
+    "ja": "チームを切り替える"
+  },
+  "저장하지 않은 지금 팀 대신 가져온 팀을 엽니다.": {
+    "en": "The imported team will replace your unsaved team.",
+    "ja": "保存していない今のチームの代わりに、取り込んだチームを開きます。"
+  },
+  "가져오기": {
+    "en": "Import",
+    "ja": "取り込む"
+  },
+  "가져온 팀": {
+    "en": "Imported team",
+    "ja": "取り込んだチーム"
+  },
+  "{0}마리는 {1}에서 쓸 수 없어 확인이 필요합니다.": {
+    "en": "{0} can't be used in {1} and need checking.",
+    "ja": "{0}匹は{1}で使えないため確認が必要です。"
+  },
+  "읽지 못한 줄: {0}": {
+    "en": "Lines not read: {0}",
+    "ja": "読み込めなかった行: {0}"
+  },
+  "{0}마리를 가져왔습니다.": {
+    "en": {
+      "one": "Imported {0} Pokémon.",
+      "other": "Imported {0} Pokémon."
+    },
+    "ja": "{0}匹を取り込みました。"
+  },
+  "복제할 포켓몬을 1마리 이상 추가해 주세요.": {
+    "en": "Add at least one Pokémon to duplicate.",
+    "ja": "複製するポケモンを1匹以上追加してください。"
+  },
+  "{0} 복사본": {
+    "en": "{0} copy",
+    "ja": "{0}のコピー"
+  },
+  "“{0}”으로 복제했습니다.": {
+    "en": "Duplicated as “{0}”.",
+    "ja": "「{0}」として複製しました。"
+  },
+  "팀 삭제": {
+    "en": "Delete team",
+    "ja": "チームを削除"
+  },
+  "“{0}” 팀을 삭제할까요? 이 작업은 되돌릴 수 없습니다.": {
+    "en": "Delete “{0}”? This can't be undone.",
+    "ja": "「{0}」を削除しますか。この操作は元に戻せません。"
+  },
+  "다른 포켓몬이 사용 중": {
+    "en": "Held by another Pokémon",
+    "ja": "ほかのポケモンが使用中"
+  },
+  "{0} (타입 미선택)": {
+    "en": "{0} (no type chosen)",
+    "ja": "{0}(タイプ未選択)"
+  },
+  "‘{0}’ 팀을 내 팀에 저장했습니다.": {
+    "en": "Saved “{0}” to My teams.",
+    "ja": "「{0}」を自分のチームに保存しました。"
+  },
+  "{0}마리": {
+    "en": {
+      "one": "{0} Pokémon",
+      "other": "{0} Pokémon"
+    },
+    "ja": "{0}匹"
+  },
+  "이미지를 저장했습니다.": {
+    "en": "Image saved.",
+    "ja": "画像を保存しました。"
+  },
+  "이미지를 만들지 못했습니다.": {
+    "en": "Couldn't make the image.",
+    "ja": "画像を作れませんでした。"
+  },
+  "배틀 데이터 연결됨": {
+    "en": "Battle data ready",
+    "ja": "バトルデータ接続済み"
+  },
+  "데이터 연결 안 됨": {
+    "en": "Data unavailable",
+    "ja": "データに接続できません"
+  },
+  "배틀 데이터 불러오는 중": {
+    "en": "Loading battle data",
+    "ja": "バトルデータを読み込み中"
+  },
+  "한국어 이름 사용": {
+    "en": "Localized names",
+    "ja": "日本語名を使用"
+  },
+  "영문 이름 사용": {
+    "en": "Showing English names",
+    "ja": "英語名で表示"
+  },
+  "한국어 이름 준비 중": {
+    "en": "Loading names",
+    "ja": "名前を準備中"
+  },
+  "임시저장됨": {
+    "en": "Draft saved",
+    "ja": "一時保存済み"
+  },
+  "임시저장 안 됨": {
+    "en": "Draft not saved",
+    "ja": "一時保存されていません"
+  },
+  "팀 빌더 단계": {
+    "en": "Team builder steps",
+    "ja": "チームビルダーの手順"
+  },
+  "포켓몬 선택||step": {
+    "en": "Pokémon",
+    "ja": "ポケモン選択"
+  },
+  "팀 구성": {
+    "en": "Team",
+    "ja": "チーム構成"
+  },
+  "레귤레이션": {
+    "en": "Regulation",
+    "ja": "レギュレーション"
+  },
+  " (대회 기준)": {
+    "en": " (set by event)",
+    "ja": "(大会の基準)"
+  },
+  "현행": {
+    "en": "Current",
+    "ja": "現行"
+  },
+  "이전": {
+    "en": "Earlier",
+    "ja": "以前"
+  },
+  "파이컵 추가 룰": {
+    "en": "Pi Cup extra rule",
+    "ja": "パイカップ追加ルール"
+  },
+  "{0}의 타입": {
+    "en": "{0} type",
+    "ja": "{0}のタイプ"
+  },
+  "지정 타입": {
+    "en": "Assigned type",
+    "ja": "指定タイプ"
+  },
+  "팀 {0} / {1}": {
+    "en": "Team {0} / {1}",
+    "ja": "チーム {0} / {1}"
+  },
+  "{0} 세팅": {
+    "en": "Set up {0}",
+    "ja": "{0}を設定"
+  },
+  "이름, 기술, 특성, 타입 검색": {
+    "en": "Search names, moves, abilities, types",
+    "ja": "名前、技、特性、タイプで検索"
+  },
+  "{0}건": {
+    "en": "{0}",
+    "ja": "{0}件"
+  },
+  "검색 조건 모두 지우기": {
+    "en": "Clear all search conditions",
+    "ja": "検索条件をすべて消す"
+  },
+  "검색 조건 후보": {
+    "en": "Search suggestions",
+    "ja": "検索条件の候補"
+  },
+  "{0} {1} 조건 지우기": {
+    "en": "Remove {0} {1}",
+    "ja": "{0} {1}の条件を消す"
+  },
+  "타입으로 거르기": {
+    "en": "Filter by type",
+    "ja": "タイプで絞り込む"
+  },
+  "정렬 기준": {
+    "en": "Sort by",
+    "ja": "並び替えの基準"
+  },
+  "ㅎ부터, 순서 바꾸기": {
+    "en": "Z first, reverse order",
+    "ja": "逆順、順序を変える"
+  },
+  "ㄱ부터, 순서 바꾸기": {
+    "en": "A first, reverse order",
+    "ja": "五十音順、順序を変える"
+  },
+  "낮은 순, 순서 바꾸기": {
+    "en": "Lowest first, reverse order",
+    "ja": "低い順、順序を変える"
+  },
+  "높은 순, 순서 바꾸기": {
+    "en": "Highest first, reverse order",
+    "ja": "高い順、順序を変える"
+  },
+  "타입 데이터를 불러오지 못해 모노타입 포켓몬을 판정할 수 없습니다.": {
+    "en": "Type data couldn't be loaded, so monotype Pokémon can't be checked.",
+    "ja": "タイプのデータを読み込めないため、モノタイプのポケモンを判定できません。"
+  },
+  "새 팀": {
+    "en": "New team",
+    "ja": "新しいチーム"
+  },
+  "변경사항 있음": {
+    "en": "Unsaved changes",
+    "ja": "変更あり"
+  },
+  "마지막 임시저장 {0}": {
+    "en": "Last draft {0}",
+    "ja": "最後の一時保存 {0}"
+  },
+  "이미지 저장": {
+    "en": "Save image",
+    "ja": "画像を保存"
+  },
+  "이 팀으로 배틀": {
+    "en": "Battle with this team",
+    "ja": "このチームでバトル"
+  },
+  "전국도감 #{0}": {
+    "en": "National Dex #{0}",
+    "ja": "全国図鑑 #{0}"
+  },
+  "데이터 불러오는 중": {
+    "en": "Loading data",
+    "ja": "データを読み込み中"
+  },
+  "메가폼 전용 도구, 자동 지정, 변경 불가": {
+    "en": "Mega form's own item, set automatically, can't be changed",
+    "ja": "メガシンカ専用の道具、自動指定、変更不可"
+  },
+  "메가폼의 도구는 자동으로 정해집니다.": {
+    "en": "A Mega form's item is set automatically.",
+    "ja": "メガシンカの道具は自動で決まります。"
+  },
+  "최종": {
+    "en": "Stat",
+    "ja": "実数値"
+  },
+  "성격 보정 상승": {
+    "en": "raised by nature",
+    "ja": "性格補正で上昇"
+  },
+  "성격 보정 하락": {
+    "en": "lowered by nature",
+    "ja": "性格補正で下降"
+  },
+  "{0} 포인트": {
+    "en": "{0} points",
+    "ja": "{0}のポイント"
+  },
+  "{0} 포인트 숫자": {
+    "en": "{0} points number",
+    "ja": "{0}のポイントの数値"
+  },
+  "기술 타입 필터": {
+    "en": "Move type filter",
+    "ja": "技タイプの絞り込み"
+  },
+  "기술 분류 필터": {
+    "en": "Move category filter",
+    "ja": "技分類の絞り込み"
+  },
+  "기술 목록을 불러오지 못했습니다.": {
+    "en": "Couldn't load the move list.",
+    "ja": "技の一覧を読み込めませんでした。"
+  },
+  "변경사항 저장": {
+    "en": "Save changes",
+    "ja": "変更を保存"
+  },
+  "저장됨": {
+    "en": "Saved",
+    "ja": "保存済み"
+  },
+  "현재 팀 저장": {
+    "en": "Save team",
+    "ja": "現在のチームを保存"
+  },
+  "게시판에 올리기": {
+    "en": "Post to Board",
+    "ja": "掲示板に投稿"
+  },
+  "도구 이름 검색 (한글, 영문)": {
+    "en": "Search item names",
+    "ja": "道具名で検索(日本語、英語)"
+  },
+  "기술 이름 검색 (한글, 영문)": {
+    "en": "Search move names",
+    "ja": "技名で検索(日本語、英語)"
+  },
+  "조건에 맞는 기술이 없습니다. 위의 타입과 분류 필터를 확인해 주세요.": {
+    "en": "No moves match. Check the type and category filters above.",
+    "ja": "条件に合う技がありません。上のタイプと分類の絞り込みを確認してください。"
+  },
+  "현재 포켓몬의 기술 목록을 불러오지 못했습니다.": {
+    "en": "Couldn't load this Pokémon's moves.",
+    "ja": "このポケモンの技の一覧を読み込めませんでした。"
+  },
+  "게시판에 올렸습니다.": {
+    "en": "Posted to the Board.",
+    "ja": "掲示板に投稿しました。"
+  },
+  "규칙 변경 확인": {
+    "en": "Change rules",
+    "ja": "ルール変更の確認"
+  },
+  "규칙을 변경하면 현재 팀에서 사용할 수 없는 다음 포켓몬이 제거됩니다.": {
+    "en": "Changing the rules removes these Pokémon, which can't be used under them.",
+    "ja": "ルールを変更すると、現在のチームで使えない次のポケモンが外れます。"
+  },
+  "계속 변경할까요?": {
+    "en": "Change anyway?",
+    "ja": "変更を続けますか。"
+  },
+  "규칙 변경": {
+    "en": "Change rules",
+    "ja": "ルールを変更"
+  },
+  "팀 전환 전 저장": {
+    "en": "Save before switching",
+    "ja": "チーム切り替え前の保存"
+  },
+  "저장되지 않은 변경사항이 있습니다. 현재 변경을 저장한 뒤 계속하면 팀 전환 중에도 변경사항이 유지됩니다.": {
+    "en": "You have unsaved changes. Save them first to keep them when you switch teams.",
+    "ja": "保存されていない変更があります。保存してから続けると、切り替え後も変更が残ります。"
+  },
+  "“{0}” 팀에 현재 변경사항을 저장합니다.": {
+    "en": "Your changes will be saved to “{0}”.",
+    "ja": "「{0}」に現在の変更を保存します。"
+  },
+  "현재 팀을 “{0}” 이름의 새 저장 팀으로 보관합니다.": {
+    "en": "This team will be saved as a new team named “{0}”.",
+    "ja": "現在のチームを「{0}」という名前の新しいチームとして保存します。"
+  },
+  "저장 후 계속": {
+    "en": "Save and continue",
+    "ja": "保存して続ける"
+  },
+  "텍스트로 가져오기": {
+    "en": "Import text",
+    "ja": "テキストで取り込む"
+  },
+  "텍스트로 내보내기": {
+    "en": "Export text",
+    "ja": "テキストで書き出す"
+  },
+  "쇼다운이나 포케페이스트의 팀": {
+    "en": "A team from Showdown or PokePaste",
+    "ja": "ShowdownやPokePasteのチーム"
+  },
+  "쇼다운 형식": {
+    "en": "Showdown format",
+    "ja": "Showdown形式"
+  },
+  "팀을 텍스트로 복사했습니다.": {
+    "en": "Copied the team as text.",
+    "ja": "チームをテキストでコピーしました。"
+  },
+  "복사하지 못했습니다.": {
+    "en": "Couldn't copy.",
+    "ja": "コピーできませんでした。"
+  },
+  "글을 길게 눌러 직접 복사해 주세요.": {
+    "en": "Long-press the text to copy it yourself.",
+    "ja": "テキストを長押ししてコピーしてください。"
+  },
+  "복사": {
+    "en": "Copy",
+    "ja": "コピー"
+  },
+  "현재 팀 복제": {
+    "en": "Duplicate team",
+    "ja": "チームを複製"
+  },
+  "팀 이름": {
+    "en": "Team name",
+    "ja": "チーム名"
+  },
+  "새 팀 저장": {
+    "en": "Save new team",
+    "ja": "新しいチームを保存"
+  },
+  "{0}/6마리": {
+    "en": "{0}/6 Pokémon",
+    "ja": "{0}/6匹"
+  },
+  "이 기기에만 있는 팀 {0}": {
+    "en": "Teams only on this device {0}",
+    "ja": "この端末だけのチーム {0}"
+  },
+  "계정에 올리기": {
+    "en": "Upload to account",
+    "ja": "アカウントにアップロード"
+  },
+  "{0} 불러오기": {
+    "en": "Open {0}",
+    "ja": "{0}を開く"
+  },
+  "열린 팀": {
+    "en": "Open now",
+    "ja": "開いているチーム"
+  },
+  "저장 {0}": {
+    "en": "Saved {0}",
+    "ja": "保存 {0}"
+  },
+  "룰": {
+    "en": "Rule",
+    "ja": "ルール"
+  },
+  "복제": {
+    "en": "Duplicate",
+    "ja": "複製"
+  },
+  "아직 저장된 팀이 없습니다.": {
+    "en": "No saved teams yet.",
+    "ja": "保存されたチームはまだありません。"
+  },
+  "레귤레이션 {0}": {
+    "en": "Regulation {0}",
+    "ja": "レギュレーション{0}"
+  },
+  "일반||no extra rule": {
+    "en": "Standard",
+    "ja": "一般"
+  },
+  "선택한 레귤레이션의 기본 규정만 적용합니다.": {
+    "en": "Only the chosen regulation's own rules apply.",
+    "ja": "選んだレギュレーションの基本ルールだけを適用します。"
+  },
+  "모노타입 챌린지": {
+    "en": "Monotype Challenge",
+    "ja": "モノタイプチャレンジ"
+  },
+  "모노타입": {
+    "en": "Monotype",
+    "ja": "モノタイプ"
+  },
+  "대회에서 지정된 타입을 하나 이상 가진 포켓몬만 파티에 넣을 수 있습니다.": {
+    "en": "Only Pokémon with the event's assigned type can join the team.",
+    "ja": "大会で指定されたタイプを持つポケモンだけをパーティに入れられます。"
+  },
+  "연결된 대회를 찾을 수 없습니다.": {
+    "en": "Couldn't find the linked event.",
+    "ja": "リンクされた大会が見つかりません。"
+  },
+  "대회 정보를 불러오지 못했습니다.": {
+    "en": "Couldn't load the event.",
+    "ja": "大会の情報を読み込めませんでした。"
+  },
+  "신청 정보를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.": {
+    "en": "Couldn't check the entry. Please try again in a moment.",
+    "ja": "申し込み情報を確認できませんでした。しばらくしてからもう一度お試しください。"
+  },
+  "파티 제출을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.": {
+    "en": "Couldn't save the submission. Please try again in a moment.",
+    "ja": "パーティの提出を保存できませんでした。しばらくしてからもう一度お試しください。"
+  },
+  "전체 {0}": {
+    "en": "All {0}",
+    "ja": "すべて {0}"
+  },
+  "잠시 뒤 다시 시도해 주세요.": {
+    "en": "Please try again in a moment.",
+    "ja": "しばらくしてからもう一度お試しください。"
+  },
+  "종족값||Base": {
+    "en": "Base",
+    "ja": "種族値"
+  },
+  "팀 빌더||page title": {
+    "en": "Builder",
+    "ja": "ビルダー"
+  }
+}

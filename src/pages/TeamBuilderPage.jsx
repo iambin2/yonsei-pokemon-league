@@ -8,7 +8,8 @@ import { saveTeamSheetImage } from "../components/teamSheetImage.js";
 import { ShowcaseCompose } from "./BoardPage.jsx";
 import { STAGGER, place } from "../components/common/motion.js";
 import { dotDate, formatDate } from "../services/dateFormat.js";
-import { josa } from "../services/josa.js";
+import { t } from "../i18n/t.js";
+import { useLang } from "../i18n/useLang.js";
 import { CUP_RULES, DEFAULT_REGULATION_ID, KO, REGULATIONS, TYPE_OPTIONS, resolveRegulationId } from "../data/index.js";
 import { championsData, findSubmissionRegistration, getEvent, getSubmissionWriteGate, listRegistrationSubmissions, submitEventTeamSnapshot } from "../services/index.js";
 import {
@@ -63,6 +64,10 @@ import {
   validateSubmissionEligibility,
   validateTeam,
   resolveEventRuleSelection,
+  cupRuleWords,
+  regulationName,
+  typeName,
+  typeRows,
 } from "../services/teamBuilderCore.js";
 import { multiplierMark, teamMatchups } from "../services/teamTypeChart.js";
 import { deleteAccountTeam, deviceCopy, onlyOnDevice, putAccountTeams, readAccountTeams } from "../services/accountTeams.js";
@@ -101,7 +106,7 @@ function readSavedTeams() {
     if (!Array.isArray(parsed)) return [];
     return parsed.map(normalizeSavedTeam).filter(Boolean).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
   } catch (error) {
-    console.warn("[YPL] 저장된 팀을 읽지 못했습니다.", error);
+    console.warn("[YPL] 저장된 팀을 읽지 못했습니다.", error); // i18n-keep: a developer's console line
     return null;
   }
 }
@@ -111,7 +116,7 @@ function writeSavedTeams(teams) {
     localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(teams));
     return true;
   } catch (error) {
-    console.error("[YPL] 팀 저장 실패", error);
+    console.error("[YPL] 팀 저장 실패", error); // i18n-keep: a developer's console line
     return false;
   }
 }
@@ -121,18 +126,19 @@ function readDraft() {
     const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
     return raw ? normalizeDraft(JSON.parse(raw), REGULATIONS) : null;
   } catch (error) {
-    console.warn("[YPL] 임시저장 데이터를 읽지 못했습니다.", error);
+    console.warn("[YPL] 임시저장 데이터를 읽지 못했습니다.", error); // i18n-keep: a developer's console line
     try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (_) { /* noop */ }
     return null;
   }
 }
 
-const SEARCH_KIND_LABEL = { type: "타입", move: "기술", ability: "특성" };
-const MOVE_CATEGORY_OPTIONS = [
-  { value: "", label: "모든 분류" },
-  { value: "Physical", label: "물리" },
-  { value: "Special", label: "특수" },
-  { value: "Status", label: "변화" },
+// read where they are drawn, in the reader's language
+const SEARCH_KIND_LABEL = { get type() { return t("타입"); }, get move() { return t("기술||Move"); }, get ability() { return t("특성"); } };
+const MOVE_CATEGORY_OPTIONS = () => [
+  { value: "", label: t("모든 분류") },
+  { value: "Physical", label: t("물리") },
+  { value: "Special", label: t("특수") },
+  { value: "Status", label: t("변화") },
 ];
 
 /* "2026.09.09 – 2026.12.02" → "9월 9일 (수) – 12월 2일 (수)": 날짜는 사이트의 한 표기로 */
@@ -238,14 +244,14 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     setEventContextError("");
     getEvent(eventId).then(event => {
       if (cancelled) return;
-      if (!event) throw new Error("연결된 대회를 찾을 수 없습니다.");
+      if (!event) throw new Error(t("연결된 대회를 찾을 수 없습니다."));
       setEventContext(event);
       setEventContextStatus("ready");
     }).catch(error => {
       if (cancelled) return;
       setEventContext(null);
       setEventContextStatus("error");
-      setEventContextError(error?.message || "대회 정보를 불러오지 못했습니다.");
+      setEventContextError(error?.message || t("대회 정보를 불러오지 못했습니다."));
     });
     return () => { cancelled = true; };
   }, [eventId]);
@@ -257,7 +263,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       localStorage.removeItem(probe);
       setStorageAvailable(true);
     } catch (error) {
-      console.warn("[YPL] 브라우저 저장소를 사용할 수 없습니다.", error);
+      console.warn("[YPL] 브라우저 저장소를 사용할 수 없습니다.", error); // i18n-keep: a developer's console line
       setStorageAvailable(false);
     }
 
@@ -318,7 +324,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
         const teams = list.map(normalizeSavedTeam).filter(Boolean).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
         setSavedTeams(teams);
         setDeviceOnly(onlyOnDevice(device, teams));
-      }, error => console.warn("[YPL] 계정의 팀을 읽지 못했습니다.", error));
+      }, error => console.warn("[YPL] 계정의 팀을 읽지 못했습니다.", error)); // i18n-keep: a developer's console line
     };
     load();
     window.addEventListener(VISITOR_EVENT, load);
@@ -328,7 +334,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
   const storeTeams = useCallback(next => writeSavedTeams(accountOn ? deviceCopy(next, deviceOnly) : next), [accountOn, deviceOnly]);
   const toAccount = useCallback(write => {
     if (!accountOn) return;
-    write().catch(error => flash?.(error?.message && /100개/.test(error.message) ? error.message : "계정에 저장하지 못했습니다. 이 기기에는 저장했습니다."));
+    write().catch(error => flash?.(error?.message && /100개/.test(error.message) ? error.message : t("계정에 저장하지 못했습니다. 이 기기에는 저장했습니다.")));
   }, [accountOn, flash]);
   const uploadDeviceTeams = useCallback(async () => {
     if (!deviceOnly.length || uploading) return;
@@ -339,9 +345,9 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       writeSavedTeams(next);
       setSavedTeams(next);
       setDeviceOnly([]);
-      flash?.(`팀 ${deviceOnly.length}개를 계정에 올렸습니다.`);
+      flash?.(t("팀 {0}개를 계정에 올렸습니다.", [deviceOnly.length]));
     } catch (error) {
-      setSaveMessage(error?.message || "계정에 올리지 못했습니다.");
+      setSaveMessage(error?.message || t("계정에 올리지 못했습니다."));
     } finally {
       setUploading(false);
     }
@@ -385,9 +391,11 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     return () => { cancelled = true; };
   }, []);
 
+  // the species names in the reader's language, again when it changes
+  const language = useLang();
   useEffect(() => {
     let cancelled = false;
-    championsData.loadSpeciesNames().then(names => {
+    championsData.loadSpeciesNames(language).then(names => {
       if (cancelled) return;
       setKoreanNames(names.koreanByEnglish);
       setLocalizationStatus("ready");
@@ -396,7 +404,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       if (!cancelled) setLocalizationStatus("error");
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [language]);
 
   const makeDraftSnapshot = useCallback(() => ({
     schemaVersion: DRAFT_SCHEMA_VERSION,
@@ -427,7 +435,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       setStorageAvailable(true);
       return true;
     } catch (error) {
-      console.error("[YPL] 임시저장 실패", error);
+      console.error("[YPL] 임시저장 실패", error); // i18n-keep: a developer's console line
       setDraftStatus("error");
       setStorageAvailable(false);
       return false;
@@ -509,15 +517,15 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     try {
       const result = await findSubmissionRegistration(eventId, registrationName);
       if (!result) {
-        setRegistrationLookupError("해당 이름의 참가 신청을 찾을 수 없습니다.");
+        setRegistrationLookupError(t("해당 이름의 참가 신청을 찾을 수 없습니다."));
       } else {
         setRegistration(result);
         setEventContext(result.event);
       }
     } catch (error) {
       setRegistrationLookupError(error?.code === "YPL_AMBIGUOUS_REGISTRATION"
-        ? "동일한 이름의 신청자가 있어 자동으로 확인할 수 없습니다. 운영진에게 문의해 주세요."
-        : error?.message || "신청 정보를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+        ? t("동일한 이름의 신청자가 있어 자동으로 확인할 수 없습니다. 운영진에게 문의해 주세요.")
+        : error?.message || t("신청 정보를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요."));
     } finally {
       setRegistrationLookupBusy(false);
     }
@@ -551,7 +559,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       } } : current);
       setJustSubmitted(true);
     } catch (error) {
-      setSubmissionError(error?.message || "파티 제출을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+      setSubmissionError(error?.message || t("파티 제출을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요."));
     } finally {
       setSubmissionBusy(false);
     }
@@ -658,7 +666,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
        It goes back only into the team it left: not a full one, not one that took the same Pokémon since, not another team loaded meanwhile. */
     const species = speciesIdentity(detailData, removed.pokemon);
     const max = regulation.maxTeamSize || 6;
-    flash?.(`${josa(displayPokemon(removed.pokemon), "object")} 팀에서 뺐습니다.`, { label: "되돌리기", run: () => {
+    flash?.(t("{0:object} 팀에서 뺐습니다.", [displayPokemon(removed.pokemon)]), { label: t("되돌리기"), run: () => {
       setTeam(current => {
         const same = next.length ? next.every(member => current.some(now => now.uid === member.uid)) : current.length === 0;
         if (!same || current.length >= max || current.some(member => member.uid === uid || speciesIdentity(detailData, member.pokemon) === species)) return current;
@@ -749,7 +757,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
   }, [eventRuleSelection, regulationId, cupRuleId, assignedTypeId, team, detailData, requestRuleChange]);
 
   const resetTeam = useCallback(async () => {
-    if (team.length && !(await siteConfirm({ title: "팀 초기화", body: "현재 팀 구성을 모두 초기화할까요?", confirmLabel: "초기화", danger: true }))) return;
+    if (team.length && !(await siteConfirm({ title: t("팀 초기화"), body: t("현재 팀 구성을 모두 초기화할까요?"), confirmLabel: t("초기화"), danger: true }))) return;
     setTeam([]);
     setSelectedUid(null);
     setActiveSavedTeamId(null);
@@ -763,8 +771,8 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
 
   const defaultTeamName = useCallback(() => {
     const base = cupRule.kind === "monotype" && selectedType
-      ? `${regulation.shortName} ${selectedType.korean} 모노타입`
-      : `${regulation.shortName} 팀`;
+      ? t("{0} {1} 모노타입", [regulation.shortName, typeName(selectedType)])
+      : t("{0} 팀", [regulation.shortName]);
     const existingNames = new Set(savedTeams.map(saved => saved.name));
     if (!existingNames.has(base)) return base;
     let index = 2;
@@ -786,16 +794,16 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
 
   const saveWorkingTeam = useCallback(({ name, forceNew = false, allowEmpty = false } = {}) => {
     if (!storageAvailable) {
-      setSaveMessage("이 브라우저에서는 저장할 수 없습니다. 시크릿 창이라면 일반 창에서 다시 열어 주세요.");
+      setSaveMessage(t("이 브라우저에서는 저장할 수 없습니다. 시크릿 창이라면 일반 창에서 다시 열어 주세요."));
       return null;
     }
     if (!allowEmpty && !team.length) {
-      setSaveMessage("포켓몬을 1마리 이상 추가한 뒤 저장해 주세요.");
+      setSaveMessage(t("포켓몬을 1마리 이상 추가한 뒤 저장해 주세요."));
       return null;
     }
     const normalizedName = String(name || "").trim();
     if (!normalizedName) {
-      setSaveMessage("팀 이름을 입력해 주세요.");
+      setSaveMessage(t("팀 이름을 입력해 주세요."));
       setTimeout(() => document.querySelector(".tb-team-name")?.focus(), 0);
       return null;
     }
@@ -819,7 +827,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     next.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
     if (!storeTeams(next)) {
       setStorageAvailable(false);
-      setSaveMessage("팀을 저장하지 못했습니다. 시크릿 창이라면 일반 창에서 다시 열어 주세요.");
+      setSaveMessage(t("팀을 저장하지 못했습니다. 시크릿 창이라면 일반 창에서 다시 열어 주세요."));
       return null;
     }
     setStorageAvailable(true);
@@ -834,7 +842,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
 
   const saveCurrentTeam = useCallback(() => {
     const snapshot = saveWorkingTeam({ name: saveName });
-    if (snapshot) setSaveMessage("저장되었습니다.");
+    if (snapshot) setSaveMessage(t("저장되었습니다."));
   }, [saveName, saveWorkingTeam]);
 
   const applyTeamChange = useCallback(change => {
@@ -851,7 +859,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     const saved = change.saved;
     const reg = REGULATIONS[saved.regulationId];
     if (!reg) {
-      siteAlert("팀을 불러올 수 없습니다.", `저장된 레귤레이션(${saved.regulationId})을 현재 팀 빌더에서 찾을 수 없습니다.`);
+      siteAlert(t("팀을 불러올 수 없습니다."), t("저장된 레귤레이션({0})을 현재 팀 빌더에서 찾을 수 없습니다.", [saved.regulationId]));
       return;
     }
     const restored = saved.members.map(member => memberFromSaved(member, reg, { detailData }));
@@ -866,7 +874,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     setSaveName(saved.name);
     setSaveMessage("");
     setLibraryOpen(false);
-    if (unresolvedCount) siteAlert("일부 포켓몬을 확인할 수 없습니다.", `${unresolvedCount}마리는 현재 ${reg.shortName} 데이터에서 확인할 수 없습니다. 원본 데이터는 보존되며 복구 후 제출할 수 있습니다.`);
+    if (unresolvedCount) siteAlert(t("일부 포켓몬을 확인할 수 없습니다."), t("{0}마리는 현재 {1} 데이터에서 확인할 수 없습니다. 원본 데이터는 보존되며 복구 후 제출할 수 있습니다.", [unresolvedCount, reg.shortName]));
   }, [detailData]);
 
   const requestTeamChange = useCallback(change => {
@@ -905,39 +913,39 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
      unresolved members (memberFromSaved), as a saved team's would, and lines the text could not read are said once */
   const importTeamText = useCallback(async text => {
     const { members, skipped } = textToTeam(text);
-    if (!members.length) { siteAlert("가져올 포켓몬이 없습니다.", "쇼다운이나 포케페이스트에서 복사한 팀을 붙여 넣어 주세요."); return; }
-    if (team.length && dirty && !(await siteConfirm({ title: "팀 바꾸기", body: "저장하지 않은 지금 팀 대신 가져온 팀을 엽니다.", confirmLabel: "가져오기" }))) return;
+    if (!members.length) { siteAlert(t("가져올 포켓몬이 없습니다."), t("쇼다운이나 포케페이스트에서 복사한 팀을 붙여 넣어 주세요.")); return; }
+    if (team.length && dirty && !(await siteConfirm({ title: t("팀 바꾸기"), body: t("저장하지 않은 지금 팀 대신 가져온 팀을 엽니다."), confirmLabel: t("가져오기") }))) return;
     const restored = members.map(member => memberFromSaved(member, regulation, { detailData }));
     setTeam(restored);
     setSelectedUid(restored[0]?.uid || null);
     setActiveSavedTeamId(null);
     setDirty(true);
-    setSaveName("가져온 팀");
+    setSaveName(t("가져온 팀"));
     setTextSheet(null);
     setLibraryOpen(false);
     const unresolved = restored.filter(member => member.resolutionState === "unresolved").length;
-    const notes = [unresolved && `${unresolved}마리는 ${regulation.shortName}에서 쓸 수 없어 확인이 필요합니다.`, skipped.length && `읽지 못한 줄: ${skipped.slice(0, 4).join(", ")}`].filter(Boolean);
-    if (notes.length) siteAlert(`${restored.length}마리를 가져왔습니다.`, notes.join(" "));
+    const notes = [unresolved && t("{0}마리는 {1}에서 쓸 수 없어 확인이 필요합니다.", [unresolved, regulation.shortName]), skipped.length && t("읽지 못한 줄: {0}", [skipped.slice(0, 4).join(", ")])].filter(Boolean);
+    if (notes.length) siteAlert(t("{0}마리를 가져왔습니다.", [restored.length]), notes.join(" "));
   }, [team.length, dirty, regulation, detailData]);
   const teamAsText = () => teamToText(serializeMembers(team, { detailData }), { item: id => itemEnglishName(detailData, id), move: id => moveEnglishName(detailData, id) });
 
   const duplicateCurrentTeam = useCallback(() => {
     if (!team.length) {
-      setSaveMessage("복제할 포켓몬을 1마리 이상 추가해 주세요.");
+      setSaveMessage(t("복제할 포켓몬을 1마리 이상 추가해 주세요."));
       return;
     }
-    const base = `${currentSaved?.name || defaultTeamName()} 복사본`;
+    const base = t("{0} 복사본", [currentSaved?.name || defaultTeamName()]);
     let name = base;
     let index = 2;
     const existingNames = new Set(savedTeams.map(saved => saved.name));
     while (existingNames.has(name)) name = `${base} ${index++}`;
     const snapshot = saveWorkingTeam({ name, forceNew: true });
-    if (snapshot) setSaveMessage(`“${snapshot.name}”으로 복제했습니다.`);
+    if (snapshot) setSaveMessage(t("“{0}”으로 복제했습니다.", [snapshot.name]));
   }, [team.length, currentSaved, defaultTeamName, savedTeams, saveWorkingTeam]);
 
   const duplicateSavedTeam = useCallback(saved => {
     const now = new Date().toISOString();
-    const base = `${saved.name} 복사본`;
+    const base = t("{0} 복사본", [saved.name]);
     let name = base;
     let index = 2;
     const existingNames = new Set(savedTeams.map(item => item.name));
@@ -960,7 +968,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
   }, [savedTeams, storeTeams, toAccount]);
 
   const deleteSavedTeam = useCallback(async saved => {
-    if (!(await siteConfirm({ title: "팀 삭제", body: `“${saved.name}” 팀을 삭제할까요? 이 작업은 되돌릴 수 없습니다.`, confirmLabel: "삭제", danger: true }))) return;
+    if (!(await siteConfirm({ title: t("팀 삭제"), body: t("“{0}” 팀을 삭제할까요? 이 작업은 되돌릴 수 없습니다.", [saved.name]), confirmLabel: t("삭제"), danger: true }))) return;
     const next = savedTeams.filter(item => item.id !== saved.id);
     if (!storeTeams(next)) {
       setStorageAvailable(false);
@@ -994,13 +1002,13 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
   const [picker, setPicker] = useState(null);
   useEffect(() => { setPicker(null); }, [selectedUid]);
   const itemPickItems = useMemo(() => [
-    { value: "", label: "도구 없음", search: "도구없음none" },
+    { value: "", label: t("도구 없음"), search: `${t("도구 없음")}none`.replace(/\s+/g, "").toLowerCase() },
     ...legalItems.map(item => {
       const korean = itemName(detailData, item.id);
       const taken = usedItemsByOthers.has(item.id) && item.id !== selectedMember?.item;
-      return { value: item.id, label: korean, sub: taken ? "다른 포켓몬이 사용 중" : (item.name !== korean ? item.name : ""), search: `${korean}${item.name}`, disabled: taken };
+      return { value: item.id, label: korean, sub: taken ? t("다른 포켓몬이 사용 중") : (item.name !== korean ? item.name : ""), search: `${korean}${item.name}`, disabled: taken };
     }).sort((a, b) => a.label.localeCompare(b.label, "ko")),
-  ], [legalItems, usedItemsByOthers, selectedMember?.item, detailData]);
+  ], [legalItems, usedItemsByOthers, selectedMember?.item, detailData, language]);
 
   const moveMatchesFilters = moveId => {
     const move = detailData?.moves?.[moveId];
@@ -1017,7 +1025,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       const korean = moveName(detailData, id);
       return {
         value: id, label: korean,
-        sub: `${TYPE_KO[move?.type] || move?.type || ""} ${CATEGORY_KO[move?.category] || ""}${move?.category !== "Status" && move?.basePower ? `, 위력 ${move.basePower}` : ""}`,
+        sub: `${TYPE_KO[move?.type] || move?.type || ""} ${CATEGORY_KO[move?.category] || ""}${move?.category !== "Status" && move?.basePower ? `, ${t("위력 {0}", [move.basePower])}` : ""}`,
         trailing: move?.category === "Status" ? null : move?.basePower || null,
         search: `${korean}${moveEnglishName(detailData, id)}`,
       };
@@ -1030,10 +1038,11 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
   };
 
   const currentCupRuleSummary = useMemo(() => {
-    if (cupRule.kind === "none") return "추가 룰 없음";
-    if (cupRule.kind === "monotype") return selectedType ? `${cupRule.name} (${selectedType.korean})` : `${cupRule.name} (타입 미선택)`;
-    return cupRule.name;
-  }, [cupRule, selectedType]);
+    const rule = cupRuleWords(cupRule);
+    if (cupRule.kind === "none") return t("추가 룰 없음");
+    if (cupRule.kind === "monotype") return selectedType ? `${rule.name} (${typeName(selectedType)})` : t("{0} (타입 미선택)", [rule.name]);
+    return rule.name;
+  }, [cupRule, selectedType, language]);
 
   /* 게시판의 "팀 빌더에서 열기": 넘어온 팀을 내 팀에 새로 저장하고 연다. 바뀐 내용이 있으면 기존 확인창이 먼저 묻는다. */
   useEffect(() => {
@@ -1046,21 +1055,21 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     if (!saved) return;
     if (storageAvailable) {
       const next = [saved, ...savedTeams];
-      if (storeTeams(next)) { setSavedTeams(next); toAccount(() => putAccountTeams(saved)); flash?.(`‘${saved.name}’ 팀을 내 팀에 저장했습니다.`); }
+      if (storeTeams(next)) { setSavedTeams(next); toAccount(() => putAccountTeams(saved)); flash?.(t("‘{0}’ 팀을 내 팀에 저장했습니다.", [saved.name])); }
     }
     requestTeamChange({ kind: "load", saved });
   }, [hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const teamTitle = currentSaved?.name || `${regulation.shortName} 팀`;
+  const teamTitle = currentSaved?.name || t("{0} 팀", [regulation.shortName]);
   const saveTeamImage = useCallback(async () => {
     if (imageBusy || !team.length) return;
     setImageBusy(true);
     try {
       const sheet = buildTeamSheet(team, { detailData, displayPokemon });
-      const result = await saveTeamSheetImage(sheet, { title: teamTitle, meta: `${regulation.name}, ${currentCupRuleSummary}, ${team.length}마리` });
-      if (result === "downloaded") flash?.("이미지를 저장했습니다.");
+      const result = await saveTeamSheetImage(sheet, { title: teamTitle, meta: `${regulationName(regulation)}, ${currentCupRuleSummary}, ${t("{0}마리", [team.length])}` });
+      if (result === "downloaded") flash?.(t("이미지를 저장했습니다."));
     } catch (error) {
-      siteAlert("이미지를 만들지 못했습니다.", error?.message || "잠시 뒤 다시 시도해 주세요.");
+      siteAlert(t("이미지를 만들지 못했습니다."), error?.message || t("잠시 뒤 다시 시도해 주세요."));
     } finally {
       setImageBusy(false);
     }
@@ -1129,8 +1138,8 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       missingPokemon,
     };
     window.YPL_LOCALIZATION_AUDIT = result;
-    if (missingItems.length || missingMoves.length || missingAbilities.length || missingPokemon.length) console.warn("[YPL] 한국어 번역 누락 감지", result);
-    else console.info(`[YPL] 한국어 번역 검사 통과: 도구 ${itemIds.size}, 기술 ${moveIds.size}, 특성 ${abilityNames.size}`);
+    if (missingItems.length || missingMoves.length || missingAbilities.length || missingPokemon.length) console.warn("[YPL] 한국어 번역 누락 감지", result); // i18n-keep: a developer's console line
+    else console.info(`[YPL] 한국어 번역 검사 통과: 도구 ${itemIds.size}, 기술 ${moveIds.size}, 특성 ${abilityNames.size}`); // i18n-keep: a developer's console line
   }, [detailData, koreanNames]);
 
   /* 제출 기록: 신청을 확인했거나 새로 제출하면 회차를 다시 읽는다(읽기만 한다) */
@@ -1147,44 +1156,44 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     return () => { cancelled = true; };
   }, [registrationIdForRevisions, latestRevisionId]);
 
-  const dataStatusText = detailStatus === "ready" ? "배틀 데이터 연결됨" : detailStatus === "error" ? "데이터 연결 안 됨" : "배틀 데이터 불러오는 중";
-  const localizationText = localizationStatus === "ready" ? "한국어 이름 사용" : localizationStatus === "error" ? "영문 이름 사용" : "한국어 이름 준비 중";
-  const draftText = draftStatus === "saved" ? "임시저장됨" : draftStatus === "error" ? "임시저장 안 됨" : "";
+  const dataStatusText = detailStatus === "ready" ? t("배틀 데이터 연결됨") : detailStatus === "error" ? t("데이터 연결 안 됨") : t("배틀 데이터 불러오는 중");
+  const localizationText = localizationStatus === "ready" ? t("한국어 이름 사용") : localizationStatus === "error" ? t("영문 이름 사용") : t("한국어 이름 준비 중");
+  const draftText = draftStatus === "saved" ? t("임시저장됨") : draftStatus === "error" ? t("임시저장 안 됨") : "";
   const hasWorkingState = team.length > 0 || Boolean(activeSavedTeamId) || cupRuleId !== "none" || Boolean(assignedTypeId);
 
   return (
     <section className="sec tb-page" data-step={step}>
-      <header className="tb-head"><h1 className="page-title">팀 빌더</h1><Button variant="link" disabled={!storageAvailable} onClick={() => openLibrary(false)}>내 팀{savedTeams.length > 0 ? ` ${savedTeams.length}` : ""}</Button></header>
+      <header className="tb-head"><h1 className="page-title">{t("팀 빌더||page title")}</h1><Button variant="link" disabled={!storageAvailable} onClick={() => openLibrary(false)}>{t("내 팀")}{savedTeams.length > 0 ? ` ${savedTeams.length}` : ""}</Button></header>
 
       <div className="tb-steps" ref={stepsRef}>
-        <TabsLine value={step} onChange={changeStep} label="팀 빌더 단계" options={[["rules", "규정"], ["pool", "포켓몬 선택"], ["team", "팀 구성"]]} />
+        <TabsLine value={step} onChange={changeStep} label={t("팀 빌더 단계")} options={[["rules", t("규정")], ["pool", t("포켓몬 선택||step")], ["team", t("팀 구성")]]} />
       </div>
 
       {/* desktop: the rules are two cells in one row; the option rows with their periods stay on a phone's 규정 step */}
       <div className="cells tb-rules-line">
-        <Cell label={`레귤레이션${eventId ? " (대회 기준)" : ""}`}>
-          <Dropdown className="tb-dd" value={regulationId} onChange={switchRegulation} disabled={Boolean(eventId)} locked={Boolean(eventId)} ariaLabel="레귤레이션"
-            options={Object.values(REGULATIONS).map(reg => ({ value: reg.id, label: `${reg.name}, ${reg.status === "current" ? "현행" : "이전"}` }))} />
+        <Cell label={`${t("레귤레이션")}${eventId ? t(" (대회 기준)") : ""}`}>
+          <Dropdown className="tb-dd" value={regulationId} onChange={switchRegulation} disabled={Boolean(eventId)} locked={Boolean(eventId)} ariaLabel={t("레귤레이션")}
+            options={Object.values(REGULATIONS).map(reg => ({ value: reg.id, label: `${regulationName(reg)}, ${reg.status === "current" ? t("현행") : t("이전")}` }))} />
         </Cell>
-        <Cell label={`파이컵 추가 룰${eventId ? " (대회 기준)" : ""}`}>
-          <Dropdown className="tb-dd" value={cupRuleId} onChange={switchCupRule} disabled={Boolean(eventId)} locked={Boolean(eventId)} ariaLabel="파이컵 추가 룰"
-            options={Object.values(CUP_RULES).map(rule => ({ value: rule.id, label: rule.name }))} />
+        <Cell label={`${t("파이컵 추가 룰")}${eventId ? t(" (대회 기준)") : ""}`}>
+          <Dropdown className="tb-dd" value={cupRuleId} onChange={switchCupRule} disabled={Boolean(eventId)} locked={Boolean(eventId)} ariaLabel={t("파이컵 추가 룰")}
+            options={Object.values(CUP_RULES).map(rule => ({ value: rule.id, label: cupRuleWords(rule).name }))} />
         </Cell>
       </div>
       <div className="tb-rules" data-tb-step="rules">
         <div className="tb-rule-group">
-          <p className="t12 dim">레귤레이션{eventId ? " (대회 기준)" : ""}</p>
+          <p className="t12 dim">{t("레귤레이션")}{eventId ? t(" (대회 기준)") : ""}</p>
           <OptionRows name="tb-regulation" value={regulationId} onChange={switchRegulation} disabled={Boolean(eventId)}
-            options={Object.values(REGULATIONS).map(reg => ({ value: reg.id, title: reg.name, line: `${reg.status === "current" ? "현행" : "이전"}, ${periodText(reg.period)}` }))} />
+            options={Object.values(REGULATIONS).map(reg => ({ value: reg.id, title: regulationName(reg), line: `${reg.status === "current" ? t("현행") : t("이전")}, ${periodText(reg.period)}` }))} />
         </div>
         <div className="tb-rule-group">
-          <p className="t12 dim">파이컵 추가 룰{eventId ? " (대회 기준)" : ""}</p>
+          <p className="t12 dim">{t("파이컵 추가 룰")}{eventId ? t(" (대회 기준)") : ""}</p>
           <OptionRows name="tb-cup-rule" value={cupRuleId} onChange={switchCupRule} disabled={Boolean(eventId)}
-            options={Object.values(CUP_RULES).map(rule => ({ value: rule.id, title: rule.name, line: rule.description }))} />
+            options={Object.values(CUP_RULES).map(rule => ({ value: rule.id, title: cupRuleWords(rule).name, line: cupRuleWords(rule).description }))} />
         </div>
         {cupRule.kind === "monotype" && <div className="tb-rule-group">
-          <p className="t12 dim">{cupRule.name}의 타입{eventId ? " (대회 기준)" : ""}</p>
-          <TypeGrid label="지정 타입" value={assignedTypeId} onChange={switchCupRuleType} types={TYPE_OPTIONS} disabled={Boolean(eventId)} />
+          <p className="t12 dim">{t("{0}의 타입", [cupRuleWords(cupRule).name])}{eventId ? t(" (대회 기준)") : ""}</p>
+          <TypeGrid label={t("지정 타입")} value={assignedTypeId} onChange={switchCupRuleType} types={typeRows()} disabled={Boolean(eventId)} />
         </div>}
       </div>
 
@@ -1194,7 +1203,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
           eventContext={eventContext}
           eventContextStatus={eventContextStatus}
           eventContextError={eventContextError}
-          regulationName={regulation.name}
+          regulationName={regulationName(regulation)}
           cupRuleSummary={currentCupRuleSummary}
           registrationName={registrationName}
           teamValid={validation.status === "valid"}
@@ -1219,16 +1228,16 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       <div className="tb-layout">
         <div className="tb-panel tb-pool-panel" data-tb-step="pool">
           {/* the six stay on top while picking; a filled one opens its settings */}
-          <div className="tb-pool-six" aria-label={`팀 ${team.length} / ${regulation.maxTeamSize || 6}`}>
+          <div className="tb-pool-six" aria-label={t("팀 {0} / {1}", [team.length, regulation.maxTeamSize || 6])}>
             {Array.from({ length: regulation.maxTeamSize || 6 }, (_, index) => {
               const member = team[index];
               return member
-                ? <button type="button" key={member.uid} className="pn stand" onClick={() => { setSelectedUid(member.uid); changeStep("team"); }} aria-label={`${displayPokemon(member.pokemon)} 세팅`}><i className="floor" aria-hidden="true" /><Mon src={spriteUrl(member.pokemon.name)} /></button>
+                ? <button type="button" key={member.uid} className="pn stand" onClick={() => { setSelectedUid(member.uid); changeStep("team"); }} aria-label={t("{0} 세팅", [displayPokemon(member.pokemon)])}><i className="floor" aria-hidden="true" /><Mon src={spriteUrl(member.pokemon.name)} /></button>
                 : <span key={`slot-${index}`} className="pn tb-pool-slot" aria-hidden="true"><span className="num t12">{index + 1}</span></span>;
             })}
           </div>
           <div className="tb-panel-head">
-            <div><h2 className="t20">포켓몬 선택</h2></div>
+            <div><h2 className="t20">{t("포켓몬 선택||step")}</h2></div>
           </div>
           {/* the line keeps its place once both are ready, so the search under it does not rise (2026-11-23 audit, R-13) */}
           <div className="tb-data-line">{(detailStatus!=="ready"||localizationStatus!=="ready")&&<>{detailStatus==="error"&&<Bang/>}{[detailStatus!=="ready"&&dataStatusText,localizationStatus!=="ready"&&localizationText].filter(Boolean).join(", ")}</>}</div>
@@ -1241,9 +1250,9 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
               onKeyDown={onSearchKeyDown}
-              placeholder="이름, 기술, 특성, 타입 검색"
+              placeholder={t("이름, 기술, 특성, 타입 검색")}
               role="combobox"
-              aria-label="포켓몬 검색"
+              aria-label={t("포켓몬 검색")}
               aria-expanded={showSuggestions}
               aria-controls="tb-search-suggest"
               aria-activedescendant={showSuggestions ? `tb-suggest-opt-${suggestIndex}` : undefined}
@@ -1251,10 +1260,10 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
               autoComplete="off"
             />
             {/* the search's count, as every search says it (ListSearch); the whole pool's count is the 전체 cell's */}
-            {(query || searchChips.length > 0) && <span className="t12 dim tb-search-count">{filteredPool.length}건</span>}
-            {(query || searchChips.length > 0) && <button className="tb-clear" onClick={() => { setQuery(""); setSearchChips([]); }} aria-label="검색 조건 모두 지우기"><Icon n="x" size={16} /></button>}
+            {(query || searchChips.length > 0) && <span className="t12 dim tb-search-count">{t("{0}건", [filteredPool.length])}</span>}
+            {(query || searchChips.length > 0) && <button className="tb-clear" onClick={() => { setQuery(""); setSearchChips([]); }} aria-label={t("검색 조건 모두 지우기")}><Icon n="x" size={16} /></button>}
             {showSuggestions && (
-              <div className="dd-menu plate tb-suggest" id="tb-search-suggest" role="listbox" aria-label="검색 조건 후보">
+              <div className="dd-menu plate tb-suggest" id="tb-search-suggest" role="listbox" aria-label={t("검색 조건 후보")}>
                 {searchSuggestions.map((entry, index) => (
                   <React.Fragment key={`${entry.kind}:${entry.id}`}>
                     {(index === 0 || searchSuggestions[index - 1].kind !== entry.kind) && <div className="tb-suggest-head">{SEARCH_KIND_LABEL[entry.kind]}</div>}
@@ -1270,7 +1279,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
           {searchChips.length > 0 && (
             <div className="tb-chips">
               {searchChips.map((chip, index) => (
-                <button type="button" key={`${chip.kind}:${chip.id}`} className="tb-chip" aria-label={`${SEARCH_KIND_LABEL[chip.kind]} ${chip.label} 조건 지우기`}
+                <button type="button" key={`${chip.kind}:${chip.id}`} className="tb-chip" aria-label={t("{0} {1} 조건 지우기", [SEARCH_KIND_LABEL[chip.kind], chip.label])}
                   onClick={() => setSearchChips(current => current.filter((_, chipIndex) => chipIndex !== index))}>
                   <small>{SEARCH_KIND_LABEL[chip.kind]}</small>{chip.label}<Icon n="x" size={16} />
                 </button>
@@ -1278,23 +1287,23 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
             </div>
           )}
           {/* the types as a board of cells. One type at a time; it is the search's own type condition, so the search chips show it too */}
-          <TypeGrid label="타입으로 거르기" value={searchChips.find(chip => chip.kind === "type")?.id || ""} types={TYPE_OPTIONS} all={`전체 ${eligiblePool.length}`}
-            onChange={id => setSearchChips(current => [...current.filter(chip => chip.kind !== "type"), ...(id ? [{ kind: "type", id, label: TYPE_OPTIONS.find(type => type.id === id)?.korean || id }] : [])])} />
+          <TypeGrid label={t("타입으로 거르기")} value={searchChips.find(chip => chip.kind === "type")?.id || ""} types={typeRows()} all={t("전체 {0}", [eligiblePool.length])}
+            onChange={id => setSearchChips(current => [...current.filter(chip => chip.kind !== "type"), ...(id ? [{ kind: "type", id, label: typeName(TYPE_OPTIONS.find(type => type.id === id)) || id }] : [])])} />
           <div className="ctl-row tb-sort-row">
-            <Dropdown className="tb-dd" value={sortId} onChange={setSortId} ariaLabel="정렬 기준" options={BUILDER_SORTS.map(sort => ({ value: sort.id, label: sort.label }))} />
+            <Dropdown className="tb-dd" value={sortId} onChange={setSortId} ariaLabel={t("정렬 기준")} options={BUILDER_SORTS.map(sort => ({ value: sort.id, label: sort.label }))} />
             {/* the order's direction as a square key beside the select on the seam, its arrow the direction (2026-11-23, the owner: a word
                 floating beside the select, "기호나 아이콘으로") */}
             <button type="button" className="pn tb-sort-dir" onClick={() => setSortReversed(current => !current)} aria-pressed={sortReversed}
-              aria-label={sortId === "name" ? (sortReversed ? "ㅎ부터, 순서 바꾸기" : "ㄱ부터, 순서 바꾸기") : (sortReversed ? "낮은 순, 순서 바꾸기" : "높은 순, 순서 바꾸기")}>
+              aria-label={sortId === "name" ? (sortReversed ? t("ㅎ부터, 순서 바꾸기") : t("ㄱ부터, 순서 바꾸기")) : (sortReversed ? t("낮은 순, 순서 바꾸기") : t("높은 순, 순서 바꾸기"))}>
               <Icon n={sortReversed ? "up" : "down"} size={20} />
             </button>
           </div>
           {cupRule.kind === "monotype" && !assignedTypeId ? (
-            <div className="tb-pool-empty">모노타입 챌린지의 타입을 선택해 주세요.</div>
+            <div className="tb-pool-empty">{t("모노타입 챌린지의 타입을 선택해 주세요.")}</div>
           ) : cupRule.kind === "monotype" && !detailData && detailStatus === "loading" ? (
             <Loader small />
           ) : cupRule.kind === "monotype" && !detailData ? (
-            <div className="tb-pool-empty">타입 데이터를 불러오지 못해 모노타입 포켓몬을 판정할 수 없습니다.</div>
+            <div className="tb-pool-empty">{t("타입 데이터를 불러오지 못해 모노타입 포켓몬을 판정할 수 없습니다.")}</div>
           ) : (
             !poolShown ? <Loader small /> : <PoolList pool={filteredPool} detailData={detailData} displayPokemon={displayPokemon} sortId={sortId} occupancy={occupancy} selectedUid={selectedUid} onAdd={onAddPokemon} />
           )}
@@ -1303,8 +1312,8 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
         <div className="tb-main-column" data-tb-step="team">
           <div className="tb-team">
             <div className="tb-team-head">
-              <h2 className="t20">팀 구성</h2>
-              <span className="t12 reg dim tb-team-state">{/* one state a word: a new team says only that it is new; a saved one says when it has changed since */}{[currentSaved?.name || "새 팀", currentSaved && dirty && "변경사항 있음", hasWorkingState && draftText].filter(Boolean).join(", ")}</span>
+              <h2 className="t20">{t("팀 구성")}</h2>
+              <span className="t12 reg dim tb-team-state">{/* one state a word: a new team says only that it is new; a saved one says when it has changed since */}{[currentSaved?.name || t("새 팀"), currentSaved && dirty && t("변경사항 있음"), hasWorkingState && draftText].filter(Boolean).join(", ")}</span>
               <b className="t15 tb-team-count">{team.length} / {regulation.maxTeamSize || 6}</b>
             </div>
             <div className="tb-team-slots">
@@ -1314,13 +1323,13 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
               })}
             </div>
             <div className="tb-team-actions">
-              {draftSavedAt && draftStatus === "saved" && <span className="t12 reg dim">{`마지막 임시저장 ${new Date(draftSavedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}`}</span>}
+              {draftSavedAt && draftStatus === "saved" && <span className="t12 reg dim">{t("마지막 임시저장 {0}", [new Date(draftSavedAt).toLocaleTimeString(language === "ko" ? "ko-KR" : language, { hour: "2-digit", minute: "2-digit" })])}</span>}
               <span className="tb-team-links">
-                {team.length > 0 && <Button variant="link" disabled={imageBusy || detailStatus === "loading"} onClick={saveTeamImage} loading={imageBusy}>이미지 저장</Button>}
+                {team.length > 0 && <Button variant="link" disabled={imageBusy || detailStatus === "loading"} onClick={saveTeamImage} loading={imageBusy}>{t("이미지 저장")}</Button>}
                 {/* a saved team as it stands goes straight into a friendly battle (BattlePage reads ?team=) */}
-                {currentSaved && !dirty && <Button variant="link" href={`?view=battle&team=${encodeURIComponent(currentSaved.id)}`}>이 팀으로 배틀</Button>}
+                {currentSaved && !dirty && <Button variant="link" href={`?view=battle&team=${encodeURIComponent(currentSaved.id)}`}>{t("이 팀으로 배틀")}</Button>}
                 {/* with no member there is nothing to reset: the word stood alone under six empty slots (2026-11-10) */}
-                {team.length > 0 && <Button variant="link" onClick={resetTeam}>초기화</Button>}
+                {team.length > 0 && <Button variant="link" onClick={resetTeam}>{t("초기화")}</Button>}
               </span>
             </div>
           </div>
@@ -1332,37 +1341,37 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
               <>
                 <div className="tb-editor-head">
                   <h2 className="t20">{displayPokemon(selectedMember.pokemon)}</h2>
-                  {(displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name || selectedDetails?.num != null) && <span className="t12 reg dim">{[displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name && selectedMember.pokemon.name, selectedDetails?.num != null && `전국도감 #${String(selectedDetails.num).padStart(4, "0")}`].filter(Boolean).join(", ")}</span>}
+                  {(displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name || selectedDetails?.num != null) && <span className="t12 reg dim">{[displayPokemon(selectedMember.pokemon) !== selectedMember.pokemon.name && selectedMember.pokemon.name, selectedDetails?.num != null && t("전국도감 #{0}", [String(selectedDetails.num).padStart(4, "0")])].filter(Boolean).join(", ")}</span>}
                   <TypeBadges types={selectedDetails?.types || []} />
                 </div>
 
                 <div className="cells tb-spec">
-                  <Cell label="특성">
+                  <Cell label={t("특성")}>
                     <Dropdown className="tb-dd" value={selectedMember.ability || ""} disabled={!selectedAbilities.length}
-                      onChange={value => updateMember(selectedMember.uid, { ability: value })} ariaLabel="특성"
-                      placeholder={detailStatus === "error" ? "데이터 연결 안 됨" : "데이터 불러오는 중"}
+                      onChange={value => updateMember(selectedMember.uid, { ability: value })} ariaLabel={t("특성")}
+                      placeholder={detailStatus === "error" ? t("데이터 연결 안 됨") : t("데이터 불러오는 중")}
                       options={selectedAbilities.map(ability => ({ value: ability, label: bilingualName(abilityName(ability), ability) }))} />
                   </Cell>
-                  <Cell label="도구">
+                  <Cell label={t("도구")}>
                     {selectedRequiredItem ? (
-                      <div className="tb-locked-item" role="textbox" aria-readonly="true" aria-label="메가폼 전용 도구, 자동 지정, 변경 불가">
+                      <div className="tb-locked-item" role="textbox" aria-readonly="true" aria-label={t("메가폼 전용 도구, 자동 지정, 변경 불가")}>
                         <span>{itemDisplay(detailData, selectedRequiredItem)}</span><Icon n="lock" size={16} />
                       </div>
                     ) : (
-                      <PickField label="도구" value={selectedMember.item ? itemDisplay(detailData, selectedMember.item) : ""}
-                        placeholder={!detailData ? (detailStatus === "error" ? "데이터 연결 안 됨" : "데이터 불러오는 중") : "도구 없음"}
+                      <PickField label={t("도구")} value={selectedMember.item ? itemDisplay(detailData, selectedMember.item) : ""}
+                        placeholder={!detailData ? (detailStatus === "error" ? t("데이터 연결 안 됨") : t("데이터 불러오는 중")) : t("도구 없음")}
                         disabled={!detailData} onOpen={() => setPicker("item")} onClear={() => updateMember(selectedMember.uid, { item: "" })} />
                     )}
                   </Cell>
-                  <Cell label="성격" wide>
-                    <Dropdown className="tb-dd" value={selectedMember.alignment || "serious"} onChange={value => updateMember(selectedMember.uid, { alignment: value })} ariaLabel="성격"
+                  <Cell label={t("성격")} wide>
+                    <Dropdown className="tb-dd" value={selectedMember.alignment || "serious"} onChange={value => updateMember(selectedMember.uid, { alignment: value })} ariaLabel={t("성격")}
                       options={ALIGNMENTS.map(alignment => ({ value: alignment.id, label: alignmentDisplay(alignment) }))} />
                   </Cell>
                 </div>
-                {selectedRequiredItem && <p className="t12 reg dim tb-field-meta">메가폼의 도구는 자동으로 정해집니다.</p>}
+                {selectedRequiredItem && <p className="t12 reg dim tb-field-meta">{t("메가폼의 도구는 자동으로 정해집니다.")}</p>}
 
                 <div className="tb-editor-section">
-                  <div className="tb-subhead tb-stat-head"><span className="t12 dim">능력 포인트</span><b className={"t12" + (STAT_KEYS.reduce((sum, key) => sum + Number(selectedMember.statPoints?.[key] || 0), 0) > 66 ? " over" : "")}>{STAT_KEYS.reduce((sum, key) => sum + Number(selectedMember.statPoints?.[key] || 0), 0)} / 66</b><span className="t12 dim tb-final-head">최종</span></div>
+                  <div className="tb-subhead tb-stat-head"><span className="t12 dim">{t("능력 포인트")}</span><b className={"t12" + (STAT_KEYS.reduce((sum, key) => sum + Number(selectedMember.statPoints?.[key] || 0), 0) > 66 ? " over" : "")}>{STAT_KEYS.reduce((sum, key) => sum + Number(selectedMember.statPoints?.[key] || 0), 0)} / 66</b><span className="t12 dim tb-final-head">{t("최종")}</span></div>
                   <div className="tb-stats">
                     {STAT_KEYS.map(key => {
                       const nature = alignmentFor(selectedMember);
@@ -1371,9 +1380,9 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
                       const final = calculatedStat(base, point, key, nature);
                       return (
                         <div className="tb-stat-row" key={key}>
-                          <span className="t12 tb-stat-key"><span aria-hidden="true">{STAT_LETTERS[key]}{nature.plus === key ? "↑" : nature.minus === key ? "↓" : ""}</span><span className="sr-only">{STAT_LABELS[key]}{base != null ? `, 종족값 ${base}` : ""}{nature.plus === key ? ", 성격 보정 상승" : nature.minus === key ? ", 성격 보정 하락" : ""}</span></span>
-                          <Bar thick value={point / 32}><input type="range" min="0" max="32" step="1" value={point} aria-label={`${STAT_LABELS[key]} 포인트`} onChange={event => updateStat(selectedMember, key, event.target.value)} /></Bar>
-                          <input className="tb-stat-number" type="number" min="0" max="32" step="1" inputMode="numeric" value={point} onChange={event => updateStat(selectedMember, key, event.target.value)} aria-label={`${STAT_LABELS[key]} 포인트 숫자`} />
+                          <span className="t12 tb-stat-key"><span aria-hidden="true">{STAT_LETTERS[key]}{nature.plus === key ? "↑" : nature.minus === key ? "↓" : ""}</span><span className="sr-only">{STAT_LABELS[key]}{base != null ? `, ${t("종족값 {0}", [base])}` : ""}{nature.plus === key ? `, ${t("성격 보정 상승")}` : nature.minus === key ? `, ${t("성격 보정 하락")}` : ""}</span></span>
+                          <Bar thick value={point / 32}><input type="range" min="0" max="32" step="1" value={point} aria-label={t("{0} 포인트", [STAT_LABELS[key]])} onChange={event => updateStat(selectedMember, key, event.target.value)} /></Bar>
+                          <input className="tb-stat-number" type="number" min="0" max="32" step="1" inputMode="numeric" value={point} onChange={event => updateStat(selectedMember, key, event.target.value)} aria-label={t("{0} 포인트 숫자", [STAT_LABELS[key]])} />
                           <span className="t12 reg dim tb-final-stat"><b>{final}</b></span>
                         </div>
                       );
@@ -1382,26 +1391,26 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
                 </div>
 
                 <div className="tb-editor-section">
-                  <div className="tb-subhead"><span className="t12 dim">기술</span><b className="t12">{selectedMember.moves.filter(Boolean).length} / 4</b></div>
+                  <div className="tb-subhead"><span className="t12 dim">{t("기술")}</span><b className="t12">{selectedMember.moves.filter(Boolean).length} / 4</b></div>
                   <div className="cells">
-                    <Cell label="타입">
-                      <Dropdown className="tb-dd" value={moveTypeFilter} onChange={setMoveTypeFilter} ariaLabel="기술 타입 필터" disabled={!detailData}
-                        options={[{ value: "", label: "모든 타입" }, ...TYPE_OPTIONS.map(type => ({ value: type.id, label: type.korean }))]} />
+                    <Cell label={t("타입")}>
+                      <Dropdown className="tb-dd" value={moveTypeFilter} onChange={setMoveTypeFilter} ariaLabel={t("기술 타입 필터")} disabled={!detailData}
+                        options={[{ value: "", label: t("모든 타입") }, ...TYPE_OPTIONS.map(type => ({ value: type.id, label: typeName(type) }))]} />
                     </Cell>
-                    <Cell label="분류">
-                      <Dropdown className="tb-dd" value={moveCategoryFilter} onChange={setMoveCategoryFilter} ariaLabel="기술 분류 필터" disabled={!detailData}
-                        options={MOVE_CATEGORY_OPTIONS} />
+                    <Cell label={t("분류")}>
+                      <Dropdown className="tb-dd" value={moveCategoryFilter} onChange={setMoveCategoryFilter} ariaLabel={t("기술 분류 필터")} disabled={!detailData}
+                        options={MOVE_CATEGORY_OPTIONS()} />
                     </Cell>
                     {Array.from({ length: 4 }, (_, index) => {
                       const selectedMove = selectedMember.moves[index] || "";
                       const move = detailData?.moves?.[selectedMove];
                       return (
-                        <Cell label={`기술 ${index + 1}`} className="tb-move-cell" key={`${selectedMember.uid}-move-${index}`}>
-                          <PickField label={`기술 ${index + 1}`} value={selectedMove ? moveName(detailData, selectedMove) : ""}
-                            placeholder={detailStatus === "error" ? "데이터 연결 안 됨" : !detailData ? "데이터 불러오는 중" : "기술 선택"}
+                        <Cell label={t("기술 {0}", [index + 1])} className="tb-move-cell" key={`${selectedMember.uid}-move-${index}`}>
+                          <PickField label={t("기술 {0}", [index + 1])} value={selectedMove ? moveName(detailData, selectedMove) : ""}
+                            placeholder={detailStatus === "error" ? t("데이터 연결 안 됨") : !detailData ? t("데이터 불러오는 중") : t("기술 선택")}
                             typeId={championsData.toID(move?.type)} typeLabel={move ? TYPE_KO[move.type] || move.type : ""}
                             disabled={!detailData} onOpen={() => setPicker(index)} onClear={() => setMoveAt(index, "")} />
-                          <span className="t12 reg dim tb-move-meta">{selectedMove ? moveMetadata(detailData, selectedMove) : (learnset.length || !detailData ? "" : "기술 목록을 불러오지 못했습니다.")}</span>
+                          <span className="t12 reg dim tb-move-meta">{selectedMove ? moveMetadata(detailData, selectedMove) : (learnset.length || !detailData ? "" : t("기술 목록을 불러오지 못했습니다."))}</span>
                         </Cell>
                       );
                     })}
@@ -1413,8 +1422,8 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
           {/* the save stands under the editor it saves; on a phone it docks above the tab bar */}
           <Dock>
             <div className="stack tb-dock">
-              <Button variant="main" icon="check" disabled={!storageAvailable || (team.length === 0 && !currentSaved)} onClick={() => openLibrary(true)}>{currentSaved ? (dirty ? "변경사항 저장" : "저장됨") : "현재 팀 저장"}</Button>
-              <Button variant="second" disabled={team.length === 0 || detailStatus === "loading"} onClick={openShare}>게시판에 올리기</Button>
+              <Button variant="main" icon="check" disabled={!storageAvailable || (team.length === 0 && !currentSaved)} onClick={() => openLibrary(true)}>{currentSaved ? (dirty ? t("변경사항 저장") : t("저장됨")) : t("현재 팀 저장")}</Button>
+              <Button variant="second" disabled={team.length === 0 || detailStatus === "loading"} onClick={openShare}>{t("게시판에 올리기")}</Button>
             </div>
           </Dock>
         </div>
@@ -1425,7 +1434,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       {(team.length > 0 || cupRule.kind !== "none") && <div className="tb-validation-wrap" data-tb-step="team">
         <ValidationPanel
           result={validation}
-          regulationName={regulation.name}
+          regulationName={regulationName(regulation)}
           cupRuleSummary={currentCupRuleSummary}
           teamLength={team.length}
           configuredSpecialRule={cupRule.kind !== "none"}
@@ -1434,65 +1443,65 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
 
       {team.length > 0 && detailData && <TypeMatchups team={matchupTeam} detailData={detailData} displayPokemon={displayPokemon} />}
 
-      {selectedMember && picker === "item" && <PickerSheet title="도구" placeholder="도구 이름 검색 (한글, 영문)" items={itemPickItems}
+      {selectedMember && picker === "item" && <PickerSheet title={t("도구")} placeholder={t("도구 이름 검색 (한글, 영문)")} items={itemPickItems}
         selected={selectedMember.item || ""} onPick={id => updateMember(selectedMember.uid, { item: id })} onClose={() => setPicker(null)} />}
-      {selectedMember && typeof picker === "number" && <PickerSheet title={`기술 ${picker + 1}`} placeholder="기술 이름 검색 (한글, 영문)" items={movePickItems(picker)}
+      {selectedMember && typeof picker === "number" && <PickerSheet title={t("기술 {0}", [picker + 1])} placeholder={t("기술 이름 검색 (한글, 영문)")} items={movePickItems(picker)}
         selected={selectedMember.moves[picker] || ""} onPick={id => setMoveAt(picker, id)} onClose={() => setPicker(null)}
-        emptyText={learnset.length ? "조건에 맞는 기술이 없습니다. 위의 타입과 분류 필터를 확인해 주세요." : "현재 포켓몬의 기술 목록을 불러오지 못했습니다."} />}
+        emptyText={learnset.length ? t("조건에 맞는 기술이 없습니다. 위의 타입과 분류 필터를 확인해 주세요.") : t("현재 포켓몬의 기술 목록을 불러오지 못했습니다.")} />}
       {shareTeam && <ShowcaseCompose team={shareTeam} initialIndex={Math.max(0, team.findIndex(member => member.uid === selectedUid))} onClose={() => setShareTeam(null)}
-        onPosted={post => { setShareTeam(null); flash?.("게시판에 올렸습니다."); go?.("board", { tab: post.kind, format: post.format, post: post.id }); }} />}
-      {pendingRuleChange && <Modal title="규칙 변경 확인" onClose={() => setPendingRuleChange(null)}>
-        <p className="tb-rule-confirm-copy">규칙을 변경하면 현재 팀에서 사용할 수 없는 다음 포켓몬이 제거됩니다.</p>
+        onPosted={post => { setShareTeam(null); flash?.(t("게시판에 올렸습니다.")); go?.("board", { tab: post.kind, format: post.format, post: post.id }); }} />}
+      {pendingRuleChange && <Modal title={t("규칙 변경 확인")} onClose={() => setPendingRuleChange(null)}>
+        <p className="tb-rule-confirm-copy">{t("규칙을 변경하면 현재 팀에서 사용할 수 없는 다음 포켓몬이 제거됩니다.")}</p>
         <ul className="tb-rule-confirm-list">
           {pendingRuleChange.removedMembers.map(member => <li key={member.uid}>{displayPokemon(member.pokemon)}</li>)}
         </ul>
-        <p className="tb-rule-confirm-copy">계속 변경할까요?</p>
+        <p className="tb-rule-confirm-copy">{t("계속 변경할까요?")}</p>
         <div className="modal-actions">
-          <Button variant="second" type="button" onClick={() => setPendingRuleChange(null)}>취소</Button>
-          <Button type="button" variant="main" icon="check" onClick={() => applyRuleChange(pendingRuleChange)}>규칙 변경</Button>
+          <Button variant="second" type="button" onClick={() => setPendingRuleChange(null)}>{t("취소")}</Button>
+          <Button type="button" variant="main" icon="check" onClick={() => applyRuleChange(pendingRuleChange)}>{t("규칙 변경")}</Button>
         </div>
       </Modal>}
 
-      {pendingTeamChange && <Modal title="팀 전환 전 저장" onClose={() => setPendingTeamChange(null)}>
-        <p className="tb-rule-confirm-copy">저장되지 않은 변경사항이 있습니다. 현재 변경을 저장한 뒤 계속하면 팀 전환 중에도 변경사항이 유지됩니다.</p>
-        <p className="tb-rule-confirm-copy">{currentSaved ? `“${currentSaved.name}” 팀에 현재 변경사항을 저장합니다.` : `현재 팀을 “${defaultTeamName()}” 이름의 새 저장 팀으로 보관합니다.`}</p>
+      {pendingTeamChange && <Modal title={t("팀 전환 전 저장")} onClose={() => setPendingTeamChange(null)}>
+        <p className="tb-rule-confirm-copy">{t("저장되지 않은 변경사항이 있습니다. 현재 변경을 저장한 뒤 계속하면 팀 전환 중에도 변경사항이 유지됩니다.")}</p>
+        <p className="tb-rule-confirm-copy">{currentSaved ? t("“{0}” 팀에 현재 변경사항을 저장합니다.", [currentSaved.name]) : t("현재 팀을 “{0}” 이름의 새 저장 팀으로 보관합니다.", [defaultTeamName()])}</p>
         <div className="modal-actions">
-          <Button variant="second" type="button" onClick={() => setPendingTeamChange(null)}>취소</Button>
-          <Button type="button" variant="main" icon="check" onClick={continuePendingTeamChange}>저장 후 계속</Button>
+          <Button variant="second" type="button" onClick={() => setPendingTeamChange(null)}>{t("취소")}</Button>
+          <Button type="button" variant="main" icon="check" onClick={continuePendingTeamChange}>{t("저장 후 계속")}</Button>
         </div>
       </Modal>}
 
-      {textSheet && <Modal title={textSheet.mode === "in" ? "텍스트로 가져오기" : "텍스트로 내보내기"} onClose={() => setTextSheet(null)}>
-        <Field label={textSheet.mode === "in" ? "쇼다운이나 포케페이스트의 팀" : "쇼다운 형식"}>
+      {textSheet && <Modal title={textSheet.mode === "in" ? t("텍스트로 가져오기") : t("텍스트로 내보내기")} onClose={() => setTextSheet(null)}>
+        <Field label={textSheet.mode === "in" ? t("쇼다운이나 포케페이스트의 팀") : t("쇼다운 형식")}>
           <textarea rows={12} value={textSheet.text} readOnly={textSheet.mode === "out"} spellCheck={false}
             onChange={event => setTextSheet(sheet => ({ ...sheet, text: event.target.value }))} placeholder={"Garchomp @ Choice Scarf\nAbility: Rough Skin\nEVs: 32 Atk / 32 Spe\nJolly Nature\n- Earthquake"} />
         </Field>
         <div className="modal-actions">
-          <Button variant="second" type="button" onClick={() => setTextSheet(null)}>닫기</Button>
+          <Button variant="second" type="button" onClick={() => setTextSheet(null)}>{t("닫기")}</Button>
           {textSheet.mode === "in"
-            ? <Button variant="main" icon="check" disabled={!textSheet.text.trim()} onClick={() => importTeamText(textSheet.text)}>가져오기</Button>
-            : <Button variant="main" icon="check" onClick={async () => { try { await navigator.clipboard.writeText(textSheet.text); setTextSheet(null); setSaveMessage("팀을 텍스트로 복사했습니다."); } catch { siteAlert("복사하지 못했습니다.", "글을 길게 눌러 직접 복사해 주세요."); } }}>복사</Button>}
+            ? <Button variant="main" icon="check" disabled={!textSheet.text.trim()} onClick={() => importTeamText(textSheet.text)}>{t("가져오기")}</Button>
+            : <Button variant="main" icon="check" onClick={async () => { try { await navigator.clipboard.writeText(textSheet.text); setTextSheet(null); setSaveMessage(t("팀을 텍스트로 복사했습니다.")); } catch { siteAlert(t("복사하지 못했습니다."), t("글을 길게 눌러 직접 복사해 주세요.")); } }}>{t("복사")}</Button>}
         </div>
       </Modal>}
 
-      {libraryOpen && <Modal title="내 팀" onClose={() => setLibraryOpen(false)}>
+      {libraryOpen && <Modal title={t("내 팀")} onClose={() => setLibraryOpen(false)}>
         <div className="stack tb-library-top">
-          <Button variant="main" icon="plus" disabled={!storageAvailable} onClick={startNewTeam}>새 팀</Button>
-          <Button variant="second" disabled={!storageAvailable || team.length === 0} onClick={duplicateCurrentTeam}>현재 팀 복제</Button>
+          <Button variant="main" icon="plus" disabled={!storageAvailable} onClick={startNewTeam}>{t("새 팀")}</Button>
+          <Button variant="second" disabled={!storageAvailable || team.length === 0} onClick={duplicateCurrentTeam}>{t("현재 팀 복제")}</Button>
         </div>
         <div className="stack tb-library-text">
-          <Button variant="second" onClick={() => setTextSheet({ mode: "in", text: "" })}>텍스트로 가져오기</Button>
-          <Button variant="second" disabled={team.length === 0 || detailStatus === "loading"} onClick={() => setTextSheet({ mode: "out", text: teamAsText() })}>텍스트로 내보내기</Button>
+          <Button variant="second" onClick={() => setTextSheet({ mode: "in", text: "" })}>{t("텍스트로 가져오기")}</Button>
+          <Button variant="second" disabled={team.length === 0 || detailStatus === "loading"} onClick={() => setTextSheet({ mode: "out", text: teamAsText() })}>{t("텍스트로 내보내기")}</Button>
         </div>
         <div className="tb-library-save">
-          <Cell label="현재 팀 저장"><input className="tb-team-name" maxLength={40} value={saveName} onChange={event => setSaveName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); saveCurrentTeam(); } }} placeholder="팀 이름" aria-label="팀 이름" /></Cell>
-          <Button variant="second" disabled={!storageAvailable || team.length === 0} onClick={saveCurrentTeam}>{currentSaved ? "변경사항 저장" : "새 팀 저장"}</Button>
+          <Cell label={t("현재 팀 저장")}><input className="tb-team-name" maxLength={40} value={saveName} onChange={event => setSaveName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); saveCurrentTeam(); } }} placeholder={t("팀 이름")} aria-label={t("팀 이름")} /></Cell>
+          <Button variant="second" disabled={!storageAvailable || team.length === 0} onClick={saveCurrentTeam}>{currentSaved ? t("변경사항 저장") : t("새 팀 저장")}</Button>
         </div>
-        <p className="t12 reg dim tb-library-save-meta">{regulation.name}, {currentCupRuleSummary}, {team.length}/6마리</p>
+        <p className="t12 reg dim tb-library-save-meta">{regulationName(regulation)}, {currentCupRuleSummary}, {t("{0}/6마리", [team.length])}</p>
         {saveMessage && <p className="t15 tb-save-message">{saveMessage}</p>}
         {accountOn && deviceOnly.length > 0 && <div className="stack tb-account-offer">
-          <p className="pn t12 reg dim">이 기기에만 있는 팀 {deviceOnly.length}</p>
-          <Button variant="second" icon="up" disabled={uploading} onClick={uploadDeviceTeams}>계정에 올리기</Button>
+          <p className="pn t12 reg dim">{t("이 기기에만 있는 팀 {0}", [deviceOnly.length])}</p>
+          <Button variant="second" icon="up" disabled={uploading} onClick={uploadDeviceTeams}>{t("계정에 올리기")}</Button>
         </div>}
         <div className="stack tb-saved-list">
           {savedTeams.map(saved => {
@@ -1502,20 +1511,20 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
             const day = dotDate(saved.updatedAt)?.day;
             return (
               <div className={"tb-saved " + (open ? "inv" : "pn")} key={saved.id}>
-                <button type="button" className="tb-saved-open" onClick={() => loadSavedTeam(saved)} aria-label={`${saved.name} 불러오기`}>
-                  <span className="tb-saved-head"><b className="t15">{saved.name}</b>{open ? <span className="t12 tb-saved-mark">열린 팀</span> : day && <span className="t12 reg dim">저장 {day}</span>}</span>
-                  <span className="t12 reg dim">{`${savedReg?.shortName || saved.regulationId}${saved.cupRuleId !== "none" ? `, ${(CUP_RULES[saved.cupRuleId]?.shortName || "룰")}${type ? ` (${type.korean})` : ""}` : ""}, ${saved.members.length}/6마리`}</span>
+                <button type="button" className="tb-saved-open" onClick={() => loadSavedTeam(saved)} aria-label={t("{0} 불러오기", [saved.name])}>
+                  <span className="tb-saved-head"><b className="t15">{saved.name}</b>{open ? <span className="t12 tb-saved-mark">{t("열린 팀")}</span> : day && <span className="t12 reg dim">{t("저장 {0}", [day])}</span>}</span>
+                  <span className="t12 reg dim">{`${savedReg?.shortName || saved.regulationId}${saved.cupRuleId !== "none" ? `, ${(cupRuleWords(CUP_RULES[saved.cupRuleId]).shortName || t("룰"))}${type ? ` (${typeName(type)})` : ""}` : ""}, ${t("{0}/6마리", [saved.members.length])}`}</span>
                   <span className="tb-saved-six">{saved.members.map((member, index) => <span key={index} className="stand"><i className="floor" aria-hidden="true" /><Mon src={spriteUrl(member.pokemonName)} loading="lazy" onError={onSpriteError()} /></span>)}</span>
                 </button>
                 <span className="tb-saved-actions">
-                  <Button variant="link" onClick={() => duplicateSavedTeam(saved)}>복제</Button>
-                  <Button variant="link" onClick={() => deleteSavedTeam(saved)}>삭제</Button>
+                  <Button variant="link" onClick={() => duplicateSavedTeam(saved)}>{t("복제")}</Button>
+                  <Button variant="link" onClick={() => deleteSavedTeam(saved)}>{t("삭제")}</Button>
                 </span>
               </div>
             );
           })}
         </div>
-        {!savedTeams.length && <p className="tb-library-empty">아직 저장된 팀이 없습니다.</p>}
+        {!savedTeams.length && <p className="tb-library-empty">{t("아직 저장된 팀이 없습니다.")}</p>}
       </Modal>}
     </section>
   );

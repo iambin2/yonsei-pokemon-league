@@ -1,13 +1,20 @@
 import { CUP_RULES, DEFAULT_REGULATION_ID, REGULATIONS, TYPE_OPTIONS, KO } from "../data/index.js";
 import { lang } from "../i18n/lang.js";
-import { gameNames } from "../i18n/t.js";
+import { gameNames, t } from "../i18n/t.js";
 // the game's names in the reader's language: Korean from the builder's own table, Japanese from names-ja.json, English as Showdown has it
 const NAMES = () => (lang() === "ko" ? KO : gameNames());
 import { toID } from "./championsData.js";
-import { josa } from "./josa.js";
 
 export const STAT_KEYS = ["hp", "atk", "def", "spa", "spd", "spe"];
-export const STAT_LABELS = { hp: "HP", atk: "공격", def: "방어", spa: "특공", spd: "특방", spe: "스피드" };
+// each label read in the reader's language when it is read (STAT_LABELS[key] stays the same expression for every caller)
+export const STAT_LABELS = {
+  hp: "HP",
+  get atk() { return t("공격"); },
+  get def() { return t("방어"); },
+  get spa() { return t("특공"); },
+  get spd() { return t("특방"); },
+  get spe() { return t("스피드"); },
+};
 export const TEAM_STORAGE_KEY = "ypl-team-builder:saved-teams:v1";
 export const DRAFT_STORAGE_KEY = "ypl-team-builder:working-draft:v1";
 export const TEAM_SCHEMA_VERSION = 3;
@@ -128,8 +135,27 @@ const SPRITE_SLUG_BY_DATA_ID = Object.fromEntries(
     .filter(([, slug]) => Boolean(slug))
 );
 
-export const TYPE_KO = Object.fromEntries(TYPE_OPTIONS.map(type => [type.english, type.korean]));
-export const CATEGORY_KO = { Physical: "물리", Special: "특수", Status: "변화" };
+// the games' own type names in Japanese (battle-text-ja.json types); English is Showdown's
+const TYPE_JA = { Normal: "ノーマル", Fire: "ほのお", Water: "みず", Electric: "でんき", Grass: "くさ", Ice: "こおり", Fighting: "かくとう", Poison: "どく",
+  Ground: "じめん", Flying: "ひこう", Psychic: "エスパー", Bug: "むし", Rock: "いわ", Ghost: "ゴースト", Dragon: "ドラゴン", Dark: "あく", Steel: "はがね", Fairy: "フェアリー" };
+// a type's name in the reader's language (TYPE_OPTIONS row)
+export const typeName = type => (!type ? "" : lang() === "ko" ? type.korean : lang() === "ja" ? TYPE_JA[type.english] || type.english : type.english);
+// TYPE_OPTIONS rows whose korean field is the reader's word, for parts that draw type.korean (Board.jsx TypeGrid)
+export const typeRows = () => TYPE_OPTIONS.map(type => ({ ...type, korean: typeName(type) }));
+// the rule data's words (src/data, Korean) in the reader's language; Korean reads exactly the data's own text
+export const regulationName = regulation => (regulation ? t("레귤레이션 {0}", [regulation.shortName]) : "");
+const CUP_WORDS = {
+  none: () => ({ name: t("추가 룰 없음"), shortName: t("일반||no extra rule"), description: t("선택한 레귤레이션의 기본 규정만 적용합니다.") }),
+  "monotype-challenge": () => ({ name: t("모노타입 챌린지"), shortName: t("모노타입"), description: t("대회에서 지정된 타입을 하나 이상 가진 포켓몬만 파티에 넣을 수 있습니다.") }),
+};
+export const cupRuleWords = rule => CUP_WORDS[rule?.id]?.() || { name: rule?.name || "", shortName: rule?.shortName || "", description: rule?.description || "" };
+// TYPE_KO[english] and CATEGORY_KO[english] keep their names and read the language when read
+export const TYPE_KO = Object.defineProperties({}, Object.fromEntries(TYPE_OPTIONS.map(type => [type.english, { enumerable: true, get: () => typeName(type) }])));
+export const CATEGORY_KO = {
+  get Physical() { return t("물리"); },
+  get Special() { return t("특수"); },
+  get Status() { return t("변화"); },
+};
 
 export function makeUid(prefix = "team") {
   if (globalThis.crypto?.randomUUID) return `${prefix}-${globalThis.crypto.randomUUID()}`;
@@ -441,7 +467,7 @@ export function normalizeSavedTeam(raw) {
     ...migrated,
     schemaVersion: migrated.schemaVersion,
     id: String(migrated.id),
-    name: String(migrated.name || "이름 없는 팀").slice(0, 40),
+    name: String(migrated.name || t("이름 없는 팀")).slice(0, 40),
     regulationId: String(migrated.regulationId || LEGACY_PERSISTED_REGULATION_ID),
     cupRuleId,
     cupRuleSettings: { assignedType: CUP_RULES[cupRuleId]?.kind === "monotype" ? assignedType : "" },
@@ -477,7 +503,7 @@ export function memberFromSaved(savedMember, regulation, { detailData = null, le
   const unresolved = !pokemon;
   const fallbackPokemon = pokemon || {
     id: savedMember?.pokemonId || "",
-    name: String(savedMember?.pokemonName || "확인할 수 없는 포켓몬"),
+    name: String(savedMember?.pokemonName || t("확인할 수 없는 포켓몬")),
     isNewInMB: false,
   };
   return {
@@ -530,7 +556,7 @@ export function toTeamSnapshotV1({
   const members = team.map((member, index) => {
     const identity = resolveCanonicalPokemonIdentity(member, { detailData });
     if (!identity.resolved) {
-      errors.push(`${identity.nameSnapshot || `슬롯 ${index + 1}`}의 포켓몬 정보를 확인할 수 없습니다.`);
+      errors.push(t("{0}의 포켓몬 정보를 확인할 수 없습니다.", [identity.nameSnapshot || t("슬롯 {0}", [index + 1])]));
       return null;
     }
     const points = member.statPoints || {};
@@ -577,7 +603,7 @@ function abilityFromId(detailData, pokemon, id) {
 
 export function fromTeamSnapshotV1({ snapshot, members = [], regulation, detailData = null } = {}) {
   if (!snapshot || Number(snapshot.schema_version) !== 1 || !Array.isArray(members)) {
-    return { ok: false, errors: ["지원하지 않는 제출 팀 형식입니다."] };
+    return { ok: false, errors: [t("지원하지 않는 제출 팀 형식입니다.")] };
   }
   const team = members.slice().sort((a, b) => Number(a.slot || 0) - Number(b.slot || 0)).map(member => {
     const restorationPool = pokemonPoolForRegulation(regulation, detailData, [], { includeUnavailableMega: true });
@@ -650,70 +676,70 @@ export function bilingualName(korean, english) {
 }
 
 export function alignmentDisplay(alignment) {
-  const effect = alignment?.plus ? `, ${STAT_LABELS[alignment.plus]}↑ ${STAT_LABELS[alignment.minus]}↓` : ", 보정 없음";
+  const effect = alignment?.plus ? `, ${STAT_LABELS[alignment.plus]}↑ ${STAT_LABELS[alignment.minus]}↓` : `, ${t("보정 없음")}`;
   return `${bilingualName(natureName(alignment), alignment?.name)}${effect}`;
 }
 
-// Official Korean form names (PokeAPI pokemon_form_names, pokemonkorea.co.kr dex).
+// Official form names (PokeAPI pokemon_form_names, pokemonkorea.co.kr dex), each read in the reader's language.
 const FORM_NAMES_KO = {
-  "Paldean Form (Combat Breed)": "팔데아의 모습, 컴뱃종",
-  "Paldean Form (Blaze Breed)": "팔데아의 모습, 블레이즈종",
-  "Paldean Form (Aqua Breed)": "팔데아의 모습, 워터종",
-  "Female": "암컷",
-  "Midnight Form": "한밤중의 모습",
-  "Dusk Form": "황혼의 모습",
-  "Family of Four": "4마리 가족",
-  "Low Key Form": "로우한 모습",
-  "Blue Plumage": "블루 페더",
-  "Yellow Plumage": "옐로 페더",
-  "White Plumage": "화이트 페더",
-  "Eternal Flower": "영원의 꽃",
-  "High Plains Pattern": "황야의 모양",
-  "Meadow Pattern": "화원의 모양",
-  "Icy Snow Pattern": "빙설의 모양",
-  "Polar Pattern": "설국의 모양",
-  "Tundra Pattern": "설원의 모양",
-  "Continental Pattern": "대륙의 모양",
-  "Garden Pattern": "정원의 모양",
-  "Elegant Pattern": "우아한 모양",
-  "Modern Pattern": "모던한 모양",
-  "Marine Pattern": "마린의 모양",
-  "Archipelago Pattern": "군도의 모양",
-  "Sandstorm Pattern": "사진의 모양",
-  "River Pattern": "대하의 모양",
-  "Monsoon Pattern": "스콜의 모양",
-  "Savanna Pattern": "사바나의 모양",
-  "Sun Pattern": "태양의 모양",
-  "Ocean Pattern": "오션의 모양",
-  "Jungle Pattern": "정글의 모양",
-  "Fancy Pattern": "팬시한 모양",
-  "Poké Ball Pattern": "볼의 모양",
-  "Heart Trim": "하트컷",
-  "Star Trim": "스타컷",
-  "Diamond Trim": "다이아컷",
-  "Debutante Trim": "레이디컷",
-  "La Reine Trim": "퀸컷",
-  "Kabuki Trim": "가부키컷",
-  "Pharaoh Trim": "킹덤컷",
-  "Yellow Flower": "노란 꽃",
-  "Orange Flower": "오렌지색 꽃",
-  "Blue Flower": "파란 꽃",
-  "White Flower": "하얀 꽃",
-  "Matron Trim": "마담컷",
-  "Dandy Trim": "젠틀컷",
-  "Small Variety": "작은 사이즈",
-  "Large Variety": "큰 사이즈",
-  "Jumbo Variety": "특대 사이즈",
-  "Antique Form": "진작폼",
-  "Ruby Cream": "밀키루비",
-  "Matcha Cream": "밀키말차",
-  "Mint Cream": "밀키민트",
-  "Lemon Cream": "밀키레몬",
-  "Salted Cream": "밀키솔트",
-  "Ruby Swirl": "루비믹스",
-  "Caramel Swirl": "캐러멜믹스",
-  "Rainbow Swirl": "트리플믹스",
-  "Masterpiece Form": "걸작의 모습",
+  "Paldean Form (Combat Breed)": () => t("팔데아의 모습, 컴뱃종"),
+  "Paldean Form (Blaze Breed)": () => t("팔데아의 모습, 블레이즈종"),
+  "Paldean Form (Aqua Breed)": () => t("팔데아의 모습, 워터종"),
+  "Female": () => t("암컷"),
+  "Midnight Form": () => t("한밤중의 모습"),
+  "Dusk Form": () => t("황혼의 모습"),
+  "Family of Four": () => t("4마리 가족"),
+  "Low Key Form": () => t("로우한 모습"),
+  "Blue Plumage": () => t("블루 페더"),
+  "Yellow Plumage": () => t("옐로 페더"),
+  "White Plumage": () => t("화이트 페더"),
+  "Eternal Flower": () => t("영원의 꽃"),
+  "High Plains Pattern": () => t("황야의 모양"),
+  "Meadow Pattern": () => t("화원의 모양"),
+  "Icy Snow Pattern": () => t("빙설의 모양"),
+  "Polar Pattern": () => t("설국의 모양"),
+  "Tundra Pattern": () => t("설원의 모양"),
+  "Continental Pattern": () => t("대륙의 모양"),
+  "Garden Pattern": () => t("정원의 모양"),
+  "Elegant Pattern": () => t("우아한 모양"),
+  "Modern Pattern": () => t("모던한 모양"),
+  "Marine Pattern": () => t("마린의 모양"),
+  "Archipelago Pattern": () => t("군도의 모양"),
+  "Sandstorm Pattern": () => t("사진의 모양"),
+  "River Pattern": () => t("대하의 모양"),
+  "Monsoon Pattern": () => t("스콜의 모양"),
+  "Savanna Pattern": () => t("사바나의 모양"),
+  "Sun Pattern": () => t("태양의 모양"),
+  "Ocean Pattern": () => t("오션의 모양"),
+  "Jungle Pattern": () => t("정글의 모양"),
+  "Fancy Pattern": () => t("팬시한 모양"),
+  "Poké Ball Pattern": () => t("볼의 모양"),
+  "Heart Trim": () => t("하트컷"),
+  "Star Trim": () => t("스타컷"),
+  "Diamond Trim": () => t("다이아컷"),
+  "Debutante Trim": () => t("레이디컷"),
+  "La Reine Trim": () => t("퀸컷"),
+  "Kabuki Trim": () => t("가부키컷"),
+  "Pharaoh Trim": () => t("킹덤컷"),
+  "Yellow Flower": () => t("노란 꽃"),
+  "Orange Flower": () => t("오렌지색 꽃"),
+  "Blue Flower": () => t("파란 꽃"),
+  "White Flower": () => t("하얀 꽃"),
+  "Matron Trim": () => t("마담컷"),
+  "Dandy Trim": () => t("젠틀컷"),
+  "Small Variety": () => t("작은 사이즈"),
+  "Large Variety": () => t("큰 사이즈"),
+  "Jumbo Variety": () => t("특대 사이즈"),
+  "Antique Form": () => t("진작폼"),
+  "Ruby Cream": () => t("밀키루비"),
+  "Matcha Cream": () => t("밀키말차"),
+  "Mint Cream": () => t("밀키민트"),
+  "Lemon Cream": () => t("밀키레몬"),
+  "Salted Cream": () => t("밀키솔트"),
+  "Ruby Swirl": () => t("루비믹스"),
+  "Caramel Swirl": () => t("캐러멜믹스"),
+  "Rainbow Swirl": () => t("트리플믹스"),
+  "Masterpiece Form": () => t("걸작의 모습"),
 };
 
 // PokeAPI spells Farfetch’d/Sirfetch’d with U+2019; Showdown names use ASCII.
@@ -728,19 +754,19 @@ export function localizedPokemonName(pokemon, koreanNames) {
   // Show X/Y/Z next to the name and keep Meowstic’s two starting forms distinct.
   if (mega) {
     const [, , gender, variant] = mega;
-    const genderLabel = gender ? (gender.toUpperCase() === "F" ? " (암컷)" : " (수컷)") : "";
-    return `메가${ko}${variant?.toUpperCase() || ""}${genderLabel}`;
+    const genderLabel = gender ? (gender.toUpperCase() === "F" ? t(" (암컷)") : t(" (수컷)")) : "";
+    return t("메가{0}{1}{2}", [ko, variant?.toUpperCase() || "", genderLabel]);
   }
-  if (pokemon.name.endsWith("[Alolan Form]")) return `알로라 ${ko}`;
-  if (pokemon.name.endsWith("[Hisuian Form]")) return `히스이 ${ko}`;
-  if (pokemon.name.endsWith("[Galarian Form]")) return `가라르 ${ko}`;
-  if (pokemon.name === "Heat Rotom") return `히트${ko}`;
-  if (pokemon.name === "Wash Rotom") return `워시${ko}`;
-  if (pokemon.name === "Frost Rotom") return `프로스트${ko}`;
-  if (pokemon.name === "Fan Rotom") return `스핀${ko}`;
-  if (pokemon.name === "Mow Rotom") return `커트${ko}`;
-  const form = FORM_NAMES_KO[pokemon.name.match(/\[(.+)\]$/)?.[1]];
-  return form ? `${ko} (${form})` : ko;
+  if (pokemon.name.endsWith("[Alolan Form]")) return t("알로라 {0}", [ko]);
+  if (pokemon.name.endsWith("[Hisuian Form]")) return t("히스이 {0}", [ko]);
+  if (pokemon.name.endsWith("[Galarian Form]")) return t("가라르 {0}", [ko]);
+  if (pokemon.name === "Heat Rotom") return t("히트{0}", [ko]);
+  if (pokemon.name === "Wash Rotom") return t("워시{0}", [ko]);
+  if (pokemon.name === "Frost Rotom") return t("프로스트{0}", [ko]);
+  if (pokemon.name === "Fan Rotom") return t("스핀{0}", [ko]);
+  if (pokemon.name === "Mow Rotom") return t("커트{0}", [ko]);
+  const form = FORM_NAMES_KO[pokemon.name.match(/\[(.+)\]$/)?.[1]]?.();
+  return form ? t("{0} ({1})||form", [ko, form]) : ko;
 }
 
 export function matchesLocalizedSearch(korean, english, query) {
@@ -756,13 +782,14 @@ export function pokemonSearchAliases(pokemon, localizedName = "") {
   const match = String(pokemon?.name || "").match(MEGA_NAME);
   if (!match) return [];
   const variant = match[3]?.toUpperCase() || "";
-  const localizedBase = String(localizedName || "").replace(/ \((?:암컷|수컷)\)$/, "")
-    .match(new RegExp(`^메가(.+)${variant}$`))?.[1] || "";
+  const localizedBase = String(localizedName || "").replace(/ ?[(（](?:암컷|수컷|メス|オス)[)）]$/, "")
+    .match(new RegExp(`^(?:메가|メガ)(.+)${variant}$`))?.[1] || ""; // i18n-keep: the Mega word as the Korean and Japanese names begin
+  const mega = lang() === "ja" ? "メガ" : "메가"; // i18n-keep: search aliases, never shown
   return [
     `Mega ${match[1]}${variant ? ` ${variant}` : ""}`,
     `${match[1]} Mega${variant ? ` ${variant}` : ""}`,
-    localizedBase ? `메가 ${localizedBase}${variant ? ` ${variant}` : ""}` : "",
-    localizedBase ? `${localizedBase} 메가${variant ? ` ${variant}` : ""}` : "",
+    localizedBase ? `${mega} ${localizedBase}${variant ? ` ${variant}` : ""}` : "",
+    localizedBase ? `${localizedBase} ${mega}${variant ? ` ${variant}` : ""}` : "",
   ].filter(Boolean);
 }
 
@@ -773,18 +800,21 @@ export function matchesPokemonSearch(pokemon, localizedName, query) {
 
 // Showdown-style builder search: comma-separated terms, all must hold. A term
 // that exactly names a type, ability, or move filters by it; anything else is
-// a Pokémon name search.
+// a Pokémon name search. Names match in the reader's language (Korean, Japanese) and in English.
 export function parseBuilderSearch(detailData, query) {
   const compactKo = value => String(value || "").replace(/\s+/g, "").toLowerCase();
+  const names = NAMES();
   const findKo = (table, term) => Object.keys(table || {}).find(id => compactKo(table[id]) === compactKo(term));
+  const englishAbility = abilityId => Object.values(detailData.pokedex || {}).flatMap(record => Object.values(record?.abilities || {}))
+    .find(ability => toID(ability) === abilityId) || abilityId;
   return String(query || "").split(",").map(term => term.trim()).filter(Boolean).map(term => {
     const id = toID(term);
     if (detailData) {
-      const type = TYPE_OPTIONS.find(option => (id && option.id === id) || compactKo(option.korean) === compactKo(term));
-      if (type) return { kind: "type", id: type.id, label: type.korean };
-      const abilityId = (id && KO.abilities?.[id] ? id : "") || findKo(KO.abilities, term);
-      if (abilityId) return { kind: "ability", id: abilityId, label: KO.abilities[abilityId] };
-      const moveId = (id && detailData.moves?.[id] ? id : "") || findKo(KO.moves, term);
+      const type = TYPE_OPTIONS.find(option => (id && option.id === id) || compactKo(typeName(option)) === compactKo(term));
+      if (type) return { kind: "type", id: type.id, label: typeName(type) };
+      const abilityId = (id && KO.abilities?.[id] ? id : "") || findKo(names?.abilities, term);
+      if (abilityId) return { kind: "ability", id: abilityId, label: names?.abilities?.[abilityId] || englishAbility(abilityId) };
+      const moveId = (id && detailData.moves?.[id] ? id : "") || findKo(names?.moves, term);
       if (moveId) return { kind: "move", id: moveId, label: moveName(detailData, moveId) };
     }
     return { kind: "name", term };
@@ -811,7 +841,7 @@ export function builderSearchVocabulary(detailData, pool) {
     for (const move of learnsetFor(detailData, pokemon)) moves.add(move);
   }
   return [
-    ...TYPE_OPTIONS.map(type => ({ kind: "type", id: type.id, label: type.korean, english: type.english })),
+    ...TYPE_OPTIONS.map(type => ({ kind: "type", id: type.id, label: typeName(type), english: type.english })),
     ...[...moves].map(id => ({ kind: "move", id, label: moveName(detailData, id), english: moveEnglishName(detailData, id) })),
     ...[...abilities].map(([id, english]) => ({ kind: "ability", id, label: abilityName(english), english })),
   ];
@@ -842,15 +872,17 @@ export function builderSearchSuggestions(vocabulary, query, activeFilters = [], 
   return out;
 }
 
+// each label read in the reader's language when it is read
+const sortRow = (id, label) => Object.defineProperty({ id }, "label", { enumerable: true, get: label });
 export const BUILDER_SORTS = [
-  { id: "name", label: "이름순" },
+  sortRow("name", () => t("이름순")),
   { id: "hp", label: "HP" },
-  { id: "atk", label: "공격" },
-  { id: "def", label: "방어" },
-  { id: "spa", label: "특수공격" },
-  { id: "spd", label: "특수방어" },
-  { id: "spe", label: "스피드" },
-  { id: "bst", label: "종족값 합계" },
+  sortRow("atk", () => t("공격")),
+  sortRow("def", () => t("방어")),
+  sortRow("spa", () => t("특수공격")),
+  sortRow("spd", () => t("특수방어")),
+  sortRow("spe", () => t("스피드")),
+  sortRow("bst", () => t("종족값 합계")),
 ];
 
 // Showdown sorts stats highest first; null means the Pokémon has no stat data.
@@ -900,7 +932,7 @@ export function moveMetadata(detailData, id) {
   if (!move) return moveName(detailData, id);
   const power = move.category === "Status" ? "—" : move.basePower || "—";
   const accuracy = move.accuracy === true ? "—" : move.accuracy ?? "—";
-  return `${TYPE_KO[move.type] || move.type || "—"}, ${CATEGORY_KO[move.category] || move.category || "—"}, 위력 ${power}, 명중 ${accuracy}, PP ${championsPP(move.pp) ?? "—"}`;
+  return t("{0}, {1}, 위력 {2}, 명중 {3}, PP {4}", [TYPE_KO[move.type] || move.type || "—", CATEGORY_KO[move.category] || move.category || "—", power, accuracy, championsPP(move.pp) ?? "—"]);
 }
 
 export function pokemonMatchesCupRule({ pokemon, cupRuleId, assignedTypeId, detailData }) {
@@ -923,10 +955,10 @@ export function resolveEventRuleSelection(eventContext) {
   const regulationId = String(eventContext.regulation_id || "");
   const cupRuleId = String(eventContext.cup_rule_id || "none");
   if (!REGULATIONS[regulationId]) {
-    return { error: "대회의 레귤레이션을 현재 팀 빌더에서 확인할 수 없습니다." };
+    return { error: t("대회의 레귤레이션을 현재 팀 빌더에서 확인할 수 없습니다.") };
   }
   if (!CUP_RULES[cupRuleId]) {
-    return { error: "대회의 추가 룰을 현재 팀 빌더에서 확인할 수 없습니다." };
+    return { error: t("대회의 추가 룰을 현재 팀 빌더에서 확인할 수 없습니다.") };
   }
 
   return { regulationId, cupRuleId };
@@ -935,7 +967,7 @@ export function resolveEventRuleSelection(eventContext) {
 export function formatSavedDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat(lang() === "ko" ? "ko-KR" : lang(), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
 export function validateTeam({ team, regulation, regulationId, cupRuleId, assignedTypeId, detailData, detailStatus, legalItems, displayPokemon }) {
@@ -947,24 +979,24 @@ export function validateTeam({ team, regulation, regulationId, cupRuleId, assign
   const display = pokemon => displayPokemon?.(pokemon) || pokemon?.name || "";
 
   if (cupRule.kind === "monotype" && !assignedType) {
-    incomplete.push("모노타입 챌린지의 타입을 선택해 주세요.");
+    incomplete.push(t("모노타입 챌린지의 타입을 선택해 주세요."));
   }
 
   if (cupRule.kind === "monotype" && assignedType && detailData) {
     for (const member of team) {
       if (!pokemonMatchesCupRule({ pokemon: member.pokemon, cupRuleId, assignedTypeId, detailData })) {
-        errors.push(`모노타입 룰 위반: ${josa(display(member.pokemon), "topic")} ${assignedType.korean} 타입을 포함하지 않습니다.`);
+        errors.push(t("모노타입 룰 위반: {0:topic} {1} 타입을 포함하지 않습니다.", [display(member.pokemon), typeName(assignedType)]));
       }
     }
   }
 
   for (const member of team) {
     if (!pokemonAllowedInRegulation({ pokemon: member.pokemon, regulation, detailData, legalItems })) {
-      errors.push(`${josa(display(member.pokemon), "topic")} ${regulation?.shortName || regulationId}에서 사용할 수 없습니다.`);
+      errors.push(t("{0:topic} {1}에서 사용할 수 없습니다.", [display(member.pokemon), regulation?.shortName || regulationId]));
     }
     const requiredItem = requiredItemForPokemon(detailData, member.pokemon);
     if (requiredItem && member.item !== requiredItem) {
-      errors.push(`${josa(display(member.pokemon), "topic")} ${josa(itemName(detailData, requiredItem), "object")} 반드시 지녀야 합니다.`);
+      errors.push(t("{0:topic} {1:object} 반드시 지녀야 합니다.", [display(member.pokemon), itemName(detailData, requiredItem)]));
     }
   }
 
@@ -974,7 +1006,7 @@ export function validateTeam({ team, regulation, regulationId, cupRuleId, assign
     if (identities.has(identity)) {
       const other = identities.get(identity);
       const dex = dexRecord(detailData, member.pokemon)?.num;
-      errors.push(`같은 포켓몬 중복 금지 위반: ${display(other.pokemon)} / ${display(member.pokemon)}${dex ? ` (#${String(dex).padStart(4, "0")})` : ""}`);
+      errors.push(t("같은 포켓몬 중복 금지 위반: {0} / {1}{2}", [display(other.pokemon), display(member.pokemon), dex ? ` (#${String(dex).padStart(4, "0")})` : ""]));
     } else {
       identities.set(identity, member);
     }
@@ -985,10 +1017,10 @@ export function validateTeam({ team, regulation, regulationId, cupRuleId, assign
   for (const member of team) {
     if (!member.item) continue;
     if (legalItemIds && !legalItemIds.has(member.item)) {
-      errors.push(`${display(member.pokemon)}의 ${josa(itemName(detailData, member.item), "topic")} ${regulation?.shortName || regulationId}에서 사용할 수 없습니다.`);
+      errors.push(t("{0}의 {1:topic} {2}에서 사용할 수 없습니다.", [display(member.pokemon), itemName(detailData, member.item), regulation?.shortName || regulationId]));
     }
     if (itemOwners.has(member.item)) {
-      errors.push(`같은 도구 중복 금지 위반: ${josa(itemName(detailData, member.item), "object")} 두 마리가 사용하고 있습니다.`);
+      errors.push(t("같은 도구 중복 금지 위반: {0:object} 두 마리가 사용하고 있습니다.", [itemName(detailData, member.item)]));
     } else {
       itemOwners.set(member.item, member.uid);
     }
@@ -997,44 +1029,44 @@ export function validateTeam({ team, regulation, regulationId, cupRuleId, assign
   for (const member of team) {
     const total = STAT_KEYS.reduce((sum, key) => sum + Number(member.statPoints?.[key] || 0), 0);
     if (total > 66 || STAT_KEYS.some(key => Number(member.statPoints?.[key] || 0) > 32)) {
-      errors.push(`${display(member.pokemon)}의 능력 포인트 배분이 한도를 초과했습니다.`);
+      errors.push(t("{0}의 능력 포인트 배분이 한도를 초과했습니다.", [display(member.pokemon)]));
     }
 
     const selectedMoves = (member.moves || []).filter(Boolean);
     if (new Set(selectedMoves).size !== selectedMoves.length) {
-      errors.push(`${display(member.pokemon)}에게 같은 기술을 중복 배치할 수 없습니다.`);
+      errors.push(t("{0}에게 같은 기술을 중복 배치할 수 없습니다.", [display(member.pokemon)]));
     }
 
     if (detailData) {
       const details = dexRecord(detailData, member.pokemon);
       const abilities = abilitiesFor(detailData, member.pokemon);
       if (abilities.length && member.ability && !abilities.includes(member.ability)) {
-        errors.push(`${josa(display(member.pokemon), "subject")} 사용할 수 없는 특성입니다.`);
+        errors.push(t("{0:subject} 사용할 수 없는 특성입니다.", [display(member.pokemon)]));
       }
       const learnset = new Set(learnsetFor(detailData, member.pokemon));
       for (const move of selectedMoves) {
         if (learnset.size && !learnset.has(move)) {
-          errors.push(`${josa(display(member.pokemon), "topic")} ${josa(moveName(detailData, move), "object")} 배울 수 없습니다.`);
+          errors.push(t("{0:topic} {1:object} 배울 수 없습니다.", [display(member.pokemon), moveName(detailData, move)]));
         }
       }
     }
 
     // 검증 통과는 '규정 위반 없음'이 아니라 제출 가능한 세팅까지 완료된 상태에만 사용한다.
     if (selectedMoves.length < 4) {
-      incomplete.push(`${display(member.pokemon)}의 기술이 ${selectedMoves.length}/4개 설정되었습니다.`);
+      incomplete.push(t("{0}의 기술이 {1}/4개 설정되었습니다.", [display(member.pokemon), selectedMoves.length]));
     }
   }
 
   if (team.length < (regulation?.maxTeamSize || 6)) {
-    incomplete.unshift(`포켓몬이 ${team.length}/${regulation?.maxTeamSize || 6}마리 선택되었습니다.`);
+    incomplete.unshift(t("포켓몬이 {0}/{1}마리 선택되었습니다.", [team.length, regulation?.maxTeamSize || 6]));
   }
 
   // 상세 데이터가 준비되지 않으면 기술/도구 legality를 끝까지 검증할 수 없으므로 Valid 판정을 내리지 않는다.
   if (detailStatus === "loading") {
-    incomplete.push("배틀 상세 데이터를 불러오는 중이라 최종 검증이 아직 완료되지 않았습니다.");
+    incomplete.push(t("배틀 상세 데이터를 불러오는 중이라 최종 검증이 아직 완료되지 않았습니다."));
   }
   if (detailStatus === "error") {
-    incomplete.push("상세 배틀 데이터를 연결하지 못해 기술과 도구의 사용 가능 여부를 최종 검증할 수 없습니다.");
+    incomplete.push(t("상세 배틀 데이터를 연결하지 못해 기술과 도구의 사용 가능 여부를 최종 검증할 수 없습니다."));
   }
 
   const complete = team.length === (regulation?.maxTeamSize || 6) && incomplete.length === 0;
@@ -1067,24 +1099,24 @@ export function validateSubmissionEligibility({
   const dataReady = Boolean(detailData)
     && (!detailStatus || detailStatus === "ready");
 
-  if (!members.length) errors.push("포켓몬을 1마리 이상 선택해 주세요.");
-  if (members.length > maxTeamSize) errors.push(`포켓몬은 최대 ${maxTeamSize}마리까지 제출할 수 있습니다.`);
+  if (!members.length) errors.push(t("포켓몬을 1마리 이상 선택해 주세요."));
+  if (members.length > maxTeamSize) errors.push(t("포켓몬은 최대 {0}마리까지 제출할 수 있습니다.", [maxTeamSize]));
 
   if (!dataReady) {
-    errors.push("파티 적합성을 확인할 수 없습니다. 데이터를 다시 불러온 후 시도해 주세요.");
+    errors.push(t("파티 적합성을 확인할 수 없습니다. 데이터를 다시 불러온 후 시도해 주세요."));
   }
   if (dataReady && !Array.isArray(legalItems)) {
-    errors.push("파티 적합성을 확인할 수 없습니다. 사용 가능 도구 데이터를 다시 불러온 후 시도해 주세요.");
+    errors.push(t("파티 적합성을 확인할 수 없습니다. 사용 가능 도구 데이터를 다시 불러온 후 시도해 주세요."));
   }
 
   for (const member of members) {
-    const name = displayPokemon?.(member?.pokemon) || member?.pokemon?.name || "알 수 없는 포켓몬";
+    const name = displayPokemon?.(member?.pokemon) || member?.pokemon?.name || t("알 수 없는 포켓몬");
     if (!member?.pokemon?.name || member.resolutionState === "unresolved") {
-      errors.push(`${name}의 포켓몬 정보를 확인할 수 없습니다.`);
+      errors.push(t("{0}의 포켓몬 정보를 확인할 수 없습니다.", [name]));
       continue;
     }
     if (dataReady && !resolveCanonicalPokemonIdentity(member, { detailData }).resolved) {
-      errors.push(`${name}의 포켓몬 정보를 확인할 수 없습니다.`);
+      errors.push(t("{0}의 포켓몬 정보를 확인할 수 없습니다.", [name]));
     }
   }
 
@@ -1105,15 +1137,15 @@ export function validateSubmissionEligibility({
 
   const cupRule = CUP_RULES[cupRuleId] || CUP_RULES.none;
   if (cupRule.kind === "monotype" && !assignedTypeId) {
-    errors.push("모노타입 챌린지의 타입을 선택해 주세요.");
+    errors.push(t("모노타입 챌린지의 타입을 선택해 주세요."));
   }
 
   if (members.length > 0 && members.length < maxTeamSize) {
-    warnings.push(`포켓몬이 ${members.length}/${maxTeamSize}마리 설정되었습니다. 미완성 상태로 제출할 수 있습니다.`);
+    warnings.push(t("포켓몬이 {0}/{1}마리 설정되었습니다. 미완성 상태로 제출할 수 있습니다.", [members.length, maxTeamSize]));
   }
   for (const member of members) {
     const moveCount = Array.isArray(member?.moves) ? member.moves.filter(Boolean).length : 0;
-    if (moveCount < 4) warnings.push(`${displayPokemon?.(member?.pokemon) || member?.pokemon?.name || "포켓몬"}의 기술이 ${moveCount}/4개 설정되었습니다.`);
+    if (moveCount < 4) warnings.push(t("{0}의 기술이 {1}/4개 설정되었습니다.", [displayPokemon?.(member?.pokemon) || member?.pokemon?.name || t("포켓몬"), moveCount]));
   }
 
   return {
@@ -1169,7 +1201,7 @@ export function buildBracketSubmissionStatusModel(bracket = {}, statuses = []) {
       participantId,
       entryParticipantId,
       registrationId,
-      name: name || status?.registrationName || "이름 없음",
+      name: name || status?.registrationName || t("이름 없음"),
       hasSubmission: Boolean(status?.hasSubmission),
       latestSubmittedAt: status?.latestSubmittedAt || null,
       lateSubmittedAt: status?.lateSubmittedAt || [],
@@ -1188,7 +1220,7 @@ export function buildBracketSubmissionStatusModel(bracket = {}, statuses = []) {
         return {
           teamId: team.id || null,
           entryId: team.entryId,
-          teamName: team.name || "이름 없는 팀",
+          teamName: team.name || t("이름 없는 팀"),
           submitted: members.filter(member => member.hasSubmission).length,
           total: members.length,
           members,
@@ -1262,7 +1294,7 @@ export function findPlayerByName(players = [], name = "") {
   const key = playerNameKey(name);
   if (!key) return null;
   const matches = (Array.isArray(players) ? players : []).filter(player => playerNameKey(player?.display_name) === key);
-  if (matches.length > 1) throw new Error(`'${String(name).trim()}' 이름의 선수가 2명 이상 존재합니다. 관리자가 직접 확인해야 합니다.`);
+  if (matches.length > 1) throw new Error(t("'{0}' 이름의 선수가 2명 이상 존재합니다. 관리자가 직접 확인해야 합니다.", [String(name).trim()]));
   return matches[0] || null;
 }
 
@@ -1287,7 +1319,7 @@ export function selectSubmissionRegistration(registrations = [], registrationNam
     && playerNameKey(registration?.registration_name || registration?.registrationName) === key
   );
   if (matches.length > 1) {
-    const ambiguous = new Error("동일한 이름의 신청자가 있어 자동으로 확인할 수 없습니다. 운영진에게 문의해 주세요.");
+    const ambiguous = new Error(t("동일한 이름의 신청자가 있어 자동으로 확인할 수 없습니다. 운영진에게 문의해 주세요."));
     ambiguous.code = "YPL_AMBIGUOUS_REGISTRATION";
     throw ambiguous;
   }
@@ -1300,7 +1332,7 @@ export function selectWritableSubmissionRegistration(registrations = [], registr
   const writableIds = new Set(events.filter(event => ["open", "running"].includes(event.status) && !event.record_applied_at).map(event => event.id));
   const selected = selectSubmissionRegistration(registrations.filter(row => writableIds.has(row.event_id)), registrationName);
   if (selected) return selected;
-  if (selectSubmissionRegistration(registrations, registrationName)) throw new Error("현재 파티를 제출할 수 없는 대회입니다.");
+  if (selectSubmissionRegistration(registrations, registrationName)) throw new Error(t("현재 파티를 제출할 수 없는 대회입니다."));
   return null;
 }
 
@@ -1310,6 +1342,8 @@ export function prettifyID(id) {
 
 /* 한 장으로 보는 팀 시트: 이미지 저장과 게시판 소개글이 같은 모델을 읽는다. 빠지는 정보가 없도록
    빌더 편집기에 있는 값(종, 타입, 특성, 도구, 성격, 능력 포인트와 최종 능력치, 기술)을 모두 담는다. */
+// a sheet's narrow stat column: the same words as STAT_LABELS in Korean, the games' short forms in English
+const sheetStat = key => ({ hp: "HP", atk: t("공격||Atk"), def: t("방어||Def"), spa: t("특공||SpA"), spd: t("특방||SpD"), spe: t("스피드||Spe") })[key];
 export function buildTeamSheet(members = [], { detailData = null, displayPokemon = pokemon => pokemon?.name || "" } = {}) {
   return (members || []).filter(member => member?.pokemon?.name).map(member => {
     const dex = dexRecord(detailData, member.pokemon);
@@ -1317,7 +1351,7 @@ export function buildTeamSheet(members = [], { detailData = null, displayPokemon
     const stats = STAT_KEYS.map(key => {
       const base = dex?.baseStats?.[key] ?? null;
       const sp = Number(member.statPoints?.[key] || 0);
-      return { key, label: STAT_LABELS[key], base, sp, final: calculatedStat(base, sp, key, nature), mark: nature.plus === key ? "+" : nature.minus === key ? "-" : "" };
+      return { key, label: sheetStat(key), base, sp, final: calculatedStat(base, sp, key, nature), mark: nature.plus === key ? "+" : nature.minus === key ? "-" : "" };
     });
     const item = requiredItemForPokemon(detailData, member.pokemon) || member.item || "";
     return {
@@ -1329,7 +1363,7 @@ export function buildTeamSheet(members = [], { detailData = null, displayPokemon
       ability: member.ability ? abilityName(member.ability) : "",
       item: item ? itemName(detailData, item) : "",
       nature: natureName(nature),
-      natureEffect: nature.plus ? `${STAT_LABELS[nature.plus]}↑ ${STAT_LABELS[nature.minus]}↓` : "보정 없음",
+      natureEffect: nature.plus ? `${sheetStat(nature.plus)}↑ ${sheetStat(nature.minus)}↓` : t("보정 없음"),
       stats,
       spTotal: stats.reduce((sum, stat) => sum + stat.sp, 0),
       moves: (member.moves || []).filter(Boolean).map(id => {

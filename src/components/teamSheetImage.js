@@ -1,10 +1,13 @@
 import { WORDMARK_PATH } from "./layout/SiteHeader.jsx";
 import { formatDate } from "../services/dateFormat.js";
+import { lang } from "../i18n/lang.js";
+import { t } from "../i18n/t.js";
 
 /* 팀 시트 한 장을 PNG로 그린다(쇼다운 팀 이미지와 같은 쓰임). 사이트와 같은 토큰, 같은 글꼴과 워드마크,
    지금 보고 있는 테마 그대로, 리그 연감의 꼴로: 판 없이 바탕 위에, 포켓몬마다 굵은 줄 하나로 열고 항목은 가는 줄로 나눈다.
    타입 색은 사이트처럼 네모 하나로만 쓴다(타입 색은 내용). 스프라이트는 같은 출처라 캔버스가 오염되지 않는다. */
-const FONT = '"Albert Sans", "Freesentation", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+// the Japanese face after Freesentation, as the page's --font has it: Korean draws exactly as before, kana and kanji in Noto
+const FONT = '"Albert Sans", "Freesentation", "YPL Noto JP", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const FIG = '"Albert Sans", sans-serif';
 /* 색은 값을 따로 들고 있지 않고 지금 테마의 토큰을 읽는다: 이미지가 사이트와 어긋날 수 없다 */
 const palette = () => {
@@ -40,7 +43,9 @@ function loadImage(src) {
   });
 }
 async function fontsReady() {
-  try { await Promise.all(["700 32px", "600 16px", "400 16px"].map(f => document.fonts.load(`${f} "Freesentation"`, "가").then(() => document.fonts.load(`${f} "Albert Sans"`)))); await document.fonts.ready; } catch { /* system font */ }
+  const ja = lang() === "ja";
+  try { await Promise.all(["700 32px", "600 16px", "400 16px"].map(f => document.fonts.load(`${f} "Freesentation"`, "가") // i18n-keep: a Hangul sample that wakes the Korean face
+    .then(() => document.fonts.load(`${f} "Albert Sans"`)).then(() => ja && document.fonts.load(`${f} "YPL Noto JP"`, "あ")))); await document.fonts.ready; } catch { /* system font */ }
 }
 /* a type's mark: an 8 square in its colour, centred on the 12 line it stands in (the page's type tag, DESIGN.md) */
 function tick(ctx, x, y, color) {
@@ -71,7 +76,7 @@ function drawCard(ctx, c, x, y, row, sprite) {
 
   // 특성, 도구, 성격: 항목마다 가는 줄 아래
   let cy = top + 102 + 30;
-  for (const [label, value] of [["특성", row.ability || "없음"], ["도구", row.item || "없음"], ["성격", row.nature ? `${row.nature}, ${row.natureEffect}` : "없음"]]) {
+  for (const [label, value] of [[t("특성"), row.ability || t("없음")], [t("도구"), row.item || t("없음")], [t("성격"), row.nature ? `${row.nature}, ${row.natureEffect}` : t("없음")]]) {
     ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`; ctx.fillText(label, ix, cy);
     ctx.fillStyle = c.fg; ctx.font = `700 16px ${FONT}`; ctx.fillText(clip(ctx, value, iw - 56), ix + 56, cy);
     rule(ctx, ix, cy + 9, iw, 1, c.line);
@@ -81,7 +86,7 @@ function drawCard(ctx, c, x, y, row, sprite) {
   // 능력치: the points' label and total over the table, then each row its name, 종족값 and the base, the points on their bar, the
   // stat itself in Albert Sans (DESIGN.md "Composing a screen" 25: no header row of column names)
   cy += 14;
-  ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`; ctx.fillText("능력 포인트", ix, cy);
+  ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`; ctx.fillText(t("능력 포인트"), ix, cy);
   ctx.textAlign = "right"; ctx.fillStyle = c.fg; ctx.font = `700 13px ${FONT}`; ctx.fillText(`${row.spTotal} / 66`, ix + iw, cy); ctx.textAlign = "left";
   cy += 10;
   const barX = ix + 148, barW = iw - 148 - 92;
@@ -90,8 +95,8 @@ function drawCard(ctx, c, x, y, row, sprite) {
     ctx.fillStyle = c.fg; ctx.font = `700 16px ${FONT}`;
     ctx.fillText(stat.label + (stat.mark === "+" ? " ↑" : stat.mark === "-" ? " ↓" : ""), ix, cy);
     if (stat.base != null) {
-      ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`; ctx.fillText("종족값", ix + 64, cy);
-      const lw = ctx.measureText("종족값 ").width;
+      ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`; ctx.fillText(t("종족값||Base"), ix + 64, cy);
+      const lw = ctx.measureText(`${t("종족값||Base")} `).width;
       ctx.fillStyle = c.fg2; ctx.font = `400 16px ${FIG}`; ctx.fillText(String(stat.base), ix + 64 + lw, cy);
     }
     rule(ctx, barX, cy - 7, barW, 2, c.bar);
@@ -107,7 +112,7 @@ function drawCard(ctx, c, x, y, row, sprite) {
     const move = row.moves[i];
     const mx = ix + (i % 2) * (mw + 20), my = cy + Math.floor(i / 2) * 52;
     rule(ctx, mx, my + 43, mw, 1, c.line);
-    if (!move) { ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`; ctx.fillText("기술 없음", mx, my + 27); continue; }
+    if (!move) { ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`; ctx.fillText(t("기술 없음"), mx, my + 27); continue; }
     tick(ctx, mx - 2, my + 16, TYPE_DOT[move.type?.id] || c.fg3);
     const cat = [move.type?.label, move.category].filter(Boolean).join(" ");
     ctx.font = `400 13px ${FONT}`; const cw = ctx.measureText(cat).width;
@@ -130,7 +135,7 @@ export async function renderTeamSheetCanvas(sheet, { title = "", meta = "", auth
   // the head and the foot stand on the cards' inner edge, so every line of the sheet starts on one left
   const L = PAD + CARD_PAD;
   ctx.textAlign = "left"; ctx.fillStyle = c.fg; ctx.font = `700 32px ${FONT}`;
-  ctx.fillText(clip(ctx, title || "이름 없는 팀", W - L * 2), L, PAD + 32);
+  ctx.fillText(clip(ctx, title || t("이름 없는 팀"), W - L * 2), L, PAD + 32);
   ctx.fillStyle = c.fg3; ctx.font = `400 16px ${FONT}`;
   ctx.fillText(clip(ctx, meta, W - L * 2), L, PAD + 62);
   rule(ctx, L, H - FOOT_H - PAD + 28, W - L * 2, 1, c.line);
@@ -141,21 +146,21 @@ export async function renderTeamSheetCanvas(sheet, { title = "", meta = "", auth
   const fy = H - PAD + 4;
   const wm = wordmark(ctx, L, fy, 14, c.fg);
   ctx.fillStyle = c.fg3; ctx.font = `400 13px ${FONT}`;
-  ctx.fillText([author ? `${author} 작성` : "", formatDate(date.toISOString())].filter(Boolean).join(", "), L + wm + 12, fy - 1);
-  ctx.textAlign = "right"; ctx.font = `700 13px ${FONT}`; ctx.fillText("YPL 팀 빌더", W - L, fy - 1); ctx.textAlign = "left";
+  ctx.fillText([author ? t("{0} 작성", [author]) : "", formatDate(date.toISOString())].filter(Boolean).join(", "), L + wm + 12, fy - 1);
+  ctx.textAlign = "right"; ctx.font = `700 13px ${FONT}`; ctx.fillText(t("YPL 팀 빌더"), W - L, fy - 1); ctx.textAlign = "left";
   return cv;
 }
 
 /* 폰은 공유 시트(사진에 저장)를 먼저, 데스크톱과 공유가 안 되는 브라우저는 파일 다운로드 */
 export async function saveTeamSheetImage(sheet, options = {}) {
-  if (!sheet.length) throw new Error("포켓몬을 1마리 이상 추가해 주세요.");
+  if (!sheet.length) throw new Error(t("포켓몬을 1마리 이상 추가해 주세요."));
   const canvas = await renderTeamSheetCanvas(sheet, options);
   const blob = await new Promise(done => canvas.toBlob(done, "image/png"));
-  if (!blob) throw new Error("잠시 뒤 다시 시도해 주세요.");
-  const filename = `${String(options.title || "YPL 팀").replace(/[\\/:*?"<>|]+/g, " ").trim()}.png`;
+  if (!blob) throw new Error(t("잠시 뒤 다시 시도해 주세요."));
+  const filename = `${String(options.title || t("YPL 팀")).replace(/[\\/:*?"<>|]+/g, " ").trim()}.png`;
   const file = typeof File === "function" ? new File([blob], filename, { type: "image/png" }) : null;
   if (file && matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: options.title || "YPL 팀" }); return "shared"; }
+    try { await navigator.share({ files: [file], title: options.title || t("YPL 팀") }); return "shared"; }
     catch (error) { if (error?.name === "AbortError") return "cancelled"; }
   }
   const url = URL.createObjectURL(blob);

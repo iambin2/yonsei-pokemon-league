@@ -5,6 +5,7 @@ import { Field, Generations, Move, Pokemon, calculate } from "@smogon/calc";
 import { getFinalSpeed } from "@smogon/calc/dist/mechanics/util.js";
 import { TYPE_OPTIONS } from "../data/index.js";
 import { toID } from "./championsData.js";
+import { t } from "../i18n/t.js";
 import { ALIGNMENTS, STAT_KEYS, calculatedStat } from "./teamBuilderCore.js";
 
 export const GEN = Generations.get(0);
@@ -25,54 +26,56 @@ const INVERSE_GEN = new Proxy(GEN, { get: (gen, key) => (key === "types" ? INVER
 export const BOOST_KEYS = ["atk", "def", "spa", "spd", "spe"];
 export const CALC_STORAGE_KEY = "ypl-calculator:v1";
 
+// a choice row whose label reads the language when it is read (liveRow's idea for objects)
+const row = (fields, label) => Object.defineProperty(fields, "label", { enumerable: true, get: label });
 export const STATUS_OPTIONS = [
-  { value: "", label: "상태이상 없음" },
-  { value: "brn", label: "화상" },
-  { value: "par", label: "마비" },
-  { value: "psn", label: "독" },
-  { value: "tox", label: "맹독" },
-  { value: "slp", label: "잠듦" },
-  { value: "frz", label: "얼음" },
+  row({ value: "" }, () => t("상태이상 없음")),
+  row({ value: "brn" }, () => t("화상")),
+  row({ value: "par" }, () => t("마비")),
+  row({ value: "psn" }, () => t("독")),
+  row({ value: "tox" }, () => t("맹독")),
+  row({ value: "slp" }, () => t("잠듦")),
+  row({ value: "frz" }, () => t("얼음")),
 ];
 export const WEATHER_OPTIONS = [
-  { value: "", label: "날씨 없음" },
-  { value: "Sun", label: "쾌청" },
-  { value: "Rain", label: "비" },
-  { value: "Sand", label: "모래바람" },
-  { value: "Snow", label: "설경" },
+  row({ value: "" }, () => t("날씨 없음")),
+  row({ value: "Sun" }, () => t("쾌청")),
+  row({ value: "Rain" }, () => t("비")),
+  row({ value: "Sand" }, () => t("모래바람")),
+  row({ value: "Snow" }, () => t("설경")),
 ];
 export const TERRAIN_OPTIONS = [
-  { value: "", label: "필드 없음" },
-  { value: "Electric", label: "일렉트릭필드" },
-  { value: "Grassy", label: "그래스필드" },
-  { value: "Misty", label: "미스트필드" },
-  { value: "Psychic", label: "사이코필드" },
+  row({ value: "" }, () => t("필드 없음")),
+  row({ value: "Electric" }, () => t("일렉트릭필드")),
+  row({ value: "Grassy" }, () => t("그래스필드")),
+  row({ value: "Misty" }, () => t("미스트필드")),
+  row({ value: "Psychic" }, () => t("사이코필드")),
 ];
 // Conditions that belong to one side of the field. When that side attacks, its own row applies as attackerSide.
 export const SIDE_CONDITIONS = [
-  { key: "helpingHand", flag: "isHelpingHand", label: "도우미" },
-  { key: "charge", flag: "isCharge", label: "충전" },
-  { key: "battery", flag: "isBattery", label: "배터리" },
-  { key: "powerSpot", flag: "isPowerSpot", label: "파워스폿" },
-  { key: "steelySpirit", flag: "isSteelySpirit", label: "강철정신" },
-  { key: "flowerGift", flag: "isFlowerGift", label: "플라워기프트" },
-  { key: "reflect", flag: "isReflect", label: "리플렉터" },
-  { key: "lightScreen", flag: "isLightScreen", label: "빛의장막" },
-  { key: "auroraVeil", flag: "isAuroraVeil", label: "오로라베일" },
-  { key: "friendGuard", flag: "isFriendGuard", label: "프렌드가드" },
-  { key: "tailwind", flag: "isTailwind", label: "순풍" },
-  { key: "sr", flag: "isSR", label: "스텔스록" },
+  row({ key: "helpingHand", flag: "isHelpingHand" }, () => t("도우미")),
+  row({ key: "charge", flag: "isCharge" }, () => t("충전")),
+  row({ key: "battery", flag: "isBattery" }, () => t("배터리")),
+  row({ key: "powerSpot", flag: "isPowerSpot" }, () => t("파워스폿")),
+  row({ key: "steelySpirit", flag: "isSteelySpirit" }, () => t("강철정신")),
+  row({ key: "flowerGift", flag: "isFlowerGift" }, () => t("플라워기프트")),
+  row({ key: "reflect", flag: "isReflect" }, () => t("리플렉터")),
+  row({ key: "lightScreen", flag: "isLightScreen" }, () => t("빛의장막")),
+  row({ key: "auroraVeil", flag: "isAuroraVeil" }, () => t("오로라베일")),
+  row({ key: "friendGuard", flag: "isFriendGuard" }, () => t("프렌드가드")),
+  row({ key: "tailwind", flag: "isTailwind" }, () => t("순풍")),
+  row({ key: "sr", flag: "isSR" }, () => t("스텔스록")),
 ];
 export const FIELD_CONDITIONS = [
-  { key: "isTabletsOfRuin", label: "재앙의목간" },
-  { key: "isSwordOfRuin", label: "재앙의검" },
-  { key: "isVesselOfRuin", label: "재앙의그릇" },
-  { key: "isBeadsOfRuin", label: "재앙의구슬" },
-  { key: "isFairyAura", label: "페어리오라" },
-  { key: "isDarkAura", label: "다크오라" },
-  { key: "isAuraBreak", label: "오라브레이크" },
-  { key: "isGravity", label: "중력" },
-  { key: "trickRoom", label: "트릭룸" },
+  row({ key: "isTabletsOfRuin" }, () => t("재앙의목간")),
+  row({ key: "isSwordOfRuin" }, () => t("재앙의검")),
+  row({ key: "isVesselOfRuin" }, () => t("재앙의그릇")),
+  row({ key: "isBeadsOfRuin" }, () => t("재앙의구슬")),
+  row({ key: "isFairyAura" }, () => t("페어리오라")),
+  row({ key: "isDarkAura" }, () => t("다크오라")),
+  row({ key: "isAuraBreak" }, () => t("오라브레이크")),
+  row({ key: "isGravity" }, () => t("중력")),
+  row({ key: "trickRoom" }, () => t("트릭룸")),
 ];
 // Abilities whose effect the engine applies only when told they are active.
 export const TOGGLE_ABILITIES = new Set(["Flash Fire", "Unburden", "Slow Start", "Stakeout", "Plus", "Minus", "Electromorphosis", "Intimidate"]);
@@ -183,8 +186,8 @@ function flatRolls(damage) {
 
 export function koLabel(ko, hp, max) {
   // a chance the engine could not put a number on is left out, never written as NaN% (2026-11-23 audit, BUG-1)
-  if (ko?.n > 0) return ko.chance >= 1 ? `확정 ${ko.n}타` : Number.isFinite(ko.chance) ? `난수 ${ko.n}타 (${Math.round(ko.chance * 1000) / 10}%)` : `난수 ${ko.n}타`;
-  if (max > 0 && hp > 0) return `${Math.ceil(hp / max)}타 이상`;
+  if (ko?.n > 0) return ko.chance >= 1 ? t("확정 {0}타", [ko.n]) : Number.isFinite(ko.chance) ? t("난수 {0}타 ({1}%)", [ko.n, Math.round(ko.chance * 1000) / 10]) : t("난수 {0}타", [ko.n]);
+  if (max > 0 && hp > 0) return t("{0}타 이상", [Math.ceil(hp / max)]);
   return "";
 }
 
@@ -218,7 +221,7 @@ export function damageFor({ detailData, attacker, defender, attackerSide, defend
     rolls, min, max, hp, curHP,
     minPct: percentOf(min, hp), maxPct: percentOf(max, hp),
     ko: { n: ko.n || 0, chance: ko.chance || 0 },
-    koText: max > 0 ? koLabel(ko, curHP, max) : "효과 없음",
+    koText: max > 0 ? koLabel(ko, curHP, max) : t("효과 없음"),
     attackStat: result.attacker.stats, defenseStat: result.defender.stats,
   };
 }
@@ -237,10 +240,10 @@ export function speedDuel({ a, b, sideA, sideB, field }) {
 // Game rounding for a 4096-based modifier: halves round down.
 const pokeRound = value => (value % 1 > 0.5 ? Math.ceil(value) : Math.floor(value));
 export const SPEED_MODIFIERS = [
-  { value: "0.5", label: "0.5배 (마비)", times: "×0.5", cause: "마비" },
-  { value: "1", label: "보정 없음", times: "×1", cause: "보정 없음" },
-  { value: "1.5", label: "1.5배 (스카프, 랭크 +1)", times: "×1.5", cause: "스카프, +1" },
-  { value: "2", label: "2배 (순풍, 랭크 +2)", times: "×2", cause: "순풍, +2" },
+  Object.defineProperty(row({ value: "0.5", times: "×0.5" }, () => t("0.5배 (마비)")), "cause", { enumerable: true, get: () => t("마비||cause") }),
+  Object.defineProperty(row({ value: "1", times: "×1" }, () => t("보정 없음")), "cause", { enumerable: true, get: () => t("보정 없음") }),
+  Object.defineProperty(row({ value: "1.5", times: "×1.5" }, () => t("1.5배 (스카프, 랭크 +1)")), "cause", { enumerable: true, get: () => t("스카프, +1") }),
+  Object.defineProperty(row({ value: "2", times: "×2" }, () => t("2배 (순풍, 랭크 +2)")), "cause", { enumerable: true, get: () => t("순풍, +2") }),
 ];
 export function applySpeedModifier(speed, modifier) {
   const m = Number(modifier) || 1;
@@ -249,12 +252,12 @@ export function applySpeedModifier(speed, modifier) {
 }
 
 const SPEED_SPREADS = [
-  { key: "max", label: "최속", sp: 32, nature: "timid" },
-  { key: "neutral", label: "준속", sp: 32, nature: "serious" },
-  { key: "none", label: "무보정", sp: 0, nature: "serious" },
-  { key: "min", label: "최저", sp: 0, nature: "brave" },
+  row({ key: "max", sp: 32, nature: "timid" }, () => t("최속")),
+  row({ key: "neutral", sp: 32, nature: "serious" }, () => t("준속")),
+  row({ key: "none", sp: 0, nature: "serious" }, () => t("무보정")),
+  row({ key: "min", sp: 0, nature: "brave" }, () => t("최저")),
 ];
-export const SPEED_SPREAD_LABELS = Object.fromEntries(SPEED_SPREADS.map(spread => [spread.key, spread.label]));
+export const SPEED_SPREAD_LABELS = Object.defineProperties({}, Object.fromEntries(SPEED_SPREADS.map(spread => [spread.key, { enumerable: true, get: () => spread.label }])));
 
 // The common speed lines of one species, before any modifier.
 export function speedLines(base, modifier = "1") {
