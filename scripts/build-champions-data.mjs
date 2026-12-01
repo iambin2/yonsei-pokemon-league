@@ -50,6 +50,21 @@ export function buildDirectoryJson(data) {
   return JSON.stringify(rows);
 }
 
+// Japanese species names for a player who switches the site to Japanese, from the same PokeAPI file: language 11 ("ja")
+// first, 1 ("ja-Hrkt") where 11 has none, keyed like the Korean ones (dex number, and the English name lowercased).
+export function parseJapaneseSpeciesNames(csv) {
+  const byLang = { 1: new Map(), 9: new Map(), 11: new Map() };
+  for (const line of String(csv || "").split(/\r?\n/).slice(1)) {
+    const [id, lang, name] = line.split(",");
+    if (name && byLang[lang]) byLang[lang].set(id, name.replace(/^"|"$/g, ""));
+  }
+  const japaneseById = {};
+  for (const [id, name] of [...byLang[1], ...byLang[11]]) japaneseById[id] = name;
+  const japaneseByEnglish = {};
+  for (const [id, english] of byLang[9]) if (japaneseById[id]) japaneseByEnglish[english.trim().toLowerCase().replace(/’/g, "'")] = japaneseById[id];
+  return { japaneseById, japaneseByEnglish };
+}
+
 export function buildChampionsData(text) {
   const { koreanById, koreanByEnglish } = parseSpeciesNames(text.speciesNames);
   return {
@@ -60,6 +75,7 @@ export function buildChampionsData(text) {
     speciesNames: {
       koreanById: Object.fromEntries(koreanById),
       koreanByEnglish: Object.fromEntries(koreanByEnglish),
+      ...parseJapaneseSpeciesNames(text.speciesNames),
     },
   };
 }
@@ -82,6 +98,7 @@ export function validateChampionsData(data) {
   if (data.moves?.thunderbolt?.basePower !== 90 || data.moves?.thunderbolt?.type !== "Electric") problems.push("moves.thunderbolt is incomplete");
   if (data.items?.leftovers?.name !== "Leftovers") problems.push("items.leftovers is missing");
   if (data.speciesNames?.koreanByEnglish?.pikachu !== "피카츄") problems.push("speciesNames lacks 피카츄");
+  if (data.speciesNames?.japaneseByEnglish?.charizard !== "リザードン" || data.speciesNames?.japaneseById?.["25"] !== "ピカチュウ") problems.push("speciesNames lacks リザードン or ピカチュウ");
   if (problems.length) throw new Error(`Champions data failed validation:\n- ${problems.join("\n- ")}`);
   return data;
 }

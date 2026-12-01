@@ -1,15 +1,22 @@
-// Builds src/data/battle-info-ko.json, what each move, ability and item does, for the battle screen to say in the games'
+// Builds src/data/battle-info-ko.json (and battle-info-ja.json, below), what each move, ability and item does, for the battle screen to say in the games'
 // own Korean words. The text is the Korean flavour text of the newest version group that has one, from PokeAPI's CSV dump
 // (the data is BSD-3; the text itself is the games'). It is quoted as the games print it, only line breaks joined
 // (DESIGN.md, Voice and tone). Only ids the site uses are kept, read from src/data/champions-data.json; an id with no
 // Korean text yet is filled from INFO_FILL below where the games' text is known, and otherwise left out and listed.
 //
+// The Japanese file is built the same way for a player who switches the site to Japanese: the flavour text of language
+// "ja" (kanji) from the newest version group that has one, "ja-Hrkt" (kana) only where "ja" has none. Line breaks are
+// joined with nothing, as the newest games print it, and the games' full-width spaces stay. INFO_FILL is Korean and is
+// not used; INFO_FILL_JA fills what is grounded, a Mega stone PokeAPI lacks takes megaStoneTextJa, and the rest are listed.
+//
 //   node scripts/build-battle-info.mjs
 import { readFileSync, writeFileSync } from "node:fs";
+import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const BASE = "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv";
 const OUTPUT = new URL("../src/data/battle-info-ko.json", import.meta.url);
+const OUTPUT_JA = new URL("../src/data/battle-info-ja.json", import.meta.url);
 const CHAMPIONS = new URL("../src/data/champions-data.json", import.meta.url);
 
 export const toId = (text) => String(text).toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -17,6 +24,8 @@ export const clean = (text) => text.replace(/[\n\r\f\u00ad]/g, " ").replace(/\s+
 
 // Scarlet and Violet print this for a move they dropped; it says nothing about the move, so an older game's text stands.
 const UNUSABLE = /^사용할 수 없는 기술입니다/;
+const UNUSABLE_JA = /^この技は\s*使えません/;
+export const cleanJa = (text) => text.replace(/[\n\r\f\u00ad]/g, "").trim();
 
 // What PokeAPI has no Korean for yet, quoted from the games, used only where PokeAPI has nothing (its text wins once it
 // lands). Line breaks are joined like the rest.
@@ -209,14 +218,30 @@ export const MEGA_STONE_FILL = ["raichunitex", "raichunitey", "clefablite", "vic
   "baxcalibrite", "skarmorite", "excadrite", "scolipite", "darkranite", "heatranite", "magearnite", "tatsugirinite", "zeraorite"];
 export const megaStoneText = (name) => `${name}에게 지니게 하면 배틀할 때 메가진화할 수 있는 신비한 메가스톤의 일종.`;
 
-export function megaStoneFill(data) {
+// PokeAPI's own Japanese for every Mega stone (garchompite, and Z-A's clefablite), with the Pokémon's Japanese name in it.
+// What PokeAPI has no Japanese for, used only where it has nothing. The four Embody Aspects: PokeAPI keeps one ability,
+// embody-aspect, with Scarlet and Violet's Cornerstone sentence; each mask takes that sentence with its own mask (as the
+// games name it in kana) and stat, the way the Korean INFO_FILL rows differ.
+const embody = (mask, stat) => `思い出を　心に　宿すことで${mask}のめんを　かがやかせ自分の　${stat}を　上げる。`;
+export const INFO_FILL_JA = {
+  abilities: {
+    embodyaspectcornerstone: embody("いしずえ", "防御"),
+    embodyaspecthearthflame: embody("かまど", "攻撃"),
+    embodyaspectteal: embody("みどり", "素早さ"),
+    embodyaspectwellspring: embody("いど", "特防"),
+  },
+};
+
+export const megaStoneTextJa = (name) => `${name}に持たせておくと戦いのときメガシンカができる不思議なメガストーンの一種。`;
+
+export function megaStoneFill(data, names = data.speciesNames?.koreanById, text = megaStoneText) {
   const holder = {};
   for (const entry of Object.values(data.pokedex)) for (const item of [entry.requiredItem, ...(entry.requiredItems || [])]) if (item) holder[toId(item)] = entry.baseSpecies;
   const num = Object.fromEntries(Object.values(data.pokedex).map((entry) => [entry.name, entry.num]));
   return Object.fromEntries(MEGA_STONE_FILL.map((id) => {
-    const name = data.speciesNames?.koreanById?.[num[holder[id]]];
+    const name = names?.[num[holder[id]]];
     if (!name) throw new Error(`no Pokémon for ${id}`);
-    return [id, megaStoneText(name)];
+    return [id, text(name)];
   }));
 }
 
@@ -248,9 +273,9 @@ async function csv(name) {
 
 async function main() {
   const [languages, versionGroups] = await Promise.all([csv("languages"), csv("version_groups")]);
-  const ko = languages.find((row) => row.identifier === "ko")?.id;
-  const en = languages.find((row) => row.identifier === "en")?.id;
-  if (!ko || !en) throw new Error("no ko or en language in languages.csv");
+  const lang = (identifier) => languages.find((row) => row.identifier === identifier)?.id;
+  const [ko, en, ja, hrkt] = ["ko", "en", "ja", "ja-hrkt"].map(lang);
+  if (!ko || !en || !ja || !hrkt) throw new Error("no ko, en, ja or ja-hrkt language in languages.csv");
   const order = new Map(versionGroups.map((row) => [row.id, Number(row.order)]));
 
   const data = JSON.parse(readFileSync(CHAMPIONS, "utf8"));
@@ -260,9 +285,15 @@ async function main() {
     items: Object.keys(data.items),
   };
   const sources = { moves: "move", abilities: "ability", items: "item" };
-  const fill = { ...INFO_FILL, items: { ...INFO_FILL.items, ...megaStoneFill(data) } };
+  // rank(row) is the version group's order, or null for a row of another language; "ja" outranks every "ja-Hrkt" row.
+  const outputs = [
+    { file: OUTPUT, label: "INFO_FILL", clean, unusable: UNUSABLE, rank: (row, at) => (row.language_id === ko ? at : null),
+      fill: { ...INFO_FILL, items: { ...INFO_FILL.items, ...megaStoneFill(data) } }, out: {} },
+    { file: OUTPUT_JA, label: "INFO_FILL_JA", clean: cleanJa, unusable: UNUSABLE_JA,
+      rank: (row, at) => (row.language_id === ja ? 1000 + at : row.language_id === hrkt ? at : null),
+      fill: { moves: {}, abilities: INFO_FILL_JA.abilities, items: megaStoneFill(data, data.speciesNames?.japaneseById, megaStoneTextJa) }, out: {} },
+  ];
 
-  const out = {};
   for (const [kind, one] of Object.entries(sources)) {
     const key = `${one}_id`;
     const [things, names, flavours] = await Promise.all([csv(kind), csv(`${one}_names`), csv(`${one}_flavor_text`)]);
@@ -270,25 +301,30 @@ async function main() {
     // stick is Leek), so a thing answers to both.
     const idsOf = new Map(things.map((row) => [row.id, new Set([toId(row.identifier)])]));
     for (const row of names) if (row.local_language_id === en) idsOf.get(row[key])?.add(toId(row.name));
-    const best = new Map(); // showdown id -> [version group order, text]
-    for (const row of flavours) {
-      if (row.language_id !== ko) continue;
-      const text = clean(row.flavor_text);
-      if (UNUSABLE.test(text)) continue;
-      const rank = order.get(row.version_group_id) ?? Number(row.version_group_id);
-      for (const id of idsOf.get(row[key]) || []) if (text && !(best.get(id)?.[0] >= rank)) best.set(id, [rank, text]);
+    for (const output of outputs) {
+      const best = new Map(); // showdown id -> [rank, text]
+      for (const row of flavours) {
+        const rank = output.rank(row, order.get(row.version_group_id) ?? Number(row.version_group_id));
+        if (rank === null) continue;
+        const text = output.clean(row.flavor_text);
+        if (output.unusable.test(text)) continue;
+        for (const id of idsOf.get(row[key]) || []) if (text && !(best.get(id)?.[0] >= rank)) best.set(id, [rank, text]);
+      }
+      const filled = wanted[kind].filter((id) => !best.has(id) && output.fill[kind][id]);
+      for (const id of filled) best.set(id, [0, output.fill[kind][id]]);
+      const found = wanted[kind].filter((id) => best.has(id)).sort();
+      const missing = wanted[kind].filter((id) => !best.has(id)).sort();
+      output.out[kind] = Object.fromEntries(found.map((id) => [id, best.get(id)[1]]));
+      console.log(`${basename(fileURLToPath(output.file))} ${kind}: ${found.length} found (${filled.length} from ${output.label}), ${missing.length} missing${missing.length ? `: ${missing.join(", ")}` : ""}`);
     }
-    const filled = wanted[kind].filter((id) => !best.has(id) && fill[kind][id]);
-    for (const id of filled) best.set(id, [0, fill[kind][id]]);
-    const found = wanted[kind].filter((id) => best.has(id)).sort();
-    const missing = wanted[kind].filter((id) => !best.has(id)).sort();
-    out[kind] = Object.fromEntries(found.map((id) => [id, best.get(id)[1]]));
-    console.log(`${kind}: ${found.length} found (${filled.length} from INFO_FILL), ${missing.length} missing${missing.length ? `: ${missing.join(", ")}` : ""}`);
   }
 
-  const json = `${JSON.stringify(out, null, 0)}\n`;
-  writeFileSync(OUTPUT, json);
-  console.log(`${fileURLToPath(OUTPUT)}: ${(Buffer.byteLength(json) / 1024).toFixed(0)} KB`);
+  for (const { file, out } of outputs) {
+    const json = `${JSON.stringify(out, null, 0)}
+`;
+    writeFileSync(file, json);
+    console.log(`${fileURLToPath(file)}: ${(Buffer.byteLength(json) / 1024).toFixed(0)} KB`);
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();

@@ -1,4 +1,5 @@
-// Builds src/data/battle-text-ko.json, the battle messages the battle screen speaks, from Showdown's Korean text (MIT).
+// Builds src/data/battle-text-ko.json, the battle messages the battle screen speaks, from Showdown's Korean text (MIT),
+// and battle-text-ja.json the same way from Showdown's Japanese text (below, JA_FILL).
 // The Korean battle messages are the game's own, taken by Showdown from Pokémon Champions; they are quoted as they are
 // (DESIGN.md, Voice and tone). A message Showdown has not translated yet falls back to its English.
 //
@@ -17,6 +18,9 @@ const OUTPUT = new URL("../src/data/battle-text-ko.json", import.meta.url);
 // the same messages in Showdown's own English, for a player who switches the battle to English (src/services/battleLang.js),
 // and what each move, ability and item does in its English short description (the Korean side is battle-info-ko.json)
 const OUTPUT_EN = new URL("../src/data/battle-text-en.json", import.meta.url);
+const OUTPUT_JA = new URL("../src/data/battle-text-ja.json", import.meta.url);
+// the games' Japanese names of moves, items and abilities (scripts/build-names-ja.mjs), for those Showdown has not named
+const NAMES_JA = new URL("../src/data/names-ja.json", import.meta.url);
 const INFO_EN = new URL("../src/data/battle-info-en.json", import.meta.url);
 const DROP = new Set(["desc", "shortDesc", "flavor"]);
 const CHAMPIONS = new URL("../src/data/champions-data.json", import.meta.url);
@@ -63,6 +67,37 @@ export const KO_FILL = {
   },
 };
 
+// Lines Showdown's Japanese has not translated yet (null in data/text/ja/default.ts), for a player who switches to Japanese.
+// Each is built from Showdown's own Japanese lines next to it, which are the Japanese games' text, changing only the part
+// that differs (the item, the effect, the adverb); a line that cannot be grounded that way is left to fall back to English.
+// - boost/unboost from an item: boost3FromItem ("{POKEMON}は {ITEM}で {STAT}が ぐぐーんと 上がった！") with the adverbs of
+//   boost, boost2, unboost, unboost2 and unboost3.
+// - healFromEffect: healFromZEffect ("{POKEMON}は Ｚパワーで 体力を 回復した！").
+// - endTeamEffect: reflect, lightscreen, auroraveil end ("{TEAM}の リフレクターが なくなった！").
+// - endFieldEffect: mudsport, watersport end ("どろあそびの 効果が なくなった！").
+// - eatItem: bugbite removeItem ("{SOURCE}は {ITEM}を 奪って 食べた！") without the stealing.
+// - removeItem: incinerate removeItem ("{POKEMON}の {ITEM}は 焼けてなくなった！") without the burning.
+// - activateItem: the games' item line ("{TRAINER}は {ITEM}を 使った！"), the holder in the trainer's place.
+// - megaNoItem: mega ("{POKEMON}の {ITEM}と {TRAINER}の キーストーンが 反応した！") without the stone.
+export const JA_FILL = {
+  default: {
+    default: {
+      megaNoItem: "  {POKEMON}と {TRAINER}の キーストーンが 反応した！",
+      endTeamEffect: "  {TEAM}の {EFFECT}が なくなった！",
+      endFieldEffect: "  {EFFECT}の 効果が なくなった！",
+      eatItem: "  {POKEMON}は {ITEM}を 食べた！",
+      removeItem: "  {POKEMON}の {ITEM}は なくなった！",
+      activateItem: "  {POKEMON}は {ITEM}を 使った！",
+      healFromEffect: "  {POKEMON}は {EFFECT}で 体力を 回復した！",
+      boostFromItem: "  {POKEMON}は {ITEM}で {STAT}が 上がった！",
+      boost2FromItem: "  {POKEMON}は {ITEM}で {STAT}が ぐーんと 上がった！",
+      unboostFromItem: "  {POKEMON}は {ITEM}で {STAT}が 下がった！",
+      unboost2FromItem: "  {POKEMON}は {ITEM}で {STAT}が がくっと 下がった！",
+      unboost3FromItem: "  {POKEMON}は {ITEM}で {STAT}が がくーんと 下がった！",
+    },
+  },
+};
+
 // Lines Showdown's Korean has with the particle left off the Pokémon ("{POKEMON} 방어 태세에 들어갔다!"), set right over its text.
 export const KO_FIX = {
   moves: {
@@ -100,8 +135,10 @@ function merge(english = {}, korean = {}, fill = {}) {
 }
 
 // A name Showdown has not translated (mega stones, the newest items) takes the one the team builder shows.
-const named = (table, korean = {}) => {
-  for (const [id, row] of Object.entries(table)) if (row.name && !/[가-힣]/.test(row.name) && korean[id]) row.name = korean[id];
+const HANGUL = /[\uac00-\ud7a3]/;
+export const KANA = /[\u3040-\u30ff\u4e00-\u9fff\uff10-\uff5a]/;
+const named = (table, korean = {}, script = HANGUL) => {
+  for (const [id, row] of Object.entries(table)) if (row.name && !script.test(row.name) && korean[id]) row.name = korean[id];
   return table;
 };
 
@@ -128,6 +165,45 @@ export function buildBattleText(files, champions = { pokedex: {}, speciesNames: 
     stats: pick("StatNames"),
     types: pick("TypeNames"),
   });
+}
+
+// Japanese: Showdown's Japanese over its English, JA_FILL where both are silent. A name Showdown lacks takes the games'
+// Japanese name (names-ja.json; species from champions-data.json japaneseById, a Mega form as メガ + the species, the way
+// Showdown's Japanese names its other Megas, X and Y full-width as in メガリザードンＸ). What has no Japanese anywhere stays English.
+export function buildBattleTextJa(files, champions = { pokedex: {}, speciesNames: {} }, names = {}) {
+  const en = name => Object.values(evaluate(files[`en/${name}`]))[0];
+  const ja = name => Object.values(evaluate(files[`ja/${name}`]))[0];
+  const jaNames = evaluate(files["ja/names"]);
+  const enNames = evaluate(files["en/names"]);
+  const pick = table => Object.fromEntries(Object.entries(enNames[table] || {}).map(([id, value]) => [id, typeof jaNames[table]?.[id] === "string" ? jaNames[table][id] : value]));
+  const pokedex = Object.fromEntries(Object.entries(merge(en("pokedex"), ja("pokedex"))).map(([id, row]) => [id, row.name]));
+  for (const [id, record] of Object.entries(champions.pokedex)) {
+    if (!pokedex[id] || KANA.test(pokedex[id])) continue;
+    const own = pokedex[String(record.baseSpecies).toLowerCase().replace(/[^a-z0-9]/g, "")];
+    const base = KANA.test(own) ? own : champions.speciesNames?.japaneseById?.[record.num];
+    const mega = String(record.forme || "").match(/^Mega(?:-([A-Z]))?$/);
+    const letter = mega?.[1] ? String.fromCharCode(mega[1].charCodeAt(0) + 0xfee0) : "";
+    if (KANA.test(base)) pokedex[id] = mega ? `メガ${base}${letter}` : base;
+  }
+  return {
+    commit: SHOWDOWN_COMMIT,
+    default: merge(en("default"), ja("default"), JA_FILL.default),
+    moves: named(merge(en("moves"), ja("moves")), names.moves, KANA),
+    abilities: named(merge(en("abilities"), ja("abilities")), names.abilities, KANA),
+    items: named(merge(en("items"), ja("items")), names.items, KANA),
+    pokedex,
+    stats: pick("StatNames"),
+    types: pick("TypeNames"),
+  };
+}
+export function validateBattleTextJa(data) {
+  const problems = [];
+  if (data.pokedex?.charizard !== "リザードン") problems.push("species names are not Japanese");
+  if (data.moves?.flamethrower?.name !== "かえんほうしゃ") problems.push("move names are not Japanese");
+  if (!/相手/.test(data.default?.default?.opposingPokemon || "")) problems.push("the opposing Pokémon is not 相手の");
+  if (Object.keys(data.moves || {}).length < 900) problems.push("too few moves");
+  if (problems.length) throw new Error(`Japanese battle text failed validation:\n- ${problems.join("\n- ")}`);
+  return data;
 }
 
 // English: Showdown's English as it is, no Korean under it
@@ -160,13 +236,14 @@ export function validateBattleText(data) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const names = ["default", "moves", "abilities", "items", "pokedex", "names"];
   const files = {};
-  await Promise.all(names.flatMap(name => ["en", "ko"].map(async lang => {
-    const url = lang === "en" ? `${BASE}/${name}.ts` : `${BASE}/ko/${name}.ts`;
+  await Promise.all(names.flatMap(name => ["en", "ko", "ja"].map(async lang => {
+    const url = lang === "en" ? `${BASE}/${name}.ts` : `${BASE}/${lang}/${name}.ts`;
     const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
     if (!response.ok) throw new Error(`${response.status} ${url}`);
     files[`${lang}/${name}`] = await response.text();
   })));
-  const json = JSON.stringify(validateBattleText(buildBattleText(files, JSON.parse(readFileSync(CHAMPIONS, "utf8")))));
+  const champions = JSON.parse(readFileSync(CHAMPIONS, "utf8"));
+  const json = JSON.stringify(validateBattleText(buildBattleText(files, champions)));
   writeFileSync(OUTPUT, json);
   console.log(`${fileURLToPath(OUTPUT)}: ${(json.length / 1024).toFixed(0)} KB`);
   const english = buildBattleTextEn(files);
@@ -174,4 +251,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(OUTPUT_EN, JSON.stringify(english));
   writeFileSync(INFO_EN, JSON.stringify(buildBattleInfoEn(files)));
   console.log(`${fileURLToPath(OUTPUT_EN)}, ${fileURLToPath(INFO_EN)}`);
+  const japanese = validateBattleTextJa(buildBattleTextJa(files, champions, JSON.parse(readFileSync(NAMES_JA, "utf8"))));
+  writeFileSync(OUTPUT_JA, JSON.stringify(japanese));
+  const unnamed = (table) => Object.entries(table).filter(([, row]) => row.name && !KANA.test(row.name)).map(([id]) => id);
+  console.log(`${fileURLToPath(OUTPUT_JA)}; left in English: moves ${unnamed(japanese.moves).length}, abilities ${unnamed(japanese.abilities).length}, items ${unnamed(japanese.items).length}, species ${Object.values(japanese.pokedex).filter((name) => !KANA.test(name)).length}`);
 }
