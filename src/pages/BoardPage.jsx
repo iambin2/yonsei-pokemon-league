@@ -495,7 +495,7 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
           <Button variant="second" disabled={!sheet.length||imageBusy} onClick={()=>saveImage(p,sheet)} loading={imageBusy}>{t("이미지 저장")}</Button>
           <Button variant="second" onClick={()=>share(p)}>{t("링크 공유")}</Button>
         </div>;
-          const failed=display==="error"&&<ErrorNote>{t("배틀 데이터를 불러오지 못해 세팅을 보여 줄 수 없습니다. 팀 빌더에서 열면 확인할 수 있습니다.")}</ErrorNote>;
+          const failed=display==="error"&&<ErrorNote>{t("배틀 데이터를 불러오지 못해 세팅을 표시하지 못했습니다. 팀 빌더에서 열면 확인됩니다.")}</ErrorNote>;
           // a sample: its one Pokémon large at the left, the actions and its whole set at the right (draft A, 2026-11-23)
           if(one) return <>{failed||(!display||!sheet[0]?<><Loader small/>{bar}</>:<SampleCase row={sheet[0]} actions={bar}/>)}
             {p.body&&<div className="bd-body"><p className="t12 dim bd-words-h">{t("글쓴이의 말")}</p><Prose text={p.body}/></div>}</>;

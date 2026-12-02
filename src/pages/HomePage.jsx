@@ -99,9 +99,9 @@ function useFit(cover, name, deps) {
   }, deps);
 }
 
-/* 표지의 작은 키 하나: 굵은 말, 흐린 덧말, 화살표. 누르면 간다 */
+/* 표지의 작은 키 하나: 굵은 말, 흐린 덧말. 누르면 간다 */
 const Key = ({ mark = false, word, sub, onClick, label }) => <button type="button" className="ho-key" onClick={onClick} aria-label={label}>
-  {mark && <i className="lamp sig" aria-hidden="true" />}{word}{sub && <span className="ho-key-sub">{sub}</span>}<b aria-hidden="true">→</b>
+  {mark && <i className="lamp sig" aria-hidden="true" />}{word}{sub && <span className="ho-key-sub">{sub}</span>}
 </button>;
 
 /* ============================== HOME ==============================

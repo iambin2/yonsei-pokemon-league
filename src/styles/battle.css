@@ -1,3 +1,22 @@
+:root {
+  --bt-forfeit-bg: #4A1820;
+  --bt-forfeit-hover: #6A2230;
+  --bt-sex-m: #6FB6FF;
+  --bt-sex-f: #FF8FB8;
+  --bt-hp-high: #2CCB6E;
+  --bt-hp-mid: #FAC000;
+  --bt-hp-low: #E62829;
+  --bt-clock-hot: #FF5A50;
+  --bt-ink-deep: #050D1F;
+  --bt-ink-deep-dim: #050D1F66;
+  --bt-eff-fg: #DCE8FF;
+  --bt-white-dim: #FFFFFF66;
+}
+:root[data-theme="light"] {
+  --bt-sex-m: #1F6FD1;
+  --bt-sex-f: #D6338A;
+}
+
 /* =============================================================================
    Battle (DESIGN.md "Battle"): the pages around the match, on the board. The match itself is the stage, battle-stage.css.
    ========================================================================== */
@@ -343,7 +362,7 @@
 /* 기권: at the menu's end, a section apart from the rest, in its dark red again so it reads at once as the key that ends the match
    (2026-11-09, the user: "기권 버튼도 원래 빨간색이라 잘 보였는데 흰색으로 바뀌었네"); it stays far from the moves */
 /* the phone's menu is a sheet, whose own key rule (.sheet .btn.btn--second) outweighed this one and left 기권 grey (2026-11-10) */
-.bt-forfeit.btn, .sheet .bt-forfeit.btn { --btn-bg: #4A1820; --btn-bg-hover: #6A2230; --btn-fg: #FFFFFF; justify-content: center; width: 100%; box-shadow: none; }
+.bt-forfeit.btn, .sheet .bt-forfeit.btn { --btn-bg: var(--bt-forfeit-bg); --btn-bg-hover: var(--bt-forfeit-hover); --btn-fg: var(--white); justify-content: center; width: 100%; box-shadow: none; }
 /* the end's other keys, side by side under 다시하기 and 나가기 */
 /* the match's choice rows (파티 정보, 연출 속도) share the column's width in equal cells: nothing in the match slides sideways */
 .bt-match .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
@@ -360,7 +379,7 @@
    and the message window take the site's own light tokens (2026-11-06: a night frame round a paper stage read as dark mode left on).
    ========================================================================== */
 :root:not([data-theme="light"]) .bt-arena {
-  --lit: #FFFFFF; --dim: #9FB3D8; --mute: #5C6F94; --ground: var(--navy); --panel: var(--navy); --panel-2: var(--navy); --rule: #1B3A78; --tint: var(--navy-1);
+  --lit: var(--white); --dim: var(--mist); --mute: var(--haze); --ground: var(--navy); --panel: var(--navy); --panel-2: var(--navy); --rule: var(--navy-3); --tint: var(--navy-1);
 }
 /* 고대비 (2026-11-24): the arena takes the page's own high-contrast tokens (tokens.css); the tower inherits :root tokens directly */
 :root[data-contrast="more"] .bt-arena {
@@ -468,23 +487,21 @@
 .bt-plate-top { display: flex; align-items: center; gap: var(--s1); min-width: 0; font-size: var(--t15); line-height: var(--l15); animation: y-rise var(--move-light) backwards; }
 .bt-plate-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .bt-sex { flex: none; font-style: normal; font-size: var(--t12); font-weight: 700; }
-.bt-sex.M { color: #6FB6FF; }
-.bt-sex.F { color: #FF8FB8; }
-:root[data-theme="light"] .bt-sex.M { color: #1F6FD1; }
-:root[data-theme="light"] .bt-sex.F { color: #D6338A; }
+.bt-sex.M { color: var(--bt-sex-m); }
+.bt-sex.F { color: var(--bt-sex-f); }
 .bt-plate-lv { flex: none; font-size: var(--t12); color: var(--dim); }
 .bt-plate-hp { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
 .bt-plate-hp > .bt-hp { flex: 1; min-width: 0; }
 .bt-plate-num { flex: none; font-size: var(--t12); line-height: var(--l12); font-weight: 700; font-variant-numeric: tabular-nums; }
 /* a status rides by the name, a square tag in its type's colour */
-.bt-st { flex: none; padding: 0 var(--s1); background: var(--type); color: #FFFFFF; font-size: var(--t12); line-height: var(--l12); font-weight: 700; }
+.bt-st { flex: none; padding: 0 var(--s1); background: var(--type); color: var(--white); font-size: var(--t12); line-height: var(--l12); font-weight: 700; }
 /* HP: one square bar on its rule's track, going down as itself (stageFx.drain); on the plate's own ground a track of that ground let
    the HP drain over nothing (2026-11-24), so it is the --rule track the sheet's bar has */
 .bt-hp { position: relative; display: block; height: 6px; overflow: hidden; background: var(--rule); }
 .bt-hp > b { position: absolute; inset: 0; background: var(--hp); transform-origin: 0 50%; transform: scaleX(var(--f)); }
-.bt-hp.type-grass { --hp: #2CCB6E; }
-.bt-hp.type-electric { --hp: #FAC000; }
-.bt-hp.type-fire { --hp: #E62829; }
+.bt-hp.type-grass { --hp: var(--bt-hp-high); }
+.bt-hp.type-electric { --hp: var(--bt-hp-mid); }
+.bt-hp.type-fire { --hp: var(--bt-hp-low); }
 /* the marks: a rise lit, a fall dim, what clings to it plain */
 /* one line whose width is the plate's, never its own (so a long run of marks never widens the plate); what does not fit folds into its
    count at the end (Stage.jsx Marks, 2026-11-30, the owner's pick of draft D4 a) */
@@ -581,8 +598,8 @@
 .bt-clock > i { display: block; width: 70%; height: var(--line); background: var(--rule); }
 .bt-clock > i > b { display: block; height: 100%; background: var(--dim); transform-origin: 0 50%; transform: scaleX(var(--f)); transition: transform 1s linear; }
 .bt-clock.warm > i > b { background: var(--signal); }
-.bt-clock.hot .fig { color: #FF5A50; }
-.bt-clock.hot > i > b { background: #FF5A50; }
+.bt-clock.hot .fig { color: var(--bt-clock-hot); }
+.bt-clock.hot > i > b { background: var(--bt-clock-hot); }
 /* paused by an operator: the held seconds and the bar stand dim and still */
 .bt-clock.held .fig { color: var(--dim); }
 .bt-clock.held > i > b { background: var(--mute); transition: none; }
@@ -622,26 +639,26 @@
 /* a move held (a finger or the mouse's button): a light fills along its foot as the hold counts (420, the long press), so even a tap
    shows that holding does something; full, the move's card stands over the deck (.bt-peek) until it is let go */
 .bt-move { position: relative; }
-.bt-move::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--s1); background: #FFFFFF; transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+.bt-move::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--s1); background: var(--white); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
 .bt-move.holding::after { transform: scaleX(1); transition: transform 420ms linear; }
 /* a move card: one solid colour, the type's own darkened toward the night so white words read on every type */
-.bt-move { display: grid; align-content: center; gap: var(--s1); min-height: var(--h-row2); padding: var(--s2) var(--s3); text-align: left; color: #FFFFFF;
-  background: color-mix(in srgb, var(--type) 62%, #050D1F); transition: background-color var(--move-tone); }
-@media (hover: hover) { .bt-move:hover:not(:disabled) { background: color-mix(in srgb, var(--type) 76%, #050D1F); } }
+.bt-move { display: grid; align-content: center; gap: var(--s1); min-height: var(--h-row2); padding: var(--s2) var(--s3); text-align: left; color: var(--white);
+  background: color-mix(in srgb, var(--type) 62%, var(--bt-ink-deep)); transition: background-color var(--move-tone); }
+@media (hover: hover) { .bt-move:hover:not(:disabled) { background: color-mix(in srgb, var(--type) 76%, var(--bt-ink-deep)); } }
 /* the chosen move keeps its colour, a step lit, and a white rule under it */
-.bt-move.on { background: color-mix(in srgb, var(--type) 76%, #050D1F); box-shadow: inset 0 calc(var(--line) * -2) 0 #FFFFFF; }
+.bt-move.on { background: color-mix(in srgb, var(--type) 76%, var(--bt-ink-deep)); box-shadow: inset 0 calc(var(--line) * -2) 0 var(--white); }
 /* a locked key (the turn playing, the other player choosing) keeps its colour, dimmed as every disabled control is; a move that
    cannot be used now (no PP, Disable, a Choice item's lock) keeps its place and its words, its colour gone grey, so no key ever
    leaves the grid (feedback 2026-11-06) */
 .bt-move:disabled { cursor: default; }
 .bt-move.off { filter: grayscale(1); }
-.bt-move:focus-visible { outline: var(--line) solid #FFFFFF; outline-offset: calc(var(--line) * -1); }
+.bt-move:focus-visible { outline: var(--line) solid var(--white); outline-offset: calc(var(--line) * -1); }
 .bt-move-top { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .bt-move-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: var(--t15); line-height: var(--l15); }
 /* the second line: the type in its own square, the category and power (and accuracy or priority when they matter), the PP at the end */
 .bt-move-line { display: flex; align-items: center; gap: var(--s2); min-width: 0; white-space: nowrap; font-size: 12px; line-height: 16px; }
 /* a move key is already its type's colour: the symbol on it stands in the key's white words, with nothing under it */
-.bt-move-type { --type-mark: #FFFFFF; flex: none; font-weight: 700; }
+.bt-move-type { --type-mark: var(--white); flex: none; font-weight: 700; }
 /* the accuracy or priority shows only when it fits whole: what does not fit wraps onto a hidden second line, never cut mid-word */
 .bt-move-kind { display: flex; flex-wrap: wrap; column-gap: var(--s1); height: 1lh; min-width: 0; overflow: hidden; }
 .bt-move-kind > span { opacity: .85; }
@@ -651,9 +668,9 @@
 .bt-move-pp { flex: none; margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; opacity: .85; }
 /* how a move lands on each foe now out, as Champions marks it: a hit that counts lit, a weak one dark, none faint */
 .bt-effs { display: flex; gap: var(--seam); margin-left: auto; }
-.bt-eff { display: inline-flex; align-items: center; height: 20px; padding: 0 var(--s1); background: #050D1F; color: #DCE8FF; font-size: var(--t12); line-height: var(--l12); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.bt-eff.hard { background: none; color: #FFFFFF; }
-.bt-eff.none { color: #FFFFFF66; font-weight: 400; }
+.bt-eff { display: inline-flex; align-items: center; height: 20px; padding: 0 var(--s1); background: var(--bt-ink-deep); color: var(--bt-eff-fg); font-size: var(--t12); line-height: var(--l12); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bt-eff.hard { background: none; color: var(--white); }
+.bt-eff.none { color: var(--bt-white-dim); font-weight: 400; }
 /* the bench under the moves: the brought Pokémon not out, one tap to switch; one that cannot come in is greyed */
 .bt-bench { display: grid; gap: var(--s2); }
 /* one row on every width, each Pokémon a cell: two to a row on a phone put a forced switch's third (the one that fell) on a second row,
@@ -691,7 +708,7 @@
 @media (hover: hover) { .bt-mega:not(.on):hover { background: var(--tint); } .bt-mega:not(.on):hover .bt-mega-tick { background: var(--tint); } }
 .bt-mega:focus-visible { outline: var(--line) solid var(--lit); outline-offset: calc(var(--line) * -1); }
 /* a touch lights what it presses, as a pointer's hover does: a phone has no hover, so without this a tap shows nothing until the turn moves */
-.bt-move:active:not(:disabled):not(.on) { background: color-mix(in srgb, var(--type) 76%, #050D1F); }
+.bt-move:active:not(:disabled):not(.on) { background: color-mix(in srgb, var(--type) 76%, var(--bt-ink-deep)); }
 :is(.bt-sw, .bt-plate, .bt-strip.key, .bt-rkey, .bt-mega:not(.on)):active:not(:disabled) { background: var(--tint); }
 button.bt-card:active:not(:disabled):not(.on) { background: var(--tint); }
 /* a Pokémon's sheet */
@@ -743,7 +760,7 @@ button.bt-card:active:not(:disabled):not(.on) { background: var(--tint); }
 .bt-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); }
 .bt-cards.one { grid-template-columns: minmax(0, 1fr); }
 .sheet-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.bt-card { position: relative; display: grid; align-content: start; gap: 10px; width: 100%; padding: var(--s3); text-align: left; color: var(--lit); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); transition: background-color var(--move-tone), opacity var(--move-tone); }
+.bt-card { position: relative; display: grid; align-content: start; gap: var(--s3); width: 100%; padding: var(--s3); text-align: left; color: var(--lit); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); transition: background-color var(--move-tone), opacity var(--move-tone); }
 button.bt-card:not(:disabled) { cursor: pointer; }
 @media (hover: hover) { button.bt-card:not(:disabled):not(.on):hover { background: var(--tint); } }
 button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-offset: calc(var(--line) * -1); }
@@ -786,7 +803,7 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
 .bt-card-facts b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; font-weight: 600; }
 .bt-card-facts b.unknown { color: var(--mute); font-weight: 400; }
 .bt-card-moves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--seam); }
-.bt-cmove { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px; padding: 0 var(--s2); background: color-mix(in srgb, var(--type) 58%, #050D1F); color: #FFFFFF; font-size: 13px; line-height: 18px; }
+.bt-cmove { display: flex; align-items: center; gap: var(--s2); min-width: 0; min-height: 32px; padding: 0 var(--s2); background: color-mix(in srgb, var(--type) 58%, var(--bt-ink-deep)); color: var(--white); font-size: 13px; line-height: 18px; }
 .bt-cmove > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .bt-cmove > i { flex: none; font-style: normal; font-size: 12px; font-weight: 600; opacity: .85; font-variant-numeric: tabular-nums; }
 .bt-card-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--seam); text-align: center; }
@@ -989,16 +1006,16 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
    것이라기 보다는 마치 억지로 붙여놓은 것 같아"): lit what the lowest roll takes, at .45 what the highest adds, on the key's own dark
    track. A gauge full to its end is a knock-out. The hold's bar is the key's top
    edge, so the two never meet */
-.bt-move-gauge { position: absolute; left: 0; right: 0; bottom: 0; height: var(--s1); background: #050D1F66; pointer-events: none; }
-.bt-move-gauge > i, .bt-move-gauge > u { position: absolute; top: 0; bottom: 0; background: #FFFFFF; }
+.bt-move-gauge { position: absolute; left: 0; right: 0; bottom: 0; height: var(--s1); background: var(--bt-ink-deep-dim); pointer-events: none; }
+.bt-move-gauge > i, .bt-move-gauge > u { position: absolute; top: 0; bottom: 0; background: var(--white); }
 .bt-move-gauge > i { left: 0; width: calc(var(--lo) * 100%); }
 .bt-move-gauge > u { left: calc(var(--lo) * 100%); width: calc((var(--hi) - var(--lo)) * 100%); opacity: .45; }
 /* the mark the target list carries still: how many hits on each foe beside its name (until 2026-11-18 the move key's first line
    carried it too, after the matchups: a sure one-hit inverted, a chance of one lit, two and three plain, four and more faint) */
-.bt-ko { flex: none; display: inline-flex; align-items: center; height: 20px; margin-left: auto; padding: 0 var(--s1); background: #050D1F; color: #DCE8FF; font-size: var(--t12); line-height: var(--l12); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.bt-ko.sure { background: none; color: #FFFFFF; font-weight: 700; }
-.bt-ko.one { color: #FFFFFF; font-weight: 700; }
-.bt-ko.far { background: none; color: #FFFFFF; opacity: .618; }
+.bt-ko { flex: none; display: inline-flex; align-items: center; height: 20px; margin-left: auto; padding: 0 var(--s1); background: var(--bt-ink-deep); color: var(--bt-eff-fg); font-size: var(--t12); line-height: var(--l12); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bt-ko.sure { background: none; color: var(--white); font-weight: 700; }
+.bt-ko.one { color: var(--white); font-weight: 700; }
+.bt-ko.far { background: none; color: var(--white); opacity: .618; }
 .bt-move-top > .bt-move-name { flex: 0 1 auto; }
 /* a key too narrow for its name, two matchups and the mark (doubles with the Mega column) lets 4타 이상 go before the name gives way
    to one glyph: the mark that says least goes first (measured 2026-11-16 at 1440: 바디프레스 stood as 바…) */

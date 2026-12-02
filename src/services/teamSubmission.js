@@ -27,7 +27,7 @@ export function getSubmissionWriteGate(event, { now = new Date() } = {}) {
     code: late ? "late_allowed" : "open",
     error: "",
     late,
-    warning: late ? t("제출 마감 시각이 지났습니다. 대회가 진행 중이라 지금은 제출할 수 있습니다.") : "",
+    warning: late ? t("제출 마감 시각이 지났습니다. 대회가 진행 중이라 지금도 제출됩니다.") : "",
   };
 }
 
@@ -59,7 +59,7 @@ export function buildTeamSnapshotSubmission({
     throw new Error(t("제출할 수 있는 신청 출처가 아닙니다."));
   }
   if (!eligibility?.eligible) {
-    throw new Error(t("제출 자격 검증을 통과한 파티만 제출할 수 있습니다."));
+    throw new Error(t("제출 자격 검증을 통과한 파티만 제출됩니다."));
   }
 
   const built = toTeamSnapshotV1({

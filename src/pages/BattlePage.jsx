@@ -1443,9 +1443,9 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   const endSay = !(ended && cue == null && !autoplay && !tape.playing && scene?.ended) ? ""
     : row.ended_by === "void" ? t("이 배틀은 무효가 되었다.")
     : row.winner === "tie" || !winnerName ? t("승부가 나지 않았다.")
-    : row.ended_by === "forfeit" ? t("{0:subject} 기권했다. {1}의 승리!", [loserName, winnerName])
-    : row.ended_by === "timeout" ? t("{0}의 시간이 다 되었다. {1}의 승리!", [loserName, winnerName])
-    : t("{0}의 승리!", [winnerName]);
+    : row.ended_by === "forfeit" ? t("{0:subject} 기권했다. {1}의 승리.", [loserName, winnerName])
+    : row.ended_by === "timeout" ? t("{0}의 시간이 다 되었다. {1}의 승리.", [loserName, winnerName])
+    : t("{0}의 승리.", [winnerName]);
   // the message box: the game's question while we choose, what we chose while the other player chooses
   const boxAsk = choosing ? ask : waiting && !tape.playing && chosenSay ? chosenSay : endSay;
   // a player's turn while the tab is in the background shows on the tab itself

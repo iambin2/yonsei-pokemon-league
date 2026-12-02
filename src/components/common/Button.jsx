@@ -9,9 +9,9 @@ import { Busy } from "./Loader.jsx";
    size: sm 44, md와 lg 52. loading은 글자 자리를 지킨 채 폭을 바꾸지 않고, 글자 대신 바쁨 선(Busy)을 얹는다.
    className은 놓일 자리를 정하는 데만 쓴다. */
 // line: a second action that ends a list as its last entry, the words and → over the hairline (N명 전체 보기)
-export default function Button({ variant = "second", size = "md", loading = false, href, className = "", disabled, icon = "arrow", line = false, children, ...rest }) {
+export default function Button({ variant = "second", size = "md", loading = false, href, className = "", disabled, icon = null, line = false, children, ...rest }) {
   const cls = `btn btn--${variant} btn--${size}${line ? " btn--line" : ""}${className ? " " + className : ""}`;
-  const body = variant === "main" ? <><Icon n={icon} size={20} />{children}</> : line ? <><span>{children}</span><Icon n="arrow" size={20} /></> : children;
+  const body = variant === "main" && icon ? <><Icon n={icon} size={20} />{children}</> : line ? <span>{children}</span> : children;
   if (href) return <a className={cls} href={href} {...rest}>{body}</a>;
   return <button className={cls} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>{body}{loading && <Busy h={32} />}</button>;
 }

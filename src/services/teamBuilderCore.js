@@ -653,7 +653,7 @@ export function alignmentFor(member) {
 }
 
 export function calculatedStat(base, sp, key, alignment) {
-  if (base == null) return "—";
+  if (base == null) return "-";
   const raw = key === "hp" ? base + Number(sp || 0) + 75 : base + Number(sp || 0) + 20;
   if (key === "hp") return raw;
   const nature = alignment || ALIGNMENTS[0];
@@ -932,9 +932,9 @@ export function championsPP(pp) {
 export function moveMetadata(detailData, id) {
   const move = detailData?.moves?.[id];
   if (!move) return moveName(detailData, id);
-  const power = move.category === "Status" ? "—" : move.basePower || "—";
-  const accuracy = move.accuracy === true ? "—" : move.accuracy ?? "—";
-  return t("{0}, {1}, 위력 {2}, 명중 {3}, PP {4}", [TYPE_KO[move.type] || move.type || "—", CATEGORY_KO[move.category] || move.category || "—", power, accuracy, championsPP(move.pp) ?? "—"]);
+  const power = move.category === "Status" ? "-" : move.basePower || "-";
+  const accuracy = move.accuracy === true ? "-" : move.accuracy ?? "-";
+  return t("{0}, {1}, 위력 {2}, 명중 {3}, PP {4}", [TYPE_KO[move.type] || move.type || "-", CATEGORY_KO[move.category] || move.category || "-", power, accuracy, championsPP(move.pp) ?? "-"]);
 }
 
 export function pokemonMatchesCupRule({ pokemon, cupRuleId, assignedTypeId, detailData }) {
@@ -1102,7 +1102,7 @@ export function validateSubmissionEligibility({
     && (!detailStatus || detailStatus === "ready");
 
   if (!members.length) errors.push(t("포켓몬을 1마리 이상 선택해 주세요."));
-  if (members.length > maxTeamSize) errors.push(t("포켓몬은 최대 {0}마리까지 제출할 수 있습니다.", [maxTeamSize]));
+  if (members.length > maxTeamSize) errors.push(t("포켓몬은 최대 {0}마리까지 제출합니다.", [maxTeamSize]));
 
   if (!dataReady) {
     errors.push(t("파티 적합성을 확인할 수 없습니다. 데이터를 다시 불러온 후 시도해 주세요."));
@@ -1143,7 +1143,7 @@ export function validateSubmissionEligibility({
   }
 
   if (members.length > 0 && members.length < maxTeamSize) {
-    warnings.push(t("포켓몬이 {0}/{1}마리 설정되었습니다. 미완성 상태로 제출할 수 있습니다.", [members.length, maxTeamSize]));
+    warnings.push(t("포켓몬이 {0}/{1}마리 설정되었습니다. 미완성 상태로도 제출됩니다.", [members.length, maxTeamSize]));
   }
   for (const member of members) {
     const moveCount = Array.isArray(member?.moves) ? member.moves.filter(Boolean).length : 0;

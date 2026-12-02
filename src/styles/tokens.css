@@ -1,9 +1,9 @@
 /* =============================================================================
-   YPL Scoreboard: foundation. DESIGN.md is the authority; every number here is written once in its "The golden law".
+   YPL League Almanac: foundation. DESIGN.md is the authority; every number here is written once in its "The golden law".
 
-   The navy ground is the board switched off. Facts light on square panels one tone up, joined by a 2px seam. Light is the only
-   emphasis: lit, dim, muted, off, and inverted for the one decided thing. One amber lamp for what is live, never a word.
-   No radius, border, shadow, gradient, glow or blur. Things switch on (opacity, transform); nothing flies.
+   Nothing stands on a surface: entries are set on the navy ground in type, each closed by a 1px --rule hairline, and a section opens
+   with a 2px --lit rule. Emphasis is size, weight and the rule (lit, dim, muted, and bold over the 2px rule for the decided thing).
+   One amber mark for what is live, never a word. No radius, border, shadow, gradient, glow or blur.
    Dark first, light equal: :root holds dark, <html data-theme="light"> swaps.
    ========================================================================== */
 

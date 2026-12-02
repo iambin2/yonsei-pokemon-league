@@ -7,7 +7,7 @@ import { t } from "../../i18n/t.js";
    at, then the one brand, "칭호 – YPL"; a thing open takes the page's place, "38회 파이컵 공지 – YPL"; only home leads with the brand.
    App names the page; a page names what it has open. */
 // the home's title in the reader's language; a page's own label comes translated from where it is named
-export const homeTitle = () => t("YPL – 포켓몬 센터 연세점 배틀 리그");
+export const homeTitle = () => t("YPL, 포켓몬센터 연세점 배틀 리그");
 export const titled = (what) => `${what} – YPL`;
 let page = "", item = "";
 const apply = () => { const what = item || page; document.title = what ? titled(what) : homeTitle(); };

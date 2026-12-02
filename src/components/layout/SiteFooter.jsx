@@ -61,7 +61,7 @@ export default function SiteFooter({ onNavigate, onAdmin, siteConfig }) {
         </div>
 
         <p className="site-foot-fine">
-          {t("연세대학교 포켓몬스터 동아리 포켓몬 센터 연세점이 운영하는 팬 사이트로, Nintendo, Creatures, GAME FREAK, The Pokémon Company와 관계가 없습니다. Pokémon 및 포켓몬스터는 각 회사의 상표입니다.")}
+          {t("연세대학교 포켓몬스터 동아리 포켓몬센터 연세점이 운영하는 팬 사이트로, Nintendo, Creatures, GAME FREAK, The Pokémon Company와 관계가 없습니다. Pokémon 및 포켓몬스터는 각 회사의 상표입니다.")}
         </p>
       </div>
       {colophon && (

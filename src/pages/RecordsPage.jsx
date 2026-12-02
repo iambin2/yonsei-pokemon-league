@@ -403,9 +403,8 @@ function MyRecord({ snapshot, profile }) {
       {/* one grey line under the title says it (Composing a screen 22; 2026-11-23 audit, H-03) */}
       <p className="t12 dim reg rc-mine-note">{t("나에게만 보입니다.")}</p>
       <div className="stack rc-counts rc-mine-counts">
-        <Counter label={t("승")} value={rec.wins} unit={t("판")} h={52} />
-        <Counter label={t("패")} value={rec.losses} unit={t("판")} h={52} />
         <Counter label={t("승률")} value={rec.rate} unit="%" h={52} />
+        <Row title={t("전적")} value={<span className="t15">{t("{0}승 {1}패", [rec.wins, rec.losses])}</span>} />
       </div>
       {rec.rivals.length > 0 && <>
         <p className="t12 dim rc-mine-label">{t("자주 만난 상대")}</p>
@@ -640,7 +639,7 @@ function TrainerLink({ profile, lead = false, linkedOnly = false }) {
       <section className="stack rc-claim" aria-label={t("내 기록 연결")}>
         <div className={"rc-claim-head " + (known && link.status === "approved" ? "inv" : "pn")}>
           <b className="t15">{known ? linkState(link.status) || "" : asking ? t("{0} 님의 기록이라면", [profile.name]) : t("연결 상태를 확인하는 중입니다.")}</b>
-          {known && link.status !== "approved" && <span className="t12">{link.status === "pending" ? t("운영진이 확인하면 이 기록이 내 계정과 이어집니다.") : t("다른 이름으로 다시 요청할 수 있습니다.")}</span>}
+          {known && link.status !== "approved" && <span className="t12">{link.status === "pending" ? t("운영진이 확인하면 이 기록이 내 계정과 이어집니다.") : t("다른 이름으로 다시 요청해 주세요.")}</span>}
         </div>
         {asking && (signedIn
           ? <Button variant="main" icon="check" loading={busy} onClick={go}>{moving ? t("{0} 대신 이 기록으로 요청", [link.requested_name]) : t("내 기록으로 연결")}</Button>
@@ -679,12 +678,12 @@ function FindMe({ query, exact, onOpen, part = "head", shown = true }) {
   if (!ready || (part === "head" && !shown && !signedIn)) return null;
   const name = query.trim();
   const holds = Boolean(signedIn && link && link.status !== "rejected");
-  const line = !signedIn ? t("목록에서 내 이름을 누르면 그 기록을 구글 계정과 연결할 수 있습니다.")
+  const line = !signedIn ? t("목록에서 내 이름을 누르면 그 기록이 구글 계정과 연결됩니다.")
     : link === undefined ? t("연결 상태를 확인하는 중입니다.")
     : !link ? t("목록에서 내 이름을 누르거나, 기록이 아직 없으면 새 이름으로 시작합니다.")
     : link.status === "approved" ? t("내 계정과 연결된 이름입니다.")
     : link.status === "pending" ? t("운영진이 확인하면 이 기록이 내 계정과 이어집니다.")
-    : t("연결 요청이 거절되었습니다. 다른 이름으로 다시 요청할 수 있습니다.");
+    : t("연결 요청이 거절되었습니다. 다른 이름으로 다시 요청해 주세요.");
   const start = async () => {
     if (!signedIn) { signInWithGoogle(name, findBack()); return; }
     setBusy(true); await ask(name); setBusy(false);
@@ -1054,9 +1053,11 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
           </div>
           <div className="rc-pk-counts">
             <Counter label={t("채용률")} value={Math.round(pokemon.entryRate)} unit="%" h={52} />
-            <Counter label={t("등록 엔트리")} value={pokemon.entries} unit={t("회")} h={52} />
-            <Counter label={t("사용 트레이너")} value={pokemon.trainerCount} unit={t("명")} h={52} />
-            <Counter label={t("우승 엔트리")} value={pokemon.wins} unit={t("회")} h={52} />
+            <div className="stack">
+              <Row title={t("등록 엔트리")} value={<span className="t15 tnum">{pokemon.entries}{t("회")}</span>} />
+              <Row title={t("사용 트레이너")} value={<span className="t15 tnum">{pokemon.trainerCount}{t("명")}</span>} />
+              <Row title={t("우승 엔트리")} value={<span className="t15 tnum">{pokemon.wins}{t("회")}</span>} />
+            </div>
           </div>
           {dex && <div className="rc-pk-types">{dex.types.map((type) => <React.Fragment key={type}>{typeTag(type)}</React.Fragment>)}</div>}
         </div>
@@ -1068,9 +1069,9 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
         {battle && <section className="rc-sec" aria-labelledby="rc-pk-bt-h">
           <SectionHead id="rc-pk-bt-h" title={t("공식 경기")} />
           <div className="stack rc-counts">
-            <Counter label={t("선출||Picked")} value={battle.picked} unit={t("판")} h={52} />
-            <Counter label={t("선봉")} value={battle.leads} unit={t("판")} h={52} />
             <Counter label={t("승률")} value={Math.round(battle.wins / battle.picked * 100)} unit="%" h={52} />
+            <Row title={t("선출||Picked")} value={<span className="t15 tnum">{battle.picked}{t("판")}</span>} />
+            <Row title={t("선봉")} value={<span className="t15 tnum">{battle.leads}{t("판")}</span>} />
           </div>
         </section>}
 

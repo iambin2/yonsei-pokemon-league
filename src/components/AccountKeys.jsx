@@ -24,7 +24,7 @@ export default function AccountKeys({ link, bare = false }) {
   const rows = <div className="stack acct-rows">
     <Row title={t("로그아웃")} line={t("이 기기에서만")} value={<Icon n="logout" size={20} />} onClick={signOutVisitor} />
     {link && <Row title={t("기록 연결 해제")} line={t("대회 기록은 남습니다.")} value={<Icon n="link" size={20} />}
-      onClick={() => run({ title: t("기록 연결 해제"), body: t("{0} 기록과 이 구글 계정의 연결을 풉니다. 대회 기록은 그대로 남고, 계정으로 다시 요청할 수 있습니다.", [link.requested_name]), confirmLabel: t("연결 해제"), danger: true }, unlinkMyAccount)} />}
+      onClick={() => run({ title: t("기록 연결 해제"), body: t("{0} 기록과 이 구글 계정의 연결을 풉니다. 대회 기록은 그대로 남으며 나중에 다시 연결을 요청하면 됩니다.", [link.requested_name]), confirmLabel: t("연결 해제"), danger: true }, unlinkMyAccount)} />}
     <Row className="acct-delete" title={t("계정 삭제")} line={t("되돌릴 수 없습니다.")} value={<Icon n="trash" size={20} />}
       onClick={() => run({ title: t("계정 삭제"), body: t("이 구글 계정과 계정에 저장한 팀, 도전의 탑 기록을 지우고 로그아웃합니다. 대회 기록은 리그 기록으로 남습니다. 되돌릴 수 없습니다."), confirmLabel: t("계정 삭제"), danger: true }, deleteMyAccount)} />
   </div>;

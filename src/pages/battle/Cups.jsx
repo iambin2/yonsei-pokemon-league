@@ -407,7 +407,7 @@ function CupBroadcast({ res, cup, rawRows, onOpen, onClose, onRefresh }) {
               </div>}
 
               {(hot.length > 0 || podium.length > 0) && <div className="cup-cast-hot">
-                <div className="cup-cast-hot-head t12 dim">{over ? t("2위, 3위") : t("주목할 도전")}</div>
+                <div className="cup-cast-hot-head t12 dim">{over ? t("2위, 3위") : t("주요 도전")}</div>
                 <div className="cup-cast-hot-grid">
                   {over ? podium.map(p => <div key={p.trainer_name} className="pn cup-cast-hot-item">
                     <span className="cup-cast-hot-left">

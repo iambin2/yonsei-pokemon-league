@@ -272,7 +272,7 @@ export function OfficialSubmissionPanel({
         <span><b className="t15">{t("제출했습니다.")}</b><span className="t12 reg">{t("이 파티가 지금의 공식 파티입니다.")}</span></span>
       </div> : null}
       {blocked ? null : justSubmitted ? <Button type="button" variant="second" onClick={onAgain}>{t("다시 제출")}</Button> : <>
-        <p className={"tb-step-line t12" + (passed ? "" : " off")}>{passed ? <><Icon n="check" size={16} />{t("지금 팀이 규정을 통과했습니다.")}</> : t("팀을 구성해 규정을 통과하면 제출할 수 있습니다.")}</p>
+        <p className={"tb-step-line t12" + (passed ? "" : " off")}>{passed ? <><Icon n="check" size={16} />{t("지금 팀이 규정을 통과했습니다.")}</> : t("팀을 구성해 규정을 통과하면 제출됩니다.")}</p>
         <div className="q tb-sub-field">
           <label className="q-label t12 dim" htmlFor="tb-sub-name">{t("신청자 이름")}</label>
           <div className="tb-official-lookup">

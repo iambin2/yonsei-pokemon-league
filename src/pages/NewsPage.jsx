@@ -510,7 +510,7 @@ function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=
           : <Row title={owned?owned.requested_name:acct.row?.email||t("구글 계정으로 로그인했습니다.")} line={owned?owned.email||undefined:acct.row?.status==="pending"?t("본인 확인 중"):undefined}
               value={<Button variant="link" onClick={signOut}>{t("로그아웃")}</Button>}/>}</div>
         {acct.signedIn&&<p className="t12 dim reg">{owned?null
-          :acct.row?.status==="pending"?t("운영진의 본인 확인이 끝나면 구글 계정으로 신청할 수 있습니다. 이번 신청은 이름으로 접수됩니다.")
+          :acct.row?.status==="pending"?t("운영진의 본인 확인이 끝나면 구글 계정으로 신청됩니다. 이번 신청은 이름으로 접수됩니다.")
           :t("신청하면 입력한 이름이 이 계정의 트레이너 이름으로 등록됩니다. 기존 기록이 있는 이름은 운영진의 본인 확인 후 연결됩니다.")}</p>}
       </Question>}
       {form.eventId&&!edit&&!owned&&<Question id="ff-name" label={t("참가자 이름")} required error={errors.name}>

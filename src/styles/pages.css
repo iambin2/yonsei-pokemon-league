@@ -144,7 +144,7 @@
 .ab-screen { display: grid; margin-top: var(--s5); }
 .ab-lead { display: grid; align-content: start; gap: var(--s3); padding-block: var(--s5) var(--s8); box-shadow: inset 0 -1px 0 var(--rule); }
 .ab-name { margin-top: calc(var(--s2) * -1); font-weight: 700; }
-.ab-n { color: var(--dim); }
+
 .ab-since { display: grid; gap: var(--s2); margin-top: var(--s5); }
 .ab-since-fig { display: flex; align-items: flex-end; gap: var(--s2); }
 .ab-since-fig > .t20 { margin-right: var(--s3); }
@@ -157,7 +157,7 @@
 .ab-lead > .btn--main { margin-top: var(--s5); }
 .ab-steps { margin: 0; padding: 0; list-style: none; }
 .ab-step { display: grid; gap: var(--s1); align-content: start; padding-block: var(--s5); }
-.ab-step > .ab-n { margin-bottom: var(--s3); }
+
 .ab-step .read, .ab-time .read, .ab-kind .read { margin: 0; color: var(--dim); }
 .ab-go { justify-self: start; display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--h-control); margin-bottom: calc((var(--h-control) - var(--l12)) / -2); font-weight: 700; color: var(--lit); }
 .ab-sec { margin-top: var(--s13); }

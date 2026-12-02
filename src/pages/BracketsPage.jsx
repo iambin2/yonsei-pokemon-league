@@ -1526,7 +1526,7 @@ function PrivateBrackets({ admin, flash, tabs }){
     if(status!=="ok"){ siteAlert(PIN_DENIED[status]||t("비밀번호를 확인하지 못했습니다."),t("만든 사람에게 확인해 주세요.")); return false; }
     unlock(open.id,pin); return true;
   };
-  const askUnlock=async()=>{ if(await verifyPin(t("결과 입력"))) flash(t("이제 승자를 눌러 결과를 입력할 수 있습니다.")); };
+  const askUnlock=async()=>{ if(await verifyPin(t("결과 입력"))) flash(t("이제 승자를 눌러 결과를 입력해 주세요.")); };
   const startEdit=async()=>{ if(canEdit||await verifyPin(t("대진표 수정"))) setEditing(true); };
   const saveEdit=async v=>{ if(await write(open.id,()=>({...v,updatedAt:new Date().toISOString()}),t("수정했습니다."))) setEditing(false); };
   const pick=(matchId,side)=>{ if(busy||!canEdit)return; const id=open.id; const at=new Date().toISOString();

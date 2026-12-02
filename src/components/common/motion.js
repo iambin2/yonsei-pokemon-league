@@ -109,15 +109,12 @@ export function light(root, { still = false, kept = false } = {}) {
     prev = it;
   }
   for (const { el, layers, rule, how, unit, delay } of items) {
-    if (rule >= 0) draw(el, layers, rule, delay, how);
+    if (rule >= 0) draw(el, layers, rule, 0, how);
     if (!unit) continue;
-    // a key is one piece, its outline and its fill with it; an entry keeps its line in place and only its ink rises
-    if (el.matches(".btn") || !layers.length) beat(el, RISE, delay, DUR.light);
-    else if (hasText(el) || !el.firstElementChild) beat(el, FADE, delay, DUR.light);
-    else for (const c of el.children) if (c.tagName !== "IMG") beat(c, RISE, delay, DUR.light);
+    // keep page transitions calm in place (no 12px wave lift across every section); only HomePage's coverOpen stages an entrance
+    beat(el, FADE, Math.min(delay, DUR.press), DUR.tone);
   }
-  const last = Math.min((line + 1) * STAGGER.row, DUR.leave);
-  pictures.forEach(img => beat(img, FADE, last, DUR.tone));
+  pictures.forEach(img => beat(img, FADE, 0, DUR.tone));
 }
 
 /* the home's cover on the first open of the site, its one scene of its own (DESIGN.md "Motion", The cover; the owner's draft A,

@@ -33,8 +33,7 @@
 .ho-key { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; color: var(--lit); font-size: var(--t15); line-height: var(--l15); font-weight: 700; text-align: left; }
 .ho-key.done { color: var(--dim); }
 .ho-key-sub { color: var(--dim); font-size: var(--t12); line-height: var(--l12); font-weight: 400; }
-.ho-key > b { font-weight: 400; transition: transform var(--move-tone); }
-@media (hover: hover) { .ho-key:hover > b { transform: translateX(var(--s1)); } }
+@media (hover: hover) { .ho-key:hover { text-decoration: underline; text-underline-offset: 4px; } }
 
 @media (min-width: 860px) {
   .ho-name { padding: var(--s13) 0 var(--s8); }

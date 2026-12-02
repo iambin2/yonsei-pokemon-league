@@ -875,7 +875,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     setSaveName(saved.name);
     setSaveMessage("");
     setLibraryOpen(false);
-    if (unresolvedCount) siteAlert(t("일부 포켓몬을 확인할 수 없습니다."), t("{0}마리는 현재 {1} 데이터에서 확인할 수 없습니다. 원본 데이터는 보존되며 복구 후 제출할 수 있습니다.", [unresolvedCount, reg.shortName]));
+    if (unresolvedCount) siteAlert(t("일부 포켓몬을 확인할 수 없습니다."), t("{0}마리는 현재 {1} 데이터에서 찾지 못했습니다. 원본 데이터는 보존되며 복구 후 제출됩니다.", [unresolvedCount, reg.shortName]));
   }, [detailData]);
 
   const requestTeamChange = useCallback(change => {

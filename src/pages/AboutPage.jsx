@@ -1,5 +1,4 @@
 import React from "react";
-import { Icon } from "../components/index.js";
 import { SectionHead } from "../components/common/Board.jsx";
 import Button from "../components/common/Button.jsx";
 import Fig from "../components/common/Fig.jsx";
@@ -26,7 +25,7 @@ const COMPS = () => [
 ];
 const LEAGUES = () => [
   { name: t("마스터 리그"), tag: t("상위 정규 리그"), lit: true },
-  { name: t("루키 리그"), tag: t("입문 정규 리그"), desc: t("우승하면 마스터 리그로 올라가고 ‘슈퍼루키’ 칭호를 얻습니다.") },
+  { name: t("루키 리그"), tag: t("입문 정규 리그"), desc: t("우승하면 마스터 리그로 올라가고 \"슈퍼루키\" 칭호를 얻습니다.") },
 ];
 
 /* a competition or a league: its name, its kind as a word after it (the regular one lit), one line under */
@@ -44,8 +43,6 @@ export default function AboutPage({ go, data }) {
 
     <div className="opens ab-screen">
       <section className="ab-lead" aria-labelledby="ab-name">
-        {/* the first of the steps: the steps beside it count on from 2 */}
-        <Fig value="1" h={52} className="ab-n" label="1" />
         <span className="t12 dim">YPL, Yonsei Pokémon League</span>
         <b className="t32 ab-name" id="ab-name">{t("포센연의 배틀 리그")}</b>
         <div className="ab-since" aria-label={t("첫 대회 2023년 5월, 파이컵")}>
@@ -58,13 +55,12 @@ export default function AboutPage({ go, data }) {
         <Button variant="main" icon="ext" href={cfg.discordUrl} target="_blank" rel="noreferrer">{t("디스코드 참여")}</Button>
       </section>
       {/* the steps after joining the Discord, each a door to where it is done */}
-      <ol className="stack ab-steps" start={2}>
-        {STEPS().map((s, i) => (
+      <ol className="stack ab-steps">
+        {STEPS().map(s => (
           <li key={s.t} className="pn ab-step">
-            <Fig value={String(i + 2)} h={52} className="ab-n" label={String(i + 2)} />
             <b className="t15">{s.t}</b>
             <p className="read">{s.d}</p>
-            <button type="button" className="ab-go t12" onClick={() => go?.(s.to)}><Icon n="arrow" size={16} />{s.cta}</button>
+            <button type="button" className="ab-go t12" onClick={() => go?.(s.to)}>{s.cta}</button>
           </li>
         ))}
       </ol>
