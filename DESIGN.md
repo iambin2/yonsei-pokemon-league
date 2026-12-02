@@ -195,7 +195,7 @@ Outside the law on purpose: the 44 a finger needs; the 1 and 2px lines (the hair
 
 ## Made by people
 
-**A visitor must never be able to tell that a machine made the site** (2026-11-18, the owner: "사람이 만든 것처럼 보이는 것이 목표야"). The tells below were gathered from Wikipedia's "Signs of AI writing" and from developers' guides to machine-made sites (no404, Scalr, Falia, Tundra, Illos). One tell alone is weak evidence and a cluster is a confession, so every one is kept out. Under all of them is one test: **could another league's site, or any site, carry this sentence, this section or this screen unchanged? Then it goes.** What only YPL can show (its trainers' names, its dates, its scores, its Pokémon, its words: 파이컵, 포센연, 6대) is what makes a page look made by people. When a screen feels generic, the fix is never a new effect; it is a fact only this league has.
+**A visitor must never be able to tell that a machine made the site** (2026-11-18, the owner: "사람이 만든 것처럼 보이는 것이 목표야"; expanded 2026-12-02 with `@yeol.dev`'s "AI 티 내는 법" series and AI writing pattern audit). The tells below were gathered from Wikipedia's "Signs of AI writing", developers' guides to machine-made sites (no404, Scalr, Falia, Tundra, Illos), and `@yeol.dev`'s Korean UI/copy satire. One tell alone is weak evidence and a cluster is a confession, so every one is kept out. Under all of them is one test: **could another league's site, or any site, carry this sentence, this section or this screen unchanged? Then it goes.** What only YPL can show (its trainers' names, its dates, its scores, its Pokémon, its words: 파이컵, 포센연, 6대) is what makes a page look made by people. When a screen feels generic, the fix is never a new effect; it is a fact only this league has.
 
 | The tell | The law here |
 |---|---|
@@ -203,21 +203,21 @@ Outside the law on purpose: the 44 a finger needs; the 1 and 2px lines (the hair
 | The stock page order: hero, logo strip, features, steps, testimonials, pricing, FAQ, closing banner | A page's order is what is happening now, then the record, then the archive (Philosophy); no section exists to fill a template |
 | A pill or badge over a headline; chips scattered for colour | A chip is a filter or a count, a tag is a type; nothing small stands above a title (Hierarchy) |
 | A bento grid, or every block one size | Forms of different sizes, one leading (Composing a screen 25) |
-| A strip of stat cards for show; counts set out as if they mattered (대회 61회, 트레이너 72명, 칭호 48개) | A figure stands only where someone acts on it or asks for it, read from data. A count of the site's own things is never a headline or a row of its own: the page shows them (2026-11-19, the owner: "사실상 큰 의미가 없는 숫자들을 중요한 것마냥 나열하는 것도 ai스러운 홈페이지의 특징") |
+| A strip of stat cards for show; counts set out as if they mattered (대회 61회, 트레이너 72명, 칭호 48개), or three+ equal giant counters stacked on one sheet | A figure stands only where someone acts on it or asks for it, read from data. Keep at most 1–2 primary hero `<Counter>` figures per section or sheet and set supporting counts as plain `<Row>` entries (2026-11-19, 2026-12-02) |
 | One radius and one soft shadow on everything | No surface, no radius and no shadow at all (Entries and rules) |
 | Mock interfaces, placeholder data, `[Company Name]`, an invented quote, name or press logo, "N명이 사용 중" | Real data or the place stays empty; a draft uses the real values too; every name is a real trainer |
-| Every section fading in as it scrolls into view, invisible until then | Only the first screen lights as the site opens; below it everything is already drawn (Motion) |
-| Hover on everything: lift, scale, glow, a bouncing arrow | A door lifts one tone and an arrow leans 4; nothing grows (Motion) |
+| Every section fading in as it scrolls into view, or every row/card rising 12px in a wave on every tab switch | Only the home's `coverOpen` stages an entrance; ordinary page switches and async arrivals fade cleanly in place over 160ms with no 12px wave lift (Motion, updated 2026-12-02) |
+| Hover on everything: lift, scale, glow, a bouncing or nudging `→` arrow appended to every link and button | A door lifts one tone and links underline on hover; no default `→` arrow on buttons or home keys, and nothing grows or nudges on hover (Controls, Motion, updated 2026-12-02) |
 | A kicker, a headline and a blurb repeated in every section | A section is its title and its stack, nothing between |
 | One neutral sans at near sizes for everything | Freesentation and Albert Sans on four sizes far apart, thin large figures for what the page announces |
 | Gradient text, one italic serif word, small spaced capitals over a heading, monospace labels | None |
 | Headlines made of fragments, slogans or rhetorical questions | A title is the thing's name |
-| A purple or indigo gradient, neon glow, glass, blurred orbs, a dot grid, grain, a coloured stripe down a card | Navy, solid, one amber mark (Colour and light) |
+| A purple or indigo gradient, neon glow, glass, blurred orbs, a dot grid, grain, a coloured stripe down a card, or the "modern Claude" cream-and-italic-serif-plus-terracotta palette | Navy, solid, one amber mark (Colour and light) |
 | A colour for each feature | Colour only as content: the types |
 | A stock outline icon set, icons in tinted squares, emoji as icons or bullets, sparkles | Icons drawn for this site, only where words cannot say it (Icons); no emoji in the site's own words; the picture is the Pokémon |
 | 01, 02, 03 on what is not a sequence | A number is a fact: a generation, a rank, a round |
-| Sales words: 혁신적인, 특별한 경험, 새로운 차원, 완벽한, 손쉽게, 간편하게, 한눈에, 지금 바로, 만나보세요, 경험하세요, 여정 | The fact, plainly (Voice and tone); `tests/designLaw.test.mjs` refuses these words in the site's own copy |
-| "단순한 X가 아니라 Y", three adjectives in a row, a closing summary, "중요한 점은" | Say the one fact once |
+| Sales words and AI prose patterns: 혁신적인, 획기적인, 놀라운, 탁월한, 포괄적인, 심층적인, 주목할, 패러다임, 특별한 경험, 새로운 차원, 완벽한, 손쉽게, 간편하게, 한눈에, 지금 바로, 만나보세요, 경험하세요, 여정, "~할 수 있습니다." padding | The fact, plainly in active Korean (Voice and tone); `tests/designLaw.test.mjs` refuses these words and raw `**bold**` markdown leakage in the site's own copy |
+| "단순한 X가 아니라 Y", "~가 아닙니다. ~입니다.", three adjectives in a row, a closing summary, "중요한 점은", AI 3-line summary / reading-time / "AI 검수 완료" badges, floating "무엇이든 물어보세요" chatbots, urgency timers and full-screen promo popups | Say the one fact once; never add AI meta-chrome or commerce dark patterns |
 | Emoji in a heading or a key, an em dash in a sentence, bold scattered for stress | None (Voice and tone); emphasis is light |
 | A stock pair of keys (시작하기 beside 더 알아보기); section titles that fit any site (모든 것을 한 곳에, 당신을 위한) | A key names its act here (이번 대회 신청); a section is named for what it holds (YPL 시즌 3 순위) |
 | A builder's leftovers: its favicon, its share image, a badge, a meta generator, an empty legal page | The Wing Y on every surface (Head and share surfaces); a written privacy page |
@@ -454,8 +454,8 @@ A screen built this way cannot be told from one the owner approved, which is the
 
 | Control | Form |
 |---|---|
-| Main action | One per screen or sheet: a filled lit key, its words `--on-lit`, 52 tall, full width on a phone, its mark before the word and the two standing together in the centre, 12 apart (centred 2026-11-06 at the owner's request): → when it goes on (opens, steps forward), ✓ when it commits (저장, 대결 확정, 기록에 반영, 신청, 기권), + when it creates (글쓰기, 새 팀). Beside a search it keeps its own width at the row's right end. (2026-11-06: the owner kept + 글쓰기 over the word first, then asked for every mark the same way.) On a scrolling screen it docks above the tab bar on a ground strip with a hairline, so it never scrolls away. Beside a back action (취소, 이전, 나중에) the back stands first and the main action last, 1 to 1.618, in a dock as in a sheet; two forward actions keep the main action first |
-| Second action | A word key with no box that stands on its own place (2026-11-24, the owner: no outline, "외곽선이 있는 네모칸이 전부 너무너무 어색해", and then not floating either, "너무 공중에 둥둥 떠보임"): lit 700 words centred over the key's own 1px `--rule` line across its share or width, 52 tall (44 in a row of small actions), so a row of keys reads as entries on one ruled line, every key of a bar the same height as the filled main key beside it; a pointer lays `--tint` on the key. In a sheet's bottom strip it takes its share of the strip on its line. One that ends a list (N명 전체 보기) is the list's last entry: the words and → over the hairline across the column (`Button line`), the pointer's band under a pointer |
+| Main action | One per screen or sheet: a filled lit key, its words `--on-lit`, 52 tall, full width on a phone; an icon stands before the word only when explicitly meaningful (`✓` when it commits, `+` when it creates, `↗` when it leaves the site — never a default `→` arrow, updated 2026-12-02). Beside a search it keeps its own width at the row's right end. On a scrolling screen it docks above the tab bar on a ground strip with a hairline, so it never scrolls away. Beside a back action (취소, 이전, 나중에) the back stands first and the main action last, 1 to 1.618, in a dock as in a sheet; two forward actions keep the main action first |
+| Second action | A word key with no box that stands on its own place (2026-11-24, the owner: no outline, "외곽선이 있는 네모칸이 전부 너무너무 어색해", and then not floating either, "너무 공중에 둥둥 떠보임"): lit 700 words centred over the key's own 1px `--rule` line across its share or width, 52 tall (44 in a row of small actions), so a row of keys reads as entries on one ruled line, every key of a bar the same height as the filled main key beside it; a pointer lays `--tint` on the key. In a sheet's bottom strip it takes its share of the strip on its line. One that ends a list (N명 전체 보기) is the list's last entry over the hairline across the column (`Button line`), with no trailing `→` arrow |
 | Link | A 12px word, underlined 4px under, in `--dim`; 15 when it stands alone |
 | Field | Its value over a 1px `--dim` line, 52 tall, no box; its label 12px dim, 8 above. Focus (by a click or a key) and an error both thicken the line to 2px `--lit`, and a field never draws a ring (2026-11-24: the line is the field, so it is the field's focus too). A long text (글 쓰기, a form's answer) is a solid `--tint` block, no outline, the 2px `--lit` line along its bottom in focus. The placeholder is muted and never replaces the label; where a form is too tight for labels above (a comment), each field is a solid `--tint` cell, its label 12 over what is typed, the 2px line along its bottom in focus |
 | Error on a field | The 2px line stays; under it a solid `--tint` 20 square with a lit `!` and the sentence in 12px |
@@ -764,7 +764,7 @@ Words are under the law too. Korean, plain and factual: what happens, then what 
 
 | Where | Form | Example |
 |---|---|---|
-| Why a key is off or waits (the one place guidance stays, Composing a screen 22) | ~합니다 | 운영진이 트레이너 이름을 확인하면 도전할 수 있습니다. |
+| Why a key is off or waits (the one place guidance stays, Composing a screen 22) | ~합니다 (avoid "~할 수 있습니다." padding) | 운영진이 트레이너 이름을 확인하면 도전이 열립니다. |
 | Asking someone to act | ~해 주세요 | 제목을 입력해 주세요. |
 | Confirming an action | ~할까요? | 이 공지를 삭제할까요? |
 | Something finished | ~했습니다 | 저장했습니다. |
@@ -777,7 +777,7 @@ Words are under the law too. Korean, plain and factual: what happens, then what 
 
 **Particles.** A name takes the particle its last sound asks for (가디안은, 리자몽을, 한카리아스가; `src/services/josa.js`), never both in brackets (은(는), 을(를)): a bracketed pair reads as written by a machine (2026-11-10: the builder's rule errors and the record apply's note).
 
-**Punctuation.** No exclamation marks. A sentence ends with a period wherever it stands; a label takes none. Ellipsis is `…`, only on visible progress text and a field prompt. Quotes are curly. **No middle dot**: a list takes commas. No em dash in a sentence. A range in prose takes an en dash; the calculator's damage range is the one tilde, because it is a figure, not prose. Arrows only beside a stat (S↑ C↓; in a battle a stage as the games show it, 공격 ▲2) and as the → of an action.
+**Punctuation.** No exclamation marks. A sentence ends with a period wherever it stands; a label takes none. Ellipsis is `…`, only on visible progress text and a field prompt. Quotes are straight (`"`, `'`). **No middle dot**: a list takes commas. No em dash in a sentence; an empty stat cell uses `-`. Arrows only beside a stat (S↑ C↓; in a battle a stage as the games show it, 공격 ▲2) and in explicit sequential flows — never appended to generic links or buttons.
 
 **Numbers, dates, time.** Dates through `formatDate` (11월 7일 (토)); in a tight row digits and dots (10.28) with the weekday dim beside them; time 오후 3:05 in reading text and 13:00 as a clock figure. Number and unit with no space (32명, 6대).
 
@@ -785,9 +785,9 @@ Words are under the law too. Korean, plain and factual: what happens, then what 
 
 **Errors.** What did not happen, then what to do. Never a bare noun (저장 실패), never an error code or a technical word for a visitor.
 
-**Page titles.** What one looks at, an en dash, the brand: `칭호 – YPL`, `38회 파이컵 공지 – YPL`; the home is `YPL – 포켓몬 센터 연세점 배틀 리그` (Layout and pages, The tab's title); a hidden battle tab whose choice is awaited reads `선택할 차례 – …`.
+**Page titles.** What one looks at, an en dash, the brand: `칭호 – YPL`, `38회 파이컵 공지 – YPL`; the home is `YPL, 포켓몬센터 연세점 배틀 리그` (Layout and pages, The tab's title); a hidden battle tab whose choice is awaited reads `선택할 차례 – …`.
 
-**Official names.** A thing is called by its official name: 포켓몬 챔피언스, never 포챔스 or another short form; YPL and Yonsei Pokémon League as written. A share preview and a tab title say the name and nothing else.
+**Official names.** A thing is called by its official name: 포켓몬 챔피언스, never 포챔스 or another short form; 포켓몬센터 연세점 (never 포켓몬 센터 연세점); YPL and Yonsei Pokémon League as written. A share preview and a tab title say the name and nothing else.
 
 **No filler.** A line earns its place by saying something the screen does not already show. What reads as written by a machine goes: a sentence that repeats its label or its heading, reassurance (걱정하지 마세요, 간편하게, 손쉽게), a summary of what was just seen, a list of benefits, a line that addresses the reader's feelings. When unsure, the shorter sentence that states the fact wins.
 
@@ -822,7 +822,7 @@ Game words are each language's own games' words (Showdown's English and Japanese
 - Do not draw a number as a segment display, a dial or a pip row; do not set a reading number as a figure, a figure under 32, or a decimal in a figure.
 - Do not give a Pokémon a box of its own or let it float: it stands on its line.
 - Do not blur, glow, gradient, sheen or grain anything.
-- Do not move what stands: no sliding pages, no rolling or counting digits, no bouncing cards. What arrives may rise 12 as it lights, a pointer may nudge a picture or an arrow 4, and the battle stage moves by its own rules (Battle); nothing else travels.
+- Do not move what stands: no sliding pages, no rolling or counting digits, no bouncing cards, and no 12px wave lift on ordinary page switches. Only the home's single `coverOpen` stages an entrance, ordinary screen switches fade cleanly in place over 160ms, and the battle stage moves by its own rules (Battle); nothing else travels.
 - Do not animate a shadow, filter, clip, mask or background; move transform and opacity on a picture already drawn.
 - Do not use View Transitions snapshots or copy the page for a transition.
 - Do not put a small label above a title, or repeat one fact twice on a screen.

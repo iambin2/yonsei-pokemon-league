@@ -402,7 +402,7 @@ function MyRecord({ snapshot, profile }) {
       <SectionHead id="rc-mine-h" title={t("내 전적")} />
       {/* one grey line under the title says it (Composing a screen 22; 2026-11-23 audit, H-03) */}
       <p className="t12 dim reg rc-mine-note">{t("나에게만 보입니다.")}</p>
-      <div className="stack rc-counts rc-mine-counts">
+      <div className="stack rc-mine-counts">
         <Counter label={t("승률")} value={rec.rate} unit="%" h={52} />
         <Row title={t("전적")} value={<span className="t15">{t("{0}승 {1}패", [rec.wins, rec.losses])}</span>} />
       </div>
@@ -1068,7 +1068,7 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
 
         {battle && <section className="rc-sec" aria-labelledby="rc-pk-bt-h">
           <SectionHead id="rc-pk-bt-h" title={t("공식 경기")} />
-          <div className="stack rc-counts">
+          <div className="stack">
             <Counter label={t("승률")} value={Math.round(battle.wins / battle.picked * 100)} unit="%" h={52} />
             <Row title={t("선출||Picked")} value={<span className="t15 tnum">{battle.picked}{t("판")}</span>} />
             <Row title={t("선봉")} value={<span className="t15 tnum">{battle.leads}{t("판")}</span>} />

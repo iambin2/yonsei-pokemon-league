@@ -279,9 +279,34 @@ const COPY = SRC.flatMap(f => read(f).split("\n").map((l, i) => ({ l, at: `${rel
 test("no emoji in the site's own words (Made by people)", () => {
   assert.deepEqual(COPY.filter(({ t }) => /\p{Extended_Pictographic}/u.test(t.replace(/[©®™↗→←↑↓✓×]/g, ""))).map(h => h.at), []);
 });
-test("no sales words a machine reaches for (Made by people)", () => {
-  const words = /혁신적|특별한 경험|새로운 차원|완벽한|손쉽게|간편하게|한눈에|지금 바로|만나보세요|경험하세요|여정|당신을 위한|모든 것을 한 곳에|단순한 [가-힣]+(이|가) 아니라|환영합니다|함께해요|함께하세요|다양한|최고의|강력한|스마트한|원활한|효율적인|최적의|다채로운|언제 어디서나|누구나 쉽게|놓치지 마세요|즐겨 ?보세요|즐기세요|자세히 보기|더 알아보기|준비 중인 기능/;
+test("no sales words or AI prose tells a machine reaches for (Made by people)", () => {
+  const words = /혁신적|획기적|놀라운|탁월한|포괄적|심층적|주목할|패러다임|특별한 경험|새로운 차원|완벽한|손쉽게|간편하게|한눈에|지금 바로|만나보세요|경험하세요|여정|당신을 위한|모든 것을 한 곳에|단순한 [가-힣]+(이|가) 아니라|가 아닙니다\. .*입니다|무엇이든 물어보세요|AI 검수|읽는 데 \d+분|환영합니다|함께해요|함께하세요|다양한|최고의|강력한|스마트한|원활한|효율적인|최적의|다채로운|언제 어디서나|누구나 쉽게|놓치지 마세요|즐겨 ?보세요|즐기세요|자세히 보기|더 알아보기|준비 중인 기능/;
   assert.deepEqual(COPY.filter(({ t }) => words.test(t)).map(h => `${h.at}: ${words.exec(h.t)[0]}`), []);
+});
+test("no raw markdown bold (**...**) or em dashes in the site's own strings (Made by people)", () => {
+  const hits = COPY.filter(({ t }) => /"[^"\n]*(\*\*[^*\n]+\*\*|—)[^"\n]*"|`[^`\n]*(\*\*[^`\n]+\*\*|—)[^`\n]*`/.test(t));
+  assert.deepEqual(hits.map(h => h.at), []);
+});
+test("no default → arrow on Button or home keys (Controls, Made by people)", () => {
+  const btn = src("src/components/common/Button.jsx");
+  assert.match(btn, /icon = null/, "Button main action takes no default arrow");
+  assert.doesNotMatch(btn, /Icon n="arrow"/, "Button line takes no forced trailing arrow");
+  assert.doesNotMatch(src("src/pages/HomePage.jsx"), /<b aria-hidden="true">→<\/b>/, "HomePage keys carry no trailing arrow");
+});
+test("ordinary page switches fade in place without 12px wave lift (Motion, Made by people)", () => {
+  const lightBody = /export function light\([\s\S]*?\n\}/.exec(src("src/components/common/motion.js"))?.[0] || "";
+  assert.ok(lightBody.length > 0, "light() exists in motion.js");
+  assert.doesNotMatch(lightBody, /beat\([^)]*,\s*RISE\b/, "light() fades in place; only coverOpen stages an entrance");
+});
+test("no exclamation marks in i18n Korean keys and consistent 포켓몬센터 연세점 spacing (Voice and tone)", () => {
+  const enKeys = Object.keys(JSON.parse(src("src/i18n/en.json")));
+  assert.deepEqual(enKeys.filter(k => /[가-힣a-zA-Z0-9]\s*!/.test(k)), [], "no exclamation marks in site copy");
+  const badSpace = ["index.html", ...SRC.map(rel)].filter(f => src(f).includes("포켓몬 센터 연세점"));
+  assert.deepEqual(badSpace, [], "use 포켓몬센터 연세점 without space");
+});
+test("battle.css keeps every hex colour literal inside :root tokens (Colour and light)", () => {
+  const nonRoot = cssDecls(join(STYLES, "battle.css")).filter(d => !d.sel.startsWith(":root") && /#[0-9a-f]{3,8}\b/i.test(d.value));
+  assert.deepEqual(nonRoot.map(keyOf), [], "define battle hex colours in :root tokens, never in component rules");
 });
 test("no stock English keys and no placeholder people (Made by people)", () => {
   const words = /["'`>]\s*(Welcome|Get started|Learn more|Dashboard|Coming soon|Read more|Sign up now)\b|홍길동|John Doe|Jane Doe|[Ll]orem ipsum/;
