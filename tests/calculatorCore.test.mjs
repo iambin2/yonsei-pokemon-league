@@ -16,6 +16,7 @@ import {
   speedLines,
   statRange,
   weightMovePower,
+  weightOf,
 } from "../src/services/calculatorCore.js";
 
 const detailData = {
@@ -125,4 +126,40 @@ test("Champions PP: base capped at 20, then full PP Ups", async () => {
   const { championsPP } = await import("../src/services/teamBuilderCore.js");
   assert.deepEqual([5, 10, 15, 20, 35, 40].map(championsPP), [8, 12, 16, 20, 20, 20]);
   assert.equal(championsPP(null), null);
+});
+
+test("Regulation M-D species, megas, signature moves, items, localization, and doubles balance", async () => {
+  const { localizedPokemonName } = await import("../src/services/teamBuilderCore.js");
+  const { KO } = await import("../src/data/teamBuilderLocalization.js");
+  const { balanced } = await import("../src/services/partyBalance.js");
+  const realData = (await import("../src/data/champions-data.json", { with: { type: "json" } })).default;
+
+  const heatran = side({ name: "Heatran-Mega", item: "heatranite", nature: "modest", sp: { spa: 32 } });
+  const dondozo = side({ name: "Dondozo", item: "assaultvest", nature: "careful", sp: { hp: 32, spd: 32 } });
+  const dondozoPlain = side({ name: "Dondozo", nature: "careful", sp: { hp: 32, spd: 32 } });
+  const cobalionBand = side({ name: "Cobalion", item: "choiceband", nature: "jolly", sp: { atk: 32, spe: 32 } });
+  const cobalionPlain = side({ name: "Cobalion", nature: "jolly", sp: { atk: 32, spe: 32 } });
+
+  const atkHeatran = buildPokemon(realData, realData.pokedex.heatranmega, heatran);
+  const defDondozoAV = buildPokemon(realData, realData.pokedex.dondozo, dondozo);
+  const defDondozo = buildPokemon(realData, realData.pokedex.dondozo, dondozoPlain);
+  assert.ok(atkHeatran && defDondozoAV && defDondozo);
+
+  const magma = damageFor({ detailData: realData, attacker: atkHeatran, defender: defDondozo, attackerSide: heatran, defenderSide: dondozoPlain, field: emptyField(), moveId: "magmastorm" });
+  const magmaAV = damageFor({ detailData: realData, attacker: atkHeatran, defender: defDondozoAV, attackerSide: heatran, defenderSide: dondozo, field: emptyField(), moveId: "magmastorm" });
+  assert.ok(magma && magma.max > 0);
+  assert.ok(magmaAV && magmaAV.max < magma.max);
+
+  const ccBand = damageFor({ detailData: realData, attacker: buildPokemon(realData, realData.pokedex.cobalion, cobalionBand), defender: defDondozo, attackerSide: cobalionBand, defenderSide: dondozoPlain, field: emptyField(), moveId: "closecombat" });
+  const ccPlain = damageFor({ detailData: realData, attacker: buildPokemon(realData, realData.pokedex.cobalion, cobalionPlain), defender: defDondozo, attackerSide: cobalionPlain, defenderSide: dondozoPlain, field: emptyField(), moveId: "closecombat" });
+  assert.ok(ccBand && ccPlain && ccBand.max > ccPlain.max);
+
+  assert.equal(weightOf(realData.pokedex.dondozo), 220);
+  assert.equal(KO.abilities.specialorder, "특상");
+  assert.equal(balanced("gen9championsvgc2026regmd"), true);
+
+  const koMap = new Map(Object.entries(realData.speciesNames.koreanByEnglish));
+  assert.equal(localizedPokemonName({ name: "Tatsugiri-Curly-Mega" }, koMap), "메가싸리용 (젖힌 모습)");
+  assert.equal(localizedPokemonName({ name: "Tatsugiri-Droopy-Mega" }, koMap), "메가싸리용 (늘어진 모습)");
+  assert.equal(localizedPokemonName({ name: "Tatsugiri-Stretchy-Mega" }, koMap), "메가싸리용 (뻗은 모습)");
 });

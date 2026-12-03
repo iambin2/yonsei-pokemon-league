@@ -8,7 +8,34 @@ import { toID } from "./championsData.js";
 import { t } from "../i18n/t.js";
 import { ALIGNMENTS, STAT_KEYS, calculatedStat } from "./teamBuilderCore.js";
 
-export const GEN = Generations.get(0);
+const GEN0 = Generations.get(0);
+const GEN9 = Generations.get(9);
+const fallbackStore = (primary, secondary) => new Proxy(primary, {
+  get(target, prop) {
+    if (prop === "get") return id => target.get(id) ?? secondary.get(id);
+    const value = target[prop];
+    return typeof value === "function" ? value.bind(target) : value;
+  },
+});
+const MERGED_STORES = {
+  species: fallbackStore(GEN0.species, GEN9.species),
+  moves: fallbackStore(GEN0.moves, GEN9.moves),
+  items: fallbackStore(GEN0.items, GEN9.items),
+  abilities: fallbackStore(GEN0.abilities, GEN9.abilities),
+};
+/* @smogon/calc's Champions (gen 0) data lags behind newly launched regulations (e.g. M-D species,
+   megas, signature moves and items). Keep gen 0 stat mechanics (Lv.50, SP 0-32, no IVs) on GEN while
+   falling back to gen 9 data for missing entries, and run damage calculation with CALC_GEN (num 9)
+   so Choice Band, Choice Specs, Assault Vest, Dragon Energy, Crush Grip etc. apply on top of the
+   already-computed Champions stats. */
+export const GEN = new Proxy(GEN0, {
+  get(target, prop) {
+    if (prop in MERGED_STORES) return MERGED_STORES[prop];
+    const value = target[prop];
+    return typeof value === "function" ? value.bind(target) : value;
+  },
+});
+const CALC_GEN = new Proxy(GEN, { get: (gen, key) => (key === "num" ? 9 : gen[key]) });
 /* 거꾸로 배틀 (engine.mjs INVERSE): the same generation with every cell of the type chart turned over (×2 to ×½, ×½ and ×0 to ×2), as
    Showdown's Inverse Mod turns it; the calculator reads the chart only through gen.types, and Freeze-Dry on Water stays its own ×2 */
 const turnedTypes = new Map();
@@ -22,7 +49,7 @@ const INVERSE_TYPES = {
   },
   [Symbol.iterator]: () => GEN.types[Symbol.iterator](),
 };
-const INVERSE_GEN = new Proxy(GEN, { get: (gen, key) => (key === "types" ? INVERSE_TYPES : gen[key]) });
+const INVERSE_GEN = new Proxy(CALC_GEN, { get: (gen, key) => (key === "types" ? INVERSE_TYPES : gen[key]) });
 export const BOOST_KEYS = ["atk", "def", "spa", "spd", "spe"];
 export const CALC_STORAGE_KEY = "ypl-calculator:v1";
 
@@ -201,7 +228,7 @@ export function damageFor({ detailData, attacker, defender, attackerSide, defend
   if (move.category === "Status") return { ...summary, status: true };
   let result;
   try {
-    result = calculate(inverse ? INVERSE_GEN : GEN, attacker, defender, move, buildField(field, attackerSide, defenderSide));
+    result = calculate(inverse ? INVERSE_GEN : CALC_GEN, attacker, defender, move, buildField(field, attackerSide, defenderSide));
   } catch (error) {
     return { ...summary, error: true };
   }

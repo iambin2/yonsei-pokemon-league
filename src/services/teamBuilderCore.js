@@ -762,11 +762,18 @@ export function localizedPokemonName(pokemon, koreanNames) {
   const ko = koreanNames?.get?.(speciesNameKey(base)) || (lang() === "en" ? base : null);
   if (!ko) return pokemon.name;
   const mega = pokemon.name.match(MEGA_NAME);
-  // Show X/Y/Z next to the name and keep Meowstic’s two starting forms distinct.
+  // Show X/Y/Z next to the name and keep Meowstic/Tatsugiri starting forms distinct.
   if (mega) {
-    const [, , gender, variant] = mega;
-    const genderLabel = gender ? (gender.toUpperCase() === "F" ? t(" (암컷)") : t(" (수컷)")) : "";
-    return t("메가{0}{1}{2}", [ko, variant?.toUpperCase() || "", genderLabel]).replace(/ {2,}/g, " ").trim();
+    const [, , sub, variant] = mega;
+    const subKey = sub?.toLowerCase();
+    const subLabel = !subKey ? ""
+      : subKey === "f" ? t(" (암컷)")
+      : subKey === "m" ? t(" (수컷)")
+      : subKey === "curly" ? ` (${t("젖힌 모습")})`
+      : subKey === "droopy" ? ` (${t("늘어진 모습")})`
+      : subKey === "stretchy" ? ` (${t("뻗은 모습")})`
+      : "";
+    return t("메가{0}{1}{2}", [ko, variant?.toUpperCase() || "", subLabel]).replace(/ {2,}/g, " ").trim();
   }
   if (pokemon.name.endsWith("[Alolan Form]")) return t("알로라 {0}", [ko]);
   if (pokemon.name.endsWith("[Hisuian Form]")) return t("히스이 {0}", [ko]);
@@ -793,7 +800,7 @@ export function pokemonSearchAliases(pokemon, localizedName = "") {
   const match = String(pokemon?.name || "").match(MEGA_NAME);
   if (!match) return [];
   const variant = match[3]?.toUpperCase() || "";
-  const localizedBase = String(localizedName || "").replace(/ ?[(（](?:암컷|수컷|メス|オス)[)）]$/, "")
+  const localizedBase = String(localizedName || "").replace(/ ?[(（](?:암컷|수컷|メス|オス|젖힌 모습|늘어진 모습|뻗은 모습|Curly Form|Droopy Form|Stretchy Form|そったすがた|たれたすがた|のびたすがた)[)）]$/, "")
     .match(new RegExp(`^(?:메가|メガ)(.+)${variant}$`))?.[1] || ""; // i18n-keep: the Mega word as the Korean and Japanese names begin
   const mega = lang() === "ja" ? "メガ" : "메가"; // i18n-keep: search aliases, never shown
   return [

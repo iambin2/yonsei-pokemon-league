@@ -23,6 +23,8 @@ const NEAR = {
   gen9championsvgc2026regmb: ["gen9championsvgc2026regmc", "gen9championsbssregmc"],
   gen9championsvgc2026regmc: ["gen9championsbssregmc"],
   gen9championsbssregmc: ["gen9championsvgc2026regmc"],
+  gen9championsvgc2026regmd: ["gen9championsbssregmd", "gen9championsvgc2026regmc"],
+  gen9championsbssregmd: ["gen9championsvgc2026regmd", "gen9championsbssregmc"],
 };
 const tables = new Map();
 function table(formatid) {

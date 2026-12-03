@@ -12,6 +12,7 @@ import { formatId, startBattle, choose, forfeit, readout, randomTeam } from "../
 import { LAB_TEAMS } from "./battleLabTeams.js";
 import { Dex } from "@pkmn/sim";
 import { recipeOf } from "./battle/moveFx.js";
+import { BATTLE_REGULATIONS, DEFAULT_REGULATION_ID } from "../data/teamBuilderRegulations.js";
 import { spriteUrl, onSpriteError } from "../services/teamBuilderCore.js";
 import * as fx from "./battle/stageFx.js";
 import { glOf } from "./battle/gl.js";
@@ -58,9 +59,9 @@ function Toggles({ options, on, onToggle }) {
 
 function Lab({ res, say, go }) {
   const teams = useMemo(() => [
-    ...Object.entries(LAB_TEAMS).map(([label, sets]) => ({ label, sets, reg: "m-c" })),
-    { label: "랜덤 파티", random: true, reg: "m-c" },
-    ...readSavedTeams().filter(t => t.regulationId === "m-c" || t.regulationId === "m-b").map(t => ({ label: `저장: ${t.name}`, sets: showdownTeam(t, res.detail), reg: t.regulationId })),
+    ...Object.entries(LAB_TEAMS).map(([label, sets]) => ({ label, sets, reg: DEFAULT_REGULATION_ID })),
+    { label: "랜덤 파티", random: true, reg: DEFAULT_REGULATION_ID },
+    ...readSavedTeams().filter(t => BATTLE_REGULATIONS[t.regulationId]).map(t => ({ label: `저장: ${t.name}`, sets: showdownTeam(t, res.detail), reg: t.regulationId })),
   ], [res]);
   const teamOptions = teams.map((t, i) => ({ value: String(i), label: t.label }));
   const [format, setFormat] = useState("doubles");
@@ -150,7 +151,7 @@ function Lab({ res, say, go }) {
     chosen: openFor(L.battle, seatSide) || !out.request[seatSide] || out.request[seatSide].wait ? null : "chosen",
     log: L.logs[seatSide].join("\n"),
   };
-  const waitingRow = { regulation: "m-c", format_id: formatId("m-c", format), kind: screen === "대기 (공식)" ? "official" : "friendly" };
+  const waitingRow = { regulation: DEFAULT_REGULATION_ID, format_id: formatId(DEFAULT_REGULATION_ID, format), kind: screen === "대기 (공식)" ? "official" : "friendly" };
 
   return (
     <div className="bt-page">
@@ -162,7 +163,7 @@ function Lab({ res, say, go }) {
       </Question>
       {screen === "기술" ? <MoveBench res={res} /> : <>
       {screen !== "배틀"
-        ? <Waiting row={{ ...waitingRow, p1_name: "실험실", created_at: new Date(Date.now() - 42000).toISOString() }} res={res} team={{ id: "lab", name: "견본 A", regulationId: "m-c", members: LAB_TEAMS["견본 A"].map(s => ({ pokemonName: s.species, pokemonId: s.species.toLowerCase().replace(/[^a-z0-9]/g, "") })) }} onShare={() => say?.("실험실: 링크 공유")} onCancel={() => say?.("실험실: 대기 취소")} />
+        ? <Waiting row={{ ...waitingRow, p1_name: "실험실", created_at: new Date(Date.now() - 42000).toISOString() }} res={res} team={{ id: "lab", name: "견본 A", regulationId: DEFAULT_REGULATION_ID, members: LAB_TEAMS["견본 A"].map(s => ({ pokemonName: s.species, pokemonId: s.species.toLowerCase().replace(/[^a-z0-9]/g, "") })) }} onShare={() => say?.("실험실: 링크 공유")} onCancel={() => say?.("실험실: 대기 취소")} />
         : row
         ? <Arena key={`${row.id}-${seat}`} row={row} view={view} seat={seatSide ? { side: seatSide } : null} res={res} onView={() => {}} onShare={() => say?.("실험실: 링크 공유")} go={go} api={api} />
         : <Empty title="배틀을 열어 주세요." desc="아래에서 형식과 두 팀을 고르고 새 배틀을 누르면 시작합니다." />}
