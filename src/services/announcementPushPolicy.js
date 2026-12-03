@@ -10,6 +10,13 @@ export function pushMode({ connected, hasPush, ios, standalone }) {
   return ios && !standalone ? "install" : "unsupported";
 }
 
+// 구 GitHub Pages 도메인(iambin2.github.io)에서는 푸시 구독을 받지 않는다(커스텀 도메인 이전 뒤 중복 알림 방지).
+export function isLegacyPushOrigin(origin) {
+  if (!origin) return false;
+  try { return new URL(origin).hostname.endsWith(".github.io"); }
+  catch { return false; }
+}
+
 /* 알림 종류(docs/PUSH.md), 알림 화면의 판에 이 차례로 선다. personal: 구글 계정에 이어진 기기에만 오는 것. group: 판의 칸 아래 회색 줄.
    이름은 docs/db/push_kinds.sql 의 push_subscriptions_kinds 와 같아야 한다(tests/announcementPushPolicy.test.mjs). */
 // label and group read the language when they are drawn

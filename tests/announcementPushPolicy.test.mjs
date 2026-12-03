@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PUSH_KINDS, inboxDays, kindLabel, pushMode, toggleKind, unreadCount } from "../src/services/announcementPushPolicy.js";
+import { PUSH_KINDS, inboxDays, isLegacyPushOrigin, kindLabel, pushMode, toggleKind, unreadCount } from "../src/services/announcementPushPolicy.js";
 
 const phone = { connected: true, hasPush: false, ios: false, standalone: false };
 
@@ -54,4 +54,12 @@ test("the inbox groups by the day in Seoul and lights what came after the last l
   assert.equal(unreadCount(items, "2026-11-18T05:00:00Z"), 2);
   assert.equal(unreadCount(items, null), 3);
   assert.equal(kindLabel("record"), "도전의 탑 신기록");
+});
+
+test("legacy github.io origins are blocked from push subscription", () => {
+  assert.equal(isLegacyPushOrigin("https://iambin2.github.io"), true);
+  assert.equal(isLegacyPushOrigin("https://foo.github.io"), true);
+  assert.equal(isLegacyPushOrigin("https://league.pokeyonsei.com"), false);
+  assert.equal(isLegacyPushOrigin("http://localhost:5173"), false);
+  assert.equal(isLegacyPushOrigin(""), false);
 });

@@ -1613,9 +1613,7 @@
   "준우승||Runner-up count": "2nd",
   "내 전적": "My record",
   "나에게만 보입니다.": "Only you can see this.",
-  "승": "Wins",
   "판": "",
-  "패": "Losses",
   "승률": "Win rate",
   "자주 만난 상대": "Frequent opponents",
   "게임 {0}:{1}": "Games {0}–{1}",
@@ -1993,5 +1991,6 @@
   "{0}~{1}||range": "{0}–{1}",
   "{0}~{1}%||range": "{0}–{1}%",
   "공식 경기||count label": "Official matches",
-  "전적": "Record"
+  "전적": "Record",
+  "공식 주소(league.pokeyonsei.com)에서 알림을 켜 주세요.": "Turn on alerts at the official address (league.pokeyonsei.com)."
 }

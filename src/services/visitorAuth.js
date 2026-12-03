@@ -5,14 +5,18 @@
 
 import { setAccountToken, supa } from "../storage.js";
 import { t } from "../i18n/t.js";
+import { buildGoogleOidcUrl, parseOidcCallback, randomToken, safeReturnUrl, sha256Hex } from "./googleOidc.js";
 
 const URL_BASE = String(import.meta.env?.VITE_SUPABASE_URL || "").replace(/\/?$/, "/");
 const KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY || "";
+const GOOGLE_CLIENT_ID = String(import.meta.env?.VITE_GOOGLE_CLIENT_ID || "").trim();
 const STORE = "ypl-visitor-session";
 // a link asked for before the sign-in, made once the visitor is back
 const PENDING = "ypl-visitor-link";
 // the application form the visitor left for Google, opened again once they are back
 const PENDING_FORM = "ypl-visitor-form";
+// one-shot OIDC nonce/state/return path held in sessionStorage across the redirect to Google
+const OIDC_KEY = "ypl-google-oidc";
 
 const enabled = () => Boolean(URL_BASE.length > 1 && KEY);
 export const accountsEnabled = enabled;
@@ -22,28 +26,79 @@ const announce = () => { if (typeof window !== "undefined") window.dispatchEvent
 const read = key => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
 const write = (key, value) => { try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); } catch { /* the next sign-in asks again */ } };
 
-// called once as the app starts: a return from Google leaves its tokens after # in the address
+const readSession = key => { try { return JSON.parse(sessionStorage.getItem(key) || "null"); } catch { return null; } };
+const writeSession = (key, value) => { try { value == null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* fall back to Supabase OAuth */ } };
+
+// called once as the app starts: a return from Google leaves its tokens after # in the address.
+// returns a Promise only when exchanging a direct Google OIDC id_token with Supabase; null otherwise.
 export function captureVisitorSession() {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") return null;
+  const hash = window.location.hash;
+  if (!hash) return null;
+
+  const oidc = readSession(OIDC_KEY);
+  const cleanTo = oidc?.back || (window.location.pathname + window.location.search);
+
   /* a sign-in refused or failed comes back with error= after #: the name or the form that was asked for before the trip is let go
      (2026-11-10: it stayed armed, so a later sign-in sent the link request with no key pressed), and the address is cleaned */
-  if (/[#&]error=/.test(window.location.hash)) {
-    write(PENDING, null); write(PENDING_FORM, null);
-    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    return;
+  if (/[#&]error=/.test(hash)) {
+    write(PENDING, null); write(PENDING_FORM, null); writeSession(OIDC_KEY, null);
+    window.history.replaceState(window.history.state, "", cleanTo);
+    return null;
   }
-  if (!window.location.hash.includes("access_token=")) return;
-  const params = new URLSearchParams(window.location.hash.slice(1));
+
+  // direct Google OIDC return (#id_token=...): exchange for a Supabase session without exposing supabase.co to Google
+  if (hash.includes("id_token=")) {
+    writeSession(OIDC_KEY, null);
+    window.history.replaceState(window.history.state, "", cleanTo);
+    const parsed = parseOidcCallback(hash, oidc?.state);
+    if (!parsed?.idToken || !oidc?.nonce || !enabled()) {
+      write(PENDING, null); write(PENDING_FORM, null);
+      return null;
+    }
+    return fetch(`${URL_BASE}auth/v1/token?grant_type=id_token`, {
+      method: "POST",
+      headers: { apikey: KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "google", id_token: parsed.idToken, nonce: oidc.nonce }),
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(next => {
+        if (next?.access_token && next?.refresh_token) {
+          write(STORE, { access: next.access_token, refresh: next.refresh_token, until: Date.now() + (Number(next.expires_in) || 3600) * 1000 - 60000 });
+          announce();
+        } else {
+          write(PENDING, null); write(PENDING_FORM, null);
+        }
+      })
+      .catch(() => { write(PENDING, null); write(PENDING_FORM, null); });
+  }
+
+  if (!hash.includes("access_token=")) return null;
+  const params = new URLSearchParams(hash.slice(1));
   const access = params.get("access_token"), refresh = params.get("refresh_token");
   if (access && refresh) write(STORE, { access, refresh, until: Date.now() + (Number(params.get("expires_in")) || 3600) * 1000 - 60000 });
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  return null;
 }
 
 // back: where Google returns (the trainer's sheet, so the link is asked for as soon as the visitor is back)
-export function signInWithGoogle(linkName = "", back = window.location.href.split("#")[0], form = "") {
+export async function signInWithGoogle(linkName = "", back = window.location.href.split("#")[0], form = "") {
   if (!enabled()) return;
   write(PENDING, linkName ? { name: linkName } : null);
   write(PENDING_FORM, form || null);
+  if (GOOGLE_CLIENT_ID && typeof crypto !== "undefined" && crypto.subtle) {
+    try {
+      const nonce = randomToken(24);
+      const state = randomToken(16);
+      const hashedNonce = await sha256Hex(nonce);
+      const redirectUri = `${window.location.origin}/`;
+      writeSession(OIDC_KEY, { nonce, state, back: safeReturnUrl(back, window.location.origin) });
+      window.location.assign(buildGoogleOidcUrl({ clientId: GOOGLE_CLIENT_ID, redirectUri, hashedNonce, state }));
+      return;
+    } catch {
+      writeSession(OIDC_KEY, null);
+    }
+  }
   window.location.assign(`${URL_BASE}auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`);
 }
 

@@ -1,5 +1,5 @@
 import { invokeFunction, supa } from "../storage.js";
-import { pushMode } from "./announcementPushPolicy.js";
+import { isLegacyPushOrigin, pushMode } from "./announcementPushPolicy.js";
 import { visitorToken } from "./visitorAuth.js";
 import { t } from "../i18n/t.js";
 
@@ -30,9 +30,22 @@ async function rpc(name, args) {
 }
 
 async function saveSubscription(subscription) {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  if (isLegacyPushOrigin(origin)) {
+    await subscription.unsubscribe().catch(() => {});
+    return;
+  }
   const { endpoint, keys } = subscription.toJSON();
-  try { await rpc("save_push_subscription", { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth }); }
-  catch { throw new Error(t("알림을 등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")); }
+  const base = { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth };
+  try {
+    await rpc("save_push_subscription", origin ? { ...base, p_origin: origin } : base)
+      .catch(error => {
+        if (origin && (error.status === 404 || error.code === "PGRST202")) return rpc("save_push_subscription", base);
+        throw error;
+      });
+  } catch {
+    throw new Error(t("알림을 등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요."));
+  }
 }
 
 const browserSubscription = async () => (await navigator.serviceWorker.getRegistration(SCOPE))?.pushManager.getSubscription() ?? null;
@@ -48,6 +61,9 @@ export async function isPushOn() {
 export const pushOnHere = () => browserSubscription().then(s => Boolean(s), () => false);
 
 export async function enablePush() {
+  if (typeof window !== "undefined" && isLegacyPushOrigin(window.location.origin)) {
+    throw new Error(t("공식 주소(league.pokeyonsei.com)에서 알림을 켜 주세요."));
+  }
   if (await Notification.requestPermission() !== "granted") throw new Error(t("브라우저 설정에서 이 사이트의 알림을 허용해 주세요."));
   await navigator.serviceWorker.register(`${SCOPE}sw.js`);
   const { pushManager } = await navigator.serviceWorker.ready;

@@ -456,6 +456,27 @@ try {
     assert.deepEqual([...(await settings("fresh")).kinds].sort(), all);
   });
 
+  // docs/db/push_origin.sql: drop legacy github.io subscriptions (created before custom domain or github.io origin) and record origin
+  const originSql = readFileSync("docs/db/push_origin.sql", "utf8");
+  await pg.exec("reset role");
+  await q("update public.push_subscriptions set created_at = '2026-11-01T00:00:00Z' where endpoint = $1", [EP("old")]);
+  await pg.exec(originSql); await pg.exec(originSql);
+  await check("push_origin drops pre-migration github.io rows, blocks github.io saves, and records league.pokeyonsei.com", async () => {
+    assert.equal(await settings("old"), null, "pre-domain-migration subscription is removed");
+    assert.ok(await settings("fresh"), "post-domain-migration subscription stays");
+    await as("anon");
+    await q("select public.save_push_subscription($1, 'key', 'auth', 'https://iambin2.github.io')", [EP("legacy-gh")]);
+    assert.equal(await settings("legacy-gh"), null, "github.io origin is never saved");
+    await q("select public.save_push_subscription($1, 'key', 'auth', 'https://league.pokeyonsei.com')", [EP("custom-ok")]);
+    await pg.exec("reset role");
+    assert.equal((await one("select origin from public.push_subscriptions where endpoint = $1", [EP("custom-ok")])).origin, "https://league.pokeyonsei.com");
+    // 3-arg backward compatibility still works and keeps existing origin
+    await as("anon");
+    await q("select public.save_push_subscription($1, 'key2', 'auth2')", [EP("custom-ok")]);
+    await pg.exec("reset role");
+    assert.equal((await one("select origin from public.push_subscriptions where endpoint = $1", [EP("custom-ok")])).origin, "https://league.pokeyonsei.com");
+  });
+
   console.log(`\n${checks} checks passed`);
 } catch (error) {
   console.error(`FAIL: ${error.message}`);

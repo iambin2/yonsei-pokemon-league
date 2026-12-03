@@ -1,6 +1,15 @@
 // 알림만 맡는다. fetch를 가로채지 않으므로 캐시도, 배포 새로고침(version.json)과의 충돌도 없다.
 // 같은 주소의 알림은 tag로 하나만 남는다(같은 공지를 고쳐 다시 알려도 쌓이지 않는다, 2026-11-22).
 self.addEventListener("push", event => {
+  // 구 GitHub Pages 도메인(iambin2.github.io)에서 남은 서비스 워커는 알림을 띄우지 않고 스스로 해제한다.
+  if (self.location.hostname.endsWith(".github.io")) {
+    event.waitUntil((async () => {
+      const sub = await self.registration.pushManager.getSubscription().catch(() => null);
+      if (sub) await sub.unsubscribe().catch(() => {});
+      await self.registration.unregister().catch(() => {});
+    })());
+    return;
+  }
   const { title, body, url } = event.data.json();
   event.waitUntil(self.registration.showNotification(title, { body, icon: "icon-192.png", tag: url || undefined, data: { url } }));
 });

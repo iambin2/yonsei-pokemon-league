@@ -98,13 +98,15 @@ class AppBoundary extends Component {
 document.addEventListener("load", e => { if (e.target.matches?.('img[src*="/sprites/pokemon/"]:not(.mon)')) centreInk(e.target); }, true);
 
 // a return from Google sign-in leaves its tokens after # in the address: kept on the device and cleared from the address first
-captureVisitorSession();
+const sessionReady = captureVisitorSession();
 watchErrors();
 watchEnter();
-ReactDOM.createRoot(document.getElementById("root")).render(
+const mount = () => ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     {isUnknownPath(window.location.pathname, import.meta.env.BASE_URL) || isUnknownView(window.location.search)
       ? <StatusPage title={() => t("페이지를 찾을 수 없습니다.")} desc={() => t("삭제되었거나 주소가 잘못되었습니다.")} />
       : <AppBoundary><App /></AppBoundary>}
   </React.StrictMode>
 );
+if (sessionReady) sessionReady.finally(mount);
+else mount();
