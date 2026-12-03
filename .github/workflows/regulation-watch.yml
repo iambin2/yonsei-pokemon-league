@@ -1,10 +1,16 @@
 name: Watch and auto-rollover regulation
 
 # Checks Pokémon Showdown daily for a new Champions regulation (e.g. M-E).
-# When detected, updates regulations.json, @pkmn/sim, Champions data, Korean battle info,
-# sample sets, PokeOS media assets, 도전의 탑 tiers, and battle engine bundle.
-# If npm test and npm run build pass, opens a PR and merges it automatically so
-# deploy.yml and functions.yml publish the updated site and battle function.
+# When detected, runs the full rollover pipeline:
+#   1. Upgrades @pkmn/sim & @pkmn/mods if a newer version is on npm
+#   2. Refreshes Showdown/PokeAPI data, Korean battle info, Korean item/move/Mega Stone names, and move-fx animations
+#   3. Updates src/data/regulations.json with exact live Champions learnsets
+#   4. Generates role-aware sample sets for new Pokémon and upgrades existing sets for newly unlocked items/Megas
+#   5. Measures all sample sets from zero via self-play simulation and rebuilds 6 balanced 도전의 탑 tiers
+#   6. Fetches any missing PokeOS sprites/cries and recomputes ink/loudness metrics
+#   7. Runs npm run build:battle, npm test, and npm run build
+#   8. Opens a PR, squash-merges it to main, and invokes deploy.yml + functions.yml via workflow_call
+#      (bypassing GitHub's restriction that GITHUB_TOKEN merges do not recursively trigger push workflows)
 on:
   schedule:
     - cron: "0 0 * * *" # Daily 09:00 KST
@@ -14,6 +20,8 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: regulation-watch
@@ -22,6 +30,9 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
+    timeout-minutes: 240
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,7 +56,10 @@ jobs:
           echo "nextShort=$NEXT_SHORT" >> "$GITHUB_OUTPUT"
 
       - if: steps.detect.outputs.upToDate == 'false' && steps.detect.outputs.ready == 'true'
-        name: Roll over regulation data, samples, tiers, and battle engine
+        name: Roll over regulation data, samples, zero-prior tiers, and battle engine
+        env:
+          ROLLOVER_SIM_GAMES: "3000"
+          ROLLOVER_SIM_MS: "10"
         run: node scripts/auto-rollover-regulation.mjs
 
       - if: steps.detect.outputs.upToDate == 'false' && steps.detect.outputs.ready == 'true'
@@ -75,6 +89,7 @@ jobs:
           npm run build
 
       - if: steps.detect.outputs.upToDate == 'false' && steps.detect.outputs.ready == 'true'
+        id: merge
         name: Commit, open PR, and auto-merge to main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -85,20 +100,33 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
-          git add package.json package-lock.json src/data/ scripts/move-anims.mjs public/sprites/ public/cries/ src/pages/battle/cryLevels.js supabase/functions/battle/engine.bundle.mjs
-          git commit -m "chore(data): 레귤레이션 ${NEXT_SHORT} 자동 전환 및 데이터 갱신" -m "문제 인식: Showdown에 새 포켓몬 챔피언스 레귤레이션 ${NEXT_SHORT}가 출시되었습니다." -m "사고 과정: detect-regulation과 auto-rollover-regulation으로 포켓몬 풀, 도구, 기술, 샘플 세트, 도전의 탑 티어, 미디어 자산과 배틀 엔진 번들을 갱신하고 전체 테스트와 빌드를 통과했습니다." -m "기획 방향성: 새 레귤레이션 전환 시 수동 개입 없이 사이트와 배틀 함수가 일관되게 최신 규정을 반영합니다." -m "프롬프트 (사용자 지시): 새 레귤레이션 전환 자동 감지 및 자동 머지 워크플로 실행"
+          git add package.json package-lock.json src/data/ scripts/move-anims.mjs public/sprites/ public/cries/ src/pages/battle/cryLevels.js
+          git commit -m "chore(data): 레귤레이션 ${NEXT_SHORT} 자동 전환 및 데이터 갱신" -m "문제 인식: Showdown에 새 포켓몬 챔피언스 레귤레이션 ${NEXT_SHORT}가 출시되었습니다." -m "사고 과정: detect-regulation과 auto-rollover-regulation으로 포켓몬 풀, 도구, live 기술폭, 한글 매핑, 신규 및 기존 샘플, 제로 베이스 도전의 탑 6티어, 미디어 자산과 배틀 엔진을 갱신하고 전체 테스트와 빌드를 통과했습니다." -m "기획 방향성: 새 레귤레이션 전환 시 수동 개입 없이 사이트와 배틀 함수가 일관되게 최신 규정을 반영합니다." -m "프롬프트 (사용자 지시): 새 레귤레이션 전환 자동 감지, 제로 베이스 티어 재설계 및 자동 배포 워크플로 실행"
           git push --force origin "$BRANCH"
           PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
           if [ -z "$PR_NUM" ]; then
             gh pr create --base main --head "$BRANCH" \
               --title "chore(data): 레귤레이션 ${NEXT_SHORT} 자동 전환" \
-              --body "Showdown에서 새 레귤레이션 ${NEXT_SHORT}를 감지해 매니페스트, 데이터, 샘플, 도전의 탑 티어, 미디어, 배틀 엔진을 갱신했고 npm test와 npm run build를 모두 통과했습니다."
+              --body "Showdown에서 새 레귤레이션 ${NEXT_SHORT}를 감지해 매니페스트, 데이터, 한글 매핑, 신규/기존 샘플, 제로 베이스 도전의 탑 티어, 미디어, 배틀 엔진을 갱신했고 npm test와 npm run build를 모두 통과했습니다."
             PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
           fi
           gh pr merge "$PR_NUM" --squash --delete-branch
+          echo "merged=true" >> "$GITHUB_OUTPUT"
 
       - if: always()
         uses: ./.github/actions/alert
         with:
           status: ${{ job.status }}
           discord_webhook: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
+
+  deploy_site:
+    needs: watch
+    if: needs.watch.outputs.merged == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+
+  deploy_functions:
+    needs: watch
+    if: needs.watch.outputs.merged == 'true'
+    uses: ./.github/workflows/functions.yml
+    secrets: inherit

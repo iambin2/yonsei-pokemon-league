@@ -17,6 +17,7 @@ on:
       - "scripts/oldLearnsets.mjs"
       - "package-lock.json"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -34,6 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_call' && 'main' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc

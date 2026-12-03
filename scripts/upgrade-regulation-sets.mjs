@@ -1,8 +1,10 @@
-// Upgrades existing inherited sample sets in src/data/random-sets.json when a new
-// regulation unlocks stronger signature items (Toxic Orb, Flame Orb, Assault Vest,
-// Choice Band, Choice Specs, new Mega Stones) that fit a species better than its old set.
+// Rule-driven upgrader for existing inherited sample sets in src/data/random-sets.json
+// whenever a new regulation unlocks new Mega Stones or signature competitive items
+// (Toxic Orb, Flame Orb, Assault Vest, Choice Band, Choice Specs).
 //
-// Every upgraded/added set is validated by engine.mjs validateTeam() and scripts/check-sets.mjs faults().
+// Works generically for ANY future regulation without requiring hardcoded species lists.
+// Every upgraded/added set is verified by validateTeam() and scripts/check-sets.mjs faults().
+//
 // Usage:
 //   node scripts/upgrade-regulation-sets.mjs [--reg m-d] [--dry-run]
 import { readFileSync, writeFileSync } from "node:fs";
@@ -11,12 +13,12 @@ import { toID } from "@pkmn/sim";
 import { DEFAULT_REGULATION_ID } from "../src/data/teamBuilderRegulations.js";
 import { dexFor, formatId, validateTeam } from "../supabase/functions/battle/engine.mjs";
 import { faults } from "./check-sets.mjs";
+import { generateMegaSet } from "./fill-missing-samples.mjs";
 
 const RANDOM_SETS_PATH = new URL("../src/data/random-sets.json", import.meta.url);
 const MANIFEST_PATH = new URL("../src/data/regulations.json", import.meta.url);
 
-// Species-specific signature upgrades when specific items become legal in a regulation.
-// Each entry only activates if `requiresItem` is newly legal in the target regulation.
+// High-impact curated overrides when specific items unlock
 const SIGNATURE_UPGRADES = {
   Gliscor: {
     requiresItem: "toxicorb",
@@ -71,11 +73,6 @@ const SIGNATURE_UPGRADES = {
   },
 };
 
-// Generic rule-based upgrades for existing 4-attack sets when Assault Vest / Choice Band / Choice Specs unlock.
-const AV_CANDIDATES = new Set(["Rillaboom", "Archaludon", "Goodra-Hisui", "Kingambit", "Primarina", "Incineroar", "Tyranitar", "Metagross"]);
-const BAND_CANDIDATES = new Set(["Palafin", "Baxcalibur", "Garchomp", "Cinderace", "Meowscarada"]);
-const SPECS_CANDIDATES = new Set(["Dragapult", "Hydreigon", "Inteleon", "Gengar", "Chandelure"]);
-
 function isLegal(formatid, species, set, kind) {
   const errs = validateTeam(formatid, [{
     name: "", species, ability: set.ability, item: set.items[0],
@@ -88,19 +85,49 @@ function isAllAttacks(dex, set) {
   return set.moves.every(m => dex.moves.get(m).category !== "Status");
 }
 
-export function upgradeRegulationSets(data, reg = DEFAULT_REGULATION_ID) {
-  const manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
+export function upgradeRegulationSets(data, reg = DEFAULT_REGULATION_ID, manifestOverride = null) {
+  const manifest = manifestOverride || JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
   const addedItems = new Set((manifest.regulations[reg]?.addedItems || []).map(toID));
   const changes = [];
-  if (!data[reg]) return changes;
+  if (!data[reg] || !addedItems.size) return changes;
 
   for (const kind of ["singles", "doubles"]) {
     const formatid = formatId(reg, kind);
     const dex = dexFor(formatid);
     const list = data[reg][kind] || [];
 
+    // Index newly unlocked Mega Stones by their base species ID
+    const newMegaStonesBySpecies = new Map();
+    for (const itemId of addedItems) {
+      const it = dex.items.get(itemId);
+      if (it.exists && it.megaStone) {
+        for (const baseName of Object.keys(it.megaStone)) {
+          const id = toID(baseName);
+          const arr = newMegaStonesBySpecies.get(id) || [];
+          arr.push(it.name);
+          newMegaStonesBySpecies.set(id, arr);
+        }
+      }
+    }
+
     for (const entry of list) {
-      // 1. Signature upgrades (e.g. Toxic Orb Gliscor, Flame Orb Conkeldurr, Choice Specs Gholdengo)
+      const sp = dex.species.get(entry.species);
+      if (!sp.exists) continue;
+      const existingItems = new Set(entry.sets.map(s => toID(s.items[0])));
+
+      // 1. Newly unlocked Mega Stones for existing species (works automatically for any future M-E+ Mega!)
+      const stones = newMegaStonesBySpecies.get(sp.id) || [];
+      for (const stone of stones) {
+        if (existingItems.has(toID(stone))) continue;
+        const megaSet = generateMegaSet(sp, stone, formatid, kind);
+        if (megaSet && isLegal(formatid, entry.species, megaSet, kind)) {
+          entry.sets.unshift(megaSet);
+          existingItems.add(toID(stone));
+          changes.push(`${reg}/${kind} ${entry.species}: added newly unlocked Mega set (${stone})`);
+        }
+      }
+
+      // 2. Signature curated overrides
       const sig = SIGNATURE_UPGRADES[entry.species];
       if (sig && sig[kind] && addedItems.has(toID(sig.requiresItem))) {
         const validNew = sig[kind].filter(s => isLegal(formatid, entry.species, s, kind));
@@ -109,10 +136,10 @@ export function upgradeRegulationSets(data, reg = DEFAULT_REGULATION_ID) {
             entry.sets = validNew;
             changes.push(`${reg}/${kind} ${entry.species}: replaced with ${validNew.map(s => s.items[0]).join(", ")}`);
           } else {
-            const existingItems = new Set(entry.sets.map(s => toID(s.items[0])));
             for (const s of validNew) {
               if (!existingItems.has(toID(s.items[0]))) {
                 entry.sets.unshift(s);
+                existingItems.add(toID(s.items[0]));
                 changes.push(`${reg}/${kind} ${entry.species}: added ${s.items[0]}`);
               }
             }
@@ -120,34 +147,40 @@ export function upgradeRegulationSets(data, reg = DEFAULT_REGULATION_ID) {
         }
       }
 
-      // 2. Generic 4-attack item upgrades (Assault Vest / Choice Band / Choice Specs)
+      // 3. Rule-driven stat/role upgrades for newly unlocked Assault Vest / Choice Band / Choice Specs
       const nonYpl = entry.sets.filter(s => !s.ypl);
-      if (addedItems.has("assaultvest") && AV_CANDIDATES.has(entry.species)) {
+      const bs = sp.baseStats;
+      const bulkSum = bs.hp + bs.def + bs.spd;
+
+      if (addedItems.has("assaultvest") && bulkSum >= 245 && Math.max(bs.atk, bs.spa) >= 95 && !existingItems.has("assaultvest")) {
         const target = nonYpl.find(s => !s.mega && isAllAttacks(dex, s) && !["Choice Scarf", "Choice Band", "Choice Specs", "Assault Vest"].includes(s.items[0]));
         if (target) {
           const upgraded = { ...target, items: ["Assault Vest"] };
           if (isLegal(formatid, entry.species, upgraded, kind)) {
             target.items = ["Assault Vest"];
+            existingItems.add("assaultvest");
             changes.push(`${reg}/${kind} ${entry.species}: upgraded 4-attack set -> Assault Vest`);
           }
         }
       }
-      if (addedItems.has("choiceband") && BAND_CANDIDATES.has(entry.species)) {
+      if (addedItems.has("choiceband") && bs.atk >= 110 && !existingItems.has("choiceband")) {
         const target = nonYpl.find(s => !s.mega && isAllAttacks(dex, s) && s.moves.every(m => dex.moves.get(m).category === "Physical") && !["Choice Scarf", "Choice Band", "Assault Vest"].includes(s.items[0]));
         if (target) {
           const upgraded = { ...target, items: ["Choice Band"] };
           if (isLegal(formatid, entry.species, upgraded, kind)) {
             target.items = ["Choice Band"];
+            existingItems.add("choiceband");
             changes.push(`${reg}/${kind} ${entry.species}: upgraded physical 4-attack set -> Choice Band`);
           }
         }
       }
-      if (addedItems.has("choicespecs") && SPECS_CANDIDATES.has(entry.species)) {
+      if (addedItems.has("choicespecs") && bs.spa >= 110 && !existingItems.has("choicespecs")) {
         const target = nonYpl.find(s => !s.mega && isAllAttacks(dex, s) && s.moves.filter(m => dex.moves.get(m).category === "Special").length >= 3 && !["Choice Scarf", "Choice Specs", "Assault Vest"].includes(s.items[0]));
         if (target) {
           const upgraded = { ...target, items: ["Choice Specs"] };
           if (isLegal(formatid, entry.species, upgraded, kind)) {
             target.items = ["Choice Specs"];
+            existingItems.add("choicespecs");
             changes.push(`${reg}/${kind} ${entry.species}: upgraded special 4-attack set -> Choice Specs`);
           }
         }

@@ -90,9 +90,10 @@ async function main() {
     run(npmCmd, ["install"]);
   }
 
-  // 2. Refresh Champions data & Korean battle info from Showdown/PokeAPI first
+  // 2. Refresh Champions data, Korean battle info, and Korean item/move localization from Showdown/PokeAPI first
   run(npmCmd, ["run", "data:champions"]);
   run(npmCmd, ["run", "data:battle-info"]);
+  run(process.execPath, ["scripts/sync-localization-ko.mjs"]);
 
   // 2b. Ensure any newly learnable Champions moves have staging scripts in move-anims.mjs & move-fx.json
   const { ANIMS } = await import("./move-anims.mjs");
