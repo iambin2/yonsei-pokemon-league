@@ -165,6 +165,19 @@ function tune(set, threats, doubles) {
   }
   // what is left (every room full) goes back where the ladder had it
   for (const st of [...used, "def", "spd"]) { const add = Math.min((st === "def" || st === "spd" ? 32 : set.evs[st] || 0) - draft.evs[st], left); if (add > 0) { draft.evs[st] += add; left -= add; } }
+  // Belly Drum cuts exactly floor(maxHP / 2), so level-50 HP must be even to trigger 50% berries cleanly.
+  if (set.moves.includes("Belly Drum")) {
+    const hp50 = Math.floor((2 * base.hp + 31) / 2) + 60 + draft.evs.hp;
+    if (hp50 % 2 !== 0) {
+      if (draft.evs.hp < 32) {
+        const donor = ["def", "spd", "spe", "atk", "spa"].find(st => draft.evs[st] > 0);
+        if (donor) { draft.evs.hp += 1; draft.evs[donor] -= 1; }
+      } else {
+        const target = ["def", "spd", "spe"].find(st => draft.evs[st] < 32);
+        if (target) { draft.evs.hp -= 1; draft.evs[target] += 1; }
+      }
+    }
+  }
   return draft.evs;
 }
 

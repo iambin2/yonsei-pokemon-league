@@ -4,20 +4,18 @@
 //
 // Existing species in random-sets.json are never overwritten. Only missing legal species are filled.
 // Usage:
-//   npm run data:fill-samples [-- --reg m-c --dry-run]
+//   npm run data:fill-samples [-- --reg m-d --inherit m-c --dry-run]
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Dex, toID } from "@pkmn/sim";
-import * as champions from "@pkmn/mods/champions";
+import { toID } from "@pkmn/sim";
 import { DEFAULT_REGULATION_ID } from "../src/data/teamBuilderRegulations.js";
-import { formatId, validateTeam } from "../supabase/functions/battle/engine.mjs";
-import { faults } from "./check-sets.mjs";
+import { dexFor, formatId, validateTeam } from "../supabase/functions/battle/engine.mjs";
+import { faults, hpAt50 } from "./check-sets.mjs";
 
 const RANDOM_SETS_PATH = new URL("../src/data/random-sets.json", import.meta.url);
-const dex = Dex.mod("champions", champions);
 
-const CANDIDATE_ITEMS = ["Sitrus Berry", "Life Orb", "Focus Sash", "Leftovers", "Lum Berry", "Rocky Helmet", "Expert Belt"];
-const STATUS_POOL = ["protect", "recover", "roost", "slackoff", "willowisp", "thunderwave", "toxic", "swordsdance", "nastyplot", "calmmind", "uturn", "voltswitch"];
+const CANDIDATE_ITEMS = ["Sitrus Berry", "Life Orb", "Focus Sash", "Leftovers", "Assault Vest", "Choice Scarf", "Choice Band", "Choice Specs", "Lum Berry", "Rocky Helmet", "Expert Belt"];
+const STATUS_POOL = ["protect", "recover", "roost", "slackoff", "willowisp", "thunderwave", "toxic", "swordsdance", "nastyplot", "calmmind", "dragondance", "uturn", "voltswitch", "flipturn", "partingshot", "taunt", "encore"];
 const SKIP_MOVES = new Set(["focuspunch", "lastresort", "dreameater", "belch", "selfdestruct", "explosion", "mistyexplosion", "finalgambit", "healingwish", "lunarblessing", "memento", "synchronoise", "storedpower", "weatherball", "solarbeam", "solarblade", "sleeptalk", "acrobatics"]);
 
 function isLegalSet(formatid, speciesName, set) {
@@ -33,7 +31,23 @@ function isLegalSet(formatid, speciesName, set) {
   }]);
 }
 
+export function ensureBellyDrumEvenHp(speciesName, moves, evs) {
+  if (!moves?.includes("Belly Drum") || !evs) return evs;
+  const copy = { ...evs };
+  const hp = hpAt50(speciesName, copy);
+  if (hp == null || hp % 2 === 0) return copy;
+  if ((copy.hp || 0) < 32) {
+    const donor = ["def", "spd", "spe", "atk", "spa"].find(st => (copy[st] || 0) > 0);
+    if (donor) { copy.hp = (copy.hp || 0) + 1; copy[donor] -= 1; }
+  } else {
+    const target = ["def", "spd", "spe"].find(st => (copy[st] || 0) < 32);
+    if (target) { copy.hp -= 1; copy[target] = (copy[target] || 0) + 1; }
+  }
+  return copy;
+}
+
 export function generateFallbackSet(species, formatid, kind = "singles") {
+  const dex = dexFor(formatid);
   const baseOf = dex.species.get(species.baseSpecies);
   const learnset = dex.species.getLearnsetData(species.id)?.learnset || dex.species.getLearnsetData(baseOf.id)?.learnset || {};
   const moveIds = Object.keys(learnset);
@@ -72,9 +86,18 @@ export function generateFallbackSet(species, formatid, kind = "singles") {
   }
   if (!chosenMoves.length) return null;
 
+  const finalMoves = chosenMoves.slice(0, 4);
+  const finalEvs = ensureBellyDrumEvenHp(species.name, finalMoves, evs);
+
+  // Prefer the species' own Mega Stone if legal in this regulation.
+  const megaStones = dex.items.all()
+    .filter(it => it.exists && !it.isNonstandard && it.megaStone && Object.keys(it.megaStone).some(k => toID(k) === species.id || toID(k) === baseOf.id))
+    .map(it => it.name);
+  const itemsToTry = [...megaStones, ...CANDIDATE_ITEMS];
+
   for (const ability of abilities) {
-    for (const item of CANDIDATE_ITEMS) {
-      const candidate = { weight: 1, ability, items: [item], moves: chosenMoves.slice(0, 4), nature, evs };
+    for (const item of itemsToTry) {
+      const candidate = { weight: 1, ability, items: [item], moves: finalMoves, nature, evs: finalEvs };
       if (isLegalSet(formatid, species.name, candidate) && faults(species.name, candidate, kind).length === 0) {
         return candidate;
       }
@@ -83,12 +106,17 @@ export function generateFallbackSet(species, formatid, kind = "singles") {
   return null;
 }
 
-export function fillMissingSamples(data, reg = DEFAULT_REGULATION_ID) {
+export function fillMissingSamples(data, reg = DEFAULT_REGULATION_ID, { inheritFrom = null } = {}) {
   const added = [];
-  if (!data[reg]) data[reg] = { singles: [], doubles: [] };
+  if (!data[reg]) {
+    data[reg] = inheritFrom && data[inheritFrom]
+      ? structuredClone(data[inheritFrom])
+      : { singles: [], doubles: [] };
+  }
 
   for (const kind of ["singles", "doubles"]) {
     const formatid = formatId(reg, kind);
+    const dex = dexFor(formatid);
     const list = (data[reg][kind] ||= []);
     const existing = new Set(list.map(entry => toID(entry.species)));
 
@@ -111,20 +139,20 @@ export function fillMissingSamples(data, reg = DEFAULT_REGULATION_ID) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const argv = process.argv.slice(2);
   let reg = DEFAULT_REGULATION_ID;
+  let inheritFrom = null;
   let dryRun = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--reg" && argv[i + 1]) reg = argv[++i].toLowerCase();
+    else if (argv[i] === "--inherit" && argv[i + 1]) inheritFrom = argv[++i].toLowerCase();
     else if (argv[i] === "--dry-run") dryRun = true;
   }
   const data = JSON.parse(readFileSync(RANDOM_SETS_PATH, "utf8"));
-  const added = fillMissingSamples(data, reg);
-  if (!added.length) {
-    console.log(`${reg}: all legal species already have sample sets.`);
+  const added = fillMissingSamples(data, reg, { inheritFrom });
+  if (added.length) {
+    console.log(`${dryRun ? "[dry-run] " : ""}Added ${added.length} fallback sample set(s):`);
+    for (const line of added) console.log(`  - ${line}`);
+    if (!dryRun) writeFileSync(RANDOM_SETS_PATH, JSON.stringify(data, null, 2) + "\n", "utf8");
   } else {
-    console.log(`${reg}: generated ${added.length} missing fallback sample sets:\n  ${added.join("\n  ")}`);
-    if (!dryRun) {
-      writeFileSync(RANDOM_SETS_PATH, JSON.stringify(data));
-      console.log("updated src/data/random-sets.json");
-    }
+    console.log(`${reg}: all legal species already have sample sets.`);
   }
 }

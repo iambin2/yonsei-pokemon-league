@@ -7,8 +7,16 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { Dex, toID } from "@pkmn/sim";
 import * as champions from "@pkmn/mods/champions";
+import { DEFAULT_REGULATION_ID } from "../src/data/teamBuilderRegulations.js";
 
 const dex = Dex.mod("champions", champions);
+const CHAMPIONS_DATA = JSON.parse(readFileSync(new URL("../src/data/champions-data.json", import.meta.url), "utf8"));
+export function hpAt50(species, evs) {
+  const sp = Dex.species.get(species);
+  if (!sp.exists) return null;
+  if (sp.id === "shedinja") return 1;
+  return Math.floor((2 * sp.baseStats.hp + 31) / 2) + 60 + (evs?.hp || 0);
+}
 const ids = list => new Set(list.map(toID));
 const SCREENS = ids(["Reflect", "Light Screen", "Aurora Veil"]);
 const WEATHER = {
@@ -95,6 +103,18 @@ export function faults(species, set, kind = "singles") {
   if (has(ids(["Reversal", "Flail", "Endeavor"])) && item !== "focussash" && !has(ids(["Endure", "Substitute"])) && !ab(ids(["Sturdy"]))) out.push("기사회생류인데 체력을 깎아 둘 길이 없음");
   if (has(ids(["Trick Room"])) && dex.natures.get(set.nature || "").plus === "spe") out.push("트릭룸인데 스피드를 올리는 성격");
   if (has(ids(["Gyro Ball"])) && dex.natures.get(set.nature || "").plus === "spe") out.push("자이로볼인데 스피드를 올리는 성격");
+  if (has(ids(["Belly Drum"])) && set.evs) {
+    const hp = hpAt50(species, set.evs);
+    if (hp != null && hp % 2 !== 0) out.push(`배북 형태인데 레벨 50 체력이 홀수(${hp})`);
+  }
+  const spId = toID(species);
+  const spRec = CHAMPIONS_DATA.pokedex?.[spId];
+  const champLearnset = CHAMPIONS_DATA.learnsets?.[spId] || (spRec?.baseSpecies ? CHAMPIONS_DATA.learnsets?.[toID(spRec.baseSpecies)] : null);
+  if (champLearnset?.length) {
+    const allowed = new Set(champLearnset);
+    const badMoves = set.moves.filter(m => !allowed.has(toID(m)));
+    if (badMoves.length) out.push(`챔피언스 기술폭에 없는 기술: ${badMoves.join(", ")}`);
+  }
   // an ability that does nothing for these moves (a Mega's own ability takes over once it evolves, so a Mega set's is left alone)
   if (!it.megaStone) {
     const sec = m => m.secondary || m.secondaries;
@@ -168,7 +188,7 @@ const plain = m => (m.accuracy === true || m.accuracy === 100) && !m.flags?.char
   && SPECIAL_KEYS.every(k => !m[k]);
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const reg = process.argv[2] || "m-c", data = JSON.parse(readFileSync(new URL("../src/data/random-sets.json", import.meta.url), "utf8"));
+  const reg = process.argv[2] || DEFAULT_REGULATION_ID, data = JSON.parse(readFileSync(new URL("../src/data/random-sets.json", import.meta.url), "utf8"));
   let n = 0;
   for (const kind of ["singles", "doubles"]) for (const e of data[reg][kind]) e.sets.forEach((s, i) => {
     const f = faults(e.species, s, kind);

@@ -51,13 +51,11 @@
   .bt-lobby { grid-template-columns: minmax(0, 709px) minmax(0, 439px); gap: var(--s13); justify-content: space-between; }
   /* 배틀 열기 too is the court and, beside it, what the sheets hold laid open (2026-11-19, the owner's draft A) */
   .bt-lobby-main { gap: var(--s3); }
-  /* the two columns end on one line (2026-11-19: 55 apart on 배틀 열기, 7 on 도전의 탑): each is a column as tall as the row, the
-     shorter one's scene takes what is left and its main action stands on the column's floor. The court stands taller and is drawn
-     to its box (gl.js measures it), never stretched */
-  .bt-lobby-main, .bt-lobby-set { display: flex; flex-direction: column; }
-  .bt-lobby-main > .dock { margin-top: auto; }
-  .bt-lobby-main > .bt-lobby-arena { flex: 1 0 auto; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .bt-lobby-arena > .bs-stage { align-self: stretch; width: 100%; }
+  /* keep the lobby court at a fixed 16:9 ratio regardless of how tall the right-hand settings column is, so switching
+     regulations or opponents never changes the arena height or perspective scale (arena.js P3 scales with stage height) */
+  .bt-lobby-main, .bt-lobby-set { display: flex; flex-direction: column; align-self: start; }
+  .bt-lobby-main > .bt-lobby-arena { flex: 0 0 auto; grid-template-rows: auto auto auto; }
+  .bt-lobby-arena > .bs-stage { width: 100%; aspect-ratio: 16 / 9; }
 }
 /* the battle page's tabs: 배틀 열기, 연승 도전, 방 목록 and 중계, under the title */
 .bt-tabs { margin-top: 0; }

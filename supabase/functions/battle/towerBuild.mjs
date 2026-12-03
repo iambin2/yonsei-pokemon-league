@@ -3,14 +3,13 @@
    짠다. 역할 안에서 종은 같은 무게로 뽑히고(세트가 많은 종이 더 나오지 않는다), 한 도전에서 이미 본 종은 거의 다시 나오지 않는다.
    세기는 몫의 합으로 맞춘다(partyBalance.js): 어느 빌더가 뽑혀도 같고, 층의 세기는 컴퓨터의 계단이 맡는다(streak.js STREAK_STEPS). */
 import { Dex } from "@pkmn/sim";
-import * as champions from "@pkmn/mods/champions";
-import { fairPool, itemOf, shuffled, validateTeam, weighted } from "./engine.mjs";
+import { dexFor, fairPool, itemOf, shuffled, validateTeam, weighted } from "./engine.mjs";
 import { MEGA_STONE, STREAK_BAN, STREAK_FORMAT_ID } from "../../../src/services/streak.js";
 import { BAND, PLAN, ratingOf, setKey, tierOf } from "../../../src/services/partyBalance.js";
 import RANKER from "../../../src/data/ranker-teams.json" with { type: "json" };
 import TOWER_TIERS from "../../../src/data/tower-tiers.json" with { type: "json" };
 
-const dex = Dex.mod("champions", champions);
+const dex = dexFor(STREAK_FORMAT_ID);
 const TYPES = dex.types.names();
 
 /* ---------- the tower's sets, as the draft and the foes take them (14.4) ---------- */

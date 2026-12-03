@@ -1,383 +1,67 @@
-// YPL Team Builder Alpha
-// Regulation data is intentionally isolated from UI/validation logic.
-// Add future regulations as deltas from the immediately preceding roster.
+// YPL Team Builder & Regulation Registry
+// Single source of truth lives in src/data/regulations.json so automated
+// regulation rollovers only touch JSON data, never source files.
+import MANIFEST from "./regulations.json" with { type: "json" };
 
-const MB_NEW = new Set([
-  'Vileplume','Qwilfish','Sceptile','Blaziken','Swampert','Mawile','Metagross','Staraptor',
-  'Musharna','Scolipede','Scrafty','Eelektross','Pyroar','Malamar','Barbaracle','Dragalge',
-  'Grimmsnarl','Falinks','Overqwil','Houndstone','Annihilape','Gholdengo'
-]);
+export const REGULATION_MANIFEST = MANIFEST;
+export const REGULATION_ORDER = MANIFEST.order;
+export const DEFAULT_REGULATION_ID = MANIFEST.defaultId;
 
-const MC_NEW_NAMES = [
-  'Wigglytuff',
-  'Persian',
-  'Persian [Alolan Form]',
-  'Perrserker',
-  "Farfetch'd",
-  "Sirfetch'd",
-  'Mr. Mime',
-  'Swalot',
-  'Salamence',
-  'Gogoat',
-  'Golisopod',
-  'Rillaboom',
-  'Cinderace',
-  'Inteleon',
-  'Thievul',
-  'Toxtricity',
-  'Toxtricity [Low Key Form]',
-  'Grapploct',
-  'Pincurchin',
-  'Indeedee',
-  'Indeedee [Female]',
-  'Arboliva',
-  'Baxcalibur',
-  'Pawmot',
-  'Squawkabilly',
-  'Squawkabilly [Blue Plumage]',
-  'Squawkabilly [Yellow Plumage]',
-  'Squawkabilly [White Plumage]',
-  'Mabosstiff',
-];
-
-const MB_POKEMON = `
-Vileplume
-Qwilfish
-Sceptile
-Blaziken
-Swampert
-Mawile
-Metagross
-Staraptor
-Musharna
-Scolipede
-Scrafty
-Eelektross
-Pyroar
-Malamar
-Barbaracle
-Dragalge
-Grimmsnarl
-Falinks
-Overqwil
-Houndstone
-Annihilape
-Gholdengo
-Venusaur
-Charizard
-Blastoise
-Beedrill
-Pidgeot
-Arbok
-Pikachu
-Raichu
-Raichu [Alolan Form]
-Clefable
-Ninetales
-Ninetales [Alolan Form]
-Arcanine
-Arcanine [Hisuian Form]
-Alakazam
-Machamp
-Victreebel
-Slowbro
-Slowbro [Galarian Form]
-Gengar
-Kangaskhan
-Starmie
-Pinsir
-Tauros
-Tauros [Paldean Form (Combat Breed)]
-Tauros [Paldean Form (Blaze Breed)]
-Tauros [Paldean Form (Aqua Breed)]
-Gyarados
-Ditto
-Vaporeon
-Jolteon
-Flareon
-Aerodactyl
-Snorlax
-Dragonite
-Meganium
-Typhlosion
-Typhlosion [Hisuian Form]
-Feraligatr
-Ariados
-Ampharos
-Azumarill
-Politoed
-Espeon
-Umbreon
-Slowking
-Slowking [Galarian Form]
-Forretress
-Steelix
-Scizor
-Heracross
-Skarmory
-Houndoom
-Tyranitar
-Pelipper
-Gardevoir
-Sableye
-Aggron
-Medicham
-Manectric
-Sharpedo
-Camerupt
-Torkoal
-Altaria
-Milotic
-Castform
-Banette
-Chimecho
-Absol
-Glalie
-Torterra
-Infernape
-Empoleon
-Luxray
-Roserade
-Rampardos
-Bastiodon
-Lopunny
-Spiritomb
-Garchomp
-Lucario
-Hippowdon
-Toxicroak
-Abomasnow
-Weavile
-Rhyperior
-Leafeon
-Glaceon
-Gliscor
-Mamoswine
-Gallade
-Froslass
-Rotom
-Heat Rotom
-Wash Rotom
-Frost Rotom
-Fan Rotom
-Mow Rotom
-Serperior
-Emboar
-Samurott
-Samurott [Hisuian Form]
-Watchog
-Liepard
-Simisage
-Simisear
-Simipour
-Excadrill
-Audino
-Conkeldurr
-Whimsicott
-Krookodile
-Cofagrigus
-Garbodor
-Zoroark
-Zoroark [Hisuian Form]
-Reuniclus
-Vanilluxe
-Emolga
-Chandelure
-Beartic
-Stunfisk
-Stunfisk [Galarian Form]
-Golurk
-Hydreigon
-Volcarona
-Chesnaught
-Delphox
-Greninja
-Diggersby
-Talonflame
-Vivillon [High Plains Pattern]
-Florges
-Florges [Yellow Flower]
-Florges [Orange Flower]
-Florges [Blue Flower]
-Florges [White Flower]
-Pangoro
-Furfrou
-Furfrou [Matron Trim]
-Furfrou [Dandy Trim]
-Meowstic
-Meowstic [Female]
-Aegislash
-Aromatisse
-Slurpuff
-Clawitzer
-Heliolisk
-Tyrantrum
-Aurorus
-Sylveon
-Hawlucha
-Dedenne
-Goodra
-Goodra [Hisuian Form]
-Klefki
-Trevenant
-Gourgeist
-Gourgeist [Small Variety]
-Gourgeist [Large Variety]
-Gourgeist [Jumbo Variety]
-Avalugg
-Avalugg [Hisuian Form]
-Noivern
-Decidueye
-Decidueye [Hisuian Form]
-Incineroar
-Primarina
-Toucannon
-Crabominable
-Lycanroc
-Lycanroc [Midnight Form]
-Lycanroc [Dusk Form]
-Toxapex
-Mudsdale
-Araquanid
-Salazzle
-Tsareena
-Oranguru
-Passimian
-Mimikyu
-Drampa
-Kommo-o
-Corviknight
-Flapple
-Appletun
-Sandaconda
-Polteageist
-Polteageist [Antique Form]
-Hatterene
-Mr. Rime
-Runerigus
-Alcremie
-Alcremie [Ruby Cream]
-Alcremie [Matcha Cream]
-Alcremie [Mint Cream]
-Alcremie [Lemon Cream]
-Alcremie [Salted Cream]
-Alcremie [Ruby Swirl]
-Alcremie [Caramel Swirl]
-Alcremie [Rainbow Swirl]
-Morpeko
-Dragapult
-Wyrdeer
-Kleavor
-Basculegion
-Basculegion [Female]
-Sneasler
-Meowscarada
-Skeledirge
-Quaquaval
-Maushold
-Maushold [Family of Four]
-Garganacl
-Armarouge
-Ceruledge
-Bellibolt
-Scovillain
-Espathra
-Tinkaton
-Palafin
-Orthworm
-Glimmora
-Farigiraf
-Kingambit
-Sinistcha
-Sinistcha [Masterpiece Form]
-Archaludon
-Hydrapple
-Floette [Eternal Flower]
-Vivillon [Meadow Pattern]
-Vivillon [Icy Snow Pattern]
-Vivillon [Polar Pattern]
-Vivillon [Tundra Pattern]
-Vivillon [Continental Pattern]
-Vivillon [Garden Pattern]
-Vivillon [Elegant Pattern]
-Vivillon [Modern Pattern]
-Vivillon [Marine Pattern]
-Vivillon [Archipelago Pattern]
-Vivillon [Sandstorm Pattern]
-Vivillon [River Pattern]
-Vivillon [Monsoon Pattern]
-Vivillon [Savanna Pattern]
-Vivillon [Sun Pattern]
-Vivillon [Ocean Pattern]
-Vivillon [Jungle Pattern]
-Vivillon [Fancy Pattern]
-Vivillon [Poké Ball Pattern]
-Furfrou [Heart Trim]
-Furfrou [Star Trim]
-Furfrou [Diamond Trim]
-Furfrou [Debutante Trim]
-Furfrou [La Reine Trim]
-Furfrou [Kabuki Trim]
-Furfrou [Pharaoh Trim]
-`.trim().split('\n').map((name, index) => ({
-  id: `mb-${index + 1}`,
-  name: name.trim(),
-  isNewInMB: MB_NEW.has(name.trim())
-}));
-
-const MA_POKEMON = MB_POKEMON.filter(p => !p.isNewInMB).map((p, index) => ({
-  ...p,
-  id: `ma-${index + 1}`,
-  isNewInMB: false
-}));
-
-const MC_POKEMON = [
-  ...MB_POKEMON.map(pokemon => ({ ...pokemon, isNewInMC: false })),
-  ...MC_NEW_NAMES.map((name, index) => ({
-    id: `mc-${index + 1}`,
-    name,
-    isNewInMB: false,
-    isNewInMC: true,
-  })),
-];
-
-export const DEFAULT_REGULATION_ID = 'm-c';
-
-export const REGULATIONS = {
-  'm-c': {
-    id: 'm-c',
-    name: '레귤레이션 M-C',
-    shortName: 'M-C',
-    status: 'current',
-    period: '2026.09.09 – 2026.12.02',
-    description: '포켓몬 챔피언스 현행 레귤레이션 M-C 포켓몬 풀',
-    maxTeamSize: 6,
-    pokemon: MC_POKEMON,
-  },
-  'm-b': {
-    id: 'm-b',
-    name: '레귤레이션 M-B',
-    shortName: 'M-B',
-    status: 'past',
-    period: '2026.06.17 – 2026.09.09',
-    description: '이전 레귤레이션 M-B 포켓몬 풀',
-    maxTeamSize: 6,
-    pokemon: MB_POKEMON,
-  },
-  'm-a': {
-    id: 'm-a',
-    name: '레귤레이션 M-A',
-    shortName: 'M-A',
-    status: 'past',
-    period: '2026.04.08 – 2026.06.17',
-    description: '이전 레귤레이션 M-A 포켓몬 풀',
-    maxTeamSize: 6,
-    pokemon: MA_POKEMON,
+function buildPokemonLists() {
+  const lists = {};
+  let prev = [];
+  for (const regId of MANIFEST.order) {
+    const def = MANIFEST.regulations[regId];
+    const added = def.addedPokemon || [];
+    const prefix = regId.replace(/-/g, "");
+    const flagKey = `isNewIn${def.shortName.replace(/-/g, "")}`;
+    const inherited = prev.map(p => ({ ...p, [flagKey]: false }));
+    const fresh = added.map((name, index) => ({
+      id: `${prefix}-${index + 1}`,
+      name,
+      isNewInMB: regId === "m-b",
+      ...(regId !== "m-a" && regId !== "m-b" ? { [flagKey]: true } : {}),
+    }));
+    // Historical ordering: m-b kept its 22 additions first; m-c and later append new additions after inherited.
+    const roster = regId === "m-b" ? [...fresh, ...inherited] : [...inherited, ...fresh];
+    lists[regId] = roster;
+    prev = roster;
   }
-};
-
-export function resolveRegulationId(value) {
-  const requestedId = String(value || '').toLowerCase();
-  return REGULATIONS[requestedId] ? requestedId : DEFAULT_REGULATION_ID;
+  return lists;
 }
 
+const POKEMON_BY_REG = buildPokemonLists();
+
+// Export newest-first so UI pickers list the current regulation first.
+export const REGULATIONS = Object.fromEntries(
+  [...MANIFEST.order].reverse().map(regId => {
+    const def = MANIFEST.regulations[regId];
+    return [
+      regId,
+      {
+        id: def.id,
+        name: def.name,
+        shortName: def.shortName,
+        status: def.status,
+        period: def.period,
+        description: def.description,
+        maxTeamSize: def.maxTeamSize ?? 6,
+        mod: def.mod ?? null,
+        formats: def.formats ?? null,
+        seasons: def.seasons ?? null,
+        pokemon: POKEMON_BY_REG[regId],
+      },
+    ];
+  })
+);
+
+export const BATTLE_REGULATIONS = Object.fromEntries(
+  Object.values(REGULATIONS)
+    .filter(r => r.formats?.singles && r.formats?.doubles)
+    .map(r => [r.id, r.shortName])
+);
+
+export function resolveRegulationId(value) {
+  const requestedId = String(value || "").toLowerCase();
+  return REGULATIONS[requestedId] ? requestedId : DEFAULT_REGULATION_ID;
+}

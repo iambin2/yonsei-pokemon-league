@@ -6,7 +6,8 @@ import { execFileSync } from "node:child_process";
 import { REGULATIONS, DEFAULT_REGULATION_ID } from "../src/data/teamBuilderRegulations.js";
 
 function parseArgs(argv) {
-  const opts = { reg: DEFAULT_REGULATION_ID, seasons: "6-8", dryRun: false, skipRanker: false };
+  const defaultSeasons = REGULATIONS[DEFAULT_REGULATION_ID]?.seasons || [9, 11];
+  const opts = { reg: DEFAULT_REGULATION_ID, seasons: `${defaultSeasons[0]}-${defaultSeasons[1]}`, dryRun: false, skipRanker: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--reg" && argv[i + 1]) opts.reg = argv[++i].toLowerCase();

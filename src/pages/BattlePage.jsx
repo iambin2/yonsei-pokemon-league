@@ -48,7 +48,7 @@ import { Bench, Choices, tipFor } from "./battle/Choices.jsx";
 /* 배틀 (DESIGN.md "Battle"). 친선전은 팀 빌더에 저장한 팀으로 열고, 링크를 받은 사람이 참가한다.
    공식 경기는 대진표의 경기에서 열고, 그 경기의 두 선수가 제출 비밀번호로 앉아 공식 파티로 치른다. 끝나면 서버가 승자를 대진표에 넣는다.
    판정은 모두 쇼다운 엔진이 서버(battle 함수)에서 하고, 이 화면은 고른 것을 보내고 기록을 읽어 보여 줄 뿐이다. */
-const REGULATIONS = { "m-c": "M-C", "m-b": "M-B" };
+import { BATTLE_REGULATIONS as REGULATIONS } from "../data/teamBuilderRegulations.js";
 const FORMATS = [liveRow("singles", () => t("싱글")), liveRow("doubles", () => t("더블"))];
 // 거꾸로 배틀 (2026-11-30, 시안 a): the type chart turned over, a friendly battle's own choice beside its format
 const RULES = [liveRow(false, () => t("일반")), liveRow(true, () => t("거꾸로"))];

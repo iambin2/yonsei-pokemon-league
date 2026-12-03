@@ -37,29 +37,34 @@ function assertProperSubset(smaller, larger) {
   for (const name of smaller) assert.ok(largerNames.has(name), `${name} must remain in the later regulation`);
 }
 
-test("Regulation M-C is current and extends the duplicate-free historical rosters", () => {
+test("Regulation M-D is current and extends the duplicate-free historical rosters", () => {
   const ma = names("m-a");
   const mb = names("m-b");
   const mc = names("m-c");
+  const md = names("m-d");
 
   assertProperSubset(ma, mb);
   assertProperSubset(mb, mc);
-  for (const [id, roster] of [["m-a", ma], ["m-b", mb], ["m-c", mc]]) {
+  assertProperSubset(mc, md);
+  for (const [id, roster] of [["m-a", ma], ["m-b", mb], ["m-c", mc], ["m-d", md]]) {
     assert.equal(new Set(roster).size, roster.length, `${id} must not contain duplicate entries`);
   }
   assert.equal(mc.length - mb.length, 29);
-  assert.equal(REGULATIONS["m-c"].status, "current");
+  assert.equal(md.length - mc.length, 26);
+  assert.equal(REGULATIONS["m-d"].status, "current");
+  assert.equal(REGULATIONS["m-c"].status, "past");
   assert.equal(REGULATIONS["m-b"].status, "past");
   assert.equal(REGULATIONS["m-a"].status, "past");
 });
 
-test("M-C default resolver preserves explicit historical selections", () => {
-  assert.equal(DEFAULT_REGULATION_ID, "m-c");
-  assert.equal(resolveRegulationId(), "m-c");
+test("M-D default resolver preserves explicit historical selections", () => {
+  assert.equal(DEFAULT_REGULATION_ID, "m-d");
+  assert.equal(resolveRegulationId(), "m-d");
+  assert.equal(resolveRegulationId("m-d"), "m-d");
   assert.equal(resolveRegulationId("m-c"), "m-c");
   assert.equal(resolveRegulationId("m-b"), "m-b");
   assert.equal(resolveRegulationId("m-a"), "m-a");
-  assert.equal(resolveRegulationId("unknown"), "m-c");
+  assert.equal(resolveRegulationId("unknown"), "m-d");
 });
 
 test("M-C additions are illegal in M-B while an inherited M-B entry stays legal", () => {

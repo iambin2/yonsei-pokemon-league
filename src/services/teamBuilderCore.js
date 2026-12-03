@@ -86,6 +86,9 @@ export const DATA_ID_OVERRIDES = {
   "Squawkabilly [Blue Plumage]": "squawkabillyblue",
   "Squawkabilly [Yellow Plumage]": "squawkabillyyellow",
   "Squawkabilly [White Plumage]": "squawkabillywhite",
+  "Greninja [Battle Bond]": "greninjabond",
+  "Tatsugiri [Droopy Form]": "tatsugiridroopy",
+  "Tatsugiri [Stretchy Form]": "tatsugiristretchy",
 };
 
 export const SPRITE_SLUG_OVERRIDES = {
@@ -127,6 +130,9 @@ export const SPRITE_SLUG_OVERRIDES = {
   "Squawkabilly [Blue Plumage]": "squawkabilly-blue",
   "Squawkabilly [Yellow Plumage]": "squawkabilly-yellow",
   "Squawkabilly [White Plumage]": "squawkabilly-white",
+  "Greninja [Battle Bond]": "greninja-bond",
+  "Tatsugiri [Droopy Form]": "tatsugiri-droopy",
+  "Tatsugiri [Stretchy Form]": "tatsugiri-stretchy",
 };
 
 const SPRITE_SLUG_BY_DATA_ID = Object.fromEntries(
@@ -162,7 +168,7 @@ export function makeUid(prefix = "team") {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-const MEGA_NAME = /^(.+?)(?:-([MF]))?-Mega(?:-([A-Z]))?$/i;
+const MEGA_NAME = /^(.+?)(?:-([MF]|Curly|Droopy|Stretchy))?-Mega(?:-([A-Z]))?$/i;
 
 export function canonicalBaseName(name = "") {
   const mega = name.match(MEGA_NAME);
@@ -171,7 +177,7 @@ export function canonicalBaseName(name = "") {
   if (regional) return regional[1];
   if (name.startsWith("Tauros [")) return "Tauros";
   if (/^(Heat|Wash|Frost|Fan|Mow) Rotom$/.test(name)) return "Rotom";
-  for (const base of ["Floette", "Florges", "Furfrou", "Meowstic", "Gourgeist", "Lycanroc", "Polteageist", "Alcremie", "Basculegion", "Maushold", "Sinistcha", "Vivillon", "Toxtricity", "Indeedee", "Squawkabilly"]) {
+  for (const base of ["Floette", "Florges", "Furfrou", "Meowstic", "Gourgeist", "Lycanroc", "Polteageist", "Alcremie", "Basculegion", "Maushold", "Sinistcha", "Vivillon", "Toxtricity", "Indeedee", "Squawkabilly", "Tatsugiri", "Greninja"]) {
     if (name.startsWith(`${base} [`)) return base;
   }
   return name;
@@ -694,6 +700,9 @@ const FORM_NAMES_KO = {
   "Blue Plumage": () => t("블루 페더"),
   "Yellow Plumage": () => t("옐로 페더"),
   "White Plumage": () => t("화이트 페더"),
+  "Droopy Form": () => t("늘어진 모습"),
+  "Stretchy Form": () => t("뻗은 모습"),
+  "Battle Bond": () => t("유대변화"),
   "Eternal Flower": () => t("영원의 꽃"),
   "High Plains Pattern": () => t("황야의 모양"),
   "Meadow Pattern": () => t("화원의 모양"),

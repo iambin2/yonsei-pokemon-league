@@ -104,12 +104,20 @@ if (args.worker) {
   console.log(`the first party scored ${(100 * mean).toFixed(1)}% ± ${(196 * sd / Math.sqrt(perPair.length)).toFixed(1)} over ${share.length} games`);
 } else if (args.tiers) {
   const { fairPool } = await import(new URL("supabase/functions/battle/engine.mjs", ROOT));
-  const { STREAK_BAN, STREAK_FORMAT_ID } = await import(new URL("src/services/streak.js", ROOT));
+  const { STREAK_BAN, STREAK_FORMAT_ID, STREAK_REGULATION } = await import(new URL("src/services/streak.js", ROOT));
   const { ratingOf, setKey, TIERS } = await import(new URL("src/services/partyBalance.js", ROOT));
+  const { Dex, toID } = await import("@pkmn/sim");
+  const manifest = JSON.parse(readFileSync(new URL("src/data/regulations.json", ROOT), "utf8"));
   const ranker = JSON.parse(readFileSync(new URL("src/data/ranker-teams.json", ROOT), "utf8"));
   const brought = new Set(ranker.teams.flatMap(t => t.team.map(m => m.species)));
+  // Include newly added species of the active regulation immediately so 도전의 탑 features them before ranker files arrive.
+  for (const raw of manifest.regulations[STREAK_REGULATION]?.addedPokemon || []) {
+    const clean = String(raw).replace(/\s*\[Battle Bond\]$/i, "-Bond").replace(/\s*\[(.+?)(?:\s+Form)?\]$/i, "-$1");
+    const sp = Dex.species.get(toID(clean));
+    if (sp.exists) brought.add(sp.name);
+  }
   const units = fairPool(STREAK_FORMAT_ID, STREAK_BAN).filter(e => brought.has(e.species))
-    .flatMap(e => e.sets.map(set => ({ key: setKey(e.species, set), share: ratingOf(STREAK_FORMAT_ID, e.species, set) })));
+    .flatMap(e => e.sets.filter(set => !set.ypl).map(set => ({ key: setKey(e.species, set), share: ratingOf(STREAK_FORMAT_ID, e.species, set) })));
   units.sort((a, b) => b.share - a.share || a.key.localeCompare(b.key));
   const tiers = Object.fromEntries(units.map((u, i) => [u.key, Math.floor((i * TIERS) / units.length)]));
   writeFileSync(new URL("src/data/tower-tiers.json", ROOT), JSON.stringify(tiers).replace(/,"/g, ',\n"') + "\n");

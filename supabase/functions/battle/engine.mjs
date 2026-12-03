@@ -1,26 +1,142 @@
 // The battle engine: Pokémon Showdown's simulator as @pkmn/sim packages it (MIT), with no database and no I/O.
 // The battle function runs it bundled (npm run build:battle); tests/battleEngine.test.mjs runs this source in Node.
 // Every ruling is Showdown's. This file only picks the format, carries choices in and reads the logs out.
-import { Battle, Dex, TeamValidator, Teams, extractChannelMessages } from "@pkmn/sim";
+import { Battle, Dex, TeamValidator, Teams, extractChannelMessages, toID } from "@pkmn/sim";
 import * as champions from "@pkmn/mods/champions";
 import * as championsregmb from "@pkmn/mods/championsregmb";
 import { requestKey } from "../../../src/services/battleLog.js";
+import MANIFEST from "../../../src/data/regulations.json" with { type: "json" };
 import RANDOM_SETS from "../../../src/data/random-sets.json" with { type: "json" };
 import { BAND, MASTER_PLAN, PLAN, TIERS, balanced, bySet, ratingOf, tierOf } from "../../../src/services/partyBalance.js";
 export { requestKey };
 
 // Pinned in package.json; the deployed function runs the bundle scripts/build-battle-engine.mjs makes of this file. A battle keeps the engine it was played on, so its log can be replayed on it.
-export const ENGINE = "@pkmn/sim@0.10.13 (smogon/pokemon-showdown@035c1a1f)";
+export const ENGINE = "@pkmn/sim@0.11.0 (smogon/pokemon-showdown)";
 
-const DEX = {
-  "m-c": Dex.mod("champions", champions),
-  "m-b": Dex.mod("championsregmb", championsregmb),
+const MOD_DEX = {
+  champions: Dex.mod("champions", champions),
+  championsregmb: Dex.mod("championsregmb", championsregmb),
 };
-// The site's two battle formats per regulation (src/data/teamBuilderRegulations.js), as Showdown names them.
-const FORMAT_IDS = {
-  "m-c": { singles: "gen9championsbssregmc", doubles: "gen9championsvgc2026regmc" },
-  "m-b": { singles: "gen9championsbssregmb", doubles: "gen9championsvgc2026regmb" },
-};
+
+// If @pkmn/mods/champions lags behind a newly launched Showdown regulation (e.g. M-D before 0.11.1),
+// register its legal species/items and formats from regulations.json on top of the champions Dex.
+const CHAMPIONS_DEX = MOD_DEX.champions;
+const BASE_SINGLES_TEMPLATE = CHAMPIONS_DEX.formats.all().find(f => f.id.startsWith("gen9championsbssregm") && !f.banlist?.length)
+  || CHAMPIONS_DEX.formats.get("gen9championsbssregmc");
+const BASE_DOUBLES_TEMPLATE = CHAMPIONS_DEX.formats.all().find(f => f.id.startsWith("gen9championsvgc2026regm") && !f.banlist?.length)
+  || CHAMPIONS_DEX.formats.get("gen9championsvgc2026regmc");
+
+function speciesIdsForManifestEntry(name) {
+  const clean = String(name || "").replace(/\s*\[Battle Bond\]$/i, "-Bond").replace(/\s*\[(.+?)(?:\s+Form)?\]$/i, "-$1");
+  const id = toID(clean);
+  // Read from base Dex (not CHAMPIONS_DEX) so we don't populate CHAMPIONS_DEX caches before mutating FormatsData.
+  const sp = Dex.species.get(id);
+  const ids = [sp.exists ? sp.id : id];
+  if (sp.exists && sp.otherFormes) {
+    for (const f of sp.otherFormes) ids.push(toID(f));
+  }
+  return ids;
+}
+
+const laterBanEntries = new Map();
+for (let i = 0; i < MANIFEST.order.length; i += 1) {
+  const regId = MANIFEST.order[i];
+  const def = MANIFEST.regulations[regId];
+  if (!def?.formats || def.mod !== "champions") continue;
+  const singlesId = def.formats.singles;
+  const doublesId = def.formats.doubles;
+  if (!CHAMPIONS_DEX.formats.get(singlesId).exists) {
+    const addedSpeciesIds = (def.addedPokemon || []).flatMap(speciesIdsForManifestEntry);
+    const addedItemIds = (def.addedItems || []).map(toID);
+    const addedMoveIds = (def.addedMoves || []).map(toID);
+    for (const id of addedSpeciesIds) {
+      if (CHAMPIONS_DEX.data.FormatsData[id]) {
+        CHAMPIONS_DEX.data.FormatsData[id] = { ...CHAMPIONS_DEX.data.FormatsData[id], isNonstandard: null };
+      }
+      if (CHAMPIONS_DEX.data.Species[id]?.isNonstandard) {
+        CHAMPIONS_DEX.data.Species[id] = { ...CHAMPIONS_DEX.data.Species[id], isNonstandard: null };
+      }
+      CHAMPIONS_DEX.species.speciesCache?.delete(id);
+    }
+    for (const id of addedItemIds) {
+      if (CHAMPIONS_DEX.data.Items[id]) {
+        CHAMPIONS_DEX.data.Items[id] = { ...CHAMPIONS_DEX.data.Items[id], isNonstandard: null };
+      }
+      CHAMPIONS_DEX.items.itemCache?.delete(id);
+    }
+    for (const id of addedMoveIds) {
+      if (CHAMPIONS_DEX.data.Moves[id]) {
+        CHAMPIONS_DEX.data.Moves[id] = { ...CHAMPIONS_DEX.data.Moves[id], isNonstandard: null };
+      }
+      CHAMPIONS_DEX.moves.moveCache?.delete(id);
+    }
+    for (const [spId, moves] of Object.entries(def.learnsetOverlay || {})) {
+      const exact = {};
+      for (const m of moves) exact[m] = ["9M"];
+      CHAMPIONS_DEX.data.Learnsets[spId] = { ...(CHAMPIONS_DEX.data.Learnsets[spId] || {}), learnset: exact };
+      CHAMPIONS_DEX.species.learnsetCache?.delete(spId);
+    }
+    CHAMPIONS_DEX.formats.extend([
+      {
+        ...BASE_SINGLES_TEMPLATE,
+        id: singlesId,
+        name: `[Gen 9 Champions] BSS Reg ${def.shortName}`,
+        banlist: [],
+      },
+      {
+        ...BASE_DOUBLES_TEMPLATE,
+        id: doublesId,
+        name: `[Gen 9 Champions] VGC 2026 Reg ${def.shortName}`,
+        banlist: [],
+      },
+    ]);
+    // Record these newly added species/items so earlier champions-mod formats keep banning them.
+    const banNames = [
+      ...(def.addedPokemon || []).map(n => {
+        const sp = Dex.species.get(speciesIdsForManifestEntry(n)[0]);
+        return sp.exists ? sp.name : n;
+      }),
+      ...addedItemIds.map(id => {
+        const it = Dex.items.get(id);
+        return it.exists ? it.name : id;
+      }),
+    ];
+    for (let j = 0; j < i; j += 1) {
+      const prevId = MANIFEST.order[j];
+      const prevDef = MANIFEST.regulations[prevId];
+      if (prevDef?.formats && prevDef.mod === "champions") {
+        const list = laterBanEntries.get(prevId) || [];
+        list.push(...banNames);
+        laterBanEntries.set(prevId, list);
+      }
+    }
+  }
+}
+
+for (const [prevId, extraBans] of laterBanEntries.entries()) {
+  const prevDef = MANIFEST.regulations[prevId];
+  for (const fid of [prevDef.formats.singles, prevDef.formats.doubles]) {
+    const existing = CHAMPIONS_DEX.formats.get(fid);
+    if (existing.exists && !(existing.banlist || []).length) {
+      existing.banlist = [...new Set(extraBans)];
+      CHAMPIONS_DEX.formats.rulesetCache?.delete(existing);
+    }
+  }
+}
+
+const DEX = Object.fromEntries(
+  MANIFEST.order
+    .map(id => MANIFEST.regulations[id])
+    .filter(def => def?.formats && def?.mod && MOD_DEX[def.mod])
+    .map(def => [def.id, MOD_DEX[def.mod]])
+);
+// The site's two battle formats per regulation (src/data/regulations.json), as Showdown names them.
+const FORMAT_IDS = Object.fromEntries(
+  MANIFEST.order
+    .map(id => MANIFEST.regulations[id])
+    .filter(def => def?.formats?.singles && def?.formats?.doubles)
+    .map(def => [def.id, { singles: def.formats.singles, doubles: def.formats.doubles }])
+);
 /* 거꾸로 배틀 (2026-11-30, a player's request; friendly battles only): every format again with Showdown's Inverse Mod, its id the
    base's with "inverse" after it (gen9championsbssregmcinverse), so a battle's format_id alone says its rule and a replay, a rematch
    and a computer record keep it. @pkmn/sim leaves Showdown's rule out, so it is written here as Showdown has it (data/rulesets.ts):
@@ -61,6 +177,10 @@ export function formatId(regulation, battleFormat, inverse = false) {
   const id = FORMAT_IDS[regulation]?.[battleFormat];
   if (!id) throw new Error(`unknown format: ${regulation} ${battleFormat}`);
   return inverse ? id + INVERSE : id;
+}
+
+export function dexFor(formatid) {
+  return DEX_OF_FORMAT[formatid] || CHAMPIONS_DEX;
 }
 
 // A Mega or another battle-only form is brought as its base form and changes in battle, as in the game.

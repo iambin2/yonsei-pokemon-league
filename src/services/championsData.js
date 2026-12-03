@@ -1,22 +1,19 @@
 import { lang } from "../i18n/lang.js";
-const MB_ONLY_ITEM_IDS = new Set([
-  // Regulation M-B newly added standard held items.
-  'widelens', 'muscleband', 'wiseglasses', 'expertbelt', 'lightclay',
-  'lifeorb', 'zoomlens', 'metronome', 'ironball', 'icyrock',
-  'smoothrock', 'heatrock', 'damprock', 'shedshell', 'bigroot',
-  // Mega Stones newly enabled together with the M-B Mega Evolutions.
-  'raichunitex', 'raichunitey', 'sceptilite', 'blazikenite', 'swampertite',
-  'mawilite', 'metagrossite', 'staraptite', 'scolipite', 'scraftinite',
-  'eelektrossite', 'pyroarite', 'malamarite', 'barbaracite', 'dragalgite', 'falinksite',
-]);
+import MANIFEST from "../data/regulations.json" with { type: "json" };
 
-const MC_ONLY_ITEM_IDS = new Set([
-  // Regulation M-C newly added standard held items.
-  'airballoon', 'bindingband', 'ejectbutton', 'electricseed', 'grassyseed', 'leek',
-  'mistyseed', 'normalgem', 'psychicseed', 'redcard', 'rockyhelmet', 'terrainextender',
-  // Mega Stones newly enabled together with the M-C Mega Evolutions.
-  'absolitez', 'baxcalibrite', 'garchompitez', 'golisopite', 'lucarionitez', 'salamencite',
-]);
+const MB_ONLY_ITEM_IDS = new Set(MANIFEST.regulations["m-b"]?.addedItems || []);
+const MC_ONLY_ITEM_IDS = new Set(MANIFEST.regulations["m-c"]?.addedItems || []);
+const MD_ONLY_ITEM_IDS = new Set(MANIFEST.regulations["m-d"]?.addedItems || []);
+
+function laterAddedItemIds(regulationId) {
+  const idx = MANIFEST.order.indexOf(regulationId);
+  const cutoff = idx >= 0 ? idx : MANIFEST.order.length - 1;
+  const blocked = new Set();
+  for (let i = cutoff + 1; i < MANIFEST.order.length; i += 1) {
+    for (const id of MANIFEST.regulations[MANIFEST.order[i]]?.addedItems || []) blocked.add(id);
+  }
+  return blocked;
+}
 
 // Built by scripts/build-champions-data.mjs (npm run data:champions). Vite
 // emits it under a content hash, so the browser HTTP cache is enough.
@@ -274,16 +271,16 @@ async function loadSpeciesNames(language = lang()) {
 }
 
 function legalItems(data, regulationId) {
+  const blocked = laterAddedItemIds(regulationId || MANIFEST.defaultId);
   const values = Object.values(data?.items || {})
     .filter(item => item.name && (item.isNonstandard === null || item.isNonstandard === undefined))
-    .filter(item => regulationId !== 'm-a' || !MB_ONLY_ITEM_IDS.has(item.id))
-    .filter(item => regulationId === 'm-c' || !MC_ONLY_ITEM_IDS.has(item.id))
+    .filter(item => !blocked.has(item.id))
     .sort((a, b) => a.name.localeCompare(b.name));
   return values;
 }
 
 
 export {
-  load, loadSpeciesNames, legalItems, toID, MB_ONLY_ITEM_IDS, MC_ONLY_ITEM_IDS,
+  load, loadSpeciesNames, legalItems, toID, MB_ONLY_ITEM_IDS, MC_ONLY_ITEM_IDS, MD_ONLY_ITEM_IDS,
   parsePokedex, parseLearnsets, parseMoves, applyMoveOverrides, parseItems, applyItemOverrides, parseSpeciesNames,
 };

@@ -2,15 +2,16 @@
    달과 순위는 DB가 정한다(docs/db/streak_runs.sql). 여기에는 층과 판, 어느 난이도가 서는지, 서버가 생각할 시간, 다음 승리가 무엇을
    바꾸는지만 있다. wins는 언제나 "이 판 전에 이긴 판 수"다. */
 import { LEVELS } from "./cpuLevels.js";
+import MANIFEST from "../data/regulations.json" with { type: "json" };
 import TOWER_TIERS from "../data/tower-tiers.json" with { type: "json" };
 import { keyRating, ratingOf, setKey } from "./partyBalance.js";
 import { t } from "../i18n/t.js";
 
-// 싱글 랜덤 배틀 하나(4장의 측정이 모두 싱글). 규정이 바뀌면 여기만 바꾼다
-export const STREAK_REGULATION = "m-c";
+// 싱글 랜덤 배틀 하나(4장의 측정이 모두 싱글). 규정이 바뀌면 regulations.json의 defaultId를 따른다
+export const STREAK_REGULATION = MANIFEST.defaultId;
 export const STREAK_BATTLE_FORMAT = "singles";
-// engine.mjs formatId(STREAK_REGULATION, STREAK_BATTLE_FORMAT), written out so the screen need not load the engine (tests/streak.test.mjs)
-export const STREAK_FORMAT_ID = "gen9championsbssregmc";
+// engine.mjs formatId(STREAK_REGULATION, STREAK_BATTLE_FORMAT), read from regulations.json so the screen need not load the engine (tests/streak.test.mjs)
+export const STREAK_FORMAT_ID = MANIFEST.regulations[STREAK_REGULATION]?.formats?.[STREAK_BATTLE_FORMAT] || `gen9championsbssreg${STREAK_REGULATION.replace(/-/g, "")}`;
 /* 다섯 판이 한 층이고 다섯 번째 판은 층의 수문장이다. 2026-11-09 일곱에서 줄임(사용자: "주인이 등장하는 주기를 짧게", 주인은 그날 수문장이 되었다): 한 층은
    다섯 개의 짧은 줄로 그린다(DESIGN.md "Floors and the stake", The track; Streak.jsx TrackBar) */
 export const STREAK_STEP = 5;

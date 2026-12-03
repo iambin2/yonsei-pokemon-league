@@ -12,17 +12,21 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { Dex } from "@pkmn/sim";
 import * as champions from "@pkmn/mods/champions";
 import { formatId, setPool } from "../supabase/functions/battle/engine.mjs";
+import { DEFAULT_REGULATION_ID, REGULATIONS } from "../src/data/teamBuilderRegulations.js";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-// the regulation's seasons (M-C: M-6 to M-8); a season whose file is not out yet is skipped, so rerunning this after a season ends
-// (M-8 ends 2026-12-02) takes it in without editing anything. Override via CLI: --reg m-d --seasons 9-11, or --auto to probe upcoming seasons.
+// Defaults to the active regulation and its season range from src/data/regulations.json;
+// override via CLI: --reg m-d --seasons 9-11, or --auto to probe upcoming seasons.
 function parseCliArgs(argv) {
-  let reg = "m-c";
-  let range = [6, 8];
+  let reg = DEFAULT_REGULATION_ID;
+  let range = [...(REGULATIONS[reg]?.seasons || [6, 8])];
   let auto = false;
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--reg" && argv[i + 1]) reg = argv[++i].toLowerCase();
+    if (argv[i] === "--reg" && argv[i + 1]) {
+      reg = argv[++i].toLowerCase();
+      if (REGULATIONS[reg]?.seasons) range = [...REGULATIONS[reg].seasons];
+    }
     else if (argv[i] === "--auto") auto = true;
     else if (argv[i] === "--seasons" && argv[i + 1]) {
       const m = /^(\d+)-(\d+)$/.exec(argv[++i]);
