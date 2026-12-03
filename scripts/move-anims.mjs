@@ -89,7 +89,7 @@ export const ANIMS = {
   wonderroom: "room ts:2.5 f:0", rockpolish: "speed ts:1.33 f:0", sandstorm: "weather ts:1.78 f:0", stealthrock: "hazard ts:2.5 rs:3 f:0", wideguard: "guard ts:1.52 f:0", irondefense: "harden ts:1.15 f:0", kingsshield: "protect", metalsound: "rings c:200 ts:2 rs:2",
   shelter: "harden ts:1.15 f:0", shiftgear: "gears", aquaring: "aura ts:1.63 rs:3 f:0", lifedew: "heal", raindance: "weather ts:1.78 f:0", soak: "splash ts:1.38 rs:2",
   // ---------- Regulation M-D additions ----------
-  mistball: "orb c:810 rs:0.87", lusterpurge: "flash c:1070 ts:2 rs:2", conversion: "morph", conversion2: "morph",
-  magmastorm: "vortex big t:800 r:1120 k:1.5 c:600", crushgrip: "squeeze rs:2 f:0", thundercage: "trap c:520 ts:2 rs:0.86",
-  dragonenergy: "beam wide c:3000 ts:2 rs:2", doodle: "swap ts:2.5 f:0", orderup: "hit body wrap c:2120 rs:2",
+  mistball: "orb c:810 rs:0.87", lusterpurge: "beam wide gather c:1900 ts:2 rs:2", conversion: "morph", conversion2: "morph",
+  magmastorm: "vortex big t:800 r:1120 k:1.5 c:600", crushgrip: "hit palm press c:420 rs:2 then squeeze rs:2 f:0", thundercage: "trap c:520 ts:2 rs:0.86",
+  dragonenergy: "beam wide gather c:2200 ts:2 rs:2", doodle: "swap ts:2.5 f:0", orderup: "hit body jump wrap c:800 rs:1.44",
 };

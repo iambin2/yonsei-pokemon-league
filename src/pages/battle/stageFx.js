@@ -935,27 +935,59 @@ export async function leave(stage, key, { drag = false } = {}) {
    shockwave and a ring across the floor, and the new form stands lit, settling to its own colours as it roars (Stage.jsx plays the cry) */
 let cocoonCanvas = null, emblemImg = null;
 function paintCocoon() {
-  // 2026-11-07, from Pokémon Champions: a ball wound in bands of light, white, pale cyan, lavender and violet sweeping round it the way
-  // the cocoon hides the Pokémon; the bands are densest at the middle, the ball's edge soft, a gloss up on the left. No rainbow rim.
-  const N = 256, C = N / 2, c = Object.assign(document.createElement("canvas"), { width: N, height: N }), g = c.getContext("2d"), R = C * .94;
+  // 512x512 high-resolution prismatic light cocoon: blazing white-gold heart, opalescent
+  // cyan/magenta/violet/gold swirling ribbons, crisp specular highlight, feathered outer edge.
+  const N = 512, C = N / 2, c = Object.assign(document.createElement("canvas"), { width: N, height: N }), g = c.getContext("2d"), R = C * .92;
   g.save(); g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.clip();
-  let gr = g.createRadialGradient(C, C, 0, C, C, R);
-  gr.addColorStop(0, "rgba(246,242,255,.95)"); gr.addColorStop(.6, "rgba(196,180,255,.85)"); gr.addColorStop(1, "rgba(120,96,230,.7)");
+  let gr = g.createRadialGradient(C * .94, C * .92, R * .04, C, C, R);
+  gr.addColorStop(0, "rgba(255,254,250,1)");
+  gr.addColorStop(.28, "rgba(244,234,255,.96)");
+  gr.addColorStop(.58, "rgba(182,164,255,.88)");
+  gr.addColorStop(.84, "rgba(116,142,248,.76)");
+  gr.addColorStop(1, "rgba(92,68,214,.62)");
   g.fillStyle = gr; g.fillRect(0, 0, N, N);
-  const BANDS = ["#FFFFFF", "#CFEFFF", "#A88CFF", "#F2ECFF", "#86D8FF", "#8A66F0", "#FFFFFF", "#BFA8FF", "#DFF6FF"];
+
+  const BANDS = [
+    "#FFFFFF", "#8CEEFF", "#FF8CEB", "#F6EEFF", "#FFE694",
+    "#7ED8FF", "#B88CFF", "#FFFFFF", "#FF9CE8", "#9AE8FF", "#E2D4FF",
+  ];
   BANDS.forEach((col, i) => {
-    const y = C + (i - (BANDS.length - 1) / 2) * R * .22, bend = (i % 2 ? 1 : -1) * R * .18;
-    g.globalAlpha = .55 + .3 * (1 - Math.abs(i - 4) / 4); g.strokeStyle = col; g.lineWidth = R * (.1 + .06 * ((i * 7) % 3)); g.lineCap = "round";
-    g.beginPath(); g.moveTo(C - R * 1.1, y + bend * .6); g.bezierCurveTo(C - R * .4, y - bend, C + R * .4, y + bend, C + R * 1.1, y - bend * .6); g.stroke();
+    const mid = (BANDS.length - 1) / 2;
+    const y = C + (i - mid) * R * .175, bend = (i % 2 ? 1 : -1) * R * .22;
+    g.globalAlpha = .42 + .42 * (1 - Math.abs(i - mid) / mid);
+    g.strokeStyle = col;
+    g.lineWidth = R * (.065 + .045 * ((i * 5) % 3));
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(C - R * 1.15, y + bend * .55);
+    g.bezierCurveTo(C - R * .42, y - bend, C + R * .42, y + bend, C + R * 1.15, y - bend * .55);
+    g.stroke();
   });
-  g.globalAlpha = 1; g.restore();
-  // the edge thins out into the dark, so the ball has no drawn outline
-  gr = g.createRadialGradient(C, C, R * .82, C, C, R);
-  gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,1)");
-  g.globalCompositeOperation = "destination-out"; g.fillStyle = gr; g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = "source-over";
-  gr = g.createRadialGradient(C * .62, C * .5, 0, C * .62, C * .5, C * .34);
-  gr.addColorStop(0, "rgba(255,255,255,.8)"); gr.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = gr; g.beginPath(); g.ellipse(C * .62, C * .5, C * .34, C * .2, -.6, 0, Math.PI * 2); g.fill();
+
+  // subtle diagonal prismatic sheen across the sphere
+  const sheen = g.createLinearGradient(C - R, C - R, C + R, C + R);
+  sheen.addColorStop(0, "rgba(120,238,255,.22)");
+  sheen.addColorStop(.5, "rgba(255,255,255,.12)");
+  sheen.addColorStop(1, "rgba(255,120,230,.24)");
+  g.globalAlpha = 1;
+  g.fillStyle = sheen;
+  g.fillRect(0, 0, N, N);
+  g.restore();
+
+  // feathered outer edge so the cocoon melts cleanly into the darkened arena
+  gr = g.createRadialGradient(C, C, R * .76, C, C, R);
+  gr.addColorStop(0, "rgba(0,0,0,0)");
+  gr.addColorStop(1, "rgba(0,0,0,1)");
+  g.globalCompositeOperation = "destination-out";
+  g.fillStyle = gr; g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.fill();
+  g.globalCompositeOperation = "source-over";
+
+  // upper-left specular gloss matching HOME render lighting
+  gr = g.createRadialGradient(C * .64, C * .52, 0, C * .64, C * .52, C * .36);
+  gr.addColorStop(0, "rgba(255,255,255,.88)");
+  gr.addColorStop(.5, "rgba(232,248,255,.35)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.beginPath(); g.ellipse(C * .64, C * .52, C * .36, C * .2, -.58, 0, Math.PI * 2); g.fill();
   return c;
 }
 const megaTex = e => {
@@ -975,58 +1007,99 @@ export async function megaStart(stage, key) {
   const at = centre(stage, key), s = sizeOf(stage, key), { W, H } = e, own = ownKey(stage, key), tex = megaTex(e);
   a.lit = true;
   sfx("megaStart", { pan: panOf(e, at) });
-  e.anim(e.grade, { dim: [1, .22] }, { dur: DUR.light, fill: true }).then(() => {});
+  e.anim(e.grade, { dim: [1, .18] }, { dur: DUR.light, fill: true }).then(() => {});
   e.megaDim = true;
-  e.shot(at[0], at[1], 1.25, { smooth: .5 });
-  // the Key Stone's light: two strands twisting round each other from the trainer's corner into the Mega Stone
-  const from = own ? [-W * .04, H * 1.04] : [W * 1.04, -H * .04], dx = at[0] - from[0], dy = at[1] - from[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
-  const FLY = 680, N = 70;
-  for (const phase of [0, Math.PI]) for (let i = 0; i <= N; i++) {
-    const t = i / N, amp = s * .2 * Math.sin(Math.PI * Math.min(1, t * 1.15)), w = Math.sin(t * Math.PI * 5 + phase) * amp;
-    e.emit({ at: [from[0] + dx * t + nx * w, from[1] + dy * t + ny * w], tex: "glow", ramp: "rainbow", size: [s * .2, s * .09], life: 560, delay: t * FLY, alpha: 1, emis: 1 });
-    if (i % 2 === 0) e.emit({ at: [from[0] + dx * t, from[1] + dy * t], tex: "glow", ramp: "white", size: [s * .14, s * .04], life: 360, delay: t * FLY, alpha: .8 });
+  e.shot(at[0], at[1], 1.28, { smooth: .48 });
+
+  // Phase 1: Key Stone resonance flare & silky 3D double-helix DNA ribbons flying to the Mega Stone
+  const from = own ? [W * .04, H * .94] : [W * .96, H * .06];
+  const dx = at[0] - from[0], dy = at[1] - from[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+  const FLY = 680;
+  e.emit({ at: from, tex: "glint", ramp: "glint", size: [s * .16, s * .95], life: 420, grow: true, emis: 1 });
+  e.emit({ at: from, tex: "glow", ramp: "rainbow", size: [s * .2, s * .9], life: 480, alpha: .75, grow: true, emis: 1 });
+  const helixAt = (u, phase) => {
+    const amp = s * .22 * Math.sin(Math.PI * Math.min(1, u * 1.12));
+    const w = Math.sin(u * Math.PI * 6 + phase) * amp;
+    return [from[0] + dx * u + nx * w, from[1] + dy * u + ny * w];
+  };
+  pathStrip(e, u => helixAt(u, 0), { color: "#5CE6FF", width: Math.max(8, s * .09), dur: FLY + 260, mode: 2, head: .64, tailLag: .36, n: 64, emis: 1 });
+  pathStrip(e, u => helixAt(u, Math.PI), { color: "#FF5CE6", width: Math.max(8, s * .09), dur: FLY + 260, mode: 2, head: .64, tailLag: .36, n: 64, emis: 1 });
+  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: "#FFFFFF", width: Math.max(4, s * .045), dur: FLY + 200, mode: 2, head: .66, tailLag: .3, n: 40, emis: 1 });
+  for (let i = 0; i <= 36; i++) {
+    const u = i / 36;
+    e.emit({ at: helixAt(u, (i % 2) * Math.PI), tex: "dot", ramp: "rainbow", size: [s * .05, 0], life: 420, delay: u * FLY, alpha: .9, emis: 1 });
   }
-  // the Mega Stone flares where the strands meet
+
+  // Phase 2: Mega Stone resonance burst where the DNA helix connects
   const stone = [at[0], at[1] - s * .05];
-  e.emit({ at: stone, tex: "glint", ramp: "glint", size: [s * .2, s * 1.1], life: 620, delay: FLY - 40, grow: true, emis: 1 });
-  e.emit({ at: stone, tex: "glow", ramp: "rainbow", size: [s * .3, s * 1.2], life: 700, delay: FLY - 40, alpha: .7, grow: true });
-  // the light it gathers: motes of every colour spiral in while it whites out
-  for (let i = 0; i < 54; i++) {
-    const ang = i / 54 * Math.PI * 6, r = s * rand(1.1, 1.7), st = [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r * .8], life = rand(420, 640);
-    e.emit({ at: st, vel: [(at[0] - st[0]) / life * 1000, (at[1] - st[1]) / life * 1000], tex: "glow", ramp: "rainbow", size: [s * .1, s * .03], life, delay: FLY + i * 12, emis: 1 });
+  e.at(FLY - 40, () => {
+    e.emit({ at: stone, tex: "glint", ramp: "glint", size: [s * .22, s * 1.35], life: 640, grow: true, emis: 1 });
+    e.emit({ at: stone, tex: "glow", ramp: "rainbow", size: [s * .3, s * 1.45], life: 740, alpha: .78, grow: true, emis: 1 });
+    shock(e, stone, s * 1.9, { dur: 460 });
+  });
+
+  // Prismatic motes spiral inward into the cocoon
+  for (let i = 0; i < 64; i++) {
+    const ang = i / 64 * Math.PI * 8, r = s * rand(1.05, 1.75);
+    const st = [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r * .78], life = rand(400, 620);
+    e.emit({ at: st, vel: [(at[0] - st[0]) / life * 1000, (at[1] - st[1]) / life * 1000], tex: "glow", ramp: "rainbow", size: [s * .09, s * .02], life, delay: FLY + i * 11, emis: 1 });
   }
-  // the cocoon: it grows round the Pokémon, swells twice, and holds until megaEnd breaks it (or gives up on its own)
-  const t0 = e.T + FLY + 120, m = { burst: Infinity };
+
+  // Phase 3: Dual-layer prismatic light cocoon (counter-rotating inner core + outer veil) + Mega Emblem
+  const t0 = e.T + FLY + 110, m = { burst: Infinity };
   e.mega = m;
-  const R = s * 1.5;
+  const R = s * 1.54;
+  // Outer prismatic shell with rhythmic double heartbeat swell
   e.sprites.push({ tex: tex.cocoon, at: T => {
     const t = T - t0;
-    if (t > 5000 || T > m.burst + 260) return null;
+    if (t > 5200 || T > m.burst + 240) return null;
     if (t < 0) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
-    const swell = 1 + .05 * Math.sin(Math.max(0, t - 420) / 330 * Math.PI * 2) * (t > 420 ? 1 : 0);
-    const k = T > m.burst ? 1 + (T - m.burst) / 260 * .5 : easeOut(t / 420) * swell;
-    const al = T > m.burst ? 1 - (T - m.burst) / 260 : Math.min(1, t / 240) * .92;
-    return { x: at[0], y: at[1], w: R * k, h: R * k * 1.06, alpha: al, rot: Math.sin(t / 900) * .25 };
+    const beat = t > 380 ? 1 + .065 * Math.sin((t - 380) / 340 * Math.PI * 2) : 1;
+    const k = T > m.burst ? 1 + (T - m.burst) / 240 * .55 : easeOut(t / 380) * beat;
+    const al = T > m.burst ? 1 - (T - m.burst) / 240 : Math.min(1, t / 220) * .94;
+    return { x: at[0], y: at[1], w: R * k, h: R * k * 1.05, alpha: al, rot: t / 1800 };
   } });
+  // Counter-rotating inner luminous core for depth
   e.sprites.push({ tex: tex.cocoon, at: T => {
-    if (T - t0 > 5000 || T > m.burst + 420) return null;
-    const t = T - t0 - 380;
+    const t = T - t0;
+    if (t > 5200 || T > m.burst + 200) return null;
+    if (t < 0) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
+    const beat = t > 380 ? 1 + .08 * Math.sin((t - 380) / 340 * Math.PI * 2 + .6) : 1;
+    const k = T > m.burst ? 1 + (T - m.burst) / 200 * .7 : easeOut(t / 340) * beat * .76;
+    const al = T > m.burst ? (1 - (T - m.burst) / 200) * .7 : Math.min(1, t / 200) * .58;
+    return { x: at[0], y: at[1], w: R * k, h: R * k, alpha: al, rot: -t / 1200 };
+  } });
+  // Mega Evolution Emblem rising crisp in front of the cocoon with lock-in pulse
+  e.sprites.push({ tex: tex.cocoon, at: T => {
+    if (T - t0 > 5200 || T > m.burst + 360) return null;
+    const t = T - t0 - 340;
     if (t < 0 || !tex.emblem) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
-    const k = T > m.burst ? 1 + (T - m.burst) / 420 * .8 : easeOut(t / 300) * (1 + .06 * Math.sin(t / 330 * Math.PI * 2));
-    const al = T > m.burst ? 1 - (T - m.burst) / 420 : Math.min(1, t / 200);
-    const h = s * .62 * k;
+    const k = T > m.burst ? 1 + (T - m.burst) / 360 * .95 : easeOut(t / 280) * (1 + .07 * Math.sin(t / 340 * Math.PI * 2));
+    const al = T > m.burst ? 1 - (T - m.burst) / 360 : Math.min(1, t / 180);
+    const h = s * .66 * k;
     return { tex: tex.emblem, x: at[0], y: at[1], w: h * 185 / 225, h, alpha: al };
   } });
-  // (2026-11-07, from Pokémon Champions: no rings; ribbons of white, cyan and violet light keep winding round the ball while it holds,
-  // and long streaks sweep past it on both sides)
-  const COLS = ["#FFFFFF", "#9FE2FF", "#B08CFF", "#E4D8FF"];
-  for (let k = 0; k < 9; k++) e.at(FLY + 200 + k * 420, () => {
+  e.at(FLY + 460, () => {
     if (e.T > m.burst) return;
-    for (let i = 0; i < 3; i++) { const tilt = rand(-.45, .45), ph = rand(0, 6.28), ry = R * rand(.12, .26), yy = rand(-.25, .25) * R; pathStrip(e, u => { const th = ph + u * Math.PI * 2.2; return [at[0] + Math.cos(th) * R * .52, at[1] + yy + Math.sin(th) * ry + Math.cos(th) * R * .52 * tilt]; }, { color: COLS[(k + i) % 4], width: rand(6, 12), dur: 520, mode: 2, head: .35, tailLag: .4, n: 40, emis: .9 }); }
-    for (const sg of [-1, 1]) e.emit({ n: 2, at: [at[0] + sg * R * .9, at[1] + rand(-.3, .3) * R], vel: [sg * R * 3, 0], tex: "streak", ramp: "white", face: true, size: [5, 3], aspect: [30, 50], life: 260, alpha: .8 });
+    e.emit({ at, tex: "glint", ramp: "glint", size: [s * .18, s * 1.1], life: 420, grow: true, emis: 1 });
   });
-  // the Pokémon goes into the light (not white: its picture fades inside the ball)
-  await e.anim(a, { alpha: [1, 1, .12, .12], rimA: [0, .9, .9, .9], rimR: [.75, .75], rimG: [.62, .62], rimB: [1, 1] }, { dur: FLY + 1100, at: [0, FLY / (FLY + 1100), .75, 1], fill: true, ease: "inout" });
+
+  // Orbital 3D DNA light ribbons + crisp speed streaks while the cocoon holds
+  const COLS = ["#FFFFFF", "#6BE8FF", "#FF7BE6", "#FFE484", "#B08CFF"];
+  for (let k = 0; k < 10; k++) e.at(FLY + 180 + k * 380, () => {
+    if (e.T > m.burst) return;
+    for (let i = 0; i < 4; i++) {
+      const tilt = rand(-.52, .52), ph = rand(0, 6.28), ry = R * rand(.12, .28), yy = rand(-.26, .26) * R;
+      pathStrip(e, u => {
+        const th = ph + u * Math.PI * 2.4;
+        return [at[0] + Math.cos(th) * R * .55, at[1] + yy + Math.sin(th) * ry + Math.cos(th) * R * .55 * tilt];
+      }, { color: COLS[(k + i) % COLS.length], width: rand(5, 11), dur: 500, mode: 2, head: .36, tailLag: .42, n: 44, emis: 1 });
+    }
+    for (const sg of [-1, 1]) e.emit({ n: 2, at: [at[0] + sg * R * .92, at[1] + rand(-.32, .32) * R], vel: [sg * R * 3.2, 0], tex: "streak", ramp: "white", face: true, size: [4, 2], aspect: [32, 52], life: 240, alpha: .75 });
+  });
+
+  // Pokémon fades into prismatic light inside the cocoon
+  await e.anim(a, { alpha: [1, 1, .1, .1], rimA: [0, .95, 1, 1], rimR: [.45, 1, .88], rimG: [.88, .55, .78], rimB: [1, .95, 1] }, { dur: FLY + 1080, at: [0, FLY / (FLY + 1080), .72, 1], fill: true, ease: "inout" });
 }
 export async function megaEnd(stage, key) {
   const e = E(stage);
@@ -1037,20 +1110,39 @@ export async function megaEnd(stage, key) {
   if (e.megaDim) { e.cancel(e.grade); e.megaDim = false; }
   if (e.mega) { e.mega.burst = e.T; e.mega = null; }
   if (instant() || !a) return;
-  const at = centre(stage, key), s = sizeOf(stage, key);
+  const at = centre(stage, key), s = sizeOf(stage, key), { W, H } = e;
   sfx("megaEnd");
-  // (2026-11-07, from Pokémon Champions: the ball bursts in a short lavender flash, not a white page; the new form stands posed before a
-  // violet field of sparkles with two great arcs of light sweeping behind it; no ring on the floor and no white stars)
-  flashStage(stage, .3, 360, "#E6DCFF");
-  const { W, H } = e;
-  e.emit({ at, tex: "glow", ramp: "magenta.h", size: [s * 1.6, s * 3.4], life: 1100, alpha: .32, layer: 0, grow: true });
-  for (const ramp of ["white.h", "magenta.h", "guard"]) e.emit({ n: 24, at: () => [rand(0, 1) * W, rand(0, 1) * H], tex: "dot", ramp, vel: () => [rand(-12, 12), rand(-20, 4)], size: [[s * .015, s * .04], 0], life: [700, 1200], over: 400, emis: 1 });
-  for (const [col, a0, d] of [["#B08CFF", -.5, 0], ["#7FE0C8", .6, 90]]) pathStrip(e, u => { const th = a0 + Math.PI * (.2 + u * 1.1); return [at[0] + Math.cos(th) * s * 1.25, at[1] + Math.sin(th) * s * .7]; }, { color: col, width: 14, dur: 700, delay: d, mode: 2, head: .4, tailLag: .5, n: 40, emis: .8 });
-  e.emit({ n: 20, at, r: s * .35, tex: "crystal", lit: true, ramp: "ice.c", speed: [s * 2, s * 4.5], drag: 2.4, size: [[s * .05, s * .1], s * .02], aspect: .6, rot: "rand", spin: [-9, 9], life: [500, 800], emis: .5, occ: .6 });
-  sparks(e, at, 24, "psychic", { ramp: "magenta.h", speed: [s * 2.5, s * 6], len: [10, 20] });
-  shock(e, at, s * 3.4, { dur: 640 });
-  e.shake(.4);
-  await Promise.all([e.anim(a, { alpha: [.12, 1, 1], flash: [.45, .1, 0], rimR: [.75, .75], rimG: [.62, .62], rimB: [1, 1], rimA: [1, .7, 0], sx: [1.12, 1], sy: [1.12, 1] }, { dur: 1100, at: [0, .25, 1] }), e.anim(e.grade, { dim: [.22, 1] }, { dur: 1100 })]);
+
+  // Phase 4: Emblem & cocoon prism shatter -> heroic Mega form reveal
+  flashStage(stage, .34, 380, "#EFE6FF");
+  e.emit({ at, tex: "glint", ramp: "glint", size: [s * .35, s * 1.9], life: 480, grow: true, emis: 1 });
+  e.emit({ at, tex: "glow", ramp: "magenta.h", size: [s * 1.7, s * 3.6], life: 1150, alpha: .36, layer: 0, grow: true });
+
+  // Iridescent prism shards shattering radially across the rainbow spectrum
+  for (const [ramp, n] of [["magenta.h", 12], ["ice.c", 12], ["fire.c", 6], ["white.h", 8]]) {
+    e.emit({ n, at, r: s * .34, tex: "crystal", lit: true, ramp, speed: [s * 2.4, s * 5.6], drag: 2.2, size: [[s * .05, s * .11], s * .018], aspect: .58, rot: "rand", spin: [-11, 11], life: [520, 880], emis: .65, occ: .55 });
+  }
+  // Three grand chromatic arcs framing the transformed Pokémon
+  for (const [col, a0, d] of [["#FF6BE6", -.55, 0], ["#66E8FF", .55, 70], ["#FFE066", 1.7, 130]]) {
+    pathStrip(e, u => {
+      const th = a0 + Math.PI * (.18 + u * 1.15);
+      return [at[0] + Math.cos(th) * s * 1.32, at[1] + Math.sin(th) * s * .72];
+    }, { color: col, width: 13, dur: 740, delay: d, mode: 2, head: .38, tailLag: .52, n: 44, emis: .9 });
+  }
+  // Floating prismatic stardust rising across the arena
+  for (const ramp of ["white.h", "magenta.h", "guard"]) {
+    e.emit({ n: 28, at: () => [rand(0, 1) * W, rand(0, 1) * H], tex: "dot", ramp, vel: () => [rand(-14, 14), rand(-26, 2)], size: [[s * .015, s * .042], 0], life: [760, 1320], over: 420, emis: 1 });
+  }
+  sparks(e, at, 30, "psychic", { ramp: "magenta.h", speed: [s * 2.8, s * 6.4], len: [10, 22] });
+  // Double concentric shockwave (snappy inner ring + sweeping outer wave)
+  shock(e, at, s * 2.2, { dur: 420 });
+  shock(e, at, s * 3.8, { dur: 720, delay: 60 });
+  e.shake(.45);
+
+  await Promise.all([
+    e.anim(a, { alpha: [.1, 1, 1], flash: [.42, .08, 0], rimR: [.85, .75], rimG: [.65, .62], rimB: [1, 1], rimA: [1, .65, 0], sx: [1.14, 1], sy: [1.14, 1] }, { dur: 1120, at: [0, .24, 1] }),
+    e.anim(e.grade, { dim: [.18, 1] }, { dur: 1120 }),
+  ]);
   e.wide(.6);
 }
 // a stat change: arrows rise (warm) or fall (cold) through it in columns, a band of light passing the same way

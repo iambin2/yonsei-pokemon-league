@@ -338,8 +338,21 @@ export function makeDraw(k) {
     // Grass Knot: thick vines lash up out of the floor round its feet; Snap Trap: steel jaws snap shut on them
     const t = aim(c);
     if (!t) return false;
-    const [x, y] = B(c, t, .05), s = S(c, t), grass = T(c) === "grass", e = c.e;
+    const [x, y] = B(c, t, .05), s = S(c, t), grass = T(c) === "grass", elec = T(c) === "electric", e = c.e;
     if (grass) { for (let i = 0; i < 5; i++) { const path = u => [x + (i - 2) * s * .18 + Math.sin(u * 7 + i) * s * .12, y - u * s * .8]; pathStrip(e, path, { color: "#2F7D2A", width: 12, dur: 600, mode: 4, occ: .9, emis: .35, head: .5, tailLag: .75, delay: i * 50 }); pathStrip(e, path, { color: "#7BDB4A", width: 5, dur: 600, mode: 1, head: .5, tailLag: .75, delay: i * 50 }); } e.emit({ n: 10, at: [x, y], r: s * .3, tex: "leaf", lit: true, ramp: "leaf.c", speed: [s, s * 2], drag: 2, size: [s * .1, s * .1], aspect: 1.9, rot: "rand", spin: [-6, 6], life: 700, occ: 1, emis: .2 }); }
+    else if (elec) {
+      // Thunder Cage (Regieleki): crackling golden-yellow electric prison bars + top & bottom rings closing around the target
+      const cy = B(c, t, .45)[1];
+      for (let i = 0; i < 6; i++) {
+        const ang = i / 6 * Math.PI * 2, bx = x + Math.cos(ang) * s * .56;
+        boltStrip(e, [bx, cy - s * .68], [bx, cy + s * .52], { color: "#FFE84A", width: 7, dur: 740, delay: i * 28, jagged: s * .06 });
+      }
+      for (const ry of [cy - s * .62, cy + s * .46]) {
+        pathStrip(e, u => { const th = u * Math.PI * 2; return [x + Math.cos(th) * s * .58, ry + Math.sin(th) * s * .16]; }, { color: "#FFF27A", width: 8, dur: 760, mode: 2, head: .45, tailLag: .55, n: 36, emis: 1 });
+      }
+      sparks(e, [x, cy], 22, "electric", { speed: [s * 1.8, s * 4.5], len: [10, 18] });
+      e.shake(.25);
+    }
     else for (const sg of [-1, 1]) e.emit({ at: [x + sg * s * .6, y - s * .15], vel: [-sg * s * 4, 0], drag: 8, tex: "fang", lit: true, ramp: "steel.c", size: [s * .45, s * .45], aspect: 2.6, rot: sg * Math.PI / 2, life: 480, occ: .8, emis: .3 });
     await after(c, 240);
     stamp(e, [x, y], s, .6);
@@ -481,7 +494,7 @@ export function makeDraw(k) {
     else await charge(c.stage, c.from, c.type, 300);
     if (wide) darken(c.stage, .45, 1100);
     camFor(c, .38);
-    const look = { hyperbeam: ["#FFB060", 38], gigaimpact: ["#FFB060", 38], icebeam: ["#9FF0FF", 18], solarbeam: ["#FFF2A0", 40], flashcannon: ["#E8F6FF", 24], chargebeam: ["#FFE45A", 16], ficklebeam: ["#FF9AE0", 20], electroshot: ["#FFE45A", 32], lightofruin: ["#FFB0F0", 40], meteorbeam: ["#FFE0A0", 34], aurorabeam: ["#B0FFE0", 20], psybeam: ["#FF8AD0", 16], bubblebeam: ["#9FD0FF", 16], signalbeam: ["#D0FF8A", 16] }[id] || [colorOf(ty), wide ? 34 : 20];
+    const look = { hyperbeam: ["#FFB060", 38], gigaimpact: ["#FFB060", 38], icebeam: ["#9FF0FF", 18], solarbeam: ["#FFF2A0", 40], flashcannon: ["#E8F6FF", 24], chargebeam: ["#FFE45A", 16], ficklebeam: ["#FF9AE0", 20], electroshot: ["#FFE45A", 32], lightofruin: ["#FFB0F0", 40], meteorbeam: ["#FFE0A0", 34], aurorabeam: ["#B0FFE0", 20], psybeam: ["#FF8AD0", 16], bubblebeam: ["#9FD0FF", 16], signalbeam: ["#D0FF8A", 16], dragonenergy: ["#FF3B6B", 42], lusterpurge: ["#FFD6F8", 34] }[id] || [colorOf(ty), wide ? 34 : 20];
     const dur = wide ? 900 : 700, list = c.targets.length > 1 && a.has("tri") ? c.targets : [t];
     let reach = 0;
     for (const [i, tt] of list.entries()) {
@@ -671,6 +684,11 @@ export function makeDraw(k) {
     for (const tt of c.targets) {
       const [x, y] = B(c, tt, .1), s = S(c, tt) * (a.has("big") ? 1.3 : 1);
       if (id === "hurricane") { e.emit({ at: [x, y - s * .5], tex: "tornado", ramp: "white.h", size: [s * 1.6, s * 1.9], aspect: .8, life: 1000, alpha: .7, grow: true }); darken(c.stage, .6, 900); }
+      if (id === "magmastorm") {
+        // Magma Storm (Heatran): raging molten magma column & glowing volcanic embers trapping the target
+        darken(c.stage, .58, 950);
+        e.emit({ n: 18, at: [x, y], r: [s * .55, s * .2], tex: "rock", lit: true, ramp: "fire.c", vel: () => [rand(-1, 1) * s * 1.4, -rand(s * 1.2, s * 2.6)], acc: [0, s * 3.2], size: [[s * .08, s * .14], s * .03], rot: "rand", spin: [-8, 8], life: [520, 820], over: 360, emis: .85, occ: .7 });
+      }
       orbit(c, [x, y], s, { n: 16, r0: .3, r1: .75, turns: 1.6, flat: .3, dur: spin, tex: look[0], ramp: look[1], sz: s * (look[0] === "billow" ? .3 : .16), rise: 1.3, steps: 12, occ: look[2], emis: a.has("sand") ? .1 : look[0] === "billow" ? .9 : 1 - look[2] * .6, lit: look[0] !== "streak" });
       if (a.has("sand")) e.emit({ n: 60, at: [x, y], r: [s * .7, s * .25], tex: "grain", lit: true, ramp: "sand", vel: () => [rand(-1, 1) * s * 2, -rand(s * .5, s * 1.5)], size: [3, 5], life: [500, 800], over: 600, occ: .8, emis: .2 });
       if (ty === "fire") fire(e, [x, y + s * .3], s, 14, { r: [.7, .12], up: 1.2, size: [.2, .45], over: spin - 200 });
@@ -846,7 +864,7 @@ export function makeDraw(k) {
     /* it grows in front of the user, a lit sphere with a halo of its type (Shadow Ball: nearly black with a violet rim and purple
        sparkles round it, as 포켓몬 챔피언스 draws it; Sludge Bomb a glossy ball of sludge; Energy Ball a green sphere) */
     const look = id === "shadowball" ? { ramp: "shadowball", halo: "ghost.h", trailRamp: "ghost", occ: .9, emis: .5 } : id === "sludgebomb" ? { ramp: "toxic.c", halo: "poison.h", trailRamp: "toxic", occ: .9, emis: .4 }
-      : id === "aurasphere" ? { ramp: "water.h", halo: "water.h", trailRamp: "water", occ: .2, emis: 1 } : id === "focusblast" ? { ramp: "fighting.h", halo: "fighting.h", trailRamp: "fighting", occ: .2, emis: 1 } : { ramp: `${ty}.h`, halo: `${ty}.h`, trailRamp: ty, occ: .25, emis: 1 };
+      : id === "aurasphere" ? { ramp: "water.h", halo: "water.h", trailRamp: "water", occ: .2, emis: 1 } : id === "focusblast" ? { ramp: "fighting.h", halo: "fighting.h", trailRamp: "fighting", occ: .2, emis: 1 } : id === "mistball" ? { ramp: "psychic.h", halo: "white.h", trailRamp: "psychic", occ: .32, emis: 1 } : { ramp: `${ty}.h`, halo: `${ty}.h`, trailRamp: ty, occ: .25, emis: 1 };
     e.emit({ at, tex: "glow", ramp: look.halo, size: [4, size * 2.4], life: 360, alpha: .6, grow: true });
     e.emit({ at, tex: "orb", lit: true, ramp: look.ramp, size: [4, size], life: 360, occ: look.occ, emis: look.emis, grow: true });
     e.emit({ n: 16, at, r: size, tex: "glint", ramp: look.halo, vel: () => [rand(-30, 30), rand(-30, 30)], size: [size * .1, size * .3], life: 380 });
