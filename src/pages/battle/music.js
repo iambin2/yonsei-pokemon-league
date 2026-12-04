@@ -19,9 +19,9 @@ const OFFICIAL_TRACKS = {
   ],
   lobby: ["dpp-rival.mp3", "xy-rival.mp3"],
   tower: ["hgss-johto-trainer.mp3", "dpp-rival.mp3", "bw-rival.mp3"],
-  "wt-qf": ["bw-gym.mp3", "xy-gym.mp3", "oras-gym.mp3"],
-  "wt-sf": ["dpp-elite4.mp3", "bw-elite4.mp3", "sm-elite4.mp3"],
-  "wt-final": ["dpp-champion.mp3", "rse-champion.mp3", "bw2-champion.mp3"],
+  "wt-qf": ["bw2-kanto-gym-leader.mp3", "bw2-homika-dogars.mp3", "bw-subway-trainer.mp3"],
+  "wt-sf": ["spl-elite4.mp3", "bw2-rival.mp3", "oras-rival.mp3"],
+  "wt-final": ["sm-rival.mp3", "hgss-kanto-trainer.mp3", "bw-rival.mp3", "spl-elite4.mp3"],
 };
 
 function pickOfficialUrl(name) {

@@ -82,20 +82,30 @@ function warmBuses(ctx) {
    none (as the music, music.js). A sound asked before it is decoded is let go, as one before the first touch is */
 const OAC = typeof window !== "undefined" && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
 let sprite = null, lead = 0, loading = null;
-// the result's bars, composed from the music's fanfare (compose-music.py cadences()): one small file each
+// the result's bars (official victory/defeat/draw fanfares) and core official Pokémon battle SFX
 const bars = new Map();
+const official = new Map();
+const OFFICIAL_IDS = ["hit", "hit_strong", "hit_weak", "faint", "stat_up", "stat_down", "pb_throw", "pb_rel", "restore", "select"];
 function loadSprite() {
   if (!OAC || loading) return;
-  loading = fetch(`${import.meta.env?.BASE_URL ?? "/"}sfx/sprite.m4a`)
+  const base = import.meta.env?.BASE_URL ?? "/";
+  loading = fetch(`${base}sfx/sprite.m4a`)
     .then(res => (res.ok ? res.arrayBuffer() : null))
     .then(data => data && new Promise(resolve => new OAC(2, 1, SPRITE.rate).decodeAudioData(data, resolve, () => resolve(null))))
     .then(buffer => { if (buffer) { sprite = buffer; lead = Math.max(0, buffer.length - SPRITE.length); warmWire(); } })
     .catch(() => {});
   for (const id of ["win", "lose", "draw"]) {
-    fetch(`${import.meta.env?.BASE_URL ?? "/"}sfx/${id}.m4a`)
+    fetch(`${base}sfx/${id}.m4a`)
       .then(res => (res.ok ? res.arrayBuffer() : null))
       .then(data => data && new Promise(resolve => new OAC(2, 1, SPRITE.rate).decodeAudioData(data, resolve, () => resolve(null))))
       .then(buffer => { if (buffer) bars.set(id, buffer); })
+      .catch(() => {});
+  }
+  for (const id of OFFICIAL_IDS) {
+    fetch(`${base}sfx/official/${id}.m4a`)
+      .then(res => (res.ok ? res.arrayBuffer() : null))
+      .then(data => data && new Promise(resolve => new OAC(2, 1, SPRITE.rate).decodeAudioData(data, resolve, () => resolve(null))))
+      .then(buffer => { if (buffer) official.set(id, buffer); })
       .catch(() => {});
   }
 }
@@ -140,6 +150,15 @@ function J(ctx, t, id, g) {
   const src = ctx.createBufferSource(), out = outlet(ctx, 0, 0);
   src.buffer = buffer; out.gain.value = g;
   src.connect(out); src.start(t);
+}
+// one official Pokémon battle SFX clip, returning true when played (else caller falls back to sprite)
+function O(ctx, t, id, { g = .85, pan = 0, wet = .2, at = 0 } = {}) {
+  const buffer = official.get(id);
+  if (!buffer) return false;
+  const src = ctx.createBufferSource(), out = outlet(ctx, pan, wet);
+  src.buffer = buffer; out.gain.value = g;
+  src.connect(out); src.start(t + at);
+  return true;
 }
 const lastTake = new Map();
 /* one clip of the sprite. g: its level, rate: played faster and higher (or slower and lower), at: seconds after t, dur: how long it
@@ -204,33 +223,31 @@ const heavy = (c, t, at, g, pan) => S(c, t, "softH", { g, pan, at });
 /* ---------------------------------------------------------------- the library ---------------------------------------------------------------- */
 const LIB = {
   /* ---------- keys and the clock ---------- */
-  select: (c, t) => S(c, t, "select", { g: .55, wet: .05 }),
+  select: (c, t) => { if (O(c, t, "select", { g: .6, wet: .05 })) return; S(c, t, "select", { g: .55, wet: .05 }); },
   tick: (c, t, o) => S(c, t, o.n <= 3 ? "tickHi" : "tick", { g: o.n <= 3 ? .9 : .6, wet: 0 }),
   turn: (c, t) => S(c, t, "turn", { g: .5, wet: .2 }),
 
   /* ---------- the big moments ---------- */
   // the stadium's lamps, bank by bank: three heavy switches and the hum of the power coming up
   lamps: (c, t) => { [0, .26, .52].forEach((at, i) => S(c, t, "lamp", { g: .8, rate: 1 - i * .06, wet: .45, at })); S(c, t, "hum", { g: .25, dur: 1.4, lp: 800, wet: .4 }); },
-  throw: (c, t, o) => S(c, t, "whoosh", { g: .55, pan: o.pan, dur: o.sec || .72, rate: 1.1 }),
+  throw: (c, t, o) => { if (O(c, t, "pb_throw", { g: .75, pan: o.pan, wet: .2 })) return; S(c, t, "whoosh", { g: .55, pan: o.pan, dur: o.sec || .72, rate: 1.1 }); },
   /* the ball opening: a recording, a bright burst over a short hum. Not the game's own shape: that was measured from a send-out, where
      the Pokémon cries as the ball opens, so the sound carried a stranger's cry into every send-out and every pick of the team preview,
      where no real cry sounded at all (2026-11-21 its tail was cut; 2026-11-22 the owner again: "선출 화면에서는 여전히 괴물 울음소리가
      들리는데. 원본 울음소리가 완전히 없어"). No sound is shaped from a moment a Pokémon's voice sounds in the game: a send-out, a Mega
      Evolution's end (tests/battleSfx.test.mjs). The cry itself is the Pokémon's own (cries.js), on the preview's court too (Stage.jsx) */
-  ballOpen: (c, t, o) => { S(c, t, "shine", { g: .75, pan: o.pan, wet: .35 }); S(c, t, "field3", { g: .35, pan: o.pan, rate: 1.4, wet: .3 }); },
+  ballOpen: (c, t, o) => { if (O(c, t, "pb_rel", { g: .8, pan: o.pan, wet: .25 })) return; S(c, t, "shine", { g: .75, pan: o.pan, wet: .35 }); S(c, t, "field3", { g: .35, pan: o.pan, rate: 1.4, wet: .3 }); },
   // the red light flying home: a power falling away, then a short rise as it reaches the ball
   recall: (c, t, o) => S(c, t, "recallS", { g: .8, pan: o.pan, wet: .35, rate: 1 / Math.max(.6, Math.min(1.6, o.k || 1)) }),
   drag: (c, t, o) => { S(c, t, "breeze", { g: .6, pan: o.pan, dur: .6 }); heavy(c, t, 0, .4, o.pan); },
-  faint: (c, t, o) => { const k = o.k || 1; S(c, t, "faintS", { g: .75, pan: o.pan, wet: .4, rate: 1 / Math.max(.6, Math.min(1.6, k)) }); heavy(c, t, .55 * k, .5, o.pan); },
+  faint: (c, t, o) => { if (O(c, t, "faint", { g: .85, pan: o.pan, wet: .3 })) return; const k = o.k || 1; S(c, t, "faintS", { g: .75, pan: o.pan, wet: .4, rate: 1 / Math.max(.6, Math.min(1.6, k)) }); heavy(c, t, .55 * k, .5, o.pan); },
   // Mega Evolution: a charge gathering under a held note, then a bright burst; the burst over a low blow as the new form stands
   megaStart: (c, t, o) => { S(c, t, "gather", { g: .6, pan: o.pan, wet: .4, rate: .8 }); S(c, t, "field", { g: .45, pan: o.pan, rate: .7 }); S(c, t, "bright", { g: .8, wet: .6, at: .6 }); S(c, t, "sparkle", { g: .5, wet: .6, at: .75 }); },
   megaEnd: (c, t) => { S(c, t, "boom", { g: .9, wet: .45 }); S(c, t, "lowBoom", { g: .8, wet: .4 }); S(c, t, "shine", { g: .5, wet: .6, at: .05 }); },
-  /* the result: a bar of the music's own fanfare (J, compose-music.py cadences(), 2026-11-22: the effects alone had nothing of the music
-     in them), over the gesture the effects made before, now quieter: a win rises and rings over a thump, a loss falls away onto a
-     heavy body, a draw hangs on one chord; the music fades under them (BattlePage) */
-  win: (c, t) => { J(c, t, "win", .9); S(c, t, "lamp", { g: .5, wet: .4 }); S(c, t, "rise", { g: .35, wet: .5, rate: 1.1 }); S(c, t, "bright", { g: .3, wet: .6, at: .18 }); },
-  lose: (c, t) => { J(c, t, "lose", .9); S(c, t, "fall", { g: .4, wet: .5, rate: .7 }); S(c, t, "softH", { g: .5, wet: .4, at: .5 }); },
-  draw: (c, t) => J(c, t, "draw", .85),
+  /* the result: official Pokémon victory/defeat/draw fanfares */
+  win: (c, t) => J(c, t, "win", 1),
+  lose: (c, t) => J(c, t, "lose", 1),
+  draw: (c, t) => J(c, t, "draw", .95),
 
   /* ---------- a move ---------- */
   // light gathering at the user, at the type's pitch
@@ -276,9 +293,9 @@ const LIB = {
   // the damage itself: a plain blow, a heavier double crunch when it is super effective, a muffled one when it is not very effective,
   // a sharp crack over it on a critical hit; HP lost to the field or a status is a dull knock
   // the hits as the game voices them (shapes measured from clean rips of the 3D games, the same sounds 포켓몬 챔피언스 plays)
-  damage: (c, t, o) => S(c, t, "hitN", { g: .8 * clamp(.7 + (o.share || .2), .7, 1.4), pan: o.pan, wet: .25 }),
-  super: (c, t, o) => S(c, t, "hitS", { g: 1, pan: o.pan, wet: .3 }),
-  resist: (c, t, o) => S(c, t, "hitR", { g: .75, pan: o.pan, wet: .2 }),
+  damage: (c, t, o) => { if (O(c, t, "hit", { g: .85 * clamp(.7 + (o.share || .2), .7, 1.3), pan: o.pan, wet: .2 })) return; S(c, t, "hitN", { g: .8 * clamp(.7 + (o.share || .2), .7, 1.4), pan: o.pan, wet: .25 }); },
+  super: (c, t, o) => { if (O(c, t, "hit_strong", { g: 1, pan: o.pan, wet: .25 })) return; S(c, t, "hitS", { g: 1, pan: o.pan, wet: .3 }); },
+  resist: (c, t, o) => { if (O(c, t, "hit_weak", { g: .8, pan: o.pan, wet: .15 })) return; S(c, t, "hitR", { g: .75, pan: o.pan, wet: .2 }); },
   crit: (c, t, o) => { S(c, t, "plate3", { g: .75, pan: o.pan, wet: .3 }); S(c, t, "metalL", { g: .55, pan: o.pan, wet: .35 }); S(c, t, "punchH", { g: .6, pan: o.pan }); },
   knock: (c, t, o) => S(c, t, "knockS", { g: .7, pan: o.pan, wet: .25 }),
   flinch: (c, t, o) => { S(c, t, "woodL", { g: .55, pan: o.pan }); S(c, t, "soft", { g: .3, pan: o.pan, rate: 1.2 }); },
@@ -287,8 +304,8 @@ const LIB = {
   /* a stat rising: a bright rise for each stage; falling, the same played backwards and lower. Plain recordings again (2026-11-22):
      given the game's shape they were heard as a creature crying, more than a real cry is (scripts/check-sfx-voice.py: z 3.1, a cry 2.8
      to 3.5), at every stat change, and so were poison, the sun and the sand below. The owner: "원본 울음소리가 안 나오고 이상한 울음소리가" */
-  statUp: (c, t, o) => { const n = clamp(o.n || 1, 1, 3); for (let i = 0; i < n; i++) S(c, t, "rise", { g: .7, pan: o.pan, wet: .4, rate: 1 + i * .12, at: i * .26 }); },
-  statDown: (c, t, o) => { const n = clamp(o.n || 1, 1, 3); for (let i = 0; i < n; i++) S(c, t, "fall", { g: .7, pan: o.pan, wet: .4, rate: .85 - i * .08, at: i * .3 }); },
+  statUp: (c, t, o) => { if (O(c, t, "stat_up", { g: .8, pan: o.pan, wet: .3 })) return; const n = clamp(o.n || 1, 1, 3); for (let i = 0; i < n; i++) S(c, t, "rise", { g: .7, pan: o.pan, wet: .4, rate: 1 + i * .12, at: i * .26 }); },
+  statDown: (c, t, o) => { if (O(c, t, "stat_down", { g: .8, pan: o.pan, wet: .3 })) return; const n = clamp(o.n || 1, 1, 3); for (let i = 0; i < n; i++) S(c, t, "fall", { g: .7, pan: o.pan, wet: .4, rate: .85 - i * .08, at: i * .3 }); },
   // the status conditions in the 3D games' shapes (scripts/data/sfx-shapes.json), poison a recording (see statUp); sleep is their three falling chirps
   st_brn: (c, t, o) => S(c, t, "burnS", { g: .7 * (o.n || 1), pan: o.pan, wet: .3 }),
   st_par: (c, t, o) => S(c, t, "parS", { g: .65 * (o.n || 1), pan: o.pan, wet: .2 }),
@@ -297,7 +314,7 @@ const LIB = {
   st_frz: (c, t, o) => S(c, t, "frost", { g: .65, pan: o.pan, wet: .45 }),
   confused: (c, t, o) => S(c, t, "confS", { g: .6, pan: o.pan, wet: .4 }),
   cure: (c, t, o) => S(c, t, "chime", { g: .55, pan: o.pan, wet: .5, rate: 1.1 }),
-  heal: (c, t, o) => S(c, t, "healS", { g: .7, pan: o.pan, wet: .5 }),
+  heal: (c, t, o) => { if (O(c, t, "restore", { g: .8, pan: o.pan, wet: .35 })) return; S(c, t, "healS", { g: .7, pan: o.pan, wet: .5 }); },
   protect: (c, t, o) => { S(c, t, "field", { g: .65, pan: o.pan, wet: .45, rate: 1.1 }); S(c, t, "veil", { g: .35, pan: o.pan, wet: .55 }); if (o.spiky) S(c, t, "metalL2", { g: .45, pan: o.pan, at: .1 }); },
   ability: (c, t, o) => S(c, t, "plate", { g: .55, pan: o.pan, wet: .3 }),
   item: (c, t, o) => S(c, t, "plate2", { g: .55, pan: o.pan, wet: .35 }),
