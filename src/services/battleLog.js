@@ -83,8 +83,8 @@ export function newBattleState() {
   return { turn: 0, gameType: "singles", ended: false, winner: null, players: { p1: "", p2: "" }, sides: { p1: newSide(), p2: newSide() }, weather: null, weatherSince: 0, fields: [], fieldSince: {}, upkept: true };
 }
 // since: the turn a side condition began (its turns left are counted from it); layers: Spikes and Toxic Spikes stack
-const newSide = () => ({ active: [null, null], team: {}, conditions: [], preview: [], since: {}, layers: {} });
-const newMon = (side, name, slot) => ({ ident: `${side}: ${name}`, side, name, species: name, hp: 100, maxhp: 100, status: "", fainted: false, boosts: {}, slot, gender: "", level: 100, item: "", ability: "", moves: [], ppUsed: {}, volatiles: [], hits: 0 });
+const newSide = () => ({ active: [null, null], team: {}, conditions: [], preview: [], since: {}, layers: {}, gimmicksUsed: [] });
+const newMon = (side, name, slot) => ({ ident: `${side}: ${name}`, side, name, species: name, hp: 100, maxhp: 100, status: "", fainted: false, boosts: {}, slot, gender: "", level: 100, item: "", ability: "", moves: [], ppUsed: {}, volatiles: [], hits: 0, teraType: "", dynamaxed: false });
 // the moves that guard their user this turn: they show as a shield
 const GUARDS = new Set(["protect", "detect", "spikyshield", "kingsshield", "banefulbunker", "silktrap", "burningbulwark", "obstruct", "maxguard", "wideguard", "quickguard"]);
 
@@ -220,8 +220,26 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
   };
 
   /* 한 줄을 읽는다. lines: 화면에 켤 문장들, event: 배틀 동작(DESIGN.md Battle). 상태는 이 줄을 반영한 뒤의 것이다. */
+  // |split| 방어: 전체 로그가 그대로 들어오더라도 비밀/공개 중복 줄이 2번 재생되지 않게 시점에 맞는 한 줄만 읽는다.
+  let splitSide = null, splitStep = 0;
+  const langOfText = text?.types?.Fire === "불꽃" ? "ko" : text?.types?.Fire === "ほのお" ? "ja" : "en"; // i18n-keep: 데이터 테이블에서 언어를 판별한다
+  const markGimmick = (sideId, gimmick) => {
+    const s = state.sides[sideId];
+    if (s && !s.gimmicksUsed.includes(gimmick)) s.gimmicksUsed.push(gimmick);
+  };
   function read(line) {
+    if (splitStep > 0) {
+      const keep = splitStep === 2 ? splitSide === perspective : splitSide !== perspective;
+      splitStep -= 1;
+      if (splitStep === 0) splitSide = null;
+      if (!keep) return { lines: [], event: null, reveal: null };
+    }
     const { cmd, args, kw } = splitLine(line);
+    if (cmd === "split") {
+      splitSide = args[0] || "";
+      splitStep = 2;
+      return { lines: [], event: null, reveal: null };
+    }
     const lines = [];
     let event = null;
     /* [silent]: the engine marks a line the games never say (Yawn wearing off just before the sleep, Regenerator as it goes in,
@@ -306,10 +324,37 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
       case "-mega": {
         // the form has already changed (detailschange comes first), but the messages name the Pokémon before it evolved
         const mon = monOf(args[0]);
+        markGimmick(mon.side, "mega");
         const before = (mon.side === perspective ? text.default.default.pokemon : text.default.default.opposingPokemon).replace("{NICKNAME}", speciesName(args[1]));
         say(D("mega"), { POKEMON: before, ITEM: effectName(`item: ${args[2]}`), TRAINER: state.players[mon.side] });
         say(D("transformMega"), { POKEMON: before, SPECIES: speciesName(args[1]) });
         event = { verb: "mega", ident: args[0] };
+        break;
+      }
+      case "-zpower": {
+        const mon = monOf(args[0]);
+        if (mon) markGimmick(mon.side, "zmove");
+        say(D("zPower"), { POKEMON: pokemonWord(args[0]) });
+        event = { verb: "zpower", ident: args[0] };
+        break;
+      }
+      case "-terastallize": {
+        const mon = monOf(args[0]);
+        const teraType = args[1] || "";
+        if (mon && teraType) {
+          markGimmick(mon.side, "terastallize");
+          mon.teraType = teraType;
+          mon.types = [teraType];
+          delete mon.addedType;
+        }
+        const typeWord = text.types?.[teraType] || teraType;
+        const tpl = langOfText === "ko"
+          ? "{POKEMON:topic} {TYPE}타입으로 테라스탈했다!" // i18n-keep: 배틀 로그 원문 템플릿
+          : langOfText === "ja"
+            ? "{POKEMON}は {TYPE}タイプに テラスタルした！"
+            : "{POKEMON} terastallized into the {TYPE}-type!";
+        say(tpl, { POKEMON: pokemonWord(args[0]), TYPE: typeWord });
+        event = { verb: "tera", ident: args[0], type: teraType };
         break;
       }
       case "move": {
@@ -318,6 +363,7 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
         const user = monOf(source);
         if (user && !user.moves.includes(args[1])) user.moves.push(args[1]);
         if (user) user.lastMove = toID(args[1]);
+        if (user && kw.zeffect) markGimmick(user.side, "zmove");
         // PP spent, as Showdown counts it for a tooltip: a move called by another ([from]: Sleep Talk, a locked-in Outrage) spends none.
         // ponytail: Pressure's extra PP is not counted; count each Pressure target here if it ever matters
         if (user && !kw.from) user.ppUsed = { ...user.ppUsed, [toID(args[1])]: (user.ppUsed?.[toID(args[1])] || 0) + 1 };
@@ -326,7 +372,7 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
         const targets = (spread || (args[2] ? [args[2]] : [])).filter(t => parseIdent(t)?.slot >= 0);
         const self = !targets.length || targets.every(t => t.slice(0, 3) === source.slice(0, 3));
         const verb = self ? "self" : move.category === "Physical" ? "strike" : "chase";
-        event = { verb, ident: source, targets: self ? [] : targets, type: move.type || "", category: move.category || "", move: toID(args[1]), spread: Boolean(spread), miss: Boolean(kw.miss), still: Boolean(kw.still) };
+        event = { verb, ident: source, targets: self ? [] : targets, type: move.type || "", category: move.category || "", move: toID(args[1]), spread: Boolean(spread), miss: Boolean(kw.miss), still: Boolean(kw.still), zeffect: Boolean(kw.zeffect) };
         break;
       }
       case "faint": {
@@ -463,6 +509,21 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
         // a new typing replaces an added one too (Soak after Trick-or-Treat leaves Water alone), as the engine's setType does
         if (mon && id === "typechange") { if (cmd === "-start") mon.types = String(args[2] || "").split("/").filter(t => t && t !== "???"); else delete mon.types; delete mon.addedType; }
         if (mon && id === "typeadd") { if (cmd === "-start") mon.addedType = args[2]; else delete mon.addedType; }
+        if (mon && id === "dynamax") {
+          mon.dynamaxed = cmd === "-start";
+          if (cmd === "-start") markGimmick(mon.side, "dynamax");
+          const gmax = toID(args[2]) === "gmax";
+          const tpl = cmd === "-start"
+            ? (langOfText === "ko" ? (gmax ? "{POKEMON:topic} 거다이맥스했다!" : "{POKEMON:topic} 다이맥스했다!") // i18n-keep: 배틀 로그 원문 템플릿
+              : langOfText === "ja" ? (gmax ? "{POKEMON}は キョダイマックスした！" : "{POKEMON}は ダイマックスした！")
+              : (gmax ? "{POKEMON} Gigantamaxed!" : "{POKEMON} Dynamaxed!"))
+            : (langOfText === "ko" ? "{POKEMON:topic} 원래 모습으로 돌아왔다." // i18n-keep: 배틀 로그 원문 템플릿
+              : langOfText === "ja" ? "{POKEMON}は 元の 姿に 戻った。"
+              : "{POKEMON} returned to normal.");
+          say(tpl, { POKEMON: pokemonWord(args[0]) });
+          event = { verb: "dynamax", ident: args[0], on: cmd === "-start", gmax };
+          break;
+        }
         event = { verb: "volatile", ident: args[0], id, on: cmd === "-start" };
         const values = { POKEMON: pokemonWord(args[0]), EFFECT: effectName(args[1]), SOURCE: kw.of ? pokemonWord(kw.of) : "", TARGET: pokemonWord(args[0]),
           MOVE: args[2] ? effectName(`move: ${args[2]}`) : "", ITEM: from ? effectName(kw.from) : "", NUMBER: /\d$/.exec(id)?.[0] || "",

@@ -1,0 +1,502 @@
+/* 월드 토너먼트 (도전의 탑 Streak + 팀 빌더 MonCard 통일, YPL League Almanac 100% 준수) */
+
+.wt-seg {
+  margin-bottom: var(--s5);
+}
+
+.wt-seg .is-locked {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.wt-seg-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* 16:10 스타디움 무대 (도전의 탑 .tw-hall과 동일한 시각적 무게감과 자리) */
+.wt-stage {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--s3);
+  box-shadow: inset 0 2px 0 var(--lit), inset 0 -1px 0 var(--rule);
+}
+
+.wt-stage-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.wt-beam {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.wt-beam.strong {
+  stroke: var(--dim);
+  stroke-width: 2;
+  opacity: var(--opacity-disabled);
+}
+
+.wt-court-ring {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.wt-court-ring.lit {
+  stroke: var(--dim);
+  stroke-width: 2;
+}
+
+.wt-gate {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.wt-gate.lit {
+  stroke: var(--lit);
+  stroke-width: 2;
+}
+
+.wt-crown {
+  fill: none;
+  stroke: var(--dim);
+  stroke-width: 1;
+}
+
+.wt-crown.lit {
+  stroke: var(--lit);
+  stroke-width: 2;
+}
+
+.wt-live-dot {
+  fill: var(--signal);
+}
+
+.wt-stage-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.wt-stage-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.wt-stage-emblems {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* 대형 4대 기믹 공식 문양 */
+.wt-emb-img {
+  display: block;
+  flex: none;
+  object-fit: contain;
+}
+
+.wt-stage-duel {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+}
+
+.wt-duel-mon {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.wt-duel-mon > img {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+}
+
+@media (min-width: 640px) {
+  .wt-duel-mon > img {
+    width: 132px;
+    height: 132px;
+  }
+}
+
+.wt-duel-vs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wt-vs-mark {
+  font-family: var(--font-fig);
+  font-size: var(--t32);
+  font-weight: 700;
+  color: var(--lit);
+}
+
+.wt-stage-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s2);
+}
+
+.wt-track-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  color: var(--dim);
+}
+
+.wt-track-step > i {
+  display: block;
+  height: 2px;
+  background: var(--rule);
+}
+
+.wt-track-step.won {
+  color: var(--lit);
+}
+
+.wt-track-step.won > i {
+  background: var(--lit);
+}
+
+.wt-track-step.now {
+  color: var(--lit);
+  font-weight: 700;
+}
+
+.wt-track-step.now > i {
+  background: var(--signal);
+}
+
+/* 무대 하단 파티 스트립 (클릭 시 모달 시트) */
+.wt-party-strip {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3) 0;
+  margin-top: var(--s2);
+  background: transparent;
+  color: var(--lit);
+  box-shadow: inset 0 -1px 0 var(--rule);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wt-party-strip:hover {
+  background: var(--tint);
+}
+
+.wt-party-strip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+/* 세트 간 사이드보드 인터미션 */
+.wt-sb-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-bottom: var(--s3);
+  box-shadow: inset 0 -2px 0 var(--lit);
+  margin-bottom: var(--s5);
+}
+
+.wt-sb-foe {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s3);
+}
+
+.wt-sb-ace {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+
+.wt-sb-score {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+}
+
+.wt-gimmick-pick {
+  margin-bottom: var(--s5);
+}
+
+.wt-gimmick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--s2);
+}
+
+@media (min-width: 640px) {
+  .wt-gimmick-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.wt-gimmick-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s3);
+  background: transparent;
+  color: var(--lit);
+  box-shadow: inset 0 -1px 0 var(--rule);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wt-gimmick-card:hover:not(:disabled) {
+  background: var(--tint);
+}
+
+.wt-gimmick-card.on {
+  box-shadow: inset 0 -2px 0 var(--lit);
+}
+
+.wt-gimmick-card.locked {
+  color: var(--mute);
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+/* 아군 6마리 MonCard 2열 그리드 */
+.wt-card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s3);
+}
+
+@media (min-width: 640px) {
+  .wt-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.wt-mon-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding-bottom: var(--s2);
+  box-shadow: inset 0 -1px 0 var(--rule);
+}
+
+.wt-mon-slot.lead {
+  box-shadow: inset 0 -2px 0 var(--lit);
+}
+
+.wt-mon-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s1);
+}
+
+.wt-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);
+  min-height: 36px;
+  padding: 0 var(--s2);
+  background: transparent;
+  color: var(--dim);
+  box-shadow: inset 0 -1px 0 var(--rule);
+  font-size: var(--t12);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wt-act-btn:hover {
+  background: var(--tint);
+  color: var(--lit);
+}
+
+.wt-act-btn.on {
+  color: var(--lit);
+  box-shadow: inset 0 -2px 0 var(--lit);
+}
+
+.wt-sb-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  width: 100%;
+}
+
+.wt-sb-subactions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--s2);
+}
+
+/* 전력 분석 리포트 */
+.wt-scout {
+  margin-bottom: var(--s3);
+}
+
+.wt-scout-card {
+  padding-bottom: var(--s2);
+  box-shadow: inset 0 -1px 0 var(--rule);
+}
+
+.wt-scout-tera {
+  margin-top: var(--s1);
+}
+
+/* 도구 / 테라타입 피커 시트 */
+.wt-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s1);
+}
+
+.wt-tera-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s1);
+}
+
+.wt-pick-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: var(--s2);
+  background: transparent;
+  color: var(--lit);
+  box-shadow: inset 0 -1px 0 var(--rule);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wt-pick-opt:hover {
+  background: var(--tint);
+}
+
+.wt-pick-opt.on {
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--lit);
+}
+
+/* 배틀 중 상단 양측 기믹 현황 HUD 및 4대 기믹 키 */
+.wt-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  box-shadow: inset 0 -1px 0 var(--rule);
+}
+
+.wt-hud-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.wt-hud-side {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.wt-hud-pills {
+  display: flex;
+  gap: var(--s2);
+}
+
+.wt-hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  font-size: var(--t12);
+  padding: 0 var(--s1);
+  box-shadow: inset 0 -1px 0 var(--rule);
+}
+
+.wt-hud-pill.ready {
+  color: var(--lit);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--lit);
+}
+
+.wt-hud-pill.used {
+  color: var(--dim);
+}
+
+.wt-hud-pill.lock {
+  color: var(--mute);
+  opacity: var(--opacity-disabled);
+}
+
+.wt-gimmick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+}
+
+.wt-gkey {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  background: transparent;
+  color: var(--lit);
+  box-shadow: inset 0 -1px 0 var(--rule);
+  font-size: var(--t12);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wt-gkey-ico {
+  display: block;
+  flex: none;
+  object-fit: contain;
+}
+
+.wt-gkey.on {
+  background: var(--lit);
+  color: var(--on-lit);
+  box-shadow: inset 0 -2px 0 var(--lit);
+}
+
+.wt-result-counts {
+  display: flex;
+  gap: var(--s5);
+  margin: var(--s5) 0;
+}
+
+.wt-arena-wrap {
+  width: 100%;
+}

@@ -1049,33 +1049,36 @@ export async function megaStart(stage, key) {
   const t0 = e.T + FLY + 110, m = { burst: Infinity };
   e.mega = m;
   const R = s * 1.54;
-  // Outer prismatic shell with rhythmic double heartbeat swell
+  // Outer prismatic shell with rhythmic heartbeat swell + pre-burst anticipation squeeze
+  const HOLD = 840;
+  const squeeze = t => (t > HOLD - 180 ? 1 - .24 * easeOut((t - (HOLD - 180)) / 160) : 1);
   e.sprites.push({ tex: tex.cocoon, at: T => {
     const t = T - t0;
     if (t > 5200 || T > m.burst + 240) return null;
     if (t < 0) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
-    const beat = t > 380 ? 1 + .065 * Math.sin((t - 380) / 340 * Math.PI * 2) : 1;
-    const k = T > m.burst ? 1 + (T - m.burst) / 240 * .55 : easeOut(t / 380) * beat;
-    const al = T > m.burst ? 1 - (T - m.burst) / 240 : Math.min(1, t / 220) * .94;
-    return { x: at[0], y: at[1], w: R * k, h: R * k * 1.05, alpha: al, rot: t / 1800 };
+    const beat = t > 340 && t <= HOLD - 180 ? 1 + .065 * Math.sin((t - 340) / 300 * Math.PI * 2) : 1;
+    const k = T > m.burst ? .76 + (T - m.burst) / 240 * .85 : easeOut(t / 340) * beat * squeeze(t);
+    const al = T > m.burst ? 1 - (T - m.burst) / 240 : Math.min(1, t / 200) * .94;
+    return { x: at[0], y: at[1], w: R * k, h: R * k * 1.05, alpha: al, rot: t / 1600 };
   } });
   // Counter-rotating inner luminous core for depth
   e.sprites.push({ tex: tex.cocoon, at: T => {
     const t = T - t0;
     if (t > 5200 || T > m.burst + 200) return null;
     if (t < 0) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
-    const beat = t > 380 ? 1 + .08 * Math.sin((t - 380) / 340 * Math.PI * 2 + .6) : 1;
-    const k = T > m.burst ? 1 + (T - m.burst) / 200 * .7 : easeOut(t / 340) * beat * .76;
-    const al = T > m.burst ? (1 - (T - m.burst) / 200) * .7 : Math.min(1, t / 200) * .58;
-    return { x: at[0], y: at[1], w: R * k, h: R * k, alpha: al, rot: -t / 1200 };
+    const beat = t > 340 && t <= HOLD - 180 ? 1 + .08 * Math.sin((t - 340) / 300 * Math.PI * 2 + .6) : 1;
+    const k = T > m.burst ? .72 + (T - m.burst) / 200 * .95 : easeOut(t / 300) * beat * squeeze(t) * .76;
+    const al = T > m.burst ? (1 - (T - m.burst) / 200) * .7 : Math.min(1, t / 180) * .58;
+    return { x: at[0], y: at[1], w: R * k, h: R * k, alpha: al, rot: -t / 1100 };
   } });
-  // Mega Evolution Emblem rising crisp in front of the cocoon with lock-in pulse
+  // Mega Evolution Emblem rising crisp in front of the cocoon with lock-in pulse + pre-burst squeeze
   e.sprites.push({ tex: tex.cocoon, at: T => {
     if (T - t0 > 5200 || T > m.burst + 360) return null;
-    const t = T - t0 - 340;
+    const t = T - t0 - 280;
     if (t < 0 || !tex.emblem) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
-    const k = T > m.burst ? 1 + (T - m.burst) / 360 * .95 : easeOut(t / 280) * (1 + .07 * Math.sin(t / 340 * Math.PI * 2));
-    const al = T > m.burst ? 1 - (T - m.burst) / 360 : Math.min(1, t / 180);
+    const sq = squeeze(T - t0);
+    const k = T > m.burst ? .82 + (T - m.burst) / 360 * 1.15 : easeOut(t / 240) * (1 + .07 * Math.sin(t / 300 * Math.PI * 2)) * sq;
+    const al = T > m.burst ? 1 - (T - m.burst) / 360 : Math.min(1, t / 160);
     const h = s * .66 * k;
     return { tex: tex.emblem, x: at[0], y: at[1], w: h * 185 / 225, h, alpha: al };
   } });
@@ -1098,8 +1101,8 @@ export async function megaStart(stage, key) {
     for (const sg of [-1, 1]) e.emit({ n: 2, at: [at[0] + sg * R * .92, at[1] + rand(-.32, .32) * R], vel: [sg * R * 3.2, 0], tex: "streak", ramp: "white", face: true, size: [4, 2], aspect: [32, 52], life: 240, alpha: .75 });
   });
 
-  // Pokémon fades into prismatic light inside the cocoon
-  await e.anim(a, { alpha: [1, 1, .1, .1], rimA: [0, .95, 1, 1], rimR: [.45, 1, .88], rimG: [.88, .55, .78], rimB: [1, .95, 1] }, { dur: FLY + 1080, at: [0, FLY / (FLY + 1080), .72, 1], fill: true, ease: "inout" });
+  // Pokémon fades into prismatic light inside the cocoon (tighter 840ms hold + anticipation squeeze)
+  await e.anim(a, { alpha: [1, 1, .1, .1], rimA: [0, .95, 1, 1], rimR: [.45, 1, .88], rimG: [.88, .55, .78], rimB: [1, .95, 1] }, { dur: FLY + 840, at: [0, FLY / (FLY + 840), .74, 1], fill: true, ease: "inout" });
 }
 export async function megaEnd(stage, key) {
   const e = E(stage);
@@ -1139,11 +1142,425 @@ export async function megaEnd(stage, key) {
   shock(e, at, s * 3.8, { dur: 720, delay: 60 });
   e.shake(.45);
 
+  // Pure-white silhouette flash for ~130ms before resolving into full Mega form color
   await Promise.all([
-    e.anim(a, { alpha: [.1, 1, 1], flash: [.42, .08, 0], rimR: [.85, .75], rimG: [.65, .62], rimB: [1, 1], rimA: [1, .65, 0], sx: [1.14, 1], sy: [1.14, 1] }, { dur: 1120, at: [0, .24, 1] }),
-    e.anim(e.grade, { dim: [.18, 1] }, { dur: 1120 }),
+    e.anim(a, { alpha: [.1, 1, 1, 1], flash: [1, .94, .12, 0], rimR: [1, .85, .75], rimG: [1, .65, .62], rimB: [1, 1, 1], rimA: [1, .9, .55, 0], sx: [1.18, 1.06, 1], sy: [1.18, 1.06, 1] }, { dur: 1020, at: [0, .14, .34, 1] }),
+    e.anim(e.grade, { dim: [.18, 1] }, { dur: 1020 }),
   ]);
   e.wide(.6);
+}
+
+// 신규 3대 기믹(Z기술 / 다이맥스 / 테라스탈) 전용 프로시저럴 WebGL2 텍스처 캐시
+let zCrestCanvas = null, dmaxCloudCanvas = null, dmaxPillarCanvas = null, teraFacetCanvas = null, teraCrownCanvas = null;
+
+function paintZCrest() {
+  const N = 256, C = N / 2;
+  const c = Object.assign(document.createElement("canvas"), { width: N, height: N });
+  const g = c.getContext("2d");
+  // 황금빛 6각 Z-크리스탈 배경 광채
+  const gr = g.createRadialGradient(C, C, 6, C, C, C * .95);
+  gr.addColorStop(0, "rgba(255,255,240,.95)");
+  gr.addColorStop(.35, "rgba(255,216,74,.78)");
+  gr.addColorStop(.72, "rgba(255,164,24,.32)");
+  gr.addColorStop(1, "rgba(255,140,0,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, N, N);
+  // 외곽 6각형 Z-크리스탈 프레임
+  g.save();
+  g.translate(C, C);
+  g.beginPath();
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+    const x = Math.cos(a) * 86, y = Math.sin(a) * 96;
+    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.closePath();
+  g.strokeStyle = "rgba(255,244,180,.92)";
+  g.lineWidth = 6;
+  g.stroke();
+  // 날카로운 백금/황금 Z 문양
+  g.beginPath();
+  g.moveTo(-48, -44); g.lineTo(48, -44); g.lineTo(-48, 44); g.lineTo(48, 44);
+  g.strokeStyle = "#FFFFFF";
+  g.lineWidth = 18;
+  g.lineJoin = "miter";
+  g.lineCap = "square";
+  g.stroke();
+  g.strokeStyle = "#FFE055";
+  g.lineWidth = 9;
+  g.stroke();
+  g.restore();
+  return c;
+}
+
+function paintDmaxClouds() {
+  const W = 256, H = 96;
+  const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const g = c.getContext("2d");
+  // 원작 소드·실드 머리 위 3겹 붉은 다이맥스 구름 링
+  const drawLobe = (cx, cy, rx, ry, col, alpha) => {
+    const gr = g.createRadialGradient(cx, cy - ry * .25, rx * .1, cx, cy, rx);
+    gr.addColorStop(0, col);
+    gr.addColorStop(.65, "rgba(255,36,108,.85)");
+    gr.addColorStop(1, "rgba(140,12,68,0)");
+    g.globalAlpha = alpha;
+    g.fillStyle = gr;
+    g.beginPath();
+    g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    g.fill();
+  };
+  drawLobe(68, 52, 54, 24, "#FF8CC0", .88);
+  drawLobe(188, 52, 54, 24, "#FF8CC0", .88);
+  drawLobe(128, 38, 66, 28, "#FFD1E8", .95);
+  // 중심 링 광선
+  g.globalAlpha = .72;
+  g.strokeStyle = "#FF5CA8";
+  g.lineWidth = 4;
+  g.beginPath();
+  g.ellipse(128, 50, 102, 22, 0, 0, Math.PI * 2);
+  g.stroke();
+  return c;
+}
+
+function paintDmaxPillar() {
+  const W = 256, H = 512;
+  const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, W, 0);
+  gr.addColorStop(0, "rgba(180,20,96,0)");
+  gr.addColorStop(.2, "rgba(255,36,112,.45)");
+  gr.addColorStop(.5, "rgba(255,220,238,.95)");
+  gr.addColorStop(.8, "rgba(255,36,112,.45)");
+  gr.addColorStop(1, "rgba(180,20,96,0)");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, W, H);
+  // 상단 페이드
+  const v = g.createLinearGradient(0, 0, 0, H);
+  v.addColorStop(0, "rgba(0,0,0,1)");
+  v.addColorStop(.22, "rgba(0,0,0,0)");
+  v.addColorStop(.85, "rgba(0,0,0,0)");
+  v.addColorStop(1, "rgba(0,0,0,1)");
+  g.globalCompositeOperation = "destination-out";
+  g.fillStyle = v;
+  g.fillRect(0, 0, W, H);
+  return c;
+}
+
+function paintTeraFacet() {
+  const N = 256, C = N / 2;
+  const c = Object.assign(document.createElement("canvas"), { width: N, height: N });
+  const g = c.getContext("2d");
+  // 다면체 다이아몬드 프리즘 결계
+  const pts = [];
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * Math.PI * 2 - Math.PI / 8;
+    pts.push([C + Math.cos(a) * 108, C + Math.sin(a) * 116]);
+  }
+  const gr = g.createRadialGradient(C * .8, C * .7, 8, C, C, 118);
+  gr.addColorStop(0, "rgba(255,255,255,.94)");
+  gr.addColorStop(.45, "rgba(215,244,255,.72)");
+  gr.addColorStop(.85, "rgba(176,220,255,.45)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
+  g.closePath();
+  g.fillStyle = gr; g.fill();
+  g.strokeStyle = "rgba(255,255,255,.92)";
+  g.lineWidth = 3;
+  g.stroke();
+  // 내부 다이아몬드 패싯 절단선
+  g.strokeStyle = "rgba(255,255,255,.65)";
+  g.lineWidth = 2;
+  for (const [x, y] of pts) {
+    g.beginPath(); g.moveTo(C, C); g.lineTo(x, y); g.stroke();
+  }
+  g.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * Math.PI * 2 - Math.PI / 8;
+    const x = C + Math.cos(a) * 58, y = C + Math.sin(a) * 62;
+    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.closePath();
+  g.stroke();
+  return c;
+}
+
+function paintTeraCrown() {
+  const N = 160, C = N / 2;
+  const c = Object.assign(document.createElement("canvas"), { width: N, height: N });
+  const g = c.getContext("2d");
+  // 머리 위 테라 주얼(다이아몬드 크라운)
+  const gr = g.createRadialGradient(C, C, 4, C, C, 72);
+  gr.addColorStop(0, "rgba(255,255,255,.95)");
+  gr.addColorStop(.5, "rgba(220,248,255,.5)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, N, N);
+  g.beginPath();
+  g.moveTo(C, 16); g.lineTo(C + 42, C - 4); g.lineTo(C + 26, C + 44);
+  g.lineTo(C - 26, C + 44); g.lineTo(C - 42, C - 4);
+  g.closePath();
+  g.fillStyle = "rgba(255,255,255,.88)";
+  g.fill();
+  g.strokeStyle = "#FFFFFF";
+  g.lineWidth = 3;
+  g.stroke();
+  g.beginPath();
+  g.moveTo(C - 42, C - 4); g.lineTo(C + 42, C - 4);
+  g.moveTo(C, 16); g.lineTo(C - 16, C + 44);
+  g.moveTo(C, 16); g.lineTo(C + 16, C + 44);
+  g.strokeStyle = "rgba(180,235,255,.85)";
+  g.lineWidth = 2;
+  g.stroke();
+  return c;
+}
+
+const gimmickTex = e => {
+  if (!e.gimmickTex) {
+    zCrestCanvas ||= paintZCrest();
+    dmaxCloudCanvas ||= paintDmaxClouds();
+    dmaxPillarCanvas ||= paintDmaxPillar();
+    teraFacetCanvas ||= paintTeraFacet();
+    teraCrownCanvas ||= paintTeraCrown();
+    e.gimmickTex = {
+      zCrest: upload(e.gl, zCrestCanvas),
+      dmaxClouds: upload(e.gl, dmaxCloudCanvas),
+      dmaxPillar: upload(e.gl, dmaxPillarCanvas),
+      teraFacet: upload(e.gl, teraFacetCanvas),
+      teraCrown: upload(e.gl, teraCrownCanvas),
+    };
+  }
+  return e.gimmickTex;
+};
+
+// Z기술 발동 연출: Z-링 공명 → 3획 황금 Z자 궤적 절단 → Z-크리스탈 엠블럼 락인 & 폭발 → 전신 황금 오라
+export async function zMoveStart(stage, key) {
+  const e = E(stage), a = actorOf(stage, key);
+  if (!e || !a || instant()) return;
+  const at = centre(stage, key), s = sizeOf(stage, key), { W, H } = e, own = ownKey(stage, key);
+  const tex = gimmickTex(e);
+  a.lit = true;
+  sfx("megaStart", { pan: panOf(e, at) });
+  e.anim(e.grade, { dim: [1, .16] }, { dur: DUR.light, fill: true }).then(() => {});
+  e.shot(at[0], at[1], 1.28, { smooth: .44 });
+
+  // Phase 1: 트레이너 측 Z-링에서 황금빛 3겹 공명 리본 수렴
+  const from = own ? [W * .04, H * .94] : [W * .96, H * .06];
+  const dx = at[0] - from[0], dy = at[1] - from[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+  const FLY = 520;
+  e.emit({ at: from, tex: "glint", ramp: "gold", size: [s * .2, s * 1.1], life: 420, grow: true, emis: 1 });
+  pathStrip(e, u => [from[0] + dx * u + nx * Math.sin(u * Math.PI * 4) * s * .14, from[1] + dy * u + ny * Math.sin(u * Math.PI * 4) * s * .14], { color: "#FFE055", width: Math.max(10, s * .11), dur: FLY + 200, mode: 2, head: .64, tailLag: .34, n: 48, emis: 1 });
+  pathStrip(e, u => [from[0] + dx * u - nx * Math.sin(u * Math.PI * 4) * s * .14, from[1] + dy * u - ny * Math.sin(u * Math.PI * 4) * s * .14], { color: "#FFA824", width: Math.max(8, s * .08), dur: FLY + 200, mode: 2, head: .62, tailLag: .36, n: 48, emis: 1 });
+  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: "#FFFFFF", width: Math.max(4, s * .05), dur: FLY + 160, mode: 2, head: .66, tailLag: .3, n: 36, emis: 1 });
+
+  // Phase 2: 포켓몬 정면에 날카로운 황금 Z자 3획 궤적 + 8방향 빛기둥 고속 수렴
+  const zW = s * .72, zH = s * .64;
+  e.at(FLY - 120, () => {
+    pathStrip(e, u => [at[0] - zW + zW * 2 * u, at[1] - zH], { color: "#FFF6B8", width: 12, dur: 260, mode: 2, head: .7, tailLag: .25, n: 18, emis: 1 });
+    pathStrip(e, u => [at[0] + zW - zW * 2 * u, at[1] - zH + zH * 2 * u], { color: "#FFE055", width: 14, dur: 280, delay: 90, mode: 2, head: .7, tailLag: .25, n: 20, emis: 1 });
+    pathStrip(e, u => [at[0] - zW + zW * 2 * u, at[1] + zH], { color: "#FFF6B8", width: 12, dur: 260, delay: 180, mode: 2, head: .7, tailLag: .25, n: 18, emis: 1 });
+    for (let i = 0; i < 12; i += 1) {
+      const ang = (i / 12) * Math.PI * 2;
+      const r = s * 1.85;
+      const st = [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r * .76];
+      e.emit({ at: st, vel: [(at[0] - st[0]) * 2.5, (at[1] - st[1]) * 2.5], tex: "streak", ramp: "gold", face: true, size: [4.5, 2], aspect: [22, 38], life: 380, delay: i * 18, emis: 1 });
+    }
+  });
+
+  // Phase 3: Z-크리스탈 엠블럼 락인 → 폭발적 황금 광채 해방
+  const crestT0 = e.T + FLY + 40;
+  e.sprites.push({
+    tex: tex.zCrest,
+    at: T => {
+      const t = T - crestT0;
+      if (t < 0) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
+      if (t > 680) return null;
+      const burst = t > 340;
+      const k = burst ? 1.05 + (t - 340) / 340 * 1.25 : easeOut(t / 220) * (1 + .06 * Math.sin(t / 120 * Math.PI));
+      const al = burst ? Math.max(0, 1 - (t - 340) / 340) : Math.min(1, t / 140);
+      return { x: at[0], y: at[1], w: s * 1.48 * k, h: s * 1.48 * k, alpha: al };
+    },
+  });
+
+  await wait(FLY + 360);
+  sfx("megaEnd", { pan: panOf(e, at) });
+  flashStage(stage, .42, 360, "#FFF4B8");
+  e.emit({ at, tex: "glint", ramp: "gold", size: [s * .35, s * 2.4], life: 560, grow: true, emis: 1 });
+  e.emit({ at, tex: "glow", ramp: "electric.h", size: [s * 1.2, s * 3.4], life: 880, alpha: .62, layer: 0, grow: true, emis: 1 });
+  shock(e, at, s * 2.4, { dur: 420 });
+  shock(e, at, s * 4.0, { dur: 680, delay: 50 });
+  sparks(e, at, 42, "electric", { ramp: "gold", speed: [s * 2.8, s * 7.2], len: [12, 28], size: 3.4 });
+  e.shake(.52);
+
+  // Phase 4: 전신 황금 Z파워 오라
+  await Promise.all([
+    e.anim(a, { flash: [.55, .12, 0], rimR: [1, 1], rimG: [.88, .78], rimB: [.22, .12], rimA: [1, .85, 0], sx: [1.14, 1], sy: [1.14, 1] }, { dur: 760, at: [0, .28, 1] }),
+    e.anim(e.grade, { dim: [.16, 1] }, { dur: 760 }),
+  ]);
+  a.lit = false;
+  e.wide(.55);
+}
+
+// 다이맥스 / 거다이맥스 연출: 진홍 파워스팟 빔 → 바닥 균열 & 빛기둥 분출 → 2단 거대화 + 지진 → 머리 위 3겹 붉은 구름 링 지속
+export async function dynamaxStart(stage, key) {
+  const e = E(stage), a = actorOf(stage, key);
+  if (!e || !a || instant()) return;
+  const at = centre(stage, key), feet = centre(stage, key, 0.08), s = sizeOf(stage, key), { W, H } = e, own = ownKey(stage, key);
+  const tex = gimmickTex(e);
+  a.lit = true;
+  sfx("megaStart", { pan: panOf(e, at) });
+  e.anim(e.grade, { dim: [1, .14] }, { dur: DUR.light, fill: true }).then(() => {});
+  e.shot(at[0], at[1], .86, { smooth: .55 });
+
+  // Phase 1: 트레이너 다이맥스 밴드에서 진홍빛 에너지 빔 투사 + 바닥 파워스팟 균열
+  const from = own ? [W * .04, H * .94] : [W * .96, H * .06];
+  const dx = feet[0] - from[0], dy = feet[1] - from[1];
+  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: "#FF1F6B", width: Math.max(12, s * .14), dur: 520, mode: 2, head: .6, tailLag: .35, n: 36, emis: 1 });
+  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: "#FFD6EC", width: Math.max(5, s * .06), dur: 480, mode: 2, head: .64, tailLag: .3, n: 36, emis: 1 });
+  e.at(260, () => {
+    stamp(e, feet, s * 1.15, 1.2, "rock");
+    for (let i = 0; i < 4; i += 1) {
+      ring(e, feet, s * (1.8 + i * .65), "psychic", { dur: 680, flat: .32, alpha: .85, delay: i * 95, ramp: "magenta.h" });
+    }
+  });
+
+  // Phase 2: 가라르 파워스팟 진홍 빛기둥 하늘로 분출 + 상승 에너지 입자
+  const pillarT0 = e.T + 300;
+  e.sprites.push({
+    tex: tex.dmaxPillar,
+    at: T => {
+      const t = T - pillarT0;
+      if (t < 0) return { x: feet[0], y: feet[1], w: 0, h: 0, alpha: 0 };
+      if (t > 920) return null;
+      const grow = easeOut(t / 240);
+      const fade = t > 620 ? Math.max(0, 1 - (t - 620) / 300) : 1;
+      const pw = s * (1.2 + .5 * grow) * (.6 + .4 * fade);
+      return { x: feet[0], y: feet[1] - H * .42, w: pw, h: H * 1.15 * grow, alpha: .88 * fade };
+    },
+  });
+  e.emit({ n: 40, at: feet, r: [s * .7, s * .18], tex: "streak", ramp: "magenta.h", vel: () => [rand(-40, 40), -rand(s * 3.5, s * 7.5)], face: true, size: [4, 2], aspect: [14, 28], life: [420, 760], delay: 280, over: 420, emis: 1 });
+
+  await wait(620);
+
+  // Phase 3: 2단 거대화 임팩트 + 대형 충격파 2연발 + 강진
+  sfx("megaEnd", { pan: panOf(e, at) });
+  flashStage(stage, .38, 380, "#FFD1EC");
+  shock(e, at, s * 2.6, { dur: 460 });
+  shock(e, at, s * 4.4, { dur: 760, delay: 60 });
+  e.emit({ n: 22, at: [at[0], at[1] - s * .55], r: [s * .68, s * .16], tex: "billow", lit: true, ramp: "magenta.h", vel: () => [rand(-28, 28), -rand(16, 48)], size: [[s * .18, s * .28], [s * .42, s * .56]], life: [680, 1100], erode: .45, emis: .75, occ: .5, grow: true });
+  e.shake(.7);
+
+  // Phase 4: 머리 위 3겹 붉은 다이맥스 구름 링 지속 부착 (dynamaxEnd까지 유지)
+  if (a.dmaxCloud) a.dmaxCloud.alive = false;
+  const cloudHandle = { alive: true };
+  a.dmaxCloud = cloudHandle;
+  e.sprites.push({
+    tex: tex.dmaxClouds,
+    at: T => {
+      if (!cloudHandle.alive || !e.actors.has(key) || a.alpha < .05) return null;
+      const top = centre(stage, key, 1.02);
+      const cs = sizeOf(stage, key);
+      const bob = Math.sin(T * .0032) * cs * .04;
+      const sway = Math.cos(T * .0021) * cs * .06;
+      return { x: top[0] + sway, y: top[1] - cs * .14 + bob, w: cs * 1.42, h: cs * .52, alpha: .92 * a.alpha };
+    },
+  });
+
+  await Promise.all([
+    e.anim(a, { sx: [1, 1.22, 1.44], sy: [1, 1.22, 1.44], flash: [.45, .08, 0], rimR: [1, .98], rimG: [.18, .24], rimB: [.48, .58], rimA: [1, .58] }, { dur: 820, at: [0, .35, 1], fill: true }),
+    e.anim(e.grade, { dim: [.14, 1] }, { dur: 820 }),
+  ]);
+  a.lit = false;
+  e.wide(.65);
+}
+
+export async function dynamaxEnd(stage, key) {
+  const e = E(stage), a = actorOf(stage, key);
+  if (!e || !a || instant()) return;
+  if (a.dmaxCloud) { a.dmaxCloud.alive = false; a.dmaxCloud = null; }
+  const at = centre(stage, key), s = sizeOf(stage, key);
+  sfx("swoosh", { pan: panOf(e, at) });
+  ring(e, at, s * 2.1, "psychic", { dur: 420, flat: .38, alpha: .58, ramp: "magenta.h" });
+  await e.anim(a, { sx: [1.44, 1], sy: [1.44, 1], rimA: [.58, 0] }, { dur: 520, fill: true });
+}
+
+// 테라스탈 연출: 테라스탈 오브 공명 → 다면체 다이아몬드 프리즘 결계 형성 → 결정 산산조각 폭발 → 머리 위 테라 주얼 왕관 지속
+export async function teraStart(stage, key, type = "Normal") {
+  const e = E(stage), a = actorOf(stage, key);
+  if (!e || !a || instant()) return;
+  const at = centre(stage, key), s = sizeOf(stage, key), { W, H } = e, own = ownKey(stage, key);
+  const tex = gimmickTex(e);
+  const tid = typeId(type);
+  const hex = TYPE_COLOR[tid] || "#FFFFFF";
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  a.lit = true;
+  sfx("megaStart", { pan: panOf(e, at) });
+  e.anim(e.grade, { dim: [1, .16] }, { dur: DUR.light, fill: true }).then(() => {});
+  e.shot(at[0], at[1], 1.28, { smooth: .42 });
+
+  // Phase 1: 트레이너 테라스탈 오브에서 프리즘 광선 수렴
+  const from = own ? [W * .04, H * .94] : [W * .96, H * .06];
+  const dx = at[0] - from[0], dy = at[1] - from[1];
+  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: hex, width: Math.max(9, s * .1), dur: 480, mode: 2, head: .64, tailLag: .32, n: 36, emis: 1 });
+  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: "#FFFFFF", width: Math.max(4, s * .05), dur: 440, mode: 2, head: .68, tailLag: .28, n: 36, emis: 1 });
+
+  // Phase 2: 다면체 다이아몬드 프리즘 결계 형성 + 32개 결정 파편 흡입
+  const facetT0 = e.T + 260;
+  const facet = { burst: Infinity };
+  e.sprites.push({
+    tex: tex.teraFacet,
+    at: T => {
+      const t = T - facetT0;
+      if (t < 0) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
+      if (T > facet.burst + 240 || t > 2600) return null;
+      const k = T > facet.burst ? 1 + (T - facet.burst) / 240 * .85 : easeOut(t / 320);
+      const al = T > facet.burst ? Math.max(0, 1 - (T - facet.burst) / 240) : Math.min(.92, t / 180);
+      return { x: at[0], y: at[1], w: s * 1.62 * k, h: s * 1.68 * k, alpha: al, rot: t / 2200 };
+    },
+  });
+  for (let i = 0; i < 32; i += 1) {
+    const ang = (i / 32) * Math.PI * 2;
+    const rad = s * rand(.95, 1.75);
+    const st = [at[0] + Math.cos(ang) * rad, at[1] + Math.sin(ang) * rad * .82];
+    e.emit({ at: st, vel: [(at[0] - st[0]) * 2.2, (at[1] - st[1]) * 2.2], tex: "crystal", lit: true, ramp: `${tid}.h`, size: [[s * .06, s * .13], s * .02], aspect: .58, rot: "rand", spin: [-12, 12], life: 420, delay: 180 + i * 11, emis: .85, occ: .45 });
+  }
+  await e.anim(a, { flash: [0, .62], rimR: [r, 1], rimG: [g, 1], rimB: [b, 1], rimA: [0, 1] }, { dur: 680, fill: true });
+
+  // Phase 3: 프리즘 결계 산산조각 폭발 + 타입 광채 해방
+  facet.burst = e.T;
+  sfx("megaEnd", { pan: panOf(e, at) });
+  flashStage(stage, .44, 380, hex);
+  e.emit({ at, tex: "glint", ramp: "glint", size: [s * .32, s * 2.3], life: 560, grow: true, emis: 1 });
+  e.emit({ at, tex: "glow", ramp: `${tid}.h`, size: [s * 1.2, s * 3.4], life: 920, alpha: .55, layer: 0, grow: true, emis: 1 });
+  for (const [ramp, n] of [[`${tid}.h`, 28], ["white.h", 18], ["ice.c", 10]]) {
+    e.emit({ n, at, r: s * .32, tex: "crystal", lit: true, ramp, speed: [s * 2.4, s * 6.2], drag: 2.1, size: [[s * .05, s * .13], s * .018], aspect: .56, rot: "rand", spin: [-14, 14], life: [520, 920], emis: .8, occ: .45 });
+  }
+  shock(e, at, s * 2.2, { dur: 420 });
+  shock(e, at, s * 3.9, { dur: 700, delay: 55 });
+  e.shake(.46);
+
+  // Phase 4: 포켓몬 머리 위 빛나는 테라 주얼(왕관) 지속 부착
+  if (a.teraCrown) a.teraCrown.alive = false;
+  const crownHandle = { alive: true };
+  a.teraCrown = crownHandle;
+  e.sprites.push({
+    tex: tex.teraCrown,
+    at: T => {
+      if (!crownHandle.alive || !e.actors.has(key) || a.alpha < .05) return null;
+      const top = centre(stage, key, 1.0);
+      const cs = sizeOf(stage, key);
+      const bob = Math.sin(T * .004) * cs * .04;
+      const pulse = 1 + .05 * Math.sin(T * .0065);
+      return { x: top[0], y: top[1] - cs * .22 + bob, w: cs * .62 * pulse, h: cs * .62 * pulse, alpha: .92 * a.alpha };
+    },
+  });
+
+  await Promise.all([
+    e.anim(a, { flash: [.62, .12, 0], rimR: [r, r], rimG: [g, g], rimB: [b, b], rimA: [1, .56], sx: [1.12, 1], sy: [1.12, 1] }, { dur: 820, at: [0, .28, 1], fill: true }),
+    e.anim(e.grade, { dim: [.16, 1] }, { dur: 820 }),
+  ]);
+  a.lit = false;
+  e.wide(.55);
 }
 // a stat change: arrows rise (warm) or fall (cold) through it in columns, a band of light passing the same way
 export function boost(stage, key, amount) {

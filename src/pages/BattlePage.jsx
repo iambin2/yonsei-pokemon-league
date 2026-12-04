@@ -44,6 +44,8 @@ import { liftArrive, towerDrop } from "./battle/tower.js";
 import { floorGame, runTrack, streakFloor, streakMaster } from "../services/streak.js";
 import { LiveCard, LiveHall, useLabels, useLiveBoards } from "./battle/Live.jsx";
 import { Bench, Choices, tipFor } from "./battle/Choices.jsx";
+import { WorldTournamentOpen, WorldTournamentRoom } from "./battle/WorldTournament.jsx";
+import Segmented from "../components/common/Segmented.jsx";
 
 /* 배틀 (DESIGN.md "Battle"). 친선전은 팀 빌더에 저장한 팀으로 열고, 링크를 받은 사람이 참가한다.
    공식 경기는 대진표의 경기에서 열고, 그 경기의 두 선수가 제출 비밀번호로 앉아 공식 파티로 치른다. 끝나면 서버가 승자를 대진표에 넣는다.
@@ -91,7 +93,7 @@ const keepOpenTeam = (id, teamId) => { try { localStorage.setItem(OPEN_TEAM_KEY,
 // a random party is kept by its id too (random:m-c), so the waiting screen says what was brought instead of standing empty
 const openTeam = id => { const kept = openTeams()[id]; return readSavedTeams().find(t => t.id === kept) || (String(kept).startsWith("random:") ? randomTeams([kept.slice(7)])[0] : null); };
 
-export default function BattlePage({ flash: say, go }) {
+export default function BattlePage({ flash: say, go, admin = false }) {
   const params = new URLSearchParams(window.location.search);
   const [id, setId] = useState(() => params.get("id"));
   /* a shared replay of a battle with the computer (?replay=…) is state like the battle's id: read from the address only once, it
@@ -109,6 +111,7 @@ export default function BattlePage({ flash: say, go }) {
   });
   // 다시하기 with the computer starts the room over with a new battle
   const [cpuRound, setCpuRound] = useState(0);
+  const [wt, setWt] = useState(() => params.get("wt") === "1");
   /* a battle's names and moves are mostly outside the font's core slice: asked for as the battle page opens, before its data, the rest
      of the 600 weight is there when they first stand. Asked for by the names themselves, they were laid out in fallback fonts while it
      came, a frame of 118 ms at a phone's speed in a replay's opening (2026-11-18, a Chrome trace) */
@@ -132,11 +135,11 @@ export default function BattlePage({ flash: say, go }) {
   // tab: the battle page's tab to come back to (연승 순위 from a game of a run opens 연승 도전)
   const open = useCallback((next, code, tab) => {
     const url = new URL(window.location.href);
-    url.search = next === CPU_ROOM ? "view=battle&cpu=1" : next ? `view=battle&id=${encodeURIComponent(next)}${code ? `&code=${code}` : ""}` : `view=battle${tab ? `&tab=${tab}` : ""}`;
+    url.search = next === CPU_ROOM ? "view=battle&cpu=1" : next === "wt" ? "view=battle&wt=1" : next ? `view=battle&id=${encodeURIComponent(next)}${code ? `&code=${code}` : ""}` : `view=battle${tab ? `&tab=${tab}` : ""}`;
     pushHistory({ view: "battle" }, url);
     moved.current = true;
-    setCpu(next === CPU_ROOM);
-    setId(next === CPU_ROOM ? null : next);
+    setCpu(next === CPU_ROOM); setWt(next === "wt");
+    setId(next === CPU_ROOM || next === "wt" ? null : next);
     setReplay(null);
   }, []);
   /* the new screen starts at its top, as a page does, before its first paint (on a phone 배틀 시작 stands low, and the room opened
@@ -147,18 +150,19 @@ export default function BattlePage({ flash: say, go }) {
   useEffect(() => { prewarm(); }, []);
   /* the battle's frame (page--battle, which Arena sets) stays from one game to the next while a battle stands open, and goes when the
      page goes back to its tabs or is left (2026-11-23 audit, P-03: between a run's games the site's bars stepped in for a moment) */
-  const inBattle = Boolean(id || cpu || replay);
+  const inBattle = Boolean(id || cpu || wt || replay);
   useEffect(() => { if (!inBattle) document.getElementById("ypl-main")?.classList.remove("page--battle"); }, [inBattle]);
   useEffect(() => () => document.getElementById("ypl-main")?.classList.remove("page--battle"), []);
   // a battle's own address waits on its frame with the court dark, not on the site's loader alone (T8)
-  if (!res) return cpu || replay || id ? <MatchWait /> : <Loader />;
+  if (!res) return cpu || wt || replay || id ? <MatchWait /> : <Loader />;
   if (res.error) return <ErrorNote onRetry={res.retry}>{t("배틀을 준비하지 못했습니다.")}</ErrorNote>;
   // a replay's link may open it at a turn and from a side (?turn=5&side=p2)
+  if (wt && admin) return <RoomGuard key="wt"><WorldTournamentRoom res={res} say={say} go={go} onLeave={() => open(null, null, "streak&mode=tournament")} ArenaComponent={Arena} /></RoomGuard>;
   if (cpu) return <RoomGuard key={`cpu${cpuRound}`}><CpuRoom res={res} say={say} go={go} onLeave={() => open(null)} onRestart={() => { moved.current = true; setCpuRound(n => n + 1); }} /></RoomGuard>;
   if (replay) return <RoomGuard key={replay}><CpuReplay id={replay} res={res} say={say} go={go} onLeave={() => open(null)} start={{ turn: params.get("turn"), side: params.get("side") }} /></RoomGuard>;
   if (id) return <RoomGuard key={id}><BattleRoom id={id} res={res} say={say} go={go} onLeave={() => open(null)} onOpen={open} code={params.get("code")} start={{ turn: params.get("turn"), side: params.get("side") }} /></RoomGuard>;
   if (official) return <OfficialSeat {...official} res={res} onOpen={open} />;
-  return <BattleOpen res={res} onOpen={open} go={go} preset={params.get("team")} />;
+  return <BattleOpen res={res} onOpen={open} go={go} preset={params.get("team")} admin={admin} say={say} />;
 }
 
 /* the match's frame with its court dark, standing while a battle is read (2026-11-18, docs/BATTLE_TRANSITIONS.md T2, T8): the court
@@ -611,7 +615,7 @@ const ROOMS = [liveRow("open", () => t("공개 방||Public room"), () => t("누�
    아래 끝도 없이 쌓이는데 ... 중계 옆의 별도 탭으로") as page tabs; the tab is kept in the address (&tab=streak, &tab=rooms, &tab=live,
    &tab=mine) */
 const BATTLE_TABS = ["open", "streak", "rooms", "live", "mine"];
-function BattleOpen({ res, onOpen, go, preset }) {
+function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
   /* it lights as a page does when it comes, and lets go of the battle's going out (2026-11-09: going back from a battle, and the
      first load, swapped to it in one frame) */
   useLayoutEffect(() => {
@@ -624,6 +628,10 @@ function BattleOpen({ res, onOpen, go, preset }) {
     if (back && !desktop()) place([...document.querySelectorAll(".topbar, .tabbar")]);
   }, []);
   const [tab, setTab] = useState(() => { const asked = new URLSearchParams(window.location.search).get("tab"); return BATTLE_TABS.includes(asked) ? asked : "open"; });
+  const [challengeMode, setChallengeMode] = useState(() => (admin && new URLSearchParams(window.location.search).get("mode") === "tournament" ? "tournament" : "tower"));
+  useEffect(() => {
+    if (!admin && challengeMode === "tournament") setChallengeMode("tower");
+  }, [admin, challengeMode]);
   const [rooms, rereadRooms] = useRooms();
   const [live, rereadLive] = useLiveBoards();
   // 방 만들기 on the list opens the lobby with 방 만들기 chosen as the opponent
@@ -634,10 +642,22 @@ function BattleOpen({ res, onOpen, go, preset }) {
     if (t !== "open") url.searchParams.set("tab", t); else url.searchParams.delete("tab");
     window.history.replaceState(window.history.state, "", url);
   };
-  const tabs = <div className="bt-tabs"><TabsLine value={tab} onChange={changeTab} label={t("배틀 화면")} options={[["open", t("배틀 열기")], ["streak", t("도전의 탑")], ["rooms", rooms?.length ? `${t("방 목록")} ${rooms.length}` : t("방 목록")], ["live", live?.length ? `${t("관전")} ${live.length}` : t("관전")], ["mine", t("기록")]]} /></div>;
+  const changeChallengeMode = next => {
+    if (next === "tournament" && !admin) {
+      say?.(t("관리자 테스트 중입니다."));
+      return;
+    }
+    setChallengeMode(next);
+    const url = new URL(window.location.href);
+    if (next === "tournament") url.searchParams.set("mode", "tournament"); else url.searchParams.delete("mode");
+    window.history.replaceState(window.history.state, "", url);
+  };
+  const tabs = <div className="bt-tabs"><TabsLine value={tab} onChange={changeTab} label={t("배틀 화면")} options={[["open", t("배틀 열기")], ["streak", t("도전")], ["rooms", rooms?.length ? `${t("방 목록")} ${rooms.length}` : t("방 목록")], ["live", live?.length ? `${t("관전")} ${live.length}` : t("관전")], ["mine", t("기록")]]} /></div>;
+  const tournamentTabLabel = admin ? t("월드 토너먼트") : <span className="wt-seg-lock"><Icon n="lock" size={16} /><span>{t("월드 토너먼트")}</span></span>;
+  const challengeSegment = <div className="wt-seg"><Segmented value={admin ? challengeMode : "tower"} onChange={changeChallengeMode} options={[["tower", t("도전의 탑")], ["tournament", tournamentTabLabel, { disabled: !admin }]]} ariaLabel={t("도전 모드")} /></div>;
   if (tab === "live") return <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<LiveHall res={res} rows={live} onOpen={onOpen} onRetry={rereadLive} /></div>;
   if (tab === "mine") return <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<BattleLists onOpen={onOpen} /></div>;
-  if (tab === "streak") return <StreakOpen res={res} onOpen={onOpen} go={go} tabs={tabs} enter={enterBattle} goingIn={goingIn} standUp={standUp} leaveNow={leaveNow} onPractice={() => { setFirstFoe("cpu"); changeTab("open"); }} />;
+  if (tab === "streak") return admin && challengeMode === "tournament" ? <WorldTournamentOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} /> : <StreakOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} enter={enterBattle} goingIn={goingIn} standUp={standUp} leaveNow={leaveNow} onPractice={() => { setFirstFoe("cpu"); changeTab("open"); }} />;
   return tab === "rooms"
     ? <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<RoomHall rooms={rooms} onOpen={onOpen} onMake={() => { setFirstFoe("room"); changeTab("open"); }} onRetry={rereadRooms} /></div>
     : <BattleSetup res={res} onOpen={onOpen} preset={preset} tabs={tabs} firstFoe={firstFoe} />;
@@ -1206,7 +1226,7 @@ function useMatchLit() {
 }
 // 전체화면 kept from one game of a run to the next (Arena, theater)
 let theaterKept = false;
-export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, onRematch, replayId, api = SERVER, streak = null, watchers = null, onOpen = null, lost = false }) {
+export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, onRematch, replayId, api = SERVER, streak = null, tournament = null, watchers = null, onOpen = null, lost = false }) {
   useMatchLit();
   // a battle with the computer lives on this device only: there is no link to share and no replay page to point to
   const local = row.kind === "cpu" && Boolean(seat);
@@ -1493,7 +1513,8 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   if (request?.side?.pokemon) brought.current = request.teamPreview ? pickCount.current : request.side.pokemon.length;
   const leftOf = side => brought.current - (scene?.[side]?.roster || []).filter(m => m.fainted).length;
   const heat = !started || shownEnded ? 0 : brought.current > 1 && Math.min(leftOf("p1"), leftOf("p2")) <= 1 ? 1 : row.kind === "streak" && seat && streakMaster(seat.wins ?? 0) ? .6 : 0;
-  useMusic(shownEnded ? (row.kind === "streak" && seat ? "tower" : null) : !started ? "lobby" : "battle", heat);
+  const battleTrack = tournament?.roundId ? `wt-${tournament.roundId}` : "battle";
+  useMusic(shownEnded ? (row.kind === "streak" && seat ? "tower" : null) : !started ? "lobby" : battleTrack, heat);
   const nameAt = (side, slot) => { const m = scene?.[side]?.active?.[slot]; return m ? `${side === perspective ? "" : t("상대 ")}${nameOf(res, m.species)}` : t("빈 자리"); };
   // the typing as it stands now (a Soak, a Roost, a Trick-or-Treat), not the species' own
   const typesAt = (side, slot) => { const m = scene?.[side]?.active?.[slot]; return m && !m.fainted ? currentTypes(res, m) : null; };
@@ -1847,7 +1868,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
             </div>}
             {streak ? <StreakEnd id={row.id} won={row.winner === seat?.side} res={res} {...streak} settle={settle} onInfo={setSheetTip}
               stage={stageBox} away={autoplay || cue != null}
-              ours={(preview[perspective]?.preview || []).map(mon)} theirs={(preview[foe]?.preview || []).map(mon)} /> : (rematch || official || leave) && <Dock>
+              ours={(preview[perspective]?.preview || []).map(mon)} theirs={(preview[foe]?.preview || []).map(mon)} /> : tournament ? <Dock><div className={"bt-end-keys" + (revealed ? "" : " wait")}><Button variant="main" onClick={tournament.onContinue}>{t("다음 단계로")}</Button></div></Dock> : (rematch || official || leave) && <Dock>
               <div className={"bt-end-keys" + (revealed ? "" : " wait")}>
                 {rematch ? <Button variant="main" icon="refresh" loading={again} onClick={rematch}>{offered ? t("다시하기 수락") : t("다시하기")}</Button>
                   : official ? <Button variant="main" onClick={() => go?.("bracket", { eventId: row.event_id })}>{t("대진표")}</Button> : null}

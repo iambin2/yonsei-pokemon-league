@@ -131,6 +131,9 @@ export const SPRITE_SLUG_OVERRIDES = {
   "Squawkabilly [Yellow Plumage]": "squawkabilly-yellow",
   "Squawkabilly [White Plumage]": "squawkabilly-white",
   "Greninja [Battle Bond]": "greninja-bond",
+  "Landorus-Therian": "landorus-therian",
+  "Exeggutor-Alola": "exeggutor-alola",
+  "Ursaluna-Bloodmoon": "ursaluna-bloodmoon",
   "Tatsugiri [Droopy Form]": "tatsugiri-droopy",
   "Tatsugiri [Stretchy Form]": "tatsugiri-stretchy",
 };

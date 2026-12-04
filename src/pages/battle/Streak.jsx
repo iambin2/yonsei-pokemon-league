@@ -456,7 +456,7 @@ function RunBoard({ run, best, approved, daily = false }) {
   </div>;
 }
 
-export function StreakOpen({ res, onOpen, go, tabs, enter, goingIn, standUp, leaveNow = async () => {}, onPractice = null }) {
+export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, goingIn, standUp, leaveNow = async () => {}, onPractice = null }) {
   const account = useAccount();
   /* one kind of run, the month's, ranked by the month: 오늘의 탑 was taken off on 2026-11-19 (the owner: "오늘의 탑도 그냥 없애줘. 도전의 탑
      이번 달로만 남기자"). The battle function still knows a daily run, so a device in the middle of one finishes it on the play screen */
@@ -613,6 +613,7 @@ export function StreakOpen({ res, onOpen, go, tabs, enter, goingIn, standUp, lea
     <div className="bt-page">
       <h1 className="page-title">{t("배틀")}</h1>
       {tabs}
+      {segment}
       {gateSheet}
       <CupBoard id={cup} res={res} approved={approved} defaultName={approved ? account?.requested_name || "" : ""} onOpen={onOpen} onBack={() => { openCup(null); setCupsAsked(n => n + 1); }}
         onClimb={c => { if (!approved && c) { keepGuestCup(c); setGuestCup(c); } openCup(null); }}
@@ -623,6 +624,7 @@ export function StreakOpen({ res, onOpen, go, tabs, enter, goingIn, standUp, lea
     <div className="bt-page">
       <h1 className="page-title">{t("배틀")}</h1>
       {tabs}
+      {segment}
       {gateSheet}
       {!approved && guestCup && <BackLink to={guestCup.title} onClick={() => openCup(guestCup.id)} />}
       <div className="bt-lobby">

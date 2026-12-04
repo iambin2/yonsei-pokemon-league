@@ -37,6 +37,7 @@ const monSnap = (mon, standing = false, falling = false) => mon && {
   item: mon.item, ability: mon.ability, moves: [...(mon.moves || [])], ppUsed: { ...(mon.ppUsed || {}) },
   // a typing a move or an ability changed, and Roost's grounding (battleWords.js currentTypes reads them)
   types: mon.types ? [...mon.types] : undefined, addedType: mon.addedType, roost: mon.roost,
+  teraType: mon.teraType || "", dynamaxed: Boolean(mon.dynamaxed),
 };
 function roster(side) {
   // the team in its preview order; those not yet seen stand as they were shown
@@ -48,7 +49,7 @@ function roster(side) {
 export function sceneOf(state, standing = null) {
   const side = id => {
     const s = state.sides[id];
-    return { active: s.active.map((m, slot) => monSnap(m, Boolean(standing?.has(slotKey(id, slot))), standing?.get(slotKey(id, slot)) === "fall")), conditions: [...s.conditions], since: { ...s.since }, layers: { ...s.layers }, roster: roster(s) };
+    return { active: s.active.map((m, slot) => monSnap(m, Boolean(standing?.has(slotKey(id, slot))), standing?.get(slotKey(id, slot)) === "fall")), conditions: [...s.conditions], since: { ...s.since }, layers: { ...s.layers }, roster: roster(s), gimmicksUsed: [...(s.gimmicksUsed || [])] };
   };
   return { turn: state.turn, weather: state.weather, weatherSince: state.weatherSince, fields: [...state.fields], fieldSince: { ...state.fieldSince }, ended: state.ended, winner: state.winner, players: { ...state.players }, p1: side("p1"), p2: side("p2") };
 }
@@ -435,6 +436,14 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
             break;
           }
           case "mega": show(); await Promise.all([fx.megaEnd(stage, k), fx.instant() ? null : fx.orSkipped(cryOf(k))]); fx.sceneOff(); break;
+          case "zpower": fx.sceneOn(); show(); await fx.zMoveStart(stage, k); fx.sceneOff(); break;
+          case "dynamax":
+            fx.sceneOn(); show();
+            if (event.on) await Promise.all([fx.dynamaxStart(stage, k), fx.instant() ? null : fx.orSkipped(cryOf(k))]);
+            else await fx.dynamaxEnd(stage, k);
+            fx.sceneOff();
+            break;
+          case "tera": fx.sceneOn(); show(); await fx.teraStart(stage, k, event.type); fx.sceneOff(); break;
           case "status": show(); await fx.status(stage, k, event.status); break;
           case "cure": show(); sfx("cure", { pan: own(k) ? -.4 : .4 }); await fx.flashMon(stage, k, .5); break;
           // it does not affect it, or the move fails: the games' dull double knock

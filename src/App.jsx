@@ -328,7 +328,7 @@ export default function App() {
         {view==="bracket"&&<BracketsPage data={shown} admin={admin} save={save} flash={flash} refresh={refresh}/>}
         {view==="builder"&&<TeamBuilderPage go={go} flash={flash} admin={admin}/>}
         {view==="calc"&&<CalculatorPage/>}
-        {view==="battle"&&<BattlePage flash={flash} go={go}/>}
+        {view==="battle"&&<BattlePage flash={flash} go={go} admin={admin}/>}
         {view==="admin"&&<AdminPage data={shown} admin={admin} go={go} onAdmin={onAdmin} save={save} flash={flash} onRequests={setLinkPending}/>}
         {view==="lab"&&BattleLabPage&&<BattleLabPage flash={flash} go={go}/>}
         {view==="dev-kit"&&DevKitPage&&<DevKitPage/>}

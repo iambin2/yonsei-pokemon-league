@@ -8,7 +8,8 @@ import { requestKey } from "../../../src/services/battleLog.js";
 import MANIFEST from "../../../src/data/regulations.json" with { type: "json" };
 import RANDOM_SETS from "../../../src/data/random-sets.json" with { type: "json" };
 import { BAND, MASTER_PLAN, PLAN, TIERS, balanced, bySet, ratingOf, tierOf } from "../../../src/services/partyBalance.js";
-export { requestKey };
+import { FOUR_GIMMICKS_FORMAT_ID, attachFourGimmicksRules, filterGimmickRequest, getGimmickStatus, normalizeFourGimmicksTeam, registerFourGimmicksFormat, syncGimmickUsageFromLog, validateFourGimmicksChoice } from "./fourGimmicks.mjs";
+export { requestKey, FOUR_GIMMICKS_FORMAT_ID, getGimmickStatus };
 
 // Pinned in package.json; the deployed function runs the bundle scripts/build-battle-engine.mjs makes of this file. A battle keeps the engine it was played on, so its log can be replayed on it.
 export const ENGINE = "@pkmn/sim@0.11.0 (smogon/pokemon-showdown)";
@@ -160,6 +161,9 @@ for (const [reg, ids] of Object.entries(FORMAT_IDS)) {
   DEX[reg].formats.extend(DEX[reg].formats.all().filter(f => bases.includes(f.id)).map(f => ({ ...f, name: `${f.name} Inverse`, ruleset: [...f.ruleset, "Inverse Mod"] })));
 }
 const DEX_OF_FORMAT = Object.fromEntries(Object.entries(FORMAT_IDS).flatMap(([reg, ids]) => Object.values(ids).flatMap(id => [[id, DEX[reg]], [id + INVERSE, DEX[reg]]])));
+// 4대 기믹 포맷(gen9ypl4gimmicks)은 기본 Gen 9 NatDex 위에 등록한다.
+registerFourGimmicksFormat(Dex);
+DEX_OF_FORMAT[FOUR_GIMMICKS_FORMAT_ID] = Dex;
 // Deserialization finds a format through the base Dex, so it must know the modded ones too.
 for (const dex of Object.values(DEX)) Dex.formats.extend(dex.formats.all().filter(f => DEX_OF_FORMAT[f.id] && !Dex.formats.get(f.id).exists));
 
@@ -187,6 +191,7 @@ export function dexFor(formatid) {
 // A party still being built may leave the ability empty: the species' first ability stands in, as the game always has one.
 function teamFor(formatid, sets) {
   const dex = DEX_OF_FORMAT[formatid];
+  if (formatid === FOUR_GIMMICKS_FORMAT_ID) return normalizeFourGimmicksTeam(sets, dex);
   return sets.map(set => {
     const species = dex.species.get(set.species);
     const base = typeof species.battleOnly === "string" ? dex.species.get(species.battleOnly) : species;
@@ -356,11 +361,12 @@ function capture(battle) {
   return errors;
 }
 
-export function startBattle({ formatid, seed, p1, p2 }) {
+export function startBattle({ formatid, seed, p1, p2, allowedGimmicks = null }) {
   const battle = new Battle({ formatid, seed }, DEX_OF_FORMAT[formatid]);
   capture(battle);
   battle.setPlayer("p1", { name: p1.name, team: teamFor(formatid, p1.team) });
   battle.setPlayer("p2", { name: p2.name, team: teamFor(formatid, p2.team) });
+  if (formatid === FOUR_GIMMICKS_FORMAT_ID) attachFourGimmicksRules(battle, { allowedGimmicks });
   return battle;
 }
 
@@ -375,10 +381,13 @@ export const loadBattle = state => Battle.fromJSON(state);
 export function choose(battle, pending, side, choice, rq) {
   if (rq != null && rq !== requestKey(battle.turn, battle[side]?.activeRequest)) return { ok: false, stale: true, error: "The request has changed" };
   if (/(^|,)\s*(default|auto)\s*(,|$)/i.test(String(choice))) return { ok: false, error: "[Invalid choice] Choose explicitly" };
+  const gimmickCheck = validateFourGimmicksChoice(battle, side, choice);
+  if (!gimmickCheck.ok) return gimmickCheck;
   const errors = capture(battle);
   const before = battle.inputLog.length;
   for (const [other, waiting] of Object.entries(pending || {})) if (other !== side && waiting) battle.choose(other, waiting);
   if (!battle.choose(side, String(choice))) return { ok: false, error: errors[side] || "Invalid choice" };
+  if (battle.yplGimmicks) syncGimmickUsageFromLog(battle);
   return { ok: true, committed: battle.inputLog.length > before };
 }
 
@@ -389,16 +398,20 @@ export function forfeit(battle, side) {
 
 // What each reader may see. Channel 0 is the spectators' log, 1 and 2 each player's (their own secrets included), -1 everything.
 export function readout(battle) {
+  if (battle.yplGimmicks) syncGimmickUsageFromLog(battle);
   const log = battle.log.join("\n");
   const channels = extractChannelMessages(log, [0, 1, 2]);
   const winner = !battle.ended ? null : battle.winnerSide || (battle.winner === battle.p1.name ? "p1" : battle.winner === battle.p2.name ? "p2" : "tie");
+  const reqP1 = battle.ended ? null : filterGimmickRequest(battle, "p1", battle.p1.activeRequest);
+  const reqP2 = battle.ended ? null : filterGimmickRequest(battle, "p2", battle.p2.activeRequest);
   return {
     turn: battle.turn,
     ended: battle.ended,
     winner,
     spectatorLog: channels[0].join("\n"),
     sideLog: { p1: channels[1].join("\n"), p2: channels[2].join("\n") },
-    request: { p1: battle.ended ? null : battle.p1.activeRequest, p2: battle.ended ? null : battle.p2.activeRequest },
+    request: { p1: reqP1, p2: reqP2 },
+    gimmicks: getGimmickStatus(battle),
     log,
     inputLog: battle.inputLog.join("\n"),
   };

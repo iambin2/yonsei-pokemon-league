@@ -14,8 +14,8 @@ export default function Segmented({ value, onChange, options, ariaLabel, classNa
   return (
     <div className={"ypl-seg" + (className ? " " + className : "")}>
       <div className="seg-track" role="tablist" aria-label={ariaLabel} ref={ref} data-own-line="">
-        {options.map(([key, label]) => (
-          <button key={String(key)} type="button" role="tab" aria-selected={key === value} onClick={() => onChange(key)}>{label}</button>
+        {options.map(([key, label, opts]) => (
+          <button key={String(key)} type="button" role="tab" aria-selected={key === value} aria-disabled={opts?.disabled || undefined} className={opts?.disabled ? "is-locked" : undefined} onClick={() => onChange(key)}>{label}</button>
         ))}
       </div>
     </div>
