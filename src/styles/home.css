@@ -19,7 +19,7 @@
 /* the decided line: the champion's, lit on the 2px rule */
 .ho-entry.decided::after { height: var(--line); background: var(--lit); }
 /* each word's size is set by its width (useFit); its own leading is the face's, its descender clears the rule */
-.ho-fig { display: flex; align-items: flex-end; width: max-content; padding: .02em 0 .19em; white-space: nowrap; font-family: var(--font-fig); font-weight: 200; line-height: .8; letter-spacing: var(--ls-fig); }
+.ho-fig { display: flex; align-items: flex-end; width: max-content; padding: .02em 0 .24em; white-space: nowrap; font-family: var(--font-fig); font-weight: 200; line-height: .8; letter-spacing: var(--ls-fig); }
 .ho-fig.heavy { font-weight: 700; }
 .ho-fig > span { display: block; }
 /* the Wing Y closes League as a mark at the end of a sentence */

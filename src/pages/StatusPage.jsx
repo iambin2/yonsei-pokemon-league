@@ -35,6 +35,7 @@ export default function StatusPage({ title: sayTitle, desc: sayDesc, onRetry }) 
         <div className="status-go">
           {onRetry ? <Button variant="main" onClick={onRetry}>{t("새로고침")}</Button> : <Button variant="main" href={HOME}>{t("홈으로")}</Button>}
           <div className="stack status-links">
+            <Button variant="second" onClick={() => window.history.back()}>{t("이전 화면으로")}</Button>
             {onRetry && <Button variant="second" href={HOME}>{t("홈")}</Button>}
             {LINKS.map(([view, label]) => <Button variant="second" key={view} href={`${HOME}?view=${view}`}>{label}</Button>)}
           </div>

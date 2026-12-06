@@ -192,9 +192,9 @@ function MovePicks({ side, pokemon, detailData, onChange }) {
   );
 }
 
-function DirectionResults({ title, results, detailData, emptyText, children }) {
+function DirectionResults({ title, results, detailData, emptyText, chosen = null, onChoose = null, onPickMissing = null, pickLabel = "", children }) {
   const live = results.filter(result => !result.status && !result.error && result.max > 0);
-  const [chosen, setChosen] = useState(null);
+  // lifted chosen state to DamageView
   const shown = live.find(result => result.moveId === chosen) || live[0] || null;
   return (
     <div className="calc-direction">
@@ -204,10 +204,10 @@ function DirectionResults({ title, results, detailData, emptyText, children }) {
         <>
           {shown && <ResultBoard result={shown} detailData={detailData} />}
           {results.length > 1 && <div className="stack calc-results">
-            {results.map((result, index) => <ResultRow key={`${result.moveId}-${index}`} result={result} detailData={detailData} chosen={result === shown} onChoose={() => setChosen(result.moveId)} />)}
+            {results.map((result, index) => <ResultRow key={`${result.moveId}-${index}`} result={result} detailData={detailData} chosen={result === shown} onChoose={() => onChoose?.(result.moveId)} />)}
           </div>}
         </>
-      ) : emptyText ? <Empty title={emptyText} /> : null}
+      ) : emptyText ? <Empty title={emptyText}>{onPickMissing && pickLabel && <Button variant="second" size="sm" onClick={onPickMissing}>{pickLabel}</Button>}</Empty> : null}
     </div>
   );
 }
@@ -280,7 +280,7 @@ function SideCard({ index, side, record, pokemon, detailData, legalItems, displa
               const final = engine?.rawStats?.[key];
               return (
                 <div className="calc-stat-row" key={key}>
-                  <button type="button" className="t12 tb-stat-key calc-stat-key"
+                  <button type="button" className={"t12 tb-stat-key calc-stat-key" + (side.sp[key] ? " on" : "")}
                     aria-label={side.sp[key] ? t("{0} 능력 포인트 0으로", [STAT_LABELS[key]]) : t("{0} 능력 포인트 32로", [STAT_LABELS[key]])} onClick={() => setSp(key, side.sp[key] ? 0 : 32)}>{STAT_LETTERS[key]}{nature.plus === key ? "↑" : nature.minus === key ? "↓" : ""}</button>
                   <Bar thick value={side.sp[key] / 32}><input type="range" min="0" max="32" step="1" value={side.sp[key]} onChange={event => setSp(key, event.target.value)} aria-label={t("{0} 능력 포인트 슬라이더", [STAT_LABELS[key]])} /></Bar>
                   <input className="tb-stat-number" type="number" min="0" max="32" step="1" inputMode="numeric" value={side.sp[key]} onChange={event => setSp(key, event.target.value)} aria-label={t("{0} 능력 포인트", [STAT_LABELS[key]])} />
@@ -325,6 +325,8 @@ function FieldCard({ field, onChange }) {
 
 function DamageView({ sides, setSide, swapSides, field, setField, records, pokemons, engines, detailData, legalItems, display, openPokemonPicker }) {
   const [editing, setEditing] = useState(0);
+  const [chosenMoves, setChosenMoves] = useState([null, null]);
+  const dirRef = useRef(null);
   const results = [0, 1].map(from => {
     const to = 1 - from;
     return sides[from].moves.filter(Boolean).map(moveId => damageFor({
@@ -337,8 +339,12 @@ function DamageView({ sides, setSide, swapSides, field, setField, records, pokem
   const ready = engines[0] && engines[1];
   const clearSide = index => setSide(index, { ...emptySide(), conds: sides[index].conds });
   const directionEmpty = from => !pokemons[from] ? t("{0:object} 선택해 주세요.", [SIDES[from]]) : !pokemons[1 - from] ? t("{0:object} 선택해 주세요.", [SIDES[1 - from]]) : "";
+  const activeResults = [0, 1].map(from => { const live = results[from].filter(r => !r.status && !r.error && r.max > 0); return live.find(r => r.moveId === chosenMoves[from]) || live[0] || null; });
+  const stickyResult = ready ? (activeResults[editing] || activeResults[1 - editing] || null) : null;
+  const missingSide = from => (!pokemons[from] ? from : !pokemons[1 - from] ? 1 - from : null);
   return (
     <>
+      <p className="t12 dim reg">{t("{0} 규정", [REGULATION.shortName])}</p>
       <div className="stack calc-versus">
         {[0, 1].map(index => (
           <div key={index} className="calc-vs-slot">
@@ -359,9 +365,9 @@ function DamageView({ sides, setSide, swapSides, field, setField, records, pokem
         <Button variant="link" onClick={swapSides}>{t("서로 바꾸기")}</Button>
       </div>}
       {/* with neither Pokémon chosen the two panels above already ask for them: the directions wait until one is */}
-      {(pokemons[0] || pokemons[1]) && <div className="calc-directions">
+      {(pokemons[0] || pokemons[1]) && <div className="calc-directions" ref={dirRef}>
         {[0, 1].map(from => (
-          <DirectionResults key={from} title={t("{0}의 공격", [nameOf(from)])} results={ready ? results[from] : []} detailData={detailData} emptyText={directionEmpty(from)}>
+          <DirectionResults key={from} title={t("{0}의 공격", [nameOf(from)])} results={ready ? results[from] : []} detailData={detailData} emptyText={directionEmpty(from)} chosen={chosenMoves[from]} onChoose={id => setChosenMoves(cur => cur.map((x, i) => i === from ? id : x))} onPickMissing={from === 0 && missingSide(0) != null ? () => openPokemonPicker(missingSide(0)) : null} pickLabel={from === 0 && missingSide(0) != null ? t("{0} 선택", [SIDES[missingSide(0)]]) : ""}>
             {pokemons[from] && <MovePicks side={sides[from]} pokemon={pokemons[from]} detailData={detailData} onChange={next => setSide(from, next)} />}
           </DirectionResults>
         ))}
@@ -372,6 +378,10 @@ function DamageView({ sides, setSide, swapSides, field, setField, records, pokem
       {/* like the directions, the settings wait until a Pokémon is chosen: before that the panels above ask for one */}
       {(pokemons[0] || pokemons[1]) && <section className="calc-sec" aria-labelledby="calc-sides-h">
         <SectionHead id="calc-sides-h" title={t("세부 설정")} />
+        {stickyResult && <div className="calc-sticky" role="status">
+          <span className="t12 calc-sticky-copy"><b>{moveName(detailData, stickyResult.moveId)}</b> {stickyResult.minPct} ~ {stickyResult.maxPct}% ({stickyResult.koText})</span>
+          <Button variant="link" size="sm" onClick={() => dirRef.current?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" })}>{t("위로")}</Button>
+        </div>}
         <div className="calc-side-switch">
           <Segmented value={String(editing)} onChange={value => setEditing(Number(value))} ariaLabel={t("편집할 포켓몬")} options={[["0", SIDES[0]], ["1", SIDES[1]]]} />
         </div>

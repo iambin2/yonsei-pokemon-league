@@ -487,6 +487,7 @@ class Engine {
       else { this.cam.tx = this.cam.x = W / 2; this.cam.ty = this.cam.y = H / 2; this.cam.z = this.cam.tz = 1; }
       this.sync();
       this.paint?.();
+      if (!first && this.sceneRT) this.render();
     }
   }
 

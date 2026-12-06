@@ -23,6 +23,12 @@ export default function SiteFooter({ onNavigate, onAdmin, siteConfig }) {
   const onBrandClick = e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
+    const viewParam = new URLSearchParams(window.location.search).get("view");
+    if (viewParam && viewParam !== "home") {
+      tap.current = { n: 0, at: 0, timer: null };
+      onNavigate("home");
+      return;
+    }
     const now = Date.now();
     if (tap.current.timer) { clearTimeout(tap.current.timer); tap.current.timer = null; }
     const n = now - tap.current.at < 600 ? tap.current.n + 1 : 1;
@@ -32,12 +38,7 @@ export default function SiteFooter({ onNavigate, onAdmin, siteConfig }) {
       setColophon(true);
       return;
     }
-    if (n === 1) {
-      tap.current.timer = setTimeout(() => {
-        tap.current.timer = null;
-        onNavigate("home");
-      }, 280);
-    }
+    onNavigate("home");
   };
 
   return (

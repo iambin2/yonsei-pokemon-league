@@ -4,13 +4,13 @@ import { PUSH_KINDS, toggleKind } from "../../services/announcementPushPolicy.js
 import Button from "./Button.jsx";
 import Icon from "./Icon.jsx";
 import Modal from "./Modal.jsx";
-import { siteAlert } from "./SiteDialog.jsx";
+import { siteAlert, siteConfirm } from "./SiteDialog.jsx";
 import { t } from "../../i18n/t.js";
 
 /* 알림: 켜기 전에 이유를 먼저 말하는 시트를 띄우고, 끄기는 바로 한다.
    알림 화면이 스위치 줄과 종류 판(PushBoard)으로 쓴다.
    docs/db/push_kinds.sql 이 실행된 뒤면 판이 종류마다 칸을 세운다(docs/PUSH.md). 그 전에는 이 기기의 스위치 하나다. */
-export function usePush(title) {
+export function usePush(title, { onGoRecords } = {}) {
   const [mode] = useState(currentPushMode);
   const [on, setOn] = useState(false); const [busy, setBusy] = useState(mode === "ready"); const [ask, setAsk] = useState(false);
   const [fail, setFail] = useState("");
@@ -44,7 +44,13 @@ export function usePush(title) {
     setFail(""); setAsk(true);
   };
   const pressKind = async ({ kind, personal }) => {
-    if (personal && !kinds.linked) return siteAlert(t("구글 계정으로 로그인한 기기에서 받습니다."), t("내 기록에서 구글 계정으로 로그인한 뒤 다시 켜 주세요."));
+    if (personal && !kinds.linked) {
+      if (onGoRecords) {
+        if (await siteConfirm({ title: t("구글 계정으로 로그인한 기기에서 받습니다."), body: t("내 기록에서 구글 계정으로 로그인한 뒤 다시 켜 주세요."), confirmLabel: t("내 기록으로 이동"), cancelLabel: t("닫기") })) onGoRecords();
+        return;
+      }
+      return siteAlert(t("구글 계정으로 로그인한 기기에서 받습니다."), t("내 기록에서 구글 계정으로 로그인한 뒤 다시 켜 주세요."));
+    }
     setBusy(true);
     try { setKinds(await savePushKinds(toggleKind(kinds.kinds, kind))); }
     catch (error) { siteAlert(t("알림 설정을 바꾸지 못했습니다."), error?.message || t("잠시 뒤 다시 시도해 주세요.")); }
@@ -53,7 +59,8 @@ export function usePush(title) {
   // notifications already refused in the browser: the key could only fail, so the sheet says what to do instead of offering it
   const blocked = mode === "ready" && typeof Notification !== "undefined" && Notification.permission === "denied";
   const say = mode === "install" ? t("아이폰과 아이패드는 Safari의 공유 버튼에서 홈 화면에 추가한 뒤, 그 앱의 알림 화면에서 알림을 켤 수 있습니다.")
-    : blocked ? t("브라우저 설정에서 이 사이트의 알림을 허용해 주세요.") : fail;
+    : blocked ? t("브라우저 설정에서 이 사이트의 알림을 허용해 주세요.")
+    : fail || (mode === "ready" ? t("새 공지, 대진표 시작, 내 경기 차례를 이 기기에서 바로 받습니다. 알림 종류는 아래에서 고릅니다.") : "");
   const sheet = ask && <Modal title={title} onClose={() => setAsk(false)}>
     {say && <div className="push-ask">
       <p className="pn2 push-note t12 reg dim" role={mode === "install" ? undefined : "alert"}><Icon n="info" size={20} /><span>{say}</span></p>

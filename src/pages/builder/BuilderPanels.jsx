@@ -1,4 +1,4 @@
-import React, { memo, useMemo, useState } from "react";
+import React, { memo, useEffect, useMemo, useState } from "react";
 import { Icon } from "../../components/index.js";
 import { Bang, Bar, Cell, Choice, Mon, Steps } from "../../components/common/Board.jsx";
 import { place } from "../../components/common/motion.js";
@@ -30,9 +30,12 @@ export function BaseStatStrip({ stats, sortId }) {
 /* 목록은 편집과 따로 그린다. 359행(화면 요소 약 9천 개)을 능력 포인트나 기술이 바뀔 때마다 다시 그리면
    슬라이더 한 칸에 100ms가 걸렸다. 목록이 받는 값은 팀의 종 구성이 바뀔 때만 새로 만들어진다. */
 export const PoolList = memo(function PoolList({ pool, detailData, displayPokemon, sortId, occupancy, selectedUid, onAdd }) {
+  const [limit, setLimit] = useState(50);
+  useEffect(() => { setLimit(50); }, [pool]);
+  const shown = pool.slice(0, limit);
   return (
     <div className="tb-pokemon-list">
-      {pool.map(pokemon => {
+      {shown.map(pokemon => {
         const details = dexRecord(detailData, pokemon);
         const sameSpeciesMember = occupancy.get(speciesIdentity(detailData, pokemon));
         const already = Boolean(sameSpeciesMember);
@@ -50,6 +53,7 @@ export const PoolList = memo(function PoolList({ pool, detailData, displayPokemo
           </button>
         );
       })}
+      {pool.length > limit && <div className="tb-pool-more"><Button variant="second" size="sm" onClick={() => setLimit(n => n + 80)}>{t("{0}마리 더", [pool.length - limit])}</Button></div>}
       {!pool.length && <div className="tb-pool-empty">{t("검색 결과가 없습니다.")}</div>}
     </div>
   );
@@ -181,7 +185,7 @@ export function ValidationPanel({ result, regulationName, cupRuleSummary, teamLe
   } else {
     title = teamLength || configuredSpecialRule ? t("미완성") : t("팀을 구성해 주세요.");
     message = teamLength || configuredSpecialRule
-      ? t("규정 위반은 확인되지 않았지만 최종 검증에 필요한 룰 설정 또는 팀 세팅이 아직 완료되지 않았습니다.")
+      ? t("규정 위반은 없지만 팀 세팅이 아직 끝나지 않았습니다.")
       : t("포켓몬을 선택하고 각 포켓몬의 세팅을 완료해 주세요.");
     icon = null;
   }

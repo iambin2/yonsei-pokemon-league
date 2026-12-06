@@ -24,7 +24,7 @@ const COMPS = () => [
   { name: t("챔피언스 시리즈"), tag: t("학기 최강전"), desc: t("그 학기의 챔피언을 가리는 대회입니다.") },
 ];
 const LEAGUES = () => [
-  { name: t("마스터 리그"), tag: t("상위 정규 리그"), lit: true },
+  { name: t("마스터 리그"), tag: t("상위 정규 리그"), lit: true, desc: t("루키 리그 우승자와 기존 참가자가 겨루는 정규 리그입니다.") },
   { name: t("루키 리그"), tag: t("입문 정규 리그"), desc: t("우승하면 마스터 리그로 올라가고 \"슈퍼루키\" 칭호를 얻습니다.") },
 ];
 
@@ -44,7 +44,7 @@ export default function AboutPage({ go, data }) {
     <div className="opens ab-screen">
       <section className="ab-lead" aria-labelledby="ab-name">
         <span className="t12 dim">YPL, Yonsei Pokémon League</span>
-        <b className="t32 ab-name" id="ab-name">{t("포센연의 배틀 리그")}</b>
+        <b className="t32 ab-name" id="ab-name">{t("포켓몬센터 연세점의 배틀 리그")}</b>
         <div className="ab-since" aria-label={t("첫 대회 2023년 5월, 파이컵")}>
           <span className="t12 dim">{t("첫 대회, 파이컵")}</span>
           <span className="ab-since-fig" aria-hidden="true"><Fig value="2023" h={84} label="" /><span className="t20">{t("년||after a year's figure")}</span><Fig value="5" h={84} label="" /><span className="t20">{t("월||after the month of a year and month")}</span></span>

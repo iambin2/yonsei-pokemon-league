@@ -172,6 +172,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
   const fillAnn=a&&fill===a.id?a:null;
   if(fillAnn){
     return (<FormPage ann={fillAnn} edit={editing} responsesOverride={fillAnn.form?.eventId?(eventResponses[fillAnn.id]||[]):null} onBack={()=>transition(()=>flushSync(()=>setFill(null)),{dir:"back"})}
+      onOpenBuilder={fillAnn.form?.eventId?()=>{if(go)go("builder",{eventId:fillAnn.form.eventId});else window.location.search=builderRouteSearch(fillAnn.form.eventId,window.location.search);}:null}
       onOpen={who=>openEventApplication({eventId:fillAnn.form.eventId,...who}).catch(error=>error?.message||t("신청을 불러오지 못했습니다."))}
       onSubmit={async payload=>{
         const ok=editing
@@ -319,9 +320,19 @@ function PublicResponses({ ann, compact, onRefresh, updatedAt, responsesOverride
   const form=ann.form||{};
   const fields=(form.fields||[]).filter(f=>f.public);
   const [open,setOpen]=useState(false); // 기본은 접힘 — 응답이 쌓여도 화면이 길어지지 않도록
+  const [refreshing,setRefreshing]=useState(false);
+  const [refreshErr,setRefreshErr]=useState(false);
   if(!fields.length) return null;
   const resp=[...(responsesOverride??form.responses??[])].sort((a,b)=>(a.createdAt<b.createdAt?-1:1));
   const val=(r,f)=>{ const v=(r.answers||{})[f.id]; return Array.isArray(v)?v.join(", "):String(v||""); };
+  const doRefresh=async e=>{
+    e.stopPropagation();
+    if(refreshing||!onRefresh) return;
+    setRefreshing(true); setRefreshErr(false);
+    try{ const ok=await onRefresh(); if(ok===false) setRefreshErr(true); }
+    catch{ setRefreshErr(true); }
+    finally{ setRefreshing(false); }
+  };
   return (<div className={"pr-wrap fold"+(open?" open":"")+(compact?" compact":"")}>
     <button type="button" className="fold-head pr-fold-head" onClick={e=>{e.stopPropagation();setOpen(v=>!v);}}>
       <span className="pr-title">{form.publicTitle||t("현재까지 신청 현황")}</span>
@@ -344,8 +355,8 @@ function PublicResponses({ ann, compact, onRefresh, updatedAt, responsesOverride
             </div>))}
           </div>}
       <div className="pr-foot">
-        {onRefresh&&<button className="pr-refresh" onClick={e=>{e.stopPropagation();onRefresh();}} aria-label={t("공개 응답 새로고침")}><Icon n="refresh" size={16}/></button>}
-        {updatedAt&&<span>{t("마지막 확인 {0}",[updatedAt.toLocaleTimeString(lang(),{hour:"2-digit",minute:"2-digit",second:"2-digit"})])}</span>}
+        {onRefresh&&<button type="button" className="pr-refresh" disabled={refreshing} onClick={doRefresh} aria-label={t("공개 응답 새로고침")}><Icon n="refresh" size={16}/></button>}
+        {refreshErr?<span className="t12">{t("새로고침하지 못했습니다.")}</span>:refreshing?<span>{t("불러오는 중")}</span>:updatedAt&&<span>{t("마지막 확인 {0}",[updatedAt.toLocaleTimeString(lang(),{hour:"2-digit",minute:"2-digit",second:"2-digit"})])}</span>}
       </div>
     </FoldOut>}
   </div>);
@@ -355,7 +366,7 @@ function PublicResponses({ ann, compact, onRefresh, updatedAt, responsesOverride
 /* ===== 참가 신청: 공지 위에 서는 한 장. 신청은 화면 아래에 붙은 한 버튼이고, 빠진 답은 그 칸 아래에서 알린다. ===== */
 /* 신청 수정(edit)은 같은 한 장이다: 먼저 이름과 제출 비밀번호로 자기 신청을 불러오고(held), 그 답이 채워진 질문을 고쳐 보낸다.
    이름은 선수와 리그를 정하므로 고치지 않는다. */
-function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=false }){
+function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onSubmit, onOpen, edit=false }){
   const form=ann.form||{}; const fields=form.fields||[];
   /* 쓰던 답은 이 탭에 공지마다 남는다: 폰의 뒤로 가기나 새로고침 뒤에 신청을 다시 열면 그대로 있고, 접수되면 지운다.
      신청 수정은 서버의 답을 불러와 고치므로 남기지 않는다(제출 비밀번호도 남기지 않는다). */
@@ -474,7 +485,7 @@ function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=
     <div className="nw-form-main">{children}</div>
   </section>);
   if(done) return sheet({
-    act:<Button variant="main" onClick={onBack}>{t("공지 보기")}</Button>,
+    act:<>{onOpenBuilder&&<Button variant="second" onClick={onOpenBuilder}>{t("파티 제출")}</Button>}<Button variant="main" onClick={onBack}>{t("공지 보기")}</Button></>,
     children:<div className="opens nw-done"><Icon n="check" size={20}/><div><b className="t15">{edit?t("신청을 수정했습니다."):t("신청을 접수했습니다.")}</b>{alias&&<p className="t12 reg">{t("{0} 이름으로 접수했습니다.",[alias])}</p>}</div></div>,
   });
   if(edit&&!held) return sheet({
@@ -488,7 +499,7 @@ function FormPage({ ann, responsesOverride=null, onBack, onSubmit, onOpen, edit=
       </Question>
       <Question id="ff-pin" label={t("제출 비밀번호")} required error={errors.pin}>
         <input id="ff-pin" className="in" aria-required="true" aria-invalid={errors.pin?true:undefined} aria-describedby={errors.pin?"ff-pin-error":undefined} type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e=>{setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4));setErrors(x=>({...x,pin:""}));}} placeholder={t("예: 1234")}/>
-        {!errors.pin&&<p className="t12 dim reg">{t("아직 정하지 않았다면 지금 입력한 숫자 4자리가 제출 비밀번호가 됩니다.")}</p>}
+        {!errors.pin&&<p className="t12 dim reg">{t("파티 제출 때 정한 숫자 4자리를 입력해 주세요. 아직 정하지 않았다면 지금 입력한 번호로 설정됩니다.")}</p>}
       </Question>
     </section>,
   });

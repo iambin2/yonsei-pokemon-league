@@ -653,8 +653,7 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
     window.history.replaceState(window.history.state, "", url);
   };
   const tabs = <div className="bt-tabs"><TabsLine value={tab} onChange={changeTab} label={t("배틀 화면")} options={[["open", t("배틀 열기")], ["streak", t("도전")], ["rooms", rooms?.length ? `${t("방 목록")} ${rooms.length}` : t("방 목록")], ["live", live?.length ? `${t("관전")} ${live.length}` : t("관전")], ["mine", t("기록")]]} /></div>;
-  const tournamentTabLabel = admin ? t("월드 토너먼트") : <span className="wt-seg-lock"><Icon n="lock" size={16} /><span>{t("월드 토너먼트")}</span></span>;
-  const challengeSegment = <div className="wt-seg"><Segmented value={admin ? challengeMode : "tower"} onChange={changeChallengeMode} options={[["tower", t("도전의 탑")], ["tournament", tournamentTabLabel, { disabled: !admin }]]} ariaLabel={t("도전 모드")} /></div>;
+  const challengeSegment = admin ? <div className="wt-seg"><Segmented value={challengeMode} onChange={changeChallengeMode} options={[["tower", t("도전의 탑")], ["tournament", t("월드 토너먼트")]]} ariaLabel={t("도전 모드")} /></div> : null;
   if (tab === "live") return <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<LiveHall res={res} rows={live} onOpen={onOpen} onRetry={rereadLive} /></div>;
   if (tab === "mine") return <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<BattleLists onOpen={onOpen} /></div>;
   if (tab === "streak") return admin && challengeMode === "tournament" ? <WorldTournamentOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} /> : <StreakOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} enter={enterBattle} goingIn={goingIn} standUp={standUp} leaveNow={leaveNow} onPractice={() => { setFirstFoe("cpu"); changeTab("open"); }} />;
@@ -686,7 +685,7 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
     if (!name.trim() && foe !== "cpu") { setNameError(NAME_MISSING); focusName(); return; }
     const me = name.trim() || "나"; // i18n-keep: 기록에 남는 이름이고, 보일 때는 trainerName이 말한다
     if (foe === "cpu") {
-      if (saved?.status === "active" && !(await siteConfirm({ title: t("새 배틀을 시작할까요?"), body: t("진행 중인 컴퓨터와의 배틀은 남지 않습니다."), confirmLabel: t("새로 시작") }))) return;
+      if (saved?.status === "active" && !(await siteConfirm({ title: t("새 배틀을 시작할까요?"), body: t("진행 중인 컴퓨터와의 배틀은 남지 않습니다."), confirmLabel: t("새로 시작"), danger: true }))) return;
       if (name.trim()) rememberName(me);
       setBusy(true);
       earlyWorker?.terminate();
@@ -734,6 +733,7 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
       </Question>
       <Question id="bt-rule" label={t("규칙")} group>
         <Choice name="bt-rule" options={RULES.map(([, label]) => label)} value={RULES.find(([key]) => key === inverse)[1]} onChange={label => setInverse(RULES.find(([, l]) => l === label)[0])} />
+        {inverse && <p className="t12 dim reg">{t("타입 상성이 반대로 적용됩니다.")}</p>}
       </Question>
       <LangQuestion id="bt-lang-lobby" />
     </>}
@@ -870,7 +870,7 @@ function BattleRoom({ id, res, say, go, onLeave, onOpen, start, code }) {
   const share = async () => { const how = await shareLink({ view: "battle", id, ...(seat?.code ? { code: seat.code } : {}) }, t("YPL 배틀")); if (how === "copied") say?.(t("링크를 복사했습니다.")); };
   if (row.status === "waiting") {
     const cancel = async () => {
-      if (!(await siteConfirm({ title: t("대기를 취소할까요?"), body: t("아직 아무도 참가하지 않아 남는 기록이 없습니다."), confirmLabel: t("대기 취소") }))) return;
+      if (!(await siteConfirm({ title: t("대기를 취소할까요?"), body: t("아직 아무도 참가하지 않아 남는 기록이 없습니다."), confirmLabel: t("대기 취소"), danger: true }))) return;
       try { await cancelBattle(id); say?.(t("대기를 취소했습니다.")); onLeave(); }
       catch (e) { say?.(e.message); refresh(); }
     };
@@ -1025,6 +1025,7 @@ function OfficialSeat({ eventId, nodeKey, res, onOpen }) {
             <input id="bt-pin" className="in" type="password" inputMode="numeric" autoComplete="off" maxLength={4} enterKeyHint="go" value={pin}
               onChange={e => { setPin(e.target.value.replace(/[^0-9]/g, "").slice(0, 4)); if (error) setError(""); }}
               onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} placeholder={t("숫자 4자리")} />
+            <p className="t12 dim reg">{t("파티 제출 때 정한 숫자 4자리")}</p>
           </Question>
           <Dock toast={error ? <Toast error>{error}</Toast> : null}>
             <Button variant="main" onClick={submit} loading={busy} disabled={!ready}>{open ? t("경기 들어가기") : t("경기 시작")}</Button>
@@ -1730,7 +1731,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
      beside them holds the head, the menu, the party and the log. */
   const waitWords = lost && !ended ? t("다시 연결 중") : waiting && !tape.playing ? (local ? t("컴퓨터 계산 중") : request?.teamPreview || !started ? t("상대 선출 중") : t("상대 선택 중")) : "";
   const goBack = async () => {
-    if (playing && !(await siteConfirm({ title: t("배틀에서 나갈까요?"), body: t("배틀은 계속됩니다. 시간이 다 되면 패배로 기록됩니다."), confirmLabel: t("나가기") }))) return;
+    if (playing && !(await siteConfirm({ title: t("배틀에서 나갈까요?"), body: t("배틀은 계속됩니다. 시간이 다 되면 패배로 기록됩니다."), confirmLabel: t("나가기"), danger: true }))) return;
     await leaveNow();
     (leave || onLeave)?.();
   };

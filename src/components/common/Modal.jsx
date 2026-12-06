@@ -122,7 +122,7 @@ export default function Modal({ title, hint, children, onClose, className = "", 
          downward instead of moving the whole of it up; the max-height still holds it inside the window */
       // only a form is pinned: a record sheet that fills in after it opens (a trainer, a party) still centres on what it became
       // measured a frame after it opens, once its fields and fonts have laid it out
-      if (sheet.querySelector("input, textarea")) requestAnimationFrame(() => {
+      if (sheet.querySelector("input, textarea, select, [role=\"radiogroup\"], .dd")) requestAnimationFrame(() => {
         if (!sheet.isConnected) return;
         const top = Math.max(0, Math.round((sheet.offsetParent.clientHeight - sheet.offsetHeight) / 2));
         sheet.style.top = `${top}px`;
@@ -187,6 +187,22 @@ export default function Modal({ title, hint, children, onClose, className = "", 
       const live = document.querySelectorAll(".overlay:not(.is-closing)");
       if (live[live.length - 1] === overlay) closeRef.current?.();
     };
+    const mq = window.matchMedia("(min-width: 860px)");
+    const onBp = () => {
+      anim?.cancel();
+      sheet.style.top = "";
+      sheet.style.translate = "";
+      sheet.style.transform = "";
+      if (mq.matches && sheet.querySelector("input, textarea, select, [role=\"radiogroup\"], .dd")) {
+        requestAnimationFrame(() => {
+          if (!sheet.isConnected || !desktop()) return;
+          const top = Math.max(0, Math.round((sheet.offsetParent.clientHeight - sheet.offsetHeight) / 2));
+          sheet.style.top = `${top}px`;
+          sheet.style.translate = "-50% 0";
+        });
+      }
+    };
+    mq.addEventListener("change", onBp);
     sheet.addEventListener("pointerdown", down);
     window.addEventListener("touchmove", hold, { passive: false });
     window.addEventListener("pointermove", move);
@@ -195,6 +211,7 @@ export default function Modal({ title, hint, children, onClose, className = "", 
     sheet.addEventListener("click", swallow, true);
     window.addEventListener("keydown", key);
     return () => {
+      mq.removeEventListener("change", onBp);
       sheet.removeEventListener("pointerdown", down);
       window.removeEventListener("touchmove", hold);
       window.removeEventListener("pointermove", move);

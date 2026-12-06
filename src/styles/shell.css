@@ -30,10 +30,11 @@
 .iconbtn:last-child { margin-right: calc((var(--h-control) - 24px) / -2); }
 /* the Google account word before the lamp: 로그인 lit, 로그아웃 dim */
 .acct { display: flex; align-items: center; gap: var(--s2); height: var(--h-control); padding: 0 var(--s2); margin-right: var(--s2); flex: 0 1 auto; min-width: 0; font-size: var(--t15); line-height: var(--l15); font-weight: 600; color: var(--lit); }
+.acct.is-pending { color: var(--dim); }
 /* a long trainer name gives way by an ellipsis; it never pushes the theme key off a phone's bar */
 .acct-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* on a phone's bar the name stops at 116, so the wordmark keeps 20 or more (2026-11-23 audit, R-10: a 16-letter name ran into it; 168 still touched it) */
-@media (max-width: 859px) { .acct-name { max-width: calc(var(--s21) + var(--s8)); } }
+@media (max-width: 859px) { .acct { padding: 0 var(--s1); margin-right: 0; } .acct-name { max-width: var(--s21); } .onair { padding: 0 var(--s1); gap: var(--s1); font-size: var(--t12); } }
 /* Google's G before every Google sign-in word, in the ink of the words around it */
 .g-mark { display: block; width: var(--s5); height: var(--s5); flex: none; }
 .btn .g-mark { margin-right: var(--s2); }
@@ -119,7 +120,7 @@
 .site-foot-mark { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); }
 .site-foot .brand .logo { height: 20px; width: auto; }
 .site-foot .brand .wordmark { height: calc(20px * .84); }
-.site-foot-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s5); font-size: var(--t12); line-height: var(--l12); color: var(--mute); }
+.site-foot-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); font-size: var(--t12); line-height: var(--l12); color: var(--mute); }
 /* two doors opened by the 2px rule, as 더보기's rows (the owner's draft C, 2026-11-24): 디스코드 참여 lit, 관리자 로그인 dim */
 .site-foot-doors { color: var(--lit); }
 .site-foot-login .row-main > b { font-weight: 600; color: var(--dim); }

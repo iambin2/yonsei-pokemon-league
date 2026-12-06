@@ -56,6 +56,7 @@
   .nw-apply { order: 2; margin-top: var(--s5); }
   .nw-apply:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nw-apply:has(> :nth-child(2):last-child) > .btn { height: var(--h-control); }
+  .nw-art:has(.dock) { padding-bottom: calc(var(--h-row) + var(--s8)); }
 }
 .nw-admin { margin-top: var(--s5); }
 .nw-more .btn .ic { width: 16px; height: 16px; }
@@ -85,9 +86,9 @@
    counters, the spec three to a row, every key as one bar (the main one 1.618 wide, as a party post's), the body, then 다른 공지 */
 @media (min-width: 860px) {
   .nw-spec { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .nw-keys { order: 3; display: flex; gap: var(--seam); margin-top: var(--s8); }
+  .nw-keys { order: 3; display: flex; flex-wrap: wrap; gap: var(--seam); margin-top: var(--s8); }
   .nw-keys > .nw-apply, .nw-keys > .nw-utils { display: contents; }
-  .nw-keys .btn { flex: 1 1 0; height: var(--h-row); min-width: 0; }
+  .nw-keys .btn { flex: 1 1 calc(var(--s21) + var(--s8)); height: var(--h-row); min-width: 0; }
   /* every key of the bar stands 52 on one line: a small key's 44 left 링크 공유 standing 8 above the rest (2026-11-24) */
   .nw-keys .btn.btn--second { height: var(--h-row); }
   /* a word key with no main action beside it (an ordinary notice's 링크 공유) is as wide as its words, at the column's start, not a line across the 1200 */

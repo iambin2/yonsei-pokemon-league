@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { splitTeams } from "../../services/teamSplit.js";
 import { formatDate } from "../../services/dateFormat.js";
-import { Button, Dropdown, Empty, ErrorNote, Field, FormError, Icon, Loader, STAGGER, Segmented } from "../../components/index.js";
+import { Button, Dropdown, Empty, ErrorNote, Field, FormError, Icon, ListSearch, Loader, STAGGER, Segmented } from "../../components/index.js";
+import { reduced } from "../../components/common/motion.js";
 import { BackLink, Counter, Dock, Steps, Toast } from "../../components/common/Board.jsx";
 import { addChampionshipQualifierManualRegistration, recommendChampionshipDirectEntrants, buildNormalizedSingleCreateAttempt, championshipEventPickerLabel, createChampionshipAdvancement, listChampionshipManualParticipantCandidates, listChampionshipQualifierDirectSelectionIds, listEventRegistrationSubmissionStatuses, listEventRegistrations, loadPrivateAnswers, listSubmissionEvents, preflightChampionshipFinalBracket, setChampionshipQualifierDirectSelections, readEventCheckins, bracketRulesReady } from "../../services/index.js";
 import { getTeamRegistrationAnswerEntries } from "../../services/bracketTeamParticipants.js";
@@ -56,6 +57,9 @@ export default function BracketWizard({ data, onClose, onCreate }){
   const [held,setHeld]=useState(null);
   const dragFrom=useRef(null);
   const eventRequestRef=useRef(0);
+  const step2ErrRef=useRef(null);
+  const [regQuery,setRegQuery]=useState("");
+  useEffect(()=>{ if(step===2&&eventError) step2ErrRef.current?.scrollIntoView({behavior:reduced()?"auto":"smooth",block:"center"}); },[step,eventError]);
 
   useEffect(()=>{
     let cancelled=false;
@@ -75,6 +79,7 @@ export default function BracketWizard({ data, onClose, onCreate }){
     normalizedAttemptRef.current=null;
     setEventError("");
     setEventRegs([]);
+    setRegQuery("");
     setSelectedRegistrationIds([]);
     setSubmissionStatuses([]);
     setSubmissionStatusError("");
@@ -277,9 +282,10 @@ export default function BracketWizard({ data, onClose, onCreate }){
     announcement.id===linkedEvent?.registration_settings?.announcementId
   );
   const linkedFields=linkedAnnouncement?.form?.fields||[];
-  const assignedTeamsFor=(name)=>teams
-    .filter(team=>(team.members||"").split(/[,\n]/).map(value=>value.trim()).includes(name))
-    .map(team=>(team.name||"").trim()||"이름 없는 팀");
+  const parseTeamMembers=members=>String(members||"").split(/[,\n]/).map(value=>value.trim()).filter(Boolean);
+  const assignedTeamIndexesFor=name=>teams.map((team,idx)=>parseTeamMembers(team.members).includes(name)?idx:-1).filter(idx=>idx>=0);
+  const assignMemberToTeam=(name,teamIdxValue)=>{ const target=teamIdxValue===""?-1:Number(teamIdxValue); setTeams(prev=>prev.map((team,idx)=>{ const list=parseTeamMembers(team.members).filter(m=>m!==name); if(idx===target) list.push(name); return {...team,members:list.join(", ")}; })); };
+  const regMatches=reg=>{ if(linkedEvent?.championship_phase==="qualifier"&&directRegistrationIds.includes(reg.id)) return false; const kw=regQuery.trim().toLowerCase(); return !kw||String(reg.registration_name||"").toLowerCase().includes(kw); };
   const openChampionshipManualParticipant=async()=>{
     if(!linkedEvent?.championship_phase||championshipManualBusy)return;
     setEventError("");
@@ -408,7 +414,7 @@ export default function BracketWizard({ data, onClose, onCreate }){
         </div>}
         {linkedEvent?.is_team_event&&linkedEvent.division==="master"&&<div className="bk-hint">팀전은 마스터로 진행합니다.</div>}
         {eventError&&<FormError>{eventError}</FormError>}
-        {eventId&&!eventBusy&&mode!=="team"&&submissionStatusError&&<div className="bk-hint" style={{color:"var(--lit)"}}>파티 제출 상태: {submissionStatusError}</div>}
+        {eventId&&!eventBusy&&mode!=="team"&&submissionStatusError&&<div className="bk-hint">파티 제출 상태: {submissionStatusError}</div>}
       </div>
 
       <Field label="대진 방식" hint={!linkedEvent?"신청 대회를 먼저 선택해 주세요.":groupAvailable?"생성한 뒤에는 바꿀 수 없습니다.":linkedEvent.is_team_event?"팀전은 싱글 또는 더블 엘리미네이션으로 진행합니다.":"챔피언스는 선발전과 본선에서 각각 싱글 또는 더블 엘리미네이션을 선택합니다."}>
@@ -423,6 +429,7 @@ export default function BracketWizard({ data, onClose, onCreate }){
           <Dropdown ariaLabel="본선 방식" value={groupFinalFormat} onChange={setGroupFinalFormat} options={[{value:"single_elimination",label:"싱글 엘리미네이션"},{value:"double_elimination",label:"더블 엘리미네이션"}]}/>
         </Field>
       </>}
+
       {/* 3위 결정전과 N선승 (2026-11-22, the owner's picks: chosen here, individual events, not Champions; third_place_best_of.sql) */}
       {rulesOn&&topologyKind&&<>
         {(topologyKind==="single_elimination"||(topologyKind===GROUP_TOPOLOGY&&groupFinalFormat==="single_elimination"))&&
@@ -440,7 +447,7 @@ export default function BracketWizard({ data, onClose, onCreate }){
       </Dock>
       </>}
     </>}    {step===2&&<>
-      {eventError&&<FormError>{eventError}</FormError>}
+      {eventError&&<div ref={step2ErrRef}><FormError>{eventError}</FormError></div>}
       {eventId&&mode!=="team" ? <>
         {linkedEvent?.championship_phase==="qualifier"&&<div className="field">
           <span className="field-label">본선 직행자 선택</span>
@@ -449,18 +456,19 @@ export default function BracketWizard({ data, onClose, onCreate }){
           <div className="bk-fill">{eventRegs.map((reg,i)=>{const checked=directRegistrationIds.includes(reg.id);return <label className="bk-pin" key={`direct-${reg.id}`} style={{animationDelay:(i*STAGGER.row)+"ms",cursor:"pointer"}}><span className="bk-pin-no gold">{i+1}</span><input type="checkbox" checked={checked} onChange={()=>{setDirectRegistrationIds(prev=>checked?prev.filter(id=>id!==reg.id):[...prev,reg.id]);setSelectedRegistrationIds(prev=>checked?prev:[...prev.filter(id=>id!==reg.id)]);}} /><span style={{flex:1,fontWeight: 600}}>{reg.registration_name}</span><span className="bk-hint" style={{margin:0}}>{[checked?"본선 직행":pickFor(reg.id)&&"추천",pickFor(reg.id)&&`시즌 ${pickFor(reg.id).rank}위`].filter(Boolean).join(", ")}</span></label>;})}</div>
         </div>}
         <div className="stack bk-counters">
-          <Counter label="신청" value={eventRegs.length}/>
           <Counter label="확정" value={confirmedCount}/>
           <Counter label="불참" value={Math.max(0,eventRegs.length-directRegistrationIds.length-confirmedCount)}/>
         </div>
         <div className="field">
           <span className="field-label">참가자 확정</span>
+          <div className="bk-hint">{`신청 ${eventRegs.length}명`}</div>
           {linkedEvent?.championship_phase==="qualifier"&&<div className="bk-hint">직행자 {directRegistrationIds.length}명은 제외하고 선발전 실제 참가자를 확정합니다.</div>}
         </div>
 
+        {eventRegs.length>8&&<div className="bk-step2-search"><ListSearch q={regQuery} setQ={setRegQuery} placeholder="신청자 이름 검색" count={eventRegs.filter(regMatches).length}/></div>}
         <div className="bk-fill bk-participant-confirm-list">
           {eventRegs.map((reg,i)=>{
-            if(linkedEvent?.championship_phase==="qualifier"&&directRegistrationIds.includes(reg.id)) return null;
+            if(!regMatches(reg)) return null;
             const checked=selectedRegistrationIds.includes(reg.id);
             return (
               <label className="bk-pin bk-participant-confirm-row" key={reg.id} style={{animationDelay:(i*STAGGER.row)+"ms",cursor:"pointer"}}>
@@ -483,6 +491,7 @@ export default function BracketWizard({ data, onClose, onCreate }){
             );
           })}
 
+          {regQuery.trim()&&eventRegs.filter(regMatches).length===0&&<Empty title="일치하는 신청자가 없습니다."/>}
           {!linkedEvent?.championship_phase && addedParticipants.map((name,i)=>(
             <div className="bk-pin bk-participant-confirm-row bk-participant-added" key={`added-${i}`}>
               <span className="bk-pin-no gold">+</span>
@@ -565,7 +574,7 @@ export default function BracketWizard({ data, onClose, onCreate }){
           <div className="bk-fill">
             {eventRegs.map((reg,i)=>{
               const answers=getTeamRegistrationAnswerEntries(reg,linkedFields);
-              const assigned=assignedTeamsFor(reg.registration_name);
+              const assignedIdx=assignedTeamIndexesFor(reg.registration_name); const teamOptions=[{value:"",label:"미배정"},...teams.map((tm,idx)=>({value:String(idx),label:(tm.name||"").trim()||`${idx+1}팀`})),...(assignedIdx.length>1?[{value:"__dup__",label:"중복 배정"}]:[])];
               return <div className="bk-pin" key={reg.id} style={{animationDelay:(i*STAGGER.row)+"ms"}}>
                 <span className="bk-pin-no">{i+1}</span>
                 <div style={{flex:1,minWidth:0}}>
@@ -576,9 +585,9 @@ export default function BracketWizard({ data, onClose, onCreate }){
                       : "저장된 팀 지망 답변 없음"}
                   </div>
                 </div>
-                <span className="bk-hint" style={{margin:0}}>
-                  {assigned.length===0?"미배정":assigned.length===1?assigned[0]:"중복 배정"}
-                </span>
+                <div style={{flex:"none"}}>
+                  <Dropdown ariaLabel={`${reg.registration_name} 팀 배정`} value={assignedIdx.length===1?String(assignedIdx[0]):assignedIdx.length>1?"__dup__":""} onChange={v=>{ if(v!=="__dup__") assignMemberToTeam(reg.registration_name,v); }} options={teamOptions}/>
+                </div>
               </div>;
             })}
           </div>
@@ -635,7 +644,7 @@ export default function BracketWizard({ data, onClose, onCreate }){
       <Dock toast={eventError&&<Toast error>{eventError}</Toast>}>
         <div className="stack bk-dock">
           <Button variant="second" onClick={()=>{ setHeld(null); setStep(2); }}>이전</Button>
-          <Button variant="main" icon="check" onClick={go} disabled={creating} loading={creating}>대결 확정</Button>
+          <Button variant="main" icon="check" onClick={go} disabled={creating} loading={creating}>대진표 만들기</Button>
         </div>
       </Dock>
     </>}

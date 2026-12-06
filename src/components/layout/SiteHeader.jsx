@@ -70,12 +70,13 @@ function AccountButton({ onNavigate }) {
   }, []);
   if (!accountsEnabled()) return null;
   const named = signed && link && link.status !== "rejected" ? link.requested_name : "";
+  const pending = Boolean(named && link?.status === "pending");
   // a door with an address is a link to it (DESIGN.md "Panels" 3)
   const to = { tab: "trainer", me: "1", ...(named && link.player_id ? { trainer: named } : {}) };
   /* in or out, Google's G and one word on the bar: 로그인, then the trainer name (내 기록 until one is linked). 2026-11-23, the owner's
      draft A: the first letter's inverted square beside the name read 이 이제빈, "너무 못생겼어" */
-  const label = named ? t("{0}, 내 기록", [named]) : signed ? t("내 기록, 구글 계정으로 로그인됨") : t("로그인, 구글 계정으로 내 기록 연결");
-  return <a href={viewHref("records", to)} className="acct" onClick={follow(() => onNavigate("records", to))} aria-label={label}>
+  const label = pending ? t("{0}, 연결 확인 중", [named]) : named ? t("{0}, 내 기록", [named]) : signed ? t("내 기록, 구글 계정으로 로그인됨") : t("로그인, 구글 계정으로 내 기록 연결");
+  return <a href={viewHref("records", to)} className={"acct" + (pending ? " is-pending" : "")} onClick={follow(() => onNavigate("records", to))} aria-label={label}>
     <GoogleMark />
     <span className="acct-name">{signed ? (named || t("내 기록")) : t("로그인")}</span>
   </a>;

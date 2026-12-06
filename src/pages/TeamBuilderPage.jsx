@@ -177,6 +177,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
   const [draftStatus, setDraftStatus] = useState("idle");
   const [draftSavedAt, setDraftSavedAt] = useState(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryFromDock, setLibraryFromDock] = useState(false);
   // 쇼다운 텍스트 (2026-11-22): "in" pastes a team in, "out" shows this team as text; text is what the sheet holds
   const [textSheet, setTextSheet] = useState(null);
   const [saveName, setSaveName] = useState("");
@@ -642,14 +643,14 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       markDirty();
       return;
     }
-    if (team.length >= (regulation.maxTeamSize || 6)) return;
+    if (team.length >= (regulation.maxTeamSize || 6)) { flash?.(t("이미 6마리가 모두 찼습니다.")); return; }
     const member = makeMember(pokemon, { detailData });
     const abilities = abilitiesFor(detailData, pokemon);
     if (abilities.length) member.ability = abilities[0];
     setTeam(current => [...current, member]);
     setSelectedUid(member.uid);
     markDirty();
-  }, [team, regulation.maxTeamSize, detailData, cupRuleId, assignedTypeId, selectedUid, markDirty]);
+  }, [team, regulation.maxTeamSize, detailData, cupRuleId, assignedTypeId, selectedUid, markDirty, flash]);
 
   const addPokemonRef = useRef(addPokemon);
   addPokemonRef.current = addPokemon;
@@ -785,6 +786,8 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     if (!storageAvailable) return;
     setSaveName(currentSaved?.name || defaultTeamName());
     setSaveMessage("");
+    setSaveMessage("");
+    setLibraryFromDock(focusSave);
     setLibraryOpen(true);
     if (focusSave) setTimeout(() => {
       const input = document.querySelector(".tb-team-name");
@@ -910,12 +913,19 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     applyTeamChange(pendingTeamChange);
   }, [pendingTeamChange, currentSaved, defaultTeamName, saveWorkingTeam, applyTeamChange]);
 
+  const discardPendingTeamChange = useCallback(() => {
+    if (!pendingTeamChange) return;
+    const next = pendingTeamChange;
+    setPendingTeamChange(null);
+    applyTeamChange(next);
+  }, [pendingTeamChange, applyTeamChange]);
+
   /* a pasted team becomes the working team, unsaved, under the current regulation; Pokémon the regulation does not have stand as
      unresolved members (memberFromSaved), as a saved team's would, and lines the text could not read are said once */
   const importTeamText = useCallback(async text => {
     const { members, skipped } = textToTeam(text);
     if (!members.length) { siteAlert(t("가져올 포켓몬이 없습니다."), t("쇼다운이나 포케페이스트에서 복사한 팀을 붙여 넣어 주세요.")); return; }
-    if (team.length && dirty && !(await siteConfirm({ title: t("팀 바꾸기"), body: t("저장하지 않은 지금 팀 대신 가져온 팀을 엽니다."), confirmLabel: t("가져오기") }))) return;
+    if (team.length && dirty && !(await siteConfirm({ title: t("팀 바꾸기"), body: t("저장하지 않은 지금 팀 대신 가져온 팀을 엽니다."), confirmLabel: t("가져오기"), danger: true }))) return;
     const restored = members.map(member => memberFromSaved(member, regulation, { detailData }));
     setTeam(restored);
     setSelectedUid(restored[0]?.uid || null);
@@ -1468,6 +1478,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
         <p className="tb-rule-confirm-copy">{currentSaved ? t("“{0}” 팀에 현재 변경사항을 저장합니다.", [currentSaved.name]) : t("현재 팀을 “{0}” 이름의 새 저장 팀으로 보관합니다.", [defaultTeamName()])}</p>
         <div className="modal-actions">
           <Button variant="second" type="button" onClick={() => setPendingTeamChange(null)}>{t("취소")}</Button>
+          <Button variant="second" type="button" onClick={discardPendingTeamChange}>{t("저장 안 하고 이동")}</Button>
           <Button type="button" variant="main" icon="check" onClick={continuePendingTeamChange}>{t("저장 후 계속")}</Button>
         </div>
       </Modal>}
@@ -1487,7 +1498,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
 
       {libraryOpen && <Modal title={t("내 팀")} onClose={() => setLibraryOpen(false)}>
         <div className="stack tb-library-top">
-          <Button variant="main" icon="plus" disabled={!storageAvailable} onClick={startNewTeam}>{t("새 팀")}</Button>
+          <Button variant={libraryFromDock || dirty ? "second" : "main"} icon="plus" disabled={!storageAvailable} onClick={startNewTeam}>{t("새 팀")}</Button>
           <Button variant="second" disabled={!storageAvailable || team.length === 0} onClick={duplicateCurrentTeam}>{t("현재 팀 복제")}</Button>
         </div>
         <div className="stack tb-library-text">
@@ -1496,7 +1507,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
         </div>
         <div className="tb-library-save">
           <Cell label={t("현재 팀 저장")}><input className="tb-team-name" maxLength={40} value={saveName} onChange={event => setSaveName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); saveCurrentTeam(); } }} placeholder={t("팀 이름")} aria-label={t("팀 이름")} /></Cell>
-          <Button variant="second" disabled={!storageAvailable || team.length === 0} onClick={saveCurrentTeam}>{currentSaved ? t("변경사항 저장") : t("새 팀 저장")}</Button>
+          <Button variant={libraryFromDock || dirty ? "main" : "second"} disabled={!storageAvailable || team.length === 0} onClick={saveCurrentTeam}>{currentSaved ? t("변경사항 저장") : t("새 팀 저장")}</Button>
         </div>
         <p className="t12 reg dim tb-library-save-meta">{regulationName(regulation)}, {currentCupRuleSummary}, {t("{0}/6마리", [team.length])}</p>
         {saveMessage && <p className="t15 tb-save-message">{saveMessage}</p>}

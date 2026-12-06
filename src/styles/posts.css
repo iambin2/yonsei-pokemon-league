@@ -81,7 +81,7 @@
      words and the comments run the whole 1200, the comment form one line */
   :is(.bd-free, .bd-art) .bd-cform-grid:not(.as) { grid-template-columns: minmax(0, 1fr) minmax(0, .618fr) minmax(0, 2.618fr) auto; grid-template-areas: "nick pin body key"; }
   /* a sample: the Pokémon 439 and its set 709 from one top line to one foot */
-  .sc-one { grid-template-columns: minmax(0, 439fr) minmax(0, 709fr); column-gap: var(--s13); align-items: stretch; }
+  .sc-one { grid-template-columns: minmax(0, 439fr) minmax(0, 709fr); column-gap: var(--s13); align-items: start; }
 }
 
 /* comments: entries closed by their hairline, the name 15 bold with its time dim, the words read at 15 */
@@ -89,7 +89,8 @@
 /* the comments open under the title's 2px rule, as every section of the almanac */
 .bd-cmts > .sh { margin-bottom: 0; padding-inline: 0; padding-bottom: var(--s3); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 .bd-cmt { padding-block: var(--s5); }
-.bd-cmt-top { display: flex; align-items: center; gap: var(--s2); }
+.bd-cmt-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.bd-cmt-top > b { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt-short { display: none; }
 @media (max-width: 639px) { .dt-long { display: none; } .dt-short { display: inline; } div.bd-cmt-top > .num { white-space: nowrap; } }
 .bd-cmt-body { margin-top: var(--s2); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -116,6 +117,8 @@
 .bd-cform-grid { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--s21) + var(--s13)); grid-template-areas: "nick pin" "body key"; gap: var(--seam); }
 .bd-cform-grid.as { grid-template-areas: "body key"; }
 .bd-cform-nick { grid-area: nick; } .bd-cform-pin { grid-area: pin; } .bd-cform-body { grid-area: body; } .bd-cform-grid > .btn { grid-area: key; }
+.bd-cform-extra { display: grid; gap: var(--s2); margin-bottom: var(--s2); }
+.bd-cform-extra > .bd-act { justify-self: start; margin: 0; min-width: 0; padding: 0; text-align: left; }
 /* what is missing is said under its own row, 8 from it as under any field */
 .bd-cform > .form-error { margin-block: var(--s2); }
 /* each field a solid --tint block (2026-11-24, the owner: the comment box filled by its outline on a click read 너무너무 어색해); focus lays
@@ -135,6 +138,8 @@
 .bd-img img { max-height: 576px; width: auto; }
 .bd-preview { margin-top: var(--s3); padding-block: var(--s3); box-shadow: inset 0 1px 0 var(--rule), inset 0 -1px 0 var(--rule); }
 .bd-preview-h { margin-bottom: var(--s1); font-size: var(--t12); line-height: var(--l12); font-weight: 600; color: var(--dim); }
+.bd-cmt-body > :is(.bd-yt, .bd-img, .ann-link):first-child { margin-top: 0; }
+.ann-link { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--h-control); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--mute); overflow-wrap: anywhere; }
 /* an admin's small action in a row (비밀번호 초기화, BracketsPage.jsx): a word key at the strip's height, no box; a pointer lays --tint */
 .bd-del { display: inline-flex; align-items: center; height: var(--h-strip); padding: 0 var(--s3); font-size: var(--t12); line-height: var(--l12); font-weight: 600; color: var(--lit); }
 @media (hover: hover) { .bd-del:hover { background: var(--tint); } }

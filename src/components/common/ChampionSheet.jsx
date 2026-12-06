@@ -3,6 +3,7 @@ import { Mon } from "./Board.jsx";
 import Loader from "./Loader.jsx";
 import Modal from "./Modal.jsx";
 import Fig from "./Fig.jsx";
+import ShareHere from "../ShareHere.jsx";
 import { t } from "../../i18n/t.js";
 import { generationUnit } from "../../services/hallOfFamePresentation.js";
 
@@ -14,7 +15,7 @@ const hasSets = sets => (sets || []).some(set => set?.move_1_id);
    맨 위는 인장: 현 챔피언이면 그 말, 세대는 84의 가는 숫자로 서고 굵은 줄이 닫는다.
    그날의 세부 값(sets)이 있으면 여섯이 한 마리씩 명판으로 선다. 세부 값을 받기 전의 우승은 여섯이 한 줄 위에 이름과 선다.
    데스크톱은 콘텐츠 폭이다. children 은 아래의 행동(바닥의 면). */
-export default function ChampionSheet({ name, line, generation = 0, genText = "", reigning = false, party, sets, regulationId, onClose, children }) {
+export default function ChampionSheet({ name, line, generation = 0, genText = "", reigning = false, party, sets, regulationId, share = false, onClose, children }) {
   const six = note => <>
     <div className="hof-six">
       {party.map((m, i) => <span className="stand hof-cell" key={i}><Mon src={m.img} /><b className="floor hof-band t15">{m.name}</b></span>)}
@@ -33,6 +34,7 @@ export default function ChampionSheet({ name, line, generation = 0, genText = ""
         ? <Suspense fallback={<Loader small />}><ChampionPlaques sets={sets} regulationId={regulationId} fallback={six(t("배틀 데이터를 불러오지 못해 포켓몬 구성만 보입니다."))} /></Suspense>
         : six(t("이 우승 엔트리는 포켓몬 구성만 기록되어 있습니다."))}
       {/* its action is the sheet's bottom plane, as on every sheet */}
+      {share && <ShareHere title={name} />}
       {children && <div className="modal-actions">{children}</div>}
     </Modal>
   );

@@ -549,7 +549,7 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
   // a run begins with its draft (no game yet, so nothing goes dark): the candidates stand in the tower's place
   const start = async () => {
     if (busy) return;
-    if (run && !(await siteConfirm({ title: t("새로 도전할까요?"), body: t("진행 중인 도전은 {0}연승으로 끝납니다.", [run.wins]), confirmLabel: t("새로 도전") }))) return;
+    if (run && !(await siteConfirm({ title: t("새로 도전할까요?"), body: t("진행 중인 도전은 {0}연승으로 끝납니다.", [run.wins]), confirmLabel: t("새로 도전"), danger: true }))) return;
     setBusy(true); setError("");
     try {
       const made = await startStreakRun(daily, activeCupId);
@@ -588,8 +588,9 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
   /* the key is always the challenge (2026-11-18): what the account still needs is asked once it is pressed, in a sheet: the Google
      sign-in, the trainer's name, or the name the operators are still checking */
   const gateSheet = gate && <Modal title={account === null ? t("구글 로그인") : account?.status === "pending" ? t("이름 확인 중") : t("트레이너 이름 정하기")}
-    hint={account?.status === "pending" ? t("운영진이 트레이너 이름을 확인하면 도전이 열립니다.") : account?.status === "rejected" ? t("연결 요청이 거절되었습니다.") : undefined} onClose={() => setGate(false)}>
+    hint={account === null ? t("도전의 탑 기록을 저장하고 월간 순위에 올리려면 구글 계정으로 로그인해 주세요.") : account?.status === "pending" ? t("운영진이 트레이너 이름을 확인하면 도전이 열립니다.") : account?.status === "rejected" ? t("연결 요청이 거절되었습니다.") : t("도전의 탑 순위에 올릴 트레이너 이름을 먼저 연결해 주세요.")} onClose={() => setGate(false)}>
     <div className="modal-actions">
+      {account?.status !== "pending" && <Button variant="second" onClick={() => setGate(false)}>{t("닫기")}</Button>}
       {account === null ? <Button variant="main" onClick={() => signInWithGoogle("", window.location.href.split("#")[0])}><GoogleMark />{t("구글 로그인")}</Button>
         : account?.status === "pending" ? <Button variant="main" onClick={() => setGate(false)}>{t("닫기")}</Button>
         : <Button variant="main" onClick={() => go?.("records", { tab: "trainer", me: "1" })}>{t("내 기록 찾기")}</Button>}

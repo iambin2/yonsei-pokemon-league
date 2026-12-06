@@ -58,7 +58,11 @@ function MyAccount({ go, account, fresh }) {
     pushOnHere().then(on => set("alerts", on ? t("이 기기에서 켬") : t("이 기기에서 꺼짐")), failed("alerts"));
     return () => { on = false; };
   }, [account?.status, language]);
-  if (!accountsEnabled() || account === undefined) return null;
+  if (!accountsEnabled()) return null;
+  if (account === undefined) return <div className="more-group more-account" aria-hidden="true">
+    <p className="t12 dim more-label">{t("내 계정")}</p>
+    <div className="stack opens"><div className="pn row" data-wait="">{READING}</div></div>
+  </div>;
   const chev = <Icon n="chevr" size={20} />;
   const line = key => (key in lines ? lines[key] || undefined : READING);
   if (!account) return <div className="more-group more-account">

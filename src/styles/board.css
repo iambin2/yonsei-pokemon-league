@@ -165,7 +165,7 @@
 
 /* ---------- the dock: the main action docks above the tab bar on a ground strip with a hairline ---------- */
 .dock { position: relative; }
-@media (min-width: 860px) { .dock { margin-top: var(--s8); } }
+@media (min-width: 860px) { .dock { display: grid; gap: var(--seam); margin-top: var(--s8); } }
 @media (max-width: 859px) {
   .dock {
     position: fixed; z-index: var(--z-sticky); left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--tab-height));
@@ -314,7 +314,7 @@
 /* 받을 알림 on the alerts page: a 12 label over the 2px rule, then a row of 64 for each kind, its name lit at 15/700 over its group, the
    check at the row's end; two columns from 860 */
 .push-group { margin-top: var(--s8); }
-.push-label { padding-bottom: var(--s3); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+.push-label { padding: 0 var(--band) var(--s3); }
 .push-kind .row-main > b { font-weight: 700; }
 .push-kind:disabled .box { opacity: var(--opacity-disabled); }
 @media (min-width: 860px) { .push-board { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s8); } }

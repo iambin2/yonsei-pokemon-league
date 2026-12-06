@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Empty, FormError, Icon, ListSearch, Loader, Modal, Pager, Prose, Segmented, siteAlert, siteConfirm, sitePrompt, transition, ErrorNote } from "../components/index.js";
+import { Empty, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Pager, Prose, Segmented, siteAlert, siteConfirm, sitePrompt, transition, ErrorNote } from "../components/index.js";
 import { reduced } from "../components/common/motion.js";
 import { backWith, popHandlers, pushHistory } from "../components/layout/history.js";
 import { saveTeamSheetImage } from "../components/teamSheetImage.js";
@@ -34,6 +34,18 @@ const NICK_KEY="ypl-board-nick";
 const nickOf=x=>x?.nick==="트레이너"?t("트레이너"):x?.nick; // i18n-keep: the stored default name, compared
 const savedNick=()=>{ try{return localStorage.getItem(NICK_KEY)||"";}catch{return "";} };
 const keepNick=nick=>{ try{ localStorage.setItem(NICK_KEY,nick); }catch{ /* 기억 못 해도 된다 */ } };
+const MINE_KEY="ypl-board-mine";
+const readMine=()=>{ try{ const raw=JSON.parse(localStorage.getItem(MINE_KEY)||"[]"); return Array.isArray(raw)?raw:[]; }catch{ return []; } };
+const isLocalMine=id=>Boolean(id)&&readMine().includes(id);
+const rememberMine=id=>{ if(!id)return; try{ const list=[id,...readMine().filter(x=>x!==id)].slice(0,200); localStorage.setItem(MINE_KEY,JSON.stringify(list)); }catch{ /* 기억 못 해도 된다 */ } };
+const accountNameOf=account=>account?.status==="approved"?String(account.requested_name||"").trim().slice(0,20):"";
+const canManageItem=(item,admin,accountName)=>Boolean(admin||isLocalMine(item?.id)||(item?.byAccount&&accountName&&item?.nick===accountName));
+function ManageButtons({ item, admin, accountName, onEdit, onDel, extra=null }){
+  const [open,setOpen]=useState(false);
+  useEffect(()=>{ setOpen(false); },[item?.id]);
+  if(canManageItem(item,admin,accountName)||open) return <><button type="button" className="bd-act t12" onClick={()=>onEdit(item)}>{t("수정")}</button><button type="button" className="bd-act t12" onClick={()=>onDel(item)}>{t("삭제")}</button>{extra}</>;
+  return <><button type="button" className="bd-act t12" aria-expanded={false} onClick={()=>setOpen(true)}>{t("관리")}</button>{extra}</>;
+}
 
 /* ============================== BOARD (자유게시판) ============================== */
 const fmtDT=iso=>formatDate(iso,{time:true});
@@ -78,11 +90,14 @@ function BoardCompose({ onClose, onSubmit, initial=null }){
   const as=useWriteAs();
   const pinShort=!as.on&&pin.length>0&&pin.length<4;
   const secretNoPin=secret&&!as.on&&pin.length===0;
+  const [submitting,setSubmitting]=useState(false);
   const [photoOn,setPhotoOn]=useState(false); const [photo,setPhoto]=useState(""); const fileRef=useRef(null);
   useEffect(()=>{ let on=true; handoverReady().then(ok=>on&&setPhotoOn(ok)); return ()=>{ on=false; }; },[]);
-  const submit=()=>{ if((!as.on&&!nick.trim())||!title.trim()||pinShort||secretNoPin){ setTried(true); return; }
+  const submit=async()=>{ if(submitting||(!as.on&&!nick.trim())||!title.trim()||pinShort||secretNoPin){ if(!submitting) setTried(true); return; }
     if(!as.on) keepNick(nick.trim().slice(0,20));
-    onSubmit({nick:as.on?as.name:nick.trim().slice(0,20),title:title.trim().slice(0,60),body:body.trim(),pin:as.on?"":pin.trim(),link:link.trim(),secret,byAccount:as.on}); };
+    setSubmitting(true);
+    try{ await onSubmit({nick:as.on?as.name:nick.trim().slice(0,20),title:title.trim().slice(0,60),body:body.trim(),pin:as.on?"":pin.trim(),link:link.trim(),secret,byAccount:as.on}); }
+    finally{ setSubmitting(false); } };
   return (<Modal title={t("새 글 작성")} onClose={onClose}>
     <div className="swap" key="compose">
       <AsAccount as={as}/>
@@ -102,17 +117,21 @@ function BoardCompose({ onClose, onSubmit, initial=null }){
         {photo&&photo!=="busy"&&<FormError>{photo}</FormError>}</div>}
       <label className="bk-check"><input type="checkbox" checked={secret} onChange={e=>setSecret(e.target.checked)}/><span><Icon n="lock" size={16}/> {t("관리자에게만 보이기")} <i>({t("건의, 비공개")})</i></span></label>
       {secret&&<div className="bk-hint">{as.on?t("이 글은 관리자와 내 계정만 볼 수 있습니다."):t("이 글은 관리자와 이 브라우저만 볼 수 있습니다.")}</div>}
-      <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" icon="check" onClick={submit}>{t("등록")}</Button></div>
+      <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" icon="check" loading={submitting} disabled={submitting} onClick={submit}>{t("등록")}</Button></div>
     </div>
   </Modal>);
 }
 
 function ReportSheet({ onClose, onSend }){
   const [reason,setReason]=useState("");
+  const [sending,setSending]=useState(false);
+  const [err,setErr]=useState("");
   const label=Object.fromEntries(REPORT_REASONS);
+  const submit=async()=>{ if(!reason||sending) return; setSending(true); setErr(""); try{ await onSend(reason); }catch(error){ setErr(error?.message||t("신고하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")); }finally{ setSending(false); } };
   return (<Modal title={t("신고")} hint={t("운영진에게만 갑니다. 누가 신고했는지는 남지 않습니다.")} onClose={onClose}>
-    <Choice name="bd-report" options={REPORT_REASONS.map(([,word])=>word)} value={label[reason]||""} onChange={word=>setReason(REPORT_REASONS.find(([,x])=>x===word)?.[0]||"")}/>
-    <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" icon="check" disabled={!reason} onClick={()=>onSend(reason)}>{t("신고")}</Button></div>
+    <Choice name="bd-report" options={REPORT_REASONS.map(([,word])=>word)} value={label[reason]||""} onChange={word=>{ setReason(REPORT_REASONS.find(([,x])=>x===word)?.[0]||""); if(err) setErr(""); }}/>
+    {err&&<FormError>{err}</FormError>}
+    <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" icon="check" loading={sending} disabled={!reason||sending} onClick={submit}>{t("신고")}</Button></div>
   </Modal>);
 }
 
@@ -189,10 +208,11 @@ function CommentForm({ onSubmit, label=t("댓글"), second=false }){
   // what is missing is said under its own row, both at once, never by a dialog (DESIGN.md "Sheets, dialogs, toasts")
   const [tried,setTried]=useState(false);
   const as=useWriteAs();
+  const [linkOpen,setLinkOpen]=useState(false);
   const noNick=!as.on&&!nick.trim(), noBody=!body.trim()&&!link.trim();
   const submit=()=>{ if(noNick||noBody){ setTried(true); return; }
     if(!as.on) keepNick(nick.trim().slice(0,20));
-    onSubmit({nick:as.on?as.name:nick.trim().slice(0,20),body:body.trim(),pin:as.on?"":pin.trim(),link:link.trim(),byAccount:as.on}); setTried(false); setBody(""); setPin(""); setLink(""); };
+    onSubmit({nick:as.on?as.name:nick.trim().slice(0,20),body:body.trim(),pin:as.on?"":pin.trim(),link:link.trim(),byAccount:as.on}); setTried(false); setBody(""); setPin(""); setLink(""); setLinkOpen(false); };
   /* one grid for the fields and 등록 (2026-11-23, the owner's draft A): on a phone 닉네임 and 비밀번호 over the comment and its key; on a
      free post's desktop all four on one line across the page */
   return (<div className="bd-cform stack">
@@ -206,18 +226,24 @@ function CommentForm({ onSubmit, label=t("댓글"), second=false }){
     </div>
     {tried&&noNick&&<FormError id="bd-cform-nick-error">{t("닉네임을 입력해 주세요.")}</FormError>}
     {tried&&noBody&&<FormError id="bd-cform-body-error">{t("{0}이나 링크를 입력해 주세요.",[label])}</FormError>}
-    <label className="cell bd-cform-link"><span className="cell-label">{t("이미지 또는 유튜브 링크 (선택)")}</span><input value={link} onChange={e=>setLink(e.target.value)} placeholder="https://"/></label>
+    <div className="bd-cform-extra">
+      <button type="button" className="bd-act t12" aria-expanded={linkOpen||Boolean(link.trim())} onClick={()=>setLinkOpen(o=>!o)}>{t("링크 첨부")}</button>
+      <FoldOut open={linkOpen||Boolean(link.trim())}>
+        <label className="cell bd-cform-link"><span className="cell-label">{t("이미지 또는 유튜브 링크 (선택)")}</span><input value={link} onChange={e=>setLink(e.target.value)} placeholder="https://"/></label>
+        {link.trim()&&<div className="bd-preview"><div className="bd-preview-h">{t("미리보기")}</div><MediaEmbed url={link}/></div>}
+      </FoldOut>
+    </div>
   </div>);
 }
 
 /* 댓글과 답글. 답글은 한 단계만: 답글에 단 답글도 같은 원댓글 아래에 선다. */
 /* second: the screen already has its main action (a sample or party post's 팀 빌더에서 열기), so 등록 stands as a second action */
-function Comments({ comments=[], onAdd, onEdit, onDel, second=false }){
+function Comments({ comments=[], onAdd, onEdit, onDel, second=false, admin=false, accountName="" }){
   const [replying,setReplying]=useState(null);
   const one=(c,root)=>(<div className={"pn bd-cmt"+(c.id===root?"":" reply")} key={c.id}>
     <div className="bd-cmt-top"><b className="t15">{nickOf(c)}</b><span className="t12 dim num"><DT iso={c.createdAt}/></span><Edited at={c.editedAt}/>
-      <button className="bd-act t12" aria-expanded={replying===root} onClick={()=>setReplying(replying===root?null:root)}>{t("답글")}</button>
-      <button className="bd-act t12" onClick={()=>onEdit(c)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>onDel(c)}>{t("삭제")}</button></div>
+      <button type="button" className="bd-act t12" aria-expanded={replying===root} onClick={()=>setReplying(replying===root?null:root)}>{t("답글")}</button>
+      <ManageButtons item={c} admin={admin} accountName={accountName} onEdit={onEdit} onDel={onDel}/></div>
     <div className="read bd-cmt-body">{c.body}{c.link&&<MediaEmbed url={c.link}/>}</div>
   </div>);
   return (<>
@@ -235,6 +261,7 @@ function Comments({ comments=[], onAdd, onEdit, onDel, second=false }){
 function FreeBoard({ admin, flash, tabs }){
   const [q,setQ]=useState(""); const [page,setPage]=useState(1);
   const {posts,loadError,fresh,reload,run}=useCommunityList(FREE_BOARD_KEY,admin,flash);
+  const accountName=accountNameOf(useAccount());
   const all=[...(posts||[])].sort((a,b)=>(a.createdAt<b.createdAt?1:-1));
   const kw=q.trim().toLowerCase();
   const list=kw?all.filter(p=>[p.title,p.body,p.nick].some(t=>String(t||"").toLowerCase().includes(kw))):all;
@@ -259,10 +286,10 @@ function FreeBoard({ admin, flash, tabs }){
   const [reporting,setReporting]=useState(null);
   const [reportOn,setReportOn]=useState(false);
   useEffect(()=>{ let on=true; if(!admin) handoverReady().then(ok=>on&&setReportOn(ok)); return ()=>{ on=false; }; },[admin]);
-  const addPost=async({pin,secret,byAccount,...post})=>{ const id=newCommunityId(); if(await run(async()=>{ await createCommunityItem(FREE_BOARD_KEY,id,post,{pin,secret,byAccount}); if(secret&&!byAccount&&pin) rememberSecret(id,pin); },t("글을 등록했습니다."))) setCompose(false); };
+  const addPost=async({pin,secret,byAccount,...post})=>{ const id=newCommunityId(); if(await run(async()=>{ await createCommunityItem(FREE_BOARD_KEY,id,post,{pin,secret,byAccount}); rememberMine(id); if(secret&&!byAccount&&pin) rememberSecret(id,pin); },t("글을 등록했습니다."))) setCompose(false); };
   const delPost=async(p)=>{ const pin=await authorize(FREE_BOARD_KEY,p,t("글"),"delete",admin); if(pin===null)return; if(await run(()=>deleteCommunityItem(FREE_BOARD_KEY,p.id,pin),t("삭제했습니다."))) closePost(); };
-  const addComment=({pin,byAccount,...c},p)=>run(()=>createCommunityItem(FREE_BOARD_KEY,newCommunityId(),c,{parentId:p.id,pin,byAccount}),t("댓글을 등록했습니다."));
-  const delComment=async(p,c)=>{ const pin=await authorize(FREE_BOARD_KEY,c,t("댓글"),"delete",admin); if(pin===null)return; await run(()=>deleteCommunityItem(FREE_BOARD_KEY,c.id,pin)); };
+  const addComment=({pin,byAccount,...c},p)=>{ const cid=newCommunityId(); return run(async()=>{ await createCommunityItem(FREE_BOARD_KEY,cid,c,{parentId:p.id,pin,byAccount}); rememberMine(cid); },t("댓글을 등록했습니다.")); };
+  const delComment=async(p,c)=>{ const pin=await authorize(FREE_BOARD_KEY,c,t("댓글"),"delete",admin); if(pin===null)return; await run(()=>deleteCommunityItem(FREE_BOARD_KEY,c.id,pin),t("댓글을 삭제했습니다.")); };
   const editPost=async(p)=>{ const pin=await authorize(FREE_BOARD_KEY,p,t("글"),"edit",admin); if(pin!==null) setEditing({heading:t("글 수정"),id:p.id,pin,initial:{title:p.title||"",body:p.body||"",link:p.link||"",secret:Boolean(p.secret)}}); };
   const editComment=async(p,c)=>{ const pin=await authorize(FREE_BOARD_KEY,c,t("댓글"),"edit",admin); if(pin!==null) setEditing({heading:t("댓글 수정"),id:c.id,pin,initial:{body:c.body||"",link:c.link||""}}); };
   const saveEdit=async({secret,...v})=>{ if(await run(()=>patchCommunityItem(FREE_BOARD_KEY,editing.id,{...v,editedAt:new Date().toISOString()},{secret,pin:editing.pin}),t("수정했습니다."))) setEditing(null); };
@@ -281,7 +308,7 @@ function FreeBoard({ admin, flash, tabs }){
         <header className="bd-art-head">
           <BackLink to={t("게시판")} onClick={closePost}/>
           <h1 className="t32 bd-title-h" data-vt={"b-"+p.id}>{p.title||p.body||t("(제목 없음)")}</h1>
-          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[p.secret&&t("관리자 전용"),nickOf(p)].filter(Boolean).join(sep())}{p.createdAt&&<>{sep()}<DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><button className="bd-act t12" onClick={()=>editPost(p)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>delPost(p)}>{t("삭제")}</button>{reportOn&&<button className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}</p>
+          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[p.secret&&t("관리자 전용"),nickOf(p)].filter(Boolean).join(sep())}{p.createdAt&&<>{sep()}<DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><ManageButtons item={p} admin={admin} accountName={accountName} onEdit={editPost} onDel={delPost} extra={reportOn&&<button type="button" className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}/></p>
         </header>
         {(p.body||p.link)&&<div className="bd-body">
           {p.body&&<Prose text={p.body}/>}
@@ -289,11 +316,11 @@ function FreeBoard({ admin, flash, tabs }){
         </div>}
         <div className="bd-cmts">
           <SectionHead title={cc>0?t("댓글 {0}",[cc]):t("댓글")}/>
-          <Comments comments={p.comments} onAdd={c=>addComment(c,p)} onEdit={c=>editComment(p,c)} onDel={c=>delComment(p,c)}/>
+          <Comments comments={p.comments} admin={admin} accountName={accountName} onAdd={c=>addComment(c,p)} onEdit={c=>editComment(p,c)} onDel={c=>delComment(p,c)}/>
         </div>
       </article>
       {editSheet}
-      {reporting&&<ReportSheet onClose={()=>setReporting(null)} onSend={async reason=>{ try{ await reportCommunityItem(reporting.id,reason); flash(t("신고했습니다. 운영진이 확인합니다.")); setReporting(null); }catch(error){ flash(error.message); } }}/>}
+      {reporting&&<ReportSheet onClose={()=>setReporting(null)} onSend={async reason=>{ await reportCommunityItem(reporting.id,reason); flash(t("신고했습니다. 운영진이 확인합니다.")); setReporting(null); }}/>}
     </section>);
   }
 
@@ -398,6 +425,7 @@ export function ShowcaseCompose({ team, kind:initialKind="party", format:initial
         team:{ name:team?.working?"":String(team?.name||"").slice(0,40), regulationId:team?.regulationId, cupRuleId:team?.cupRuleId||"none", cupRuleSettings:team?.cupRuleSettings||{assignedType:""}, members:picked },
         comments:[] };
       await createCommunityItem(SHOWCASE_KEY,id,post,{pin,byAccount:as.on});
+      rememberMine(id);
       if(!as.on) keepNick(post.nick);
       onPosted?.(post);
     }catch(error){ setFailed(readErrorText(error,t("글을 올리지 못했습니다. 잠시 뒤 다시 시도해 주세요."))); }
@@ -409,7 +437,7 @@ export function ShowcaseCompose({ team, kind:initialKind="party", format:initial
       {members.length>1&&<div className="field"><span className="field-label">{t("올릴 내용")}</span><Segmented value={kind} onChange={setKind} ariaLabel={t("소개글 종류")} options={[["party",t("파티 전체 {0}마리",[members.length])],["sample",t("한 마리 샘플")]]}/></div>}
       {kind==="sample"&&members.length>1&&<div className="field"><span className="field-label">{t("샘플로 올릴 포켓몬")}</span>
         <div className="sc-choose" role="radiogroup" aria-label={t("샘플로 올릴 포켓몬")}>{members.map((m,i)=>(
-          <button type="button" key={i} role="radio" aria-checked={i===index} className={"sc-choose-mon"+(i===index?" on":"")} onClick={()=>setIndex(i)}>
+          <button type="button" key={i} role="radio" aria-checked={i===index} className={"sc-choose-mon"+(i===index?" inv":"")} onClick={()=>setIndex(i)}>
             <img src={spriteUrl(m.pokemonName)} alt="" onError={onSpriteError()}/><span>{nameAt(i)}</span>
           </button>))}</div></div>}
       {kind==="party"&&<div className="field"><PartySprites members={members} big/></div>}
@@ -436,6 +464,7 @@ function openInBuilder(post,go){
 function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
   const label=KIND_LABEL[kind];
   const {posts,loadError,fresh,reload,run}=useCommunityList(SHOWCASE_KEY,admin,flash);
+  const accountName=accountNameOf(useAccount());
   const [q,setQ]=useState(""); const [page,setPage]=useState(1);
   useEffect(()=>{setPage(1);},[q]);
   const [picking,setPicking]=useState(false); const [composeTeam,setComposeTeam]=useState(null);
@@ -463,8 +492,8 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
   const [reportOn,setReportOn]=useState(false);
   useEffect(()=>{ let on=true; if(!admin) handoverReady().then(ok=>on&&setReportOn(ok)); return ()=>{ on=false; }; },[admin]);
   const delPost=async(post)=>{ const pin=await authorize(SHOWCASE_KEY,post,t("글"),"delete",admin); if(pin===null)return; if(await run(()=>deleteCommunityItem(SHOWCASE_KEY,post.id,pin),t("삭제했습니다."))) closePost(); };
-  const addComment=async(post,{pin,byAccount,...c})=>{ await run(()=>createCommunityItem(SHOWCASE_KEY,newCommunityId(),c,{parentId:post.id,pin,byAccount}),t("댓글을 등록했습니다.")); };
-  const delComment=async(post,c)=>{ const pin=await authorize(SHOWCASE_KEY,c,t("댓글"),"delete",admin); if(pin===null)return; await run(()=>deleteCommunityItem(SHOWCASE_KEY,c.id,pin)); };
+  const addComment=async(post,{pin,byAccount,...c})=>{ const cid=newCommunityId(); await run(async()=>{ await createCommunityItem(SHOWCASE_KEY,cid,c,{parentId:post.id,pin,byAccount}); rememberMine(cid); },t("댓글을 등록했습니다.")); };
+  const delComment=async(post,c)=>{ const pin=await authorize(SHOWCASE_KEY,c,t("댓글"),"delete",admin); if(pin===null)return; await run(()=>deleteCommunityItem(SHOWCASE_KEY,c.id,pin),t("댓글을 삭제했습니다.")); };
   const editPost=async(post)=>{ const pin=await authorize(SHOWCASE_KEY,post,t("글"),"edit",admin); if(pin!==null) setEditing({heading:t("글 수정"),id:post.id,pin,cap:true,initial:{title:post.title||"",body:post.body||""}}); };
   const editComment=async(post,c)=>{ const pin=await authorize(SHOWCASE_KEY,c,t("댓글"),"edit",admin); if(pin!==null) setEditing({heading:t("댓글 수정"),id:c.id,pin,initial:{body:c.body||"",link:c.link||""}}); };
   const saveEdit=async v=>{ const next=editing.cap?{...v,body:v.body.slice(0,BODY_MAX)}:v; if(await run(()=>patchCommunityItem(SHOWCASE_KEY,editing.id,{...next,editedAt:new Date().toISOString()},{pin:editing.pin}),t("수정했습니다."))) setEditing(null); };
@@ -486,7 +515,7 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
         <header className="bd-art-head">
           <BackLink to={label} onClick={closePost}/>
           <h1 className="t32 bd-title-h" data-vt={"s-"+p.id}>{p.title}</h1>
-          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[label,FORMAT_LABEL[formatOf(p)],ruleSummary(p.team),nickOf(p)].filter(Boolean).join(sep())}{p.createdAt&&<>{sep()}<DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><button className="bd-act t12" onClick={()=>editPost(p)}>{t("수정")}</button><button className="bd-act t12" onClick={()=>delPost(p)}>{t("삭제")}</button>{reportOn&&<button className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}</p>
+          <p className="t12 dim reg bd-date-line bd-cmt-top"><span>{[label,FORMAT_LABEL[formatOf(p)],ruleSummary(p.team),nickOf(p)].filter(Boolean).join(sep())}{p.createdAt&&<>{sep()}<DT iso={p.createdAt}/></>}<Edited at={p.editedAt}/></span><ManageButtons item={p} admin={admin} accountName={accountName} onEdit={editPost} onDel={delPost} extra={reportOn&&<button type="button" className="bd-act t12" onClick={()=>setReporting(p)}>{t("신고")}</button>}/></p>
         </header>
         {!one&&<div className="bd-six">{(p.team?.members||[]).map((m,i)=>{ const name=(sheet[i]?.name)||m.pokemonName;
           return <button type="button" className="pn stand bd-cell" key={i} onClick={()=>toCase(i)} aria-label={t("{0} 세팅 보기",[name])}><Mon src={spriteUrl(m.pokemonName)}/><span className="floor bd-band"><b className="t15">{name}</b></span></button>; })}</div>}
@@ -508,11 +537,11 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
         })()}
         <section className="bd-cmts" aria-labelledby={"bd-cmts-"+p.id}>
           <SectionHead id={"bd-cmts-"+p.id} title={cc>0?t("댓글 {0}",[cc]):t("댓글")}/>
-          <Comments second comments={p.comments} onAdd={c=>addComment(p,c)} onEdit={c=>editComment(p,c)} onDel={c=>delComment(p,c)}/>
+          <Comments second comments={p.comments} admin={admin} accountName={accountName} onAdd={c=>addComment(p,c)} onEdit={c=>editComment(p,c)} onDel={c=>delComment(p,c)}/>
         </section>
       </article>
       {editing&&<EditSheet {...editing} onClose={()=>setEditing(null)} onSave={saveEdit}/>}
-      {reporting&&<ReportSheet onClose={()=>setReporting(null)} onSend={async reason=>{ try{ await reportCommunityItem(reporting.id,reason); flash(t("신고했습니다. 운영진이 확인합니다.")); setReporting(null); }catch(error){ flash(error.message); } }}/>}
+      {reporting&&<ReportSheet onClose={()=>setReporting(null)} onSend={async reason=>{ await reportCommunityItem(reporting.id,reason); flash(t("신고했습니다. 운영진이 확인합니다.")); setReporting(null); }}/>}
     </section>);
   }
 

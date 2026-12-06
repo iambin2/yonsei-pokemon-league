@@ -62,7 +62,7 @@
 .bk-head h2 { margin: 0; }
 .form-card { display: grid; gap: var(--s5); }
 .form-card > .field { margin: 0; }
-.bk-counters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bk-counters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* back stands first and the step forward last, as in a sheet's bottom planes: 1 to 1.618 */
 .bk-dock { grid-template-columns: 1fr 1.618fr; }
 /* desktop: the first step's fields stand in the 709 and its 취소 and 다음 beside them in the 439, as a notice's form (Composing a screen 27) */
@@ -81,6 +81,10 @@
   box-shadow: inset 0 -1px 0 var(--rule);
 }
 @media (hover: hover) { label.bk-pin:hover { background: var(--tint); } }
+@media (max-width: 639px) { .bk-pin.bk-participant-confirm-row { flex-wrap: wrap; } }
+.bk-pin .dd { flex: none; width: min(100%, calc(var(--s21) * 2 + var(--s13))); }
+.bk-step2-search { max-width: 709px; }
+.bk-step2-search + .bk-fill { box-shadow: none; }
 /* the box stands before the name, so a sibling reads it; a :has() with :not(:checked) restyled the whole app on every node added anywhere */
 .bk-pin > input[type="checkbox"]:not(:checked) ~ .bk-participant-name { color: var(--dim); }
 .bk-pin input:not([type="checkbox"]), .bk-team-card input { min-height: var(--h-control); padding: var(--s2) var(--s3); }
@@ -99,6 +103,7 @@
 .bk-participant-added .btn { flex: none; width: auto; }
 /* 전체 선택, 전체 해제, 참가자 추가: one row of three equal keys */
 .bk-pin-keys { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--s3); }
+.bk-pin-keys:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bk-team-card { display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1.618fr); }
 @media (max-width: 639px) {
   .bk-team-card { grid-template-columns: 32px minmax(0, 1fr); }

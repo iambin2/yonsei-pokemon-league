@@ -114,9 +114,9 @@ export default function ChampionsPage({ data, admin, setModal, normTeam = normal
           </span>
         </span>
       </div>
-      <div className="hof-crown-six">
+      <button type="button" className="hof-crown-six" onClick={() => setPop(reigning)} aria-label={t("현 챔피언 파티 보기")}>
         {partyOf(reigning).map((m, i) => <span className="stand hof-crown-mon" key={i}><Mon src={m.img} /><b className="floor hof-band t15">{m.name}</b></span>)}
-      </div>
+      </button>
     </section>}
 
     {past.length > 0 && <section className="hof-past" aria-labelledby="hof-past-h">
@@ -135,7 +135,7 @@ export default function ChampionsPage({ data, admin, setModal, normTeam = normal
       </div>
     </section>}
 
-    {pop && <ChampionSheet name={pop.name} line={title(pop)} generation={genNo(pop)} genText={generationWord(pop.gen)} reigning={sameReign(pop, reigning)}
+    {pop && <ChampionSheet share name={pop.name} line={title(pop)} generation={genNo(pop)} genText={generationWord(pop.gen)} reigning={sameReign(pop, reigning)}
       party={partyOf(pop)} sets={pop.sets} regulationId={pop.regulationId} onClose={() => setPop(null)}>
       {go && <Button variant="main" onClick={() => { setPop(null); go("records", { trainer: pop.name }); }}>{t("{0} 기록 보기", [pop.name])}</Button>}
     </ChampionSheet>}

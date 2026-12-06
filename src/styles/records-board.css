@@ -148,6 +148,8 @@
 .rc-mine-label { margin-top: var(--s5); }
 .rc-mine-rivals { margin-top: var(--s2); }
 .rc-seasons { margin-top: var(--s5); }
+.rc-subtabs { margin-top: var(--s8); }
+.rc-place-val { display: inline-flex; align-items: center; gap: var(--s1); color: var(--dim); }
 .rc-sec { margin-top: var(--s13); min-width: 0; }
 .rc-sec:has(> .rc-mons) > .sh { padding-inline: 0; }
 /* the operators' link requests above the trainer list: a panel of facts and, joined by the seam, 거절 and 승인 at 1 to 1.618 */
@@ -190,7 +192,7 @@
 /* the Pokémon sheet's head (redrawn 2026-11-24): one floor line runs across the sheet, and the rank's thin figure at the left and the
    Pokémon at the right stand on it, the figure 12 over it as every counter's is, the Pokémon's feet on it (its ink, Mon). Under the line
    the four counters stand on one shared line, no seam between them, two by two on a phone and four across from 860; the types follow. */
-.rc-pk-top { display: grid; }
+.rc-pk-top { display: grid; gap: var(--s3); }
 .rc-pk-stage { --floor: 0px; height: 216px; box-shadow: inset 0 -1px 0 var(--rule); }
 .rc-pk-rank { position: absolute; left: 0; bottom: var(--s3); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); }
 .rc-pk-stage .mon { right: 0; height: calc(100% - var(--s3)); }
@@ -213,8 +215,10 @@
 @media (min-width: 860px) {
   .rc-pk-stage { height: calc(var(--s21) * 3 + var(--s13)); }
   .rc-pk-stage .mon { right: var(--s13); }
-  .rc-pk-counts { grid-template-columns: minmax(0, 1fr); }
+  .rc-pk-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s8); }
   .rc-pk-cols { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .rc-pk-cols .rc-bar { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) var(--s8); padding-inline: var(--s3); }
+  .rc-subtabs + .rc-sec { margin-top: var(--s5); }
   /* the moves run down two columns, so the first four read as a column */
   .rc-bars.two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; }
 }

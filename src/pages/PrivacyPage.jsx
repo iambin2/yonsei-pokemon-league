@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import Button from "../components/common/Button.jsx";
 import Prose from "../components/common/Prose.jsx";
 import { resolveSiteConfig, sayDefault } from "../services/siteConfig.js";
 import { t } from "../i18n/t.js";
@@ -58,7 +59,7 @@ function buildPolicy(discordUrl, effective) {
   };
 }
 
-export default function PrivacyPage({ siteConfig }) {
+export default function PrivacyPage({ siteConfig, go }) {
   const cfg = resolveSiteConfig(siteConfig);
   const language = useLang();
   const effective = sayDefault(cfg.privacyEffectiveDate);
@@ -73,7 +74,11 @@ export default function PrivacyPage({ siteConfig }) {
     <section className="nw pv">
       <h1 className="page-title">{t("개인정보처리방침")}</h1>
       <p className="t12 dim reg nw-req">{t("시행일 {0}", [effective])}</p>
-      <div className="nw-body" ref={body}><Prose text={text} /></div>
+      <dl className="stack pv-sum">
+        <div className="pn2"><dt className="t12 dim">{t("수집 항목")}</dt><dd className="t15">{t("신청자 이름과 응답, 제출 파티, 선택한 구글 계정과 알림 정보")}</dd></div>
+        <div className="pn2"><dt className="t12 dim">{t("사용 목적")}</dt><dd className="t15">{t("대회 대진과 기록 관리, 배틀과 도전의 탑 제공, 신청 알림 발송")}</dd></div>
+        <div className="pn2"><dt className="t12 dim">{t("보관과 삭제")}</dt><dd className="t15">{t("내 기록 찾기에서 연결 해제와 계정 삭제를 바로 진행할 수 있습니다.")}</dd></div>
+      </dl>
       {/* the 439 holds the articles, held in view as the reading scrolls (Typesetting: a page of reading keeps it in the 709) */}
       <nav className="pv-toc" aria-labelledby="pv-toc-h">
         <div className="sh"><h2 className="t20" id="pv-toc-h">{t("조문")}</h2></div>
@@ -82,6 +87,8 @@ export default function PrivacyPage({ siteConfig }) {
             <span className="num t12 dim">{t("제{0}조", [a.n])}</span><b className="t15">{a.name}</b></button></li>)}
         </ol>
       </nav>
+      <div className="nw-body" ref={body}><Prose text={text} /></div>
+      {go && <div className="pv-act"><Button variant="second" onClick={() => go("records", { tab: "trainer", me: "1" })}>{t("내 기록으로 이동")}</Button></div>}
     </section>
   );
 }

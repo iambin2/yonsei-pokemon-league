@@ -92,15 +92,17 @@ function useFit(cover, name, deps) {
       const k = Math.min(1, (room - (own - inWords)) / inWords);
       if (k < 1) words.forEach((el, i) => { el.style.fontSize = `${(sizes[i] * k).toFixed(2)}px`; });
     };
+    let raf = 0;
+    const onResize = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); };
     fit();
     document.fonts?.ready.then(fit);
-    addEventListener("resize", fit);
-    return () => removeEventListener("resize", fit);
+    addEventListener("resize", onResize);
+    return () => { cancelAnimationFrame(raf); removeEventListener("resize", onResize); };
   }, deps);
 }
 
 /* 표지의 작은 키 하나: 굵은 말, 흐린 덧말. 누르면 간다 */
-const Key = ({ mark = false, word, sub, onClick, label }) => <button type="button" className="ho-key" onClick={onClick} aria-label={label}>
+const Key = ({ mark = false, word, sub, onClick, label, disabled = false }) => <button type="button" className="ho-key" onClick={onClick} aria-label={label} disabled={disabled}>
   {mark && <i className="lamp sig" aria-hidden="true" />}{word}{sub && <span className="ho-key-sub">{sub}</span>}
 </button>;
 
@@ -159,7 +161,15 @@ export default function HomePage({ data, go, admin, siteFailed = false, onRetryS
       .then(ids => { if (!on) return; setCheckinIds(ids); return myCheckin(ids).then(state => on && setCheckin(state)); });
     return () => { on = false; };
   }, [now?.today, now?.eventId, me?.playerId]);
-  const checkIn = async () => { try { setCheckin(await myCheckin(checkinIds, true)); } catch { /* the key stays for another press */ } };
+  const [checkinBusy, setCheckinBusy] = useState(false);
+  const [checkinErr, setCheckinErr] = useState(false);
+  const checkIn = async () => {
+    if (checkinBusy) return;
+    setCheckinBusy(true); setCheckinErr(false);
+    try { setCheckin(await myCheckin(checkinIds, true)); }
+    catch { setCheckinErr(true); }
+    finally { setCheckinBusy(false); }
+  };
   const [myWhere, setMyWhere] = useState(null);
   const [liveBattles, setLiveBattles] = useState([]);
   // the match shown as 지금 경기 is another than my own, which has its own key (2026-11-22: the same final stood twice)
@@ -217,10 +227,11 @@ export default function HomePage({ data, go, admin, siteFailed = false, onRetryS
     if (now.due) keys.push(<Key key="due" mark={now.due.unit === "시간"} word={t("파티 제출")} sub={now.due.unit === "시간" ? t("{0}시간 남음", [now.due.value]) : t("{0}일 남음", [now.due.value])} onClick={() => go("news", { notice: now.noticeId })} />); // i18n-keep: the unit key submissionDue gives
     if (myNext) keys.push(<Key key="mine" word={t("내 다음 경기")} sub={[myNext.stage, myNext.opponent ? t("상대 {0}", [myNext.opponent]) : t("상대 결정 전"), myWhere].filter(Boolean).join(sep())}
       onClick={() => go("bracket", { eventId: myNext.eventId, m: myNext.id })} />);
-    else if (checkin === "open") keys.push(<Key key="in" word={t("체크인")} onClick={checkIn} />);
+    else if (checkin === "open") keys.push(<Key key="in" word={checkinBusy ? t("체크인 중") : t("체크인")} onClick={checkIn} disabled={checkinBusy} />);
     else if (checkin === "done") keys.push(<span key="in" className="ho-key done">{t("체크인 완료")}</span>);
     if (liveMatch) keys.push(<Key key="live" mark word={t("지금 경기")} sub={t("{0}, {1} 대 {2}", [liveMatch.stage, liveMatch.a, liveMatch.b])} onClick={() => go("bracket", { eventId: live.eventId, m: liveMatch.id })} />);
-    liveBattles.forEach(b => keys.push(<Key key={b.id} mark word={t("관전")} sub={t("{0} 대 {1}", [b.p1_name, b.p2_name])} onClick={() => go("battle", { battle: b.id })} />));
+    liveBattles.slice(0, 2).forEach(b => keys.push(<Key key={b.id} mark word={t("관전")} sub={t("{0} 대 {1}", [b.p1_name, b.p2_name])} onClick={() => go("battle", { battle: b.id })} />));
+    if (liveBattles.length > 2) keys.push(<Key key="watch-more" mark word={t("관전 더 보기")} sub={t("{0}개 진행 중", [liveBattles.length])} onClick={() => go("battle", { tab: "watch" })} />);
   } else if (now) {
     keys.push(<Key key="next" mark={now.open} word={now.open ? t("이번 대회 신청") : t("다음 대회")} sub={t("{0}일 남음", [now.dday])}
       label={now.open ? t("{0}, 신청 접수 중, {1}일 남음", [now.name, now.dday]) : t("{0}, 다음 대회, {1}일 남음", [now.name, now.dday])} onClick={() => go("news", { notice: now.noticeId })} />);
@@ -234,6 +245,7 @@ export default function HomePage({ data, go, admin, siteFailed = false, onRetryS
   return (<div className="ho" ref={root}>
     {/* a failed read is said, not left as an empty place (DESIGN.md "Errors and empty") */}
     {(champsFailed || siteFailed) && <ErrorNote action={t("다시 불러오기")} onRetry={() => { if (champsFailed) { setChampsFailed(false); setChampsTry(n => n + 1); } if (siteFailed) onRetrySite?.(); }}>{t("리그 기록을 불러오지 못했습니다.")}</ErrorNote>}
+    {checkinErr && <ErrorNote action={t("다시 시도")} onRetry={checkIn}>{t("체크인을 처리하지 못했습니다.")}</ErrorNote>}
     <div className="ho-name" ref={name}>
       <h1 className="sr-only">Yonsei Pokémon League</h1>
       <div className="ho-entry">

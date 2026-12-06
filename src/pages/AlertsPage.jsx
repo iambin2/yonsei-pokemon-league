@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { follow, useArrival } from "../components/common/Board.jsx";
 import ErrorNote from "../components/common/ErrorNote.jsx";
+import Empty from "../components/common/Empty.jsx";
+import Loader from "../components/common/Loader.jsx";
 import { PushBoard, usePush } from "../components/common/PushControl.jsx";
 import { alertsSeenAt, markAlertsSeen, readInbox } from "../services/announcementPush.js";
 import { PUSH_KINDS, inboxDays, kindLabel } from "../services/announcementPushPolicy.js";
@@ -26,7 +28,7 @@ function opener(go) {
 }
 
 export default function AlertsPage({ go }) {
-  const push = usePush(t("새 소식을 알림으로 받습니다."));
+  const push = usePush(t("새 소식을 알림으로 받습니다."), { onGoRecords: () => go("records", { tab: "trainer", me: "1" }) });
   const kinds = push.on && push.kinds ? push.kinds.kinds : ALL;
   // undefined while reading, null when push_inbox.sql has not run
   const [items, setItems] = useState(undefined);
@@ -48,21 +50,23 @@ export default function AlertsPage({ go }) {
   return (
     <section className="alerts">
       <h1 className="page-title">{t("알림")}</h1>
-      <div className="alerts-set"><PushBoard push={push} /></div>
-      {items !== null && push.mode !== "none" && <div className="alerts-main" ref={arrival}>
-        <h2 className="t20 alerts-h">{t("받은 알림")}</h2>
-        {items === undefined ? null : failed ? <ErrorNote action={t("다시 불러오기")} onRetry={() => { setItems(undefined); setAgain(n => n + 1); }}>{t("알림을 불러오지 못했습니다.")}</ErrorNote>
-          : !days.length ? <div className="ypl-empty"><p className="t15">{t("최근 7일의 알림이 없습니다.")}</p></div>
-          : days.map(({ day, items: list }) => <section className="alerts-day" key={day} aria-label={day}>
-            <p className="t12 alerts-day-h">{day}</p>
-            <div className="stack opens">{list.map((item, i) => (
-              <a key={i} href={item.url} onClick={follow(() => open(item.url))} className={"pn row row--2 alerts-row" + (item.unread ? " fresh" : "")}>
-                <span className="row-main"><b className="t15">{item.body}</b><span className="t12 dim reg">{kindLabel(item.kind)}{item.unread && <>, <b className="alerts-new">{t("새 알림")}</b></>}</span></span>
-                <span className="row-value t15 alerts-time">{item.time}</span>
-              </a>
-            ))}</div>
-          </section>)}
-      </div>}
+      {push.mode === "none" ? <Empty title={t("알림을 사용할 수 없습니다.")} desc={t("현재 환경에서는 알림 기능이 꺼져 있습니다.")} /> : <>
+        <div className="alerts-set"><PushBoard push={push} /></div>
+        {items !== null && <div className="alerts-main" ref={arrival}>
+          <h2 className="t20 alerts-h">{t("받은 알림")}</h2>
+          {items === undefined ? <Loader small /> : failed ? <ErrorNote action={t("다시 불러오기")} onRetry={() => { setItems(undefined); setAgain(n => n + 1); }}>{t("알림을 불러오지 못했습니다.")}</ErrorNote>
+            : !days.length ? <div className="ypl-empty"><p className="t15">{t("최근 7일의 알림이 없습니다.")}</p></div>
+            : days.map(({ day, items: list }) => <section className="alerts-day" key={day} aria-label={day}>
+              <p className="t12 alerts-day-h">{day}</p>
+              <div className="stack opens">{list.map((item, i) => (
+                <a key={i} href={item.url} onClick={follow(() => open(item.url))} className={"pn row row--2 alerts-row" + (item.unread ? " fresh" : "")}>
+                  <span className="row-main"><b className="t15">{item.body}</b><span className="t12 dim reg">{kindLabel(item.kind)}{item.unread && <>, <b className="alerts-new">{t("새 알림")}</b></>}</span></span>
+                  <span className="row-value t15 alerts-time">{item.time}</span>
+                </a>
+              ))}</div>
+            </section>)}
+        </div>}
+      </>}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import ShareHere from "../components/ShareHere.jsx";
 import { Dropdown, Empty, ErrorNote, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Pager, StandTable, siteConfirm, sitePrompt } from "../components/index.js";
-import { Bar, Chips, Counter, Mon, Row, SectionHead, TabsLine, useArrival } from "../components/common/Board.jsx";
+import { BackLink, Bar, Chips, Counter, Mon, Row, SectionHead, TabsLine, useArrival } from "../components/common/Board.jsx";
 import TeamSheet, { rosterSheet, useTeamDisplay } from "../components/common/TeamSheet.jsx";
 import { buildRecordsSnapshot, displayRecordMeta, displayTeamName, myMatchRecord } from "../services/recordsAnalytics.js";
 import { formatDate } from "../services/dateFormat.js";
@@ -130,7 +130,7 @@ function PartySheet({ open, onClose, onTrainer }) {
     <Modal title={set ? t("{0}의 샘플", [roster.owner]) : t("{0}의 파티", [roster.owner])} hint={[rosterTitle(roster), formatDate(roster.date)].filter(Boolean).join(sep())} className={"rc-sheet" + (set ? "" : " wide")} onClose={onClose}>
       {!detailed && <>
         <div className="rc-six">{rosterParty(roster).map((m, i) => <span className="pn stand rc-cell" key={i}><Mon src={m.img} /><span className="floor rc-band t12">{m.name}</span></span>)}</div>
-        <p className="rc-lead-note">{t("이 파티는 포켓몬 구성만 기록되어 있습니다.")}</p>
+        <p className="t12 dim reg rc-lead-note">{t("이 파티는 포켓몬 구성만 기록되어 있습니다.")}</p>
       </>}
       {detailed && display === "error" && <ErrorNote>{t("배틀 데이터를 불러오지 못해 세부 샘플을 보여 줄 수 없습니다.")}</ErrorNote>}
       {detailed && !display && <Loader small />}
@@ -174,17 +174,19 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
       setFinding(p.has("me"));
       setSheet(p.get("trainer") ? { key: p.get("trainer"), from: null } : null);
       setPokemonName(p.get("pokemon"));
+      setPrevSheets([]);
     };
     popHandlers.add(sync);
     return () => { popHandlers.delete(sync); };
   }, []);
   // 포켓몬 시트도 페이지 하나가 연다. 포켓몬 목록, 트레이너의 자주 쓴 포켓몬, 함께 등록된 포켓몬이 같은 시트를 쓴다.
   const [pokemonName, setPokemonName] = useState(() => new URLSearchParams(window.location.search).get("pokemon"));
-  // an open sheet stands in the address (?trainer=, ?pokemon=), so a reload or a shared link opens it again; closing takes it off
-  const closeTrainer = () => { setParam("trainer"); setSheet(null); };
-  const closePokemon = () => { setParam("pokemon"); setPokemonName(null); };
-  const openTrainer = (key, from = null) => { closePokemon(); setParam("trainer", key); setSheet({ key, from }); };
-  const openPokemon = (name) => { closeTrainer(); setParam("pokemon", name); setPokemonName(name); };
+  const [prevSheets, setPrevSheets] = useState([]);
+  const restorePrev = () => { const top = prevSheets[prevSheets.length - 1]; if (!top) return false; setPrevSheets(cur => cur.slice(0, -1)); if (top.kind === "pokemon") { setParam("trainer"); setSheet(null); setParam("pokemon", top.name); setPokemonName(top.name); } else { setParam("pokemon"); setPokemonName(null); setParam("trainer", top.key); setSheet({ key: top.key, from: top.from }); } return true; };
+  const closeTrainer = () => { if (!restorePrev()) { setParam("trainer"); setSheet(null); } };
+  const closePokemon = () => { if (!restorePrev()) { setParam("pokemon"); setPokemonName(null); } };
+  const openTrainer = (key, from = null) => { if (pokemonName) setPrevSheets(cur => [...cur, { kind: "pokemon", name: pokemonName }]); else if (sheet && sheet.key !== key) setPrevSheets(cur => [...cur, { kind: "trainer", key: sheet.key, from: sheet.from }]); setParam("pokemon"); setPokemonName(null); setParam("trainer", key); setSheet({ key, from }); };
+  const openPokemon = (name) => { if (sheet) setPrevSheets(cur => [...cur, { kind: "trainer", key: sheet.key, from: sheet.from }]); else if (pokemonName && pokemonName !== name) setPrevSheets(cur => [...cur, { kind: "pokemon", name: pokemonName }]); setParam("trainer"); setSheet(null); setParam("pokemon", name); setPokemonName(name); };
   const normalizedEnabled = normalizedRecordsReadEnabled();
   // 다시 들어오면 지난 조회 결과로 바로 그리고, 새 조회가 끝나면 바뀐 경우에만 다시 그린다(관리자는 늘 새 결과만).
   const [normalizedRead, setNormalizedRead] = useState(() => {
@@ -256,9 +258,12 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
       </div>
       {sheet && (() => {
         const profile = profileOf(snapshot, sheet.key);
+        const topPrev = prevSheets[prevSheets.length - 1] || null;
+        const backLabel = topPrev ? (topPrev.kind === "pokemon" ? topPrev.name : (profileOf(snapshot, topPrev.key)?.name || topPrev.key)) : "";
         return profile ? (
           <Modal title={profile.name} hint={trainerHint(profile)} className="rc-sheet wide" onClose={closeTrainer}>
-            <TrainerProfile snapshot={snapshot} profile={profile} onParty={setParty} onPokemon={openPokemon} go={go} finding={finding} />
+            {backLabel && <BackLink to={backLabel} onClick={closeTrainer} />}
+            <TrainerProfile key={profile.key || profile.name} snapshot={snapshot} profile={profile} onParty={setParty} onPokemon={openPokemon} go={go} finding={finding} />
             <ShareHere title={profile.name} className="rc-more" />
             {admin && <TrainerAdmin snapshot={snapshot} profile={profile} data={data} save={save}
               onDone={(name) => { setReloadKey(v => v + 1); if (name) openTrainer(name); }} />}
@@ -267,7 +272,9 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
       })()}
       {(() => {
         const current = pokemonName ? snapshot.pokemon.find((p) => p.name === pokemonName) : null;
-        return current ? <PokemonSheet key={current.name} snapshot={snapshot} pokemon={current} rank={pokemonRank(snapshot, current)} onClose={closePokemon} onParty={setParty} onTrainer={openTrainer} onPokemon={openPokemon} /> : null;
+        const topPrev = prevSheets[prevSheets.length - 1] || null;
+        const backLabel = topPrev ? (topPrev.kind === "pokemon" ? topPrev.name : (profileOf(snapshot, topPrev.key)?.name || topPrev.key)) : "";
+        return current ? <PokemonSheet key={current.name} snapshot={snapshot} pokemon={current} rank={pokemonRank(snapshot, current)} backLabel={backLabel} onBack={closePokemon} onClose={closePokemon} onParty={setParty} onTrainer={openTrainer} onPokemon={openPokemon} /> : null;
       })()}
       {party && <PartySheet open={party} onClose={() => setParty(null)} onTrainer={(name) => { setParty(null); openTrainer(name); }} />}
     </section>
@@ -382,7 +389,7 @@ function TrainerView({ snapshot, onOpen, finding = false }) {
             </button>;
           })}
         </div>}
-      </>) : finding ? null : <Empty title={t("검색 결과가 없습니다.")} />}
+      </>) : finding ? (query.trim() ? <Empty title={t("일치하는 기존 기록이 없습니다.")} desc={t("오타가 없는지 확인하거나 위에서 새 이름으로 시작해 주세요.")} /> : null) : <Empty title={t("검색 결과가 없습니다.")} />}
       {!all && !query.trim() && visible.length > rows.length && (
         <div className="rc-more"><Button variant="second" line onClick={() => setAll(true)}>{t("{0}명 전체 보기", [visible.length])}</Button></div>
       )}
@@ -468,6 +475,7 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
   const [season, setSeason] = useState("");
   const [histPage, setHistPage] = useState(1);
   const [allParties, setAllParties] = useState(false);
+  const [subTab, setSubTab] = useState("overview");
 
   const seasonMatch = (value) => !season || value === season;
   const placements = profile.placements.filter((p) => seasonMatch(p.season));
@@ -521,6 +529,8 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
         options={[["", t("전체 기록")], ...snapshot.seasons.map((name) => [name, displaySeasonLabel(name)])]} /></div>}
       {/* the trainer's titles as the titles page draws them (DESIGN.md "Titles and hall of fame"): their own faces first, a reign by
           its place, then the type and region boards with only what they hold lit, so the empty places show too */}
+      <div className="rc-subtabs"><TabsLine value={subTab} onChange={setSubTab} label={t("트레이너 정보")} options={[["overview", t("요약")], ["parties", t("파티와 포켓몬")]]} /></div>
+      {subTab === "overview" && <>
       <section className="rc-sec" aria-labelledby="rc-title-h">
         <SectionHead id="rc-title-h" title={t("칭호 {0}개", [profile.champions.length + restTitles.length])} />
         <TrainerTitles champions={profile.champions.map((c) => ({ gen: generationNumberFromLegacyLabel(generationText(c.gen)), season: c.season })).filter((c) => c.gen)} titles={restTitles} />
@@ -539,13 +549,15 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
               return <Row key={`${event.id}:${event.playerId || profile.playerId || profile.key}:${event.placement}`}
                 title={event.championSeries ? t("챔피언스 시리즈") : event.eventName || recordRoundTitle(event.tournamentName, event.round)}
                 line={meta || undefined}
-                value={<span className={"rc-place t12" + (event.placement === "win" ? " inv" : " dim")}>{label}</span>}
+                value={<span className="rc-place-val"><span className={"rc-place t12" + (event.placement === "win" ? " inv" : " dim")}>{label}</span>{roster && <Icon n="chevr" size={16} />}</span>}
                 onClick={roster ? () => onParty({ roster }) : undefined} />;
             })}
           </div>
         ) : <Empty title={t("확인 가능한 대회 기록이 없습니다.")} />}
         <div className="rc-pager"><Pager page={histCur} pages={histPages} onGo={setHistPage} /></div>
       </section>
+      </>}
+      {subTab === "parties" && <>
 
       <TrainerBattles go={go} playerIds={[...new Set([profile.playerId, ...profile.history.map(event => event.playerId)].filter(Boolean))]} />
 
@@ -570,6 +582,7 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
           <Empty title={t("등록한 파티가 없습니다.")} />
         )}
       </section>
+      </>}
       {/* the account's link to this record is used once: it stands last, over the share key (Composing a screen 28) */}
       {!finding ? <TrainerLink profile={profile} /> : <TrainerLink profile={profile} linkedOnly />}
     </div>
@@ -696,13 +709,13 @@ function FindMe({ query, exact, onOpen, part = "head", shown = true }) {
   </div> : null;
   return (
     <div className="stack rc-find">
-      <div className={"rc-find-head " + (holds && link.status === "approved" ? "inv" : "pn")}>
+      <div className={"rc-find-head " + (holds && link.status === "approved" && !signedIn ? "inv" : "pn")}>
         <b className="t20">{holds ? link.requested_name : t("내 기록 찾기")}</b>
         <span className="t12">{line}</span>
       </div>
       {holds && link.player_id && <Row title={t("내 기록 보기")} onClick={() => onOpen(link.requested_name)} value={<Icon n="chevr" size={20} />} />}
       {/* while the account is read, its row's place stands switched off, so the list under it does not move when it answers (R-08) */}
-      {signedIn && link === undefined && <div className="pn row" aria-hidden="true" />}
+      {signedIn && link === undefined && <Loader small />}
       {note && <FormError>{note}</FormError>}
       {/* a refused request holds no link to undo (R-15) */}
       {signedIn && <AccountKeys link={link && link.status !== "rejected" ? link : null} />}
@@ -923,19 +936,20 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
     <div className="ctl-row rc-tour-tools">
       {/* the search always keeps its place, so picking a kind never moves the chips (2026-11-24, the owner: the search went and the
           chips jumped left). It searches every event: typing goes back to 전체, and picking a kind clears what was typed */}
-      <ListSearch q={query} setQ={(v) => { setQuery(v); if (v && selectedTour) setCategory("all"); }} placeholder={t("대회명, 시즌, 룰, 입상자, 포켓몬 검색")} count={allRows.length} />
-      <Chips value={selectedTour ? selectedTour.key : "all"} onChange={(key) => { setCategory(key); if (key !== "all") setQuery(""); }} label={t("대회 종류")}
+      <ListSearch q={query} setQ={setQuery} placeholder={t("대회명, 시즌, 룰, 입상자, 포켓몬 검색")} count={selectedTour ? sortRounds(selectedTour.rounds).filter((r) => roundMatches(selectedTour, r)).length : allRows.length} />
+      <Chips value={selectedTour ? selectedTour.key : "all"} onChange={setCategory} label={t("대회 종류")}
         options={[["all", t("전체 {0}", [(snapshot.archives || []).length])], ...otours.map((tour) => [tour.key, `${leagueName(tour.label)} ${(tour.rounds || []).length}`])]} />
     </div>
 
-    {selectedTour ? (
-      <div key={category}>
-        {admin && selectedTour.legacy && <div className="rc-admin rc-admin-links"><Button variant="link" onClick={openRoundEditor}>회차 편집</Button></div>} // i18n-keep: 관리자만 봄
-        <ul className="stack rc-rounds">
-          {withChapters(sortRounds(selectedTour.rounds).map((r, i) => [r, r.id || i]), ([r]) => r, ([r, key]) => renderRound(selectedTour, r, key))}
-        </ul>
-      </div>
-    ) : (
+    {selectedTour ? (() => {
+      const tourRounds = sortRounds(selectedTour.rounds).filter((r) => roundMatches(selectedTour, r));
+      return <div key={category}>
+        {admin && selectedTour.legacy && <div className="rc-admin rc-admin-links"><Button variant="link" onClick={openRoundEditor}>회차 편집</Button></div>} {/* // i18n-keep: 관리자만 봄 */}
+        {tourRounds.length ? <ul className="stack rc-rounds">
+          {withChapters(tourRounds.map((r, i) => [r, r.id || i]), ([r]) => r, ([r, key]) => renderRound(selectedTour, r, key))}
+        </ul> : <Empty title={t("검색 결과가 없습니다.")} />}
+      </div>;
+    })() : (
       <>
         {allRows.length ? (
           <>
@@ -1021,7 +1035,7 @@ function BarGroup({ label, rows, total, unit = "%", columns = 1 }) {
    the rank floated, "완전히 새로운 배치를 고민해보길"): one floor line across the sheet, the rank's figure at the left and the Pokémon at the
    right both standing on it; under it the four counters on one shared line; then its types; then the statistics as bars: its base stats, the points the samples gave it, and the
    moves, items, abilities and natures they chose. The samples and parties follow as doors. */
-function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, onPokemon }) {
+function PokemonSheet({ snapshot, pokemon, rank, backLabel = "", onBack = null, onClose, onParty, onTrainer, onPokemon }) {
   const samples = useMemo(() => pokemonSamples(snapshot.rosters, pokemon.name), [snapshot.rosters, pokemon.name]);
   const usage = useMemo(() => sampleUsage(samples), [samples]);
   const display = useTeamDisplay(true);
@@ -1036,6 +1050,7 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
   const named = (rows, read) => rows.map((row) => ({ ...row, key: row.id, ...read(row.id) }));
   const effect = (a) => a?.plus ? `${STAT_LABELS[a.plus]}↑ ${STAT_LABELS[a.minus]}↓` : t("보정 없음");
   const [more, setMore] = useState(false);
+  const [subTab, setSubTab] = useState("overview");
   const total = dex ? STAT_KEYS.reduce((sum, key) => sum + (dex.baseStats?.[key] || 0), 0) : 0;
   const door = (name) => onTrainer && profileOf(snapshot, name) ? () => onTrainer(name) : undefined;
   const trainers = pokemon.trainers.slice(0, 8).map((t) => ({ key: t.name, name: t.name, count: t.entries, onClick: door(t.name) }));
@@ -1043,6 +1058,7 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
   return (
     <Modal title={pokemon.name} hint={dex ? t("{0}, 전국도감 {1}", [dex.name, String(dex.num).padStart(4, "0")]) : undefined} className="rc-sheet wide" onClose={onClose}>
       <div className="rc-profile">
+        {backLabel && onBack && <BackLink to={backLabel} onClick={onBack} />}
         <div className="rc-pk-top">
           <div className="stand rc-pk-stage">
             <span className="rc-pk-rank">
@@ -1061,6 +1077,8 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
           </div>
           {dex && <div className="rc-pk-types">{dex.types.map((type) => <React.Fragment key={type}>{typeTag(type)}</React.Fragment>)}</div>}
         </div>
+        <div className="rc-subtabs"><TabsLine value={subTab} onChange={setSubTab} label={t("포켓몬 정보")} options={[["overview", t("개요")], ["builds", t("구성")], ["trainers", t("트레이너")]]} /></div>
+        {subTab === "overview" && <>
         <p className="t12 dim reg rc-lead-note">
           {t("채용률 {0}%는 저장된 파티 엔트리 {1}개를 기준으로 계산합니다.", [pokemon.entryRate.toFixed(1), snapshot.rosters.length])}
           {battle ? t(" 아래의 선출과 승률은 사이트 배틀과 운영진이 남긴 경기의 선출을, 선봉은 사이트 배틀만 셉니다.") : t(" 이 포켓몬의 공식 경기 선출 기록은 아직 없습니다.")}
@@ -1089,6 +1107,8 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
           </div>
         </section>}
 
+        </>}
+        {subTab === "builds" && <>
         {samples.length > 0 && <section className="rc-sec" aria-labelledby="rc-pk-use-h">
           <SectionHead id="rc-pk-use-h" title={t("많이 쓴 구성 (샘플 {0}개 기준)", [samples.length])} />
           {detail ? <div className="rc-pk-use">
@@ -1113,7 +1133,8 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
           </div>
           {!more && samples.length > 8 && <div className="rc-more"><Button variant="second" line onClick={() => setMore(true)}>{t("{0}개 전체 보기", [samples.length])}</Button></div>}
         </section>}
-
+        {samples.length === 0 && <Empty title={t("등록된 샘플이 없습니다.")} />}</>}
+        {subTab === "trainers" && <>
         <section className="rc-sec" aria-labelledby="rc-pk-tr-h">
           <SectionHead id="rc-pk-tr-h" title={t("많이 등록한 트레이너")} />
           <BarGroup label={t("등록 엔트리 {0}회 중", [pokemon.entries])} unit={t("회")} total={pokemon.entries} rows={trainers} />
@@ -1121,7 +1142,7 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
         <section className="rc-sec" aria-labelledby="rc-pk-pt-h">
           <SectionHead id="rc-pk-pt-h" title={t("함께 많이 등록된 포켓몬")} />
           {pokemon.partners.length
-            ? <CountList items={pokemon.partners.slice(0, 8)} sprites={snapshot.pokemon} onOpen={onPokemon} />
+            ? <CountList items={pokemon.partners.slice(0, 6)} sprites={snapshot.pokemon} onOpen={onPokemon} />
             : <Empty title={t("동반 엔트리 기록이 없습니다.")} />}
         </section>
 
@@ -1133,6 +1154,7 @@ function PokemonSheet({ snapshot, pokemon, rank, onClose, onParty, onTrainer, on
             </div>
           </section>
         )}
+        </>}
         <ShareHere title={pokemon.name} className="rc-more" />
       </div>
     </Modal>
@@ -1184,7 +1206,10 @@ function RankingHub({ snapshot, data, admin, setModal, save, onName }) {
   return (
     <>
       <div className="rc-season">
-        {views.length > 0 && <Dropdown value={view?.id || ""} ariaLabel={t("시즌")} onChange={setSel} options={views.map((v) => ({ value: v.id, label: v.label }))} />}
+        <div className="ctl-row">
+          {primary.length >= 2 && <Chips value={view?.id || ""} onChange={setSel} label={t("기본 랭킹")} options={primary.map((v) => [v.id, v.label])} />}
+          {views.length > primary.length && <Dropdown value={primary.some((v) => v.id === view?.id) ? "" : (view?.id || "")} placeholder={t("지난 시즌")} ariaLabel={t("시즌")} onChange={setSel} options={views.filter((v) => !primary.some((p) => p.id === v.id)).map((v) => ({ value: v.id, label: v.label }))} />}
+        </div>
         {/* the operators' keys are links at the season line's end (Composing a screen 27, 28); the standings editor is this view's */}
         {admin && (!normalizedMode || editStandings) && <div className="rc-admin-links">
           {editStandings && <Button variant="link" onClick={editStandings.open}>{editStandings.label}</Button>}

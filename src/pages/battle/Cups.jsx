@@ -4,6 +4,7 @@
    board a room puts on its projector, read again while it runs. */
 import React, { useEffect, useState } from "react";
 import Button from "../../components/common/Button.jsx";
+import Icon from "../../components/common/Icon.jsx";
 import Modal from "../../components/common/Modal.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
 import Fig from "../../components/common/Fig.jsx";
@@ -126,7 +127,7 @@ export function CupMake({ cup = null, defaultName = "", onClose, onMade }) {
     <Question id="cup-room" label={t("입장")} group><Choice name="cup-room" options={Object.keys(ROOMS).map(choiceWord)} value={choiceWord(room)} onChange={w => setRoom(choiceKey(ROOMS, w))} /></Question>
     <Question id="cup-limit" label={t("반영")} group><Choice name="cup-limit" options={Object.keys(LIMITS).map(choiceWord)} value={choiceWord(limit)} onChange={w => setLimit(choiceKey(LIMITS, w))} /></Question>
     {error && !FIELD_ERRORS().includes(error) && <Toast error>{error}</Toast>}
-    <div className="modal-actions"><Button variant="main" onClick={make} loading={busy}>{editing ? t("저장") : t("열기")}</Button></div>
+    <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" onClick={make} loading={busy}>{editing ? t("저장") : t("열기")}</Button></div>
   </Modal>;
 }
 
@@ -156,7 +157,7 @@ function CupGuestJoin({ room, initialName = "", onClose, onJoin }) {
         onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
     </Question>}
     {error && error !== noName && error !== noCode && <Toast error>{error}</Toast>}
-    <div className="modal-actions"><Button variant="main" onClick={go} loading={busy}>{t("참가")}</Button></div>
+    <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" onClick={go} loading={busy}>{t("참가")}</Button></div>
   </Modal>;
 }
 
@@ -198,11 +199,11 @@ export function CupBoard({ id, approved, defaultName = "", onOpen, onBack, onCli
   };
   const enter = () => setJoining(true);
   const close = async () => {
-    if (!(await siteConfirm({ title: t("지금 마감할까요?"), body: phase === "soon" ? t("시작 전이라 등반전이 지워집니다.") : t("지금까지의 순위로 굳습니다."), confirmLabel: t("지금 마감") }))) return;
+    if (!(await siteConfirm({ title: t("지금 마감할까요?"), body: phase === "soon" ? t("시작 전이라 등반전이 지워집니다.") : t("지금까지의 순위로 굳습니다."), confirmLabel: t("지금 마감"), danger: true }))) return;
     try { const out = await closeTowerCup(id); if (out?.gone) onBack(); else setAsked(n => n + 1); } catch (e) { say(e.message, true); }
   };
   const remove = async () => {
-    if (!(await siteConfirm({ title: t("등반전을 삭제할까요?"), body: t("참가자와 순위 기록이 모두 지워집니다."), confirmLabel: t("삭제") }))) return;
+    if (!(await siteConfirm({ title: t("등반전을 삭제할까요?"), body: t("참가자와 순위 기록이 모두 지워집니다."), confirmLabel: t("삭제"), danger: true }))) return;
     try { await deleteTowerCup(id); onBack(); } catch (e) { say(e.message, true); }
   };
   const share = async () => {

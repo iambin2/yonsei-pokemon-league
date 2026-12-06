@@ -37,7 +37,7 @@ export default function LinkRequests({ hint = null, onCount = null, id = "linkre
     const who = row.email || row.account_name || "이 구글 계정";
     const ok = await siteConfirm(approve
       ? { title: "기록 연결 승인", body: `${row.requested_name} 기록을 ${who}에 연결할까요? 연결되면 이 이름의 신청은 이 계정으로만 받습니다.`, confirmLabel: "승인" }
-      : { title: "기록 연결 거절", body: `${row.requested_name} 기록 연결 요청을 거절할까요? 요청한 계정은 이름을 다시 정할 수 있습니다.`, confirmLabel: "거절" });
+      : { title: "기록 연결 거절", body: `${row.requested_name} 기록 연결 요청을 거절할까요? 요청한 계정은 이름을 다시 정할 수 있습니다.`, confirmLabel: "거절", danger: true });
     if (!ok) return;
     setBusy(row.auth_user_id); setNote("");
     try { await decideLinkRequest(row.auth_user_id, approve); await load(); } catch (error) { setNote(error.message); }

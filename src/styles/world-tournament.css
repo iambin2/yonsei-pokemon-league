@@ -9,12 +9,6 @@
   cursor: not-allowed;
 }
 
-.wt-seg-lock {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-}
-
 /* 16:10 스타디움 무대 (도전의 탑 .tw-hall과 동일한 시각적 무게감과 자리) */
 .wt-stage {
   position: relative;
@@ -306,7 +300,6 @@
   flex-direction: column;
   gap: var(--s1);
   padding-bottom: var(--s2);
-  box-shadow: inset 0 -1px 0 var(--rule);
 }
 
 .wt-mon-slot.lead {
@@ -324,7 +317,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--s1);
-  min-height: 36px;
+  min-height: var(--h-control);
   padding: 0 var(--s2);
   background: transparent;
   color: var(--dim);
@@ -334,9 +327,11 @@
   cursor: pointer;
 }
 
-.wt-act-btn:hover {
-  background: var(--tint);
-  color: var(--lit);
+@media (hover: hover) {
+  .wt-act-btn:hover {
+    background: var(--tint);
+    color: var(--lit);
+  }
 }
 
 .wt-act-btn.on {
@@ -364,7 +359,6 @@
 
 .wt-scout-card {
   padding-bottom: var(--s2);
-  box-shadow: inset 0 -1px 0 var(--rule);
 }
 
 .wt-scout-tera {
@@ -486,9 +480,9 @@
 }
 
 .wt-gkey.on {
-  background: var(--lit);
-  color: var(--on-lit);
-  box-shadow: inset 0 -2px 0 var(--lit);
+  color: var(--lit);
+  font-weight: 700;
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
 }
 
 .wt-result-counts {

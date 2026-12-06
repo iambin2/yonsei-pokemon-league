@@ -38,16 +38,14 @@ export default function AdminModalHost({ modal, data, setModal, save, refresh, s
       <ChampionEditor
         item={modal.item}
         onClose={close}
-        onSave={(champion) => {
+        onSave={async (champion) => {
           const champions = modal.item
             ? data.champions.map((item) => item.id === champion.id ? champion : item)
             : [...data.champions, champion];
-          save({ ...data, champions });
-          close();
+          if (await save({ ...data, champions })) close();
         }}
-        onDelete={confirmDelete(modal.item ? () => {
-          save({ ...data, champions: data.champions.filter((item) => item.id !== modal.item.id) }, "삭제했습니다.");
-          close();
+        onDelete={confirmDelete(modal.item ? async () => {
+          if (await save({ ...data, champions: data.champions.filter((item) => item.id !== modal.item.id) }, "삭제했습니다.")) close();
         } : null, "챔피언 삭제", "이 챔피언 기록을 삭제할까요?")}
       />
     );
@@ -60,22 +58,20 @@ export default function AdminModalHost({ modal, data, setModal, save, refresh, s
         data={data}
         item={modal.item}
         onClose={close}
-        onSave={(item) => {
+        onSave={async (item) => {
           const titleGroups = data.titleGroups.map((group) => group.key !== modal.groupKey ? group : {
             ...group,
             // 대회가 준 기록(grants, createdBy)은 편집기에 없으니 기존 항목에서 이어받는다.
             items: modal.item ? group.items.map((entry) => entry.id === item.id ? { ...entry, ...item } : entry) : [...group.items, item],
           });
-          save({ ...data, titleGroups });
-          close();
+          if (await save({ ...data, titleGroups })) close();
         }}
-        onDelete={confirmDelete(modal.item ? () => {
+        onDelete={confirmDelete(modal.item ? async () => {
           const titleGroups = data.titleGroups.map((group) => group.key !== modal.groupKey ? group : {
             ...group,
             items: group.items.filter((entry) => entry.id !== modal.item.id),
           });
-          save({ ...data, titleGroups }, "삭제했습니다.");
-          close();
+          if (await save({ ...data, titleGroups }, "삭제했습니다.")) close();
         } : null, "칭호 삭제", "이 칭호를 삭제할까요?")}
       />
     );
@@ -208,7 +204,7 @@ export default function AdminModalHost({ modal, data, setModal, save, refresh, s
   }
 
   if (modal.type === "standings") {
-    return <StandingsEditor title={modal.title} rows={modal.rows} onClose={close} onSave={(rows) => { save(modal.build(rows)); close(); }} />;
+    return <StandingsEditor title={modal.title} rows={modal.rows} onClose={close} onSave={async (rows) => { if (await save(modal.build(rows))) close(); }} />;
   }
 
   if (modal.type === "rounds") {
@@ -220,7 +216,7 @@ export default function AdminModalHost({ modal, data, setModal, save, refresh, s
         seasons={modal.seasons}
         pointPolicy={data.pointPolicy}
         onClose={close}
-        onSave={(rounds) => { save(modal.build(rounds)); close(); }}
+        onSave={async (rounds) => { if (await save(modal.build(rounds))) close(); }}
       />
     );
   }

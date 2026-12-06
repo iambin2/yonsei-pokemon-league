@@ -60,7 +60,9 @@ function RegionLine({ medals, desk }) {
 
 /* the partners by trainer: each trainer a row, the Pokémon they won with twice on a shelf beside them */
 function PartnerShelves({ items, medals, open }) {
-  return <LitBoard className="stack">{items.filter(item => holdersOf(item).length).map(item => <div key={item.id || item.name} className="pn tl-trainer">
+  const list = items.filter(item => holdersOf(item).length);
+  if (!list.length) return <Empty title={t("등록된 파트너 칭호가 없습니다.")} />;
+  return <LitBoard className="stack">{list.map(item => <div key={item.id || item.name} className="pn tl-trainer">
     <span className="tl-tname"><b className="t20">{item.name}</b><span className="t12 dim">{t("파트너 {0}||how many partners a trainer has", [holdersOf(item).length])}</span></span>
     <span className="tl-shelf" role="list" aria-label={t("{0}의 파트너", [item.name])}>{holdersOf(item).map(p => { const m = medals.find(x => x.key === p);
       return <button type="button" key={p} role="listitem" className="tl-shelf-cell" aria-label={m?.label || p} onClick={() => open(item, { pokemon: p, trainers: m?.trainers || [item.name] })}>
@@ -176,7 +178,7 @@ export default function TitlesPage({ data, admin, setModal, go }) {
     {/* no line of counts: the board itself shows which medals are struck and which wait (2026-11-19, Made by people) */}
     {groups.length > 1 && <div className="tt-tabs"><TabsLine value={g?.key} onChange={choose} label={t("칭호 분류")} options={groups.map(x => [x.key, titleWord(x.name)])} /></div>}
 
-    {g && <div key={g.key}>
+    {g ? <div key={g.key}>
       <div className="stack tl-board">
         {g.desc && <div className="pn tl-rule"><span className="t12 dim">{t("조건||title requirement")}</span><b className="t15">{titleWord(g.desc)}</b></div>}
         {g.key === "champion" ? <ChampionLine medals={medals} desk={desk} />
@@ -186,7 +188,7 @@ export default function TitlesPage({ data, admin, setModal, go }) {
           : <TitleRows medals={medals} desk={desk} />}
         {strays.length > 0 && <MedalBoard medals={groupMedals({ key: "own" }, strays, item => () => open(item), undefined, undefined, ownOpts)} cols={COLS} label={t("{0} 그 밖", [titleWord(g.name)])} />}
       </div>
-    </div>}
+    </div> : <Empty title={t("등록된 칭호가 없습니다.")} />}
     {sheet && <TitleSheet {...sheet} go={go} onClose={close} />}
   </section>);
 }

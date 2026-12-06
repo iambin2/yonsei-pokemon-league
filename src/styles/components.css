@@ -129,11 +129,11 @@
   max-height: min(calc(var(--s21) * 4 + var(--s5)), 61.8vh); overflow-y: auto; overscroll-behavior: contain; padding: 0; transform-origin: top center;
   animation: y-fade var(--move-tone);
   /* a menu is a solid --tint plane with no outline (2026-11-24); the row under the pointer steps to --rule, the chosen one is lit 700 with its check */
-  background: var(--tint);
+  background: var(--ground); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule);
 }
 .dd-opt {
   width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
-  padding: var(--s2) var(--pad); border: 0; background: transparent; text-align: left; font-size: var(--t15); line-height: var(--l15); font-weight: 600;
+  padding: var(--s2) var(--pad); border: 0; background: transparent; color: var(--dim); text-align: left; font-size: var(--t15); line-height: var(--l15); font-weight: 600;
   transition: scale var(--move-press), background-color var(--move-tone);
 }
 @media (hover: hover) { .dd-opt:hover:not(:disabled) { background: var(--rule); } }
@@ -162,7 +162,7 @@
 .popover .mi:focus-visible { background: var(--rule); }
 .mi-sep { height: var(--seam); background: var(--ground); }
 .modal > .menu .mi-sep { height: var(--hair); background: var(--rule); }
-.popover { position: fixed; z-index: var(--z-popover); min-width: calc(var(--s21) * 2 + var(--s13)); padding: 0; background: var(--tint); }
+.popover { position: fixed; z-index: var(--z-popover); min-width: calc(var(--s21) * 2 + var(--s13)); padding: 0; background: var(--ground); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
 .popover .mi { height: 44px; font-size: var(--t15); }
 
 /* ---------- search field: a 48px line with the magnifier on it ---------- */
@@ -192,14 +192,14 @@
   transition: opacity var(--move-leave);
 }
 .toast > span:not(.bang) { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.toast.out, .toast.behind { opacity: 0; }
+.toast.out, .toast.behind { opacity: 0; pointer-events: none; }
 
 /* ---------- Sheet and dialog (M5, K10): one rule at 860px. Under it a sheet rises from the bottom and fills the width;
    from it a dialog sits in the middle. ---------- */
 .overlay { position: fixed; inset: 0; z-index: var(--z-modal); }
 .scrim { position: absolute; inset: 0; background: var(--veil); touch-action: none; }
 .sheet {
-  position: absolute; left: 0; right: 0; bottom: 0; width: 100%; overflow: hidden;
+  position: absolute; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100%; overflow: hidden;
   max-height: calc(100dvh - 52px - env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; outline: none;
 }
 .grip { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; cursor: grab; }
@@ -211,18 +211,17 @@
 @media (hover: hover) { .sheet button.pn:not(.inv):not(:disabled):hover, .sheet .pn.search-in:hover { background: var(--tint); } }
 /* a sheet only scrolls down: nothing in it may push it sideways, and its rows of chips wrap instead of running off */
 .modal {
-  position: relative; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  position: relative; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--mute) transparent;
   padding: var(--s2) var(--pad) calc(var(--s8) + env(safe-area-inset-bottom, 0px));
 }
 .modal > h3 { padding-right: 52px; font-size: var(--t20); line-height: var(--l20); font-weight: 700; letter-spacing: var(--ls20); }
 .modal > .hint { margin-top: var(--s1); font-size: var(--t12); line-height: var(--l12); color: var(--dim); }
 .modal > h3 + *:not(.hint), .modal > .hint + * { margin-top: var(--s5); }
 .modal-x {
-  position: absolute; top: 0; right: 0; z-index: var(--z-raised); width: 52px; height: 52px; display: grid; place-items: center; color: var(--dim);
-  /* the × stands on the centre of the title's first line (8 + 28 / 2), not of its own 52 */
-  translate: 0 calc(var(--s1) * -1);
+  position: absolute; top: var(--s1); right: 0; z-index: var(--z-raised); width: 52px; height: 52px; display: grid; place-items: center; color: var(--dim);
   transition: scale var(--move-press), background-color var(--move-tone), color var(--move-tone);
 }
+textarea { resize: none; }
 @media (hover: hover) { .modal-x:hover { color: var(--lit); } }
 /* actions stand along the sheet's foot and stay reachable while the body scrolls; the primary sits on the right. They stand inside the sheet
    on the content's own edges (2026-11-24, the owner: keys narrower than the sheet yet flush on its bottom edge "크기가 안 맞는"): the same
@@ -234,7 +233,7 @@
   display: flex;
   margin: var(--s8) 0 calc((var(--s8) + env(safe-area-inset-bottom, 0px)) * -1);
   padding: 0 0 calc(var(--pad) + env(safe-area-inset-bottom, 0px));
-  gap: var(--seam); background: var(--ground);
+  gap: var(--seam); background: var(--ground); box-shadow: inset 0 1px 0 var(--rule);
 }
 .modal-actions .btn { flex: 1 1 0; }
 /* the main action is the larger plane: back 1 to it 1.618, as in a dock */
@@ -243,7 +242,7 @@
 .modal-actions:has(> .btn:first-child:nth-last-child(2)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); }
 .sheet .chips { flex-wrap: wrap; overflow-x: visible; }
 /* on desktop a sheet's one utility key (링크 공유) is as wide as its word, at the sheet's end edge (Sheets, dialogs, toasts) */
-@media (min-width: 860px) { .share-here { display: flex; justify-content: flex-end; } .share-here > .btn.btn--second { width: auto; } }
+@media (min-width: 860px) { .share-here { display: flex; justify-content: flex-end; } .share-here > .btn.btn--second { width: auto; } .sheet.wide .modal-actions, .sheet .modal-actions:has(> .btn--second:only-child) { justify-content: flex-end; } .sheet.wide .modal-actions > .btn:only-child, .sheet .modal-actions > .btn--second:only-child { flex: 0 0 auto; width: auto; } }
 /* in a sheet's bottom strip a word action (취소, 나중에) stands as a second action does: lit 700 words centred over its own hairline
    across its share of the strip, beside the filled main key of the same 52, a pointer laying --tint on it */
 .modal-actions .btn:is(.btn--link, .btn--second) { --btn-bg: transparent; --btn-bg-hover: var(--tint); --btn-fg: var(--lit); justify-content: center; box-shadow: inset 0 -1px 0 var(--rule); height: var(--h-row); padding: 0 var(--s5); font-size: var(--t15); line-height: var(--l15); font-weight: 700; text-decoration: none; }
@@ -258,7 +257,7 @@
   .grip { height: var(--s3); }
   /* the body scrolls and clips, so the close button sits inside it, centred on the title's first line */
   .modal { padding: var(--s2) var(--pad) var(--s8); }
-  .modal-x { right: 0; top: 0; }
+  .modal-x { right: var(--s2); top: var(--s1); }
   .modal-actions { bottom: calc(var(--s8) * -1 - var(--hair)); margin-bottom: calc(var(--s8) * -1); padding-bottom: var(--pad); }
 }
 

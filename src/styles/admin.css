@@ -91,7 +91,8 @@
 .ed-grid input:first-child { text-align: left; }
 .ed-head { margin-bottom: var(--s2); font-size: var(--t12); font-weight: 600; color: var(--mute); text-align: center; }
 .ed-head span:first-child { text-align: left; padding-left: var(--s3); }
-.ed-scroll { max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc(var(--s1) * -1); padding: 0 var(--s1); }
+.ed-scroll { margin: 0 calc(var(--s1) * -1); padding: 0 var(--s1); }
+.modal > .btn.btn--sm { width: auto; align-self: flex-start; }
 .ed-x { width: 24px; height: 24px; margin-left: var(--s2); }
 
 /* ---------- rounds editor ---------- */
@@ -108,10 +109,12 @@
 @media (max-width: 639px) {
   .ch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ed-grid { grid-template-columns: minmax(0, 2.618fr) repeat(4, minmax(0, 1fr)) var(--h-control); gap: var(--s1); }
+  .ed-grid input { padding-inline: var(--s2); }
   .ed-r2 { grid-template-columns: 1fr; }
   .fb-q-top .dd { width: auto; flex: 1; }
 }
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 639px) {
+  .fb-ic, .ed-del, .ed-mv, .ed-x { width: var(--h-control); height: var(--h-control); }
   .ed-grid { grid-template-columns: minmax(0, 1.618fr) repeat(4, minmax(0, 1fr)) var(--h-control); }
 }
 
@@ -125,14 +128,14 @@
 
 /* ---------- 운영 (DESIGN.md "Admin", 2026-11-08): counters, what waits as rows, the editors' doors; beside them each event in progress
    with its steps, its facts and its one action, held in view on desktop. On a phone: the counters, 할 일, 대회 진행, 편집. ---------- */
-.ad-page { display: grid; gap: var(--s5); }
+.ad-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
 /* the four counts as the almanac's standing figures: a thin 84 numeral under its label, a hairline under each */
 .ad-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s5); }
 .ad-counts .counter { height: auto; gap: var(--s3); padding: var(--s3) 0 var(--s5); }
 /* every section of 운영 opens with the 2px lit rule under its head; its entries part on hairlines */
-.ad-page :is(.ad-block, .rc-linkreq) > .sh { margin-bottom: 0; padding-bottom: var(--s3); box-shadow: inset 0 -2px 0 var(--lit); }
+.ad-page :is(.ad-block, .rc-linkreq) > .sh { margin-bottom: 0; padding-inline: 0; padding-bottom: var(--s3); box-shadow: inset 0 -2px 0 var(--lit); }
 .ad-cols, .ad-main, .ad-side { display: grid; gap: var(--s8); align-content: start; min-width: 0; }
-.ad-block { display: grid; gap: var(--s3); }
+.ad-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 /* 포인트 sheet: a league a section, its places as cells */
 /* the fields keep their own 20 and the heads their 12: no gap is added on top of them */
 .ad-points { display: grid; gap: 0; margin-top: var(--s5); }
@@ -162,6 +165,6 @@
   .ad-cols .ad-events-block { order: 2; }
 }
 @media (min-width: 860px) {
-  .ad-counts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ad-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ad-cols { grid-template-columns: minmax(0, 709px) minmax(0, 439px); gap: var(--s13); justify-content: space-between; align-items: start; }
 }

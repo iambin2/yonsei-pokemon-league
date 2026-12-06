@@ -138,6 +138,7 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
         title: t("새 토너먼트를 시작할까요?"),
         body: t("진행 중인 월드 토너먼트 기록은 초기화됩니다."),
         confirmLabel: t("새로 도전"),
+        danger: true,
       });
       if (!ok) return;
     }
@@ -508,6 +509,7 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
           title: t("토너먼트를 중단할까요?"),
           body: t("현재 진행 중인 월드 토너먼트 도전이 종료됩니다."),
           confirmLabel: t("중단"),
+          danger: true,
         });
         if (!ok) return;
         saveTournamentRun(null);
@@ -619,9 +621,7 @@ function SideboardIntermission({ res, run, spec, foe, foeName, foeSub, error, on
                   >
                     <GimmickEmblem kind={g} size={36} />
                     <b className="t15">{labels[g]}</b>
-                    <span className="t12 dim">
-                      {!spec.fearless ? t("해방됨") : locked ? t("사용 완료") : on ? t("선택됨") : t("선택 가능")}
-                    </span>
+                    {locked && <span className="t12 dim">{t("사용 완료")}</span>}
                   </button>
                 );
               })}
@@ -699,7 +699,7 @@ function SideboardIntermission({ res, run, spec, foe, foeName, foeSub, error, on
                     />
                     {entry.teraTypes?.length > 0 && (
                       <div className="wt-scout-tera t12 dim">
-                        {t("테라")}: {entry.teraTypes.map(tp => res.text.types?.[tp] || tp).join(", ")}
+                        {t("테라")}: {entry.teraTypes.map(tp => res.text.types?.[tp] || tp).join(sep())}
                       </div>
                     )}
                   </div>

@@ -275,6 +275,7 @@ function TeamMatchModal({ teamA, teamB, init, onClose, onSave }){
         <div className="bk-ace-h">타이브레이커</div>{/* // i18n-keep: 관리자만 봄 */}
         <div className="bk-series-row bk-bout-row bk-bout-row-ace"><span className="bk-bout-label-spacer" aria-hidden="true"/>{side(aceA,setAceA,optionsA,aceW==="a",()=>setAceW(aceW==="a"?null:"a"),"타이브레이커 A팀 승리",displayTeamA)}<span className="bk-series-vs">vs</span>{side(aceB,setAceB,optionsB,aceW==="b",()=>setAceW(aceW==="b"?null:"b"),"타이브레이커 B팀 승리",displayTeamB)}</div>{/* // i18n-keep: 관리자만 봄 */}
       </div>}
+      {!decided&&<p className="hint">모든 세트 승자를 선택하면 확정됩니다.</p>}{/* // i18n-keep: 관리자만 봄 */}
       <div className="modal-actions bk-team-match-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" onClick={confirm} disabled={!decided}>대결 확정</Button></div>{/* // i18n-keep: 관리자만 봄 */}
     </div>
   </Modal>);
@@ -481,18 +482,20 @@ function useEventBattles(eventId, onApplied){
 /* 결과 보고 (2026-11-22, the owner's draft 7 A): in a match played in the game, each of its two players says whether they won. The same
    answer from both puts a single-elimination winner in at once; otherwise the operators press it in, and a disagreement is theirs to settle. */
 const REPORT_LINE=()=>({waiting:t("두 선수가 같은 결과를 보고하면 들어갑니다."),agreed:t("두 보고가 같습니다. 운영진이 확인하면 들어갑니다."),applied:t("결과가 들어갔습니다."),disputed:t("보고가 서로 달라 운영진이 정합니다.")});
-function MatchReport({ eventId, m, onDone }){
+function MatchReport({ eventId, m, onDone, allowMain=true }){
   const [state,setState]=useState(null);
   const [busy,setBusy]=useState(false);
+  const [err,setErr]=useState("");
   useEffect(()=>{ let on=true; reportMatch(eventId,m.id).then(r=>on&&setState(r)); return ()=>{ on=false; }; },[eventId,m.id]);
   if(!state||state.status==="not_player"||state.status==="decided") return null;
-  const send=async won=>{ setBusy(true); try{ const r=await reportMatch(eventId,m.id,won); setState(r); if(r?.status==="applied") onDone?.(); }catch{ /* the buttons stay for another press */ } finally{ setBusy(false); } };
+  const send=async won=>{ setBusy(true); setErr(""); try{ const r=await reportMatch(eventId,m.id,won); setState(r); if(r?.status==="applied") onDone?.(); }catch{ setErr(t("보고를 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")); } finally{ setBusy(false); } };
   const line=state.status==="waiting"&&state.mine!=null?(state.mine?t("이겼다고 보고했습니다. 상대의 보고를 기다립니다."):t("졌다고 보고했습니다. 상대의 보고를 기다립니다.")):REPORT_LINE()[state.status];
   return <div className="stack mb-battle">
     <Row title={t("결과 보고")} line={line}/>
+    {err&&<FormError>{err}</FormError>}
     {state.status!=="applied"&&<div className="stack bk-entry-actions">
-      <Button variant={state.mine===true?"main":"second"} disabled={busy} onClick={()=>send(true)}>{t("승리 보고")}</Button>
-      <Button variant={state.mine===false?"main":"second"} disabled={busy} onClick={()=>send(false)}>{t("패배 보고")}</Button>
+      <Button variant={allowMain&&state.mine===true?"main":"second"} disabled={busy} onClick={()=>send(true)}>{t("승리 보고")}</Button>
+      <Button variant={allowMain&&state.mine===false?"main":"second"} disabled={busy} onClick={()=>send(false)}>{t("패배 보고")}</Button>
     </div>}
   </div>;
 }
@@ -516,7 +519,7 @@ function MatchSheet({ g, m, ev, nameOf, onClose, battle, startable, eventId, bat
     </div>}
     {boutCount?<TeamBouts m={m} ev={ev} battles={battles} boutCount={boutCount} startable={startable} eventId={eventId}/>
       :<MatchBattle m={m} ev={ev} battle={battle} startable={startable} eventId={eventId} need={need} battles={battles}/>}
-    {reportOn&&me&&!m.winner&&[ev.sp(m.a),ev.sp(m.b)].includes(me)&&<MatchReport eventId={eventId} m={m} onDone={onReported}/>}
+    {reportOn&&me&&!m.winner&&[ev.sp(m.a),ev.sp(m.b)].includes(me)&&<MatchReport eventId={eventId} m={m} onDone={onReported} allowMain={!startable}/>}
     {bouts.length>0&&<div className="stack mb-bouts">
       {bouts.map((w,i)=>bout(t("{0}경기",[i+1]),s.lineupA?.[i],s.lineupB?.[i],w))}
       {s.ace&&bout(t("타이브레이커"),s.ace.a,s.ace.b,s.ace.winner)}
@@ -574,6 +577,7 @@ function ResultEntry({ g, nameOf, seedOf=()=>null, onPick, teamMode, onOpenTeam,
   const [draft,setDraft]=useState(null);
   const [pickDraft,setPickDraft]=useState(null);
   const [swapping,setSwapping]=useState(null);
+  const [moreOpen,setMoreOpen]=useState(false);
   const cur=rows.find(x=>x.m.id===chosen)||rows.find(x=>!x.m.winner)||rows[rows.length-1];
   if(!cur) return null;
   const at=rows.indexOf(cur);
@@ -619,13 +623,6 @@ function ResultEntry({ g, nameOf, seedOf=()=>null, onPick, teamMode, onOpenTeam,
     {teamMode?<TeamBouts m={cur.m} ev={ev} battles={battles} boutCount={boutsOf(cur.m,ev)} startable={startable} eventId={eventId} admin onChanged={onBattleChanged}/>
       :<MatchBattle m={cur.m} ev={ev} battle={battleForMatch(battles,cur.m.id,[cur.a,cur.b])} startable={startable} eventId={eventId} admin onChanged={onBattleChanged} need={need} battles={battles}
         onWalkover={async side=>{ await onPick(cur.m.id,side); if(outcomeOn) await onOutcome(cur.m.id,{forfeit:true}); }}/>}
-    {outcomeOn&&(!teamMode||teamForfeitOn)&&cur.m.winner&&<div className="stack bk-entry-actions">
-      <Button variant="second" disabled={busy} onClick={()=>onOutcome(cur.m.id,{forfeit:!cur.m.forfeit})}>{cur.m.forfeit?"불참 취소":`${nameOf(cur.m.winner==="a"?cur.b:cur.a)} 불참 처리`}</Button>{/* // i18n-keep: 관리자만 봄 */}
-      {/* 대회 도중 떠난 출전: 기권과 실격은 이 경기를 불참으로 남기고, 출전에 그 사유를 단다 */}
-      {onDepart&&!teamMode&&[["withdrew","기권"],["disqualified","실격"]].map(([kind,word])=><Button key={kind} variant="second" disabled={busy} /* // i18n-keep: 관리자만 봄 */
-        onClick={()=>onDepart(cur.m,cur.m.winner==="a"?cur.b:cur.a,cur.m.departed===kind?null:kind)}>
-        {cur.m.departed===kind?`${word} 취소`:`${nameOf(cur.m.winner==="a"?cur.b:cur.a)} ${word} 처리`}</Button>)}{/* // i18n-keep: 관리자만 봄 */}
-    </div>}
     {/* 선수 보고 (the owner's draft 7 A): what the two players said; the same answer is one press away */}
     {reports&&!teamMode&&!cur.m.winner&&(reports.get(cur.m.id)||[]).length>0&&(()=>{ const said=reports.get(cur.m.id);
       const agreed=said.length===2&&said[0].winner_entry_id===said[1].winner_entry_id?said[0].winner_entry_id:null;
@@ -633,30 +630,49 @@ function ResultEntry({ g, nameOf, seedOf=()=>null, onPick, teamMode, onOpenTeam,
         <Row title={agreed?"선수 보고 일치":said.length===2?"선수 보고 다름":"선수 보고 하나"} line={said.map(r=>`${nameOf(r.entry_id)}: ${nameOf(r.winner_entry_id)} 승`).join(", ")}/>{/* // i18n-keep: 관리자만 봄 */}
         {agreed&&[cur.a,cur.b].includes(agreed)&&<Button variant="main" icon="check" disabled={busy} onClick={()=>onPick(cur.m.id,agreed===cur.a?"a":"b")}>보고대로 {nameOf(agreed)} 승리</Button>}{/* // i18n-keep: 관리자만 봄 */}
       </div>; })()}
-    {/* 자리 교체 (2026-11-22, the owner's draft 3 A): a match not yet played can seat another applicant in either place */}
-    {onSwap&&swapIn?.length>0&&!teamMode&&!cur.m.winner&&(()=>{ const played=new Set(rows.filter(x=>x.m.winner).flatMap(x=>[x.a,x.b])); const open=[cur.a,cur.b].filter(pid=>!played.has(pid)); return open.length>0&&<>
-      <div className="stack bk-entry-actions">{open.map(pid=><Button key={pid} variant={swapping===pid?"main":"second"} disabled={busy}
-        onClick={()=>setSwapping(swapping===pid?null:pid)}>{nameOf(pid)} 자리 교체</Button>)}</div>{/* // i18n-keep: 관리자만 봄 */}
-      {swapping&&[cur.a,cur.b].includes(swapping)&&<Field label={`${nameOf(swapping)} 자리에 앉을 신청자`}>{/* // i18n-keep: 관리자만 봄 */}
-        <Dropdown value="" placeholder="신청했지만 대진에 없는 사람" ariaLabel="교체할 신청자" options={swapIn.map(r=>({value:r.id,label:r.name}))} /* // i18n-keep: 관리자만 봄 */
-          onChange={async id=>{ const who=swapIn.find(r=>r.id===id); if(!who) return;
-            if(!(await siteConfirm({title:"자리 교체",body:`${nameOf(swapping)} 자리에 ${who.name}을 앉힙니다. 이 자리의 경기와 일정은 그대로입니다.`,confirmLabel:"교체"}))) return; // i18n-keep: 관리자만 봄
-            await onSwap(swapping,id); setSwapping(null); }}/></Field>}
-    </>; })()}
-    {/* 선출 (2026-11-22, the owner's draft 1 A): each side's party as six cells under the decided match, the ones brought lit */}
-    {picks&&onPicks&&!teamMode&&cur.m.winner&&(()=>{
-      const savedOf=pid=>picks.get(`${cur.m.id}|${pid}`)||[];
-      const shownOf=pid=>pickDraft?.id===cur.m.id&&pickDraft.sides[pid]?pickDraft.sides[pid]:savedOf(pid);
-      const toggle=(pid,id)=>{ const now=shownOf(pid); const next=now.includes(id)?now.filter(x=>x!==id):now.length>=pickMax?now:[...now,id];
-        setPickDraft(d=>({id:cur.m.id,sides:{...(d?.id===cur.m.id?d.sides:{}),[pid]:next}})); };
-      const dirty=[cur.a,cur.b].filter(pid=>String(shownOf(pid))!==String(savedOf(pid)));
-      return <>{[cur.a,cur.b].map(pid=>{ const party=partyOf(pid); if(!party.length) return null; const on=shownOf(pid);
-        return <section className="stack bk-picks" key={pid}><SectionHead title={`${nameOf(pid)} 선출 ${on.length} / ${pickMax}`}/>{/* // i18n-keep: 관리자만 봄 */}
-          <div className="rc-six">{party.map(p=><button type="button" key={p.id} aria-pressed={on.includes(p.id)} disabled={busy} onClick={()=>toggle(pid,p.id)}
-            className={"stand rc-cell "+(on.includes(p.id)?"inv":"pn")}><Mon src={p.img} small/><span className="floor rc-band t12">{p.name}</span></button>)}</div>
-        </section>; })}
-        {dirty.length>0&&<Button variant="main" icon="check" disabled={busy} onClick={async()=>{ for(const pid of dirty) await onPicks(cur.m.id,pid,shownOf(pid)); setPickDraft(null); }}>선출 저장</Button>}{/* // i18n-keep: 관리자만 봄 */}
-      </>;
+    {(()=>{
+      const hasPenalty=Boolean(outcomeOn&&(!teamMode||teamForfeitOn)&&cur.m.winner);
+      const played=new Set(rows.filter(x=>x.m.winner).flatMap(x=>[x.a,x.b]));
+      const openSwap=onSwap&&swapIn?.length>0&&!teamMode&&!cur.m.winner?[cur.a,cur.b].filter(pid=>!played.has(pid)):[];
+      const hasPicks=Boolean(picks&&onPicks&&!teamMode&&cur.m.winner&&[cur.a,cur.b].some(pid=>partyOf(pid).length>0));
+      if(!hasPenalty&&!openSwap.length&&!hasPicks) return null;
+      return <div className={"fold"+(moreOpen?" open":"")}>
+        <button type="button" className="fold-head" aria-expanded={moreOpen} onClick={()=>setMoreOpen(v=>!v)}>
+          <span className="fold-title">세부 조정 <span className="fold-note">불참, 자리 교체, 선출</span></span>{/* // i18n-keep: 관리자만 봄 */}
+          <span className="fold-chev" aria-hidden="true"><Icon n="chev" size={16}/></span>
+        </button>
+        {moreOpen&&<FoldOut className="fold-body">
+          {hasPenalty&&<div className="stack bk-entry-actions">
+            <Button variant="second" disabled={busy} onClick={()=>onOutcome(cur.m.id,{forfeit:!cur.m.forfeit})}>{cur.m.forfeit?"불참 취소":`${nameOf(cur.m.winner==="a"?cur.b:cur.a)} 불참 처리`}</Button>{/* // i18n-keep: 관리자만 봄 */}
+            {onDepart&&!teamMode&&[["withdrew","기권"],["disqualified","실격"]].map(([kind,word])=><Button key={kind} variant="second" disabled={busy} /* // i18n-keep: 관리자만 봄 */
+              onClick={()=>onDepart(cur.m,cur.m.winner==="a"?cur.b:cur.a,cur.m.departed===kind?null:kind)}>
+              {cur.m.departed===kind?`${word} 취소`:`${nameOf(cur.m.winner==="a"?cur.b:cur.a)} ${word} 처리`}</Button>)}{/* // i18n-keep: 관리자만 봄 */}
+          </div>}
+          {openSwap.length>0&&<>
+            <div className="stack bk-entry-actions">{openSwap.map(pid=><Button key={pid} variant={swapping===pid?"main":"second"} disabled={busy}
+              onClick={()=>setSwapping(swapping===pid?null:pid)}>{nameOf(pid)} 자리 교체</Button>)}</div>{/* // i18n-keep: 관리자만 봄 */}
+            {swapping&&[cur.a,cur.b].includes(swapping)&&<Field label={`${nameOf(swapping)} 자리에 앉을 신청자`}>{/* // i18n-keep: 관리자만 봄 */}
+              <Dropdown value="" placeholder="신청했지만 대진에 없는 사람" ariaLabel="교체할 신청자" options={swapIn.map(r=>({value:r.id,label:r.name}))} /* // i18n-keep: 관리자만 봄 */
+                onChange={async id=>{ const who=swapIn.find(r=>r.id===id); if(!who) return;
+                  if(!(await siteConfirm({title:"자리 교체",body:`${nameOf(swapping)} 자리에 ${who.name}을 앉힙니다. 이 자리의 경기와 일정은 그대로입니다.`,confirmLabel:"교체"}))) return; // i18n-keep: 관리자만 봄
+                  await onSwap(swapping,id); setSwapping(null); }}/></Field>}
+          </>}
+          {hasPicks&&(()=>{
+            const savedOf=pid=>picks.get(`${cur.m.id}|${pid}`)||[];
+            const shownOf=pid=>pickDraft?.id===cur.m.id&&pickDraft.sides[pid]?pickDraft.sides[pid]:savedOf(pid);
+            const toggle=(pid,id)=>{ const now=shownOf(pid); const next=now.includes(id)?now.filter(x=>x!==id):now.length>=pickMax?now:[...now,id];
+              setPickDraft(d=>({id:cur.m.id,sides:{...(d?.id===cur.m.id?d.sides:{}),[pid]:next}})); };
+            const dirty=[cur.a,cur.b].filter(pid=>String(shownOf(pid))!==String(savedOf(pid)));
+            return <>{[cur.a,cur.b].map(pid=>{ const party=partyOf(pid); if(!party.length) return null; const on=shownOf(pid);
+              return <section className="stack bk-picks" key={pid}><SectionHead title={`${nameOf(pid)} 선출 ${on.length} / ${pickMax}`}/>{/* // i18n-keep: 관리자만 봄 */}
+                <div className="rc-six">{party.map(p=><button type="button" key={p.id} aria-pressed={on.includes(p.id)} disabled={busy} onClick={()=>toggle(pid,p.id)}
+                  className={"stand rc-cell "+(on.includes(p.id)?"inv":"pn")}><Mon src={p.img} small/><span className="floor rc-band t12">{p.name}</span></button>)}</div>
+              </section>; })}
+              {dirty.length>0&&<Button variant="main" icon="check" disabled={busy} onClick={async()=>{ for(const pid of dirty) await onPicks(cur.m.id,pid,shownOf(pid)); setPickDraft(null); }}>선출 저장</Button>}{/* // i18n-keep: 관리자만 봄 */}
+            </>;
+          })()}
+        </FoldOut>}
+      </div>;
     })()}
     {scoreError&&<p className="t12 reg bk-entry-error"><span className="bang" aria-hidden="true">!</span>{scoreError}</p>}
     {(next||dirty)&&<Button variant={dirty?"main":"second"} icon={dirty&&!next?"check":"arrow"} disabled={busy||Boolean(scoreError)} onClick={goNext}>
@@ -676,11 +692,20 @@ function QrSheet({ name, url, onClose }){
 
 /* 목록 보기 (2026-11-22, the owner's draft A): the same matches as rows, a round a section, for a screen reader and a narrow phone.
    Matches with a bye are left out, as on the board; the reset final only once it is played for. */
-function BracketList({ g, nameOf, me=null, battles=[] }){
+function BracketList({ g, nameOf, me=null, battles=[], teamMode=false, startable=false, eventId=null, boutsOf=()=>0, schedule=null, reportOn=false, onReported, winsOf=()=>1 }){
+  const [seen,setSeenState]=useState(()=>{ const k=new URLSearchParams(window.location.search).get("m"); return g&&k?collectGraphMatches(g).find(x=>String(x.id)===k)||null:null; });
   if(!g) return null;
   const {sp}=evalGraph(g);
+  const ev={sp};
+  const setSeen=m=>{ setSeenState(m); const url=new URL(window.location.href); if(m) url.searchParams.set("m",m.id); else url.searchParams.delete("m");
+    if(url.href!==window.location.href) window.history.replaceState(window.history.state,"",url); };
+  const startOf=ms=>{ const at=schedule?.rounds?.[roundKeyOf(ms[0]?.id)]; return at?dotDate(at)?.clock||"":""; };
+  const seenRound=seen&&[...g.rounds,...(g.lb||[]),[g.gf],[g.reset],[g.third]].find(r=>r?.includes(seen));
   const rounds=[...g.rounds.map((r,i)=>[roundLabel(g,i),r]),...(g.lb||[]).map((r,i)=>[lbRoundName(i),r]),...(g.gf?[[t("그랜드 파이널"),[g.gf]]]:[]),...(g.reset&&g.gf?.winner==="b"?[[t("리셋 결승"),[g.reset]]]:[]),...(g.third?[[t("3위 결정전"),[g.third]]]:[])];
-  return <div className="bk-rounds">{rounds.map(([label,matches])=>{
+  return <div className="bk-rounds">
+    {seen&&<MatchSheet g={g} m={seen} ev={ev} nameOf={nameOf} onClose={()=>setSeen(null)} battle={battleForMatch(battles,seen.id,[sp(seen.a),sp(seen.b)])} startable={startable} eventId={eventId} battles={battles} boutCount={teamMode?boutsOf(seen,ev):0}
+      start={seenRound?startOf(seenRound):""} table={schedule?.tables?.get(seen.id)||""} me={me} reportOn={reportOn&&!teamMode} onReported={onReported} need={winsOf(seen.id)}/>}
+    {rounds.map(([label,matches])=>{
     const rows=matches.map(m=>({m,a:sp(m.a),b:sp(m.b)})).filter(x=>x.a!==BYE&&x.b!==BYE&&(x.a||x.b));
     if(!rows.length) return null;
     return <section key={label} className="stack"><SectionHead title={label}/><div className="stack">{rows.map(({m,a,b})=>{
@@ -689,7 +714,7 @@ function BracketList({ g, nameOf, me=null, battles=[] }){
       const live=!m.winner&&battle&&battle.status!=="ended";
       const sa=sideScore(m,"a"), sb=sideScore(m,"b");
       const name=pid=>pid?(pid===me?<>{nameOf(pid)}<MeTag/></>:nameOf(pid)):t("대기||TBD");
-      return <Row key={m.id} title={<>{name(a)}, {name(b)}</>} lamp={live} sig={live}
+      return <Row key={m.id} title={<>{name(a)}, {name(b)}</>} lamp={live} sig={live} onClick={a&&b?()=>setSeen(m):undefined}
         line={win?(m.forfeit?t("{0} 승리, {1} {2}",[nameOf(win),nameOf(lose),lossWord(battle,m)]):t("{0} 승리",[nameOf(win)])):live?t("진행 중"):t("경기 전")}
         value={win&&sa!=null&&sb!=null&&!m.forfeit?<Fig value={`${sa}:${sb}`} h={32} label={t("{0} 대 {1}",[sa,sb])}/>:null}/>;
     })}</div></section>;
@@ -1316,14 +1341,14 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
       {editAdmin&&!(res&&res.done)&&<ResultEntry g={b.knockout} nameOf={nameOf} busy={matchMutationBusy} onPick={pickGroupFinal} outcomeOn={Boolean(outcomes)} onOutcome={saveOutcome} onDepart={departures?saveDeparture:null} {...pickProps} {...swapProps} reports={reports} winsOf={id=>winsNeeded(b,id)}
         battles={battles} startable={battleStartable} eventId={b.eventId} onBattleChanged={()=>void refreshNormalized?.()}/>}
       <TabsLine value={shape} onChange={setShape} options={[["tree",t("대진표")],["list",t("목록")]]} label={t("보기")}/>
-      {shape==="list"?<BracketList g={b.knockout} nameOf={nameOf} me={me} battles={battles}/>:<ElimBoard g={b.knockout} nameOf={nameOf} admin={editAdmin} onPick={pickGroupFinal} battles={battles} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)}
+      {shape==="list"?<BracketList g={b.knockout} nameOf={nameOf} me={me} battles={battles} startable={battleStartable} eventId={b.eventId} schedule={schedule} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)}/>:<ElimBoard g={b.knockout} nameOf={nameOf} admin={editAdmin} onPick={pickGroupFinal} battles={battles} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)}
         startable={battleStartable} eventId={b.eventId} schedule={schedule} me={me} onSchedule={canSchedule?()=>setScheduling(b.knockout):null}/>}
     </>}
     {admin&&!locked&&b.format==="elim"&&b.graph&&!(res&&res.done)&&<ResultEntry g={b.graph} nameOf={nameOf} busy={matchMutationBusy} onPick={pick} teamMode={teamMode} onOpenTeam={openTeam} outcomeOn={Boolean(outcomes)} teamForfeitOn={teamForfeitOn} onOutcome={saveOutcome} onDepart={departures?saveDeparture:null} {...pickProps} {...swapProps} reports={reports} winsOf={id=>winsNeeded(b,id)}
       battles={battles} startable={battleStartable} eventId={b.eventId} onBattleChanged={()=>void refreshNormalized?.()} boutsOf={boutsOf}
       seedOf={(pid)=>{const i=(b.participants||[]).findIndex(x=>x.id===pid);return i>=0?i+1:null;}}/>}
     {b.format==="elim"&&b.graph&&<TabsLine value={shape} onChange={setShape} options={[["tree",t("대진표")],["list",t("목록")]]} label={t("보기")}/>}
-    {b.format==="elim"&&shape==="list"&&<BracketList g={b.graph} nameOf={nameOf} me={me} battles={battles}/>}
+    {b.format==="elim"&&shape==="list"&&<BracketList g={b.graph} nameOf={nameOf} me={me} battles={battles} teamMode={teamMode} startable={battleStartable} eventId={b.eventId} boutsOf={boutsOf} schedule={schedule} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)}/>}
     {b.format==="elim"&&shape!=="list"&&<ElimBoard g={b.graph} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)} nameOf={nameOf} admin={editAdmin} onPick={pick} teamMode={teamMode} onOpenTeam={openTeam} qualifier={championshipEvent?.championship_phase==="qualifier"} seedOf={(pid)=>{const i=(b.participants||[]).findIndex(x=>x.id===pid);return i>=0?i+1:null;}}
       battles={battles} startable={battleStartable} eventId={b.eventId} boutsOf={boutsOf} schedule={schedule} me={me} onSchedule={canSchedule?()=>setScheduling(b.graph):null}/>}
     {scheduling&&<ScheduleSheet g={scheduling} schedule={schedule} nameOf={nameOf} eventName={championshipEvent?.name||b.name||""} day={championshipEvent?.held_on||null} onClose={()=>setScheduling(null)} onSave={saveSchedule}/>}

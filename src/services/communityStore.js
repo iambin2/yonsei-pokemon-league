@@ -103,7 +103,13 @@ export async function shareLink(params, title = "") {
     catch (error) { if (error?.name === "AbortError") return "cancelled"; }
   }
   try { await navigator.clipboard.writeText(url); return "copied"; }
-  catch { window.prompt(t("주소를 복사해 주세요."), url); return "prompted"; }
+  catch {
+    if (typeof document !== "undefined") {
+      const { siteAlert } = await import("../components/common/SiteDialog.jsx");
+      siteAlert(t("링크 복사"), url);
+    }
+    return "prompted";
+  }
 }
 
 /* 게시판 사진과 신고 (docs/db/handover_features.sql, 2026-11-22, the owner's draft 10 A).

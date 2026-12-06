@@ -216,9 +216,10 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
      fixed after the record went in. Only titles not yet held come up, in the same sheet as after the record. */
   useEffect(()=>{ if(titlesOnly&&!linkedContextBusy&&!preview) setPreview(buildResult()); },[titlesOnly,linkedContextBusy]);
   useEffect(()=>{ if(titlesOnly&&preview&&!awards) void finishWithTitles(linkedContext?.event); },[titlesOnly,preview]);
+  const [commitErr,setCommitErr]=useState("");
   const commit=async()=>{
     if(!preview||applying) return;
-    setApplying(true);
+    setApplying(true); setCommitErr("");
     try{ await commitRecords(); }finally{ setApplying(false); }
   };
   const commitRecords=async()=>{
@@ -247,7 +248,9 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
         onClose();
         return;
       }
-      flash(`기록을 반영하지 못했습니다. 바뀐 내용은 없습니다. ${error?.message||"원인을 확인하지 못했습니다."}`);
+      const msg=`기록을 반영하지 못했습니다. 바뀐 내용은 없습니다. ${error?.message||"원인을 확인하지 못했습니다."}`;
+      setCommitErr(msg);
+      flash(msg);
     }
   };
   if(titlesOnly&&!awards) return <Modal title="칭호 다시 판정" onClose={onClose}><Loader/></Modal>;
@@ -308,7 +311,7 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
                     : row.status==="new"
                       ? "기록 반영 시 선수 등록"
                       : "같은 이름의 선수가 여러 명 있음"}
-                  {row.willCreateRegistration ? ", 참가 등록 생성 예정" : ""}
+                  {row.willCreateRegistration ? ", 새 참가자로 기록" : ""}
                 </span>
               </div>
             ))}
@@ -325,8 +328,10 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
         </div>)}</div>
       </div> : <div className="bk-hint">{excluded?`${josa(curT.label, "topic")} 누적 랭킹과 시즌별 성적에 반영되지 않고 회차 기록에만 추가됩니다.`:"누적 랭킹 반영이 꺼져 있어 회차 기록에만 추가됩니다."}</div>}
       {preview.willSeason&&<div className="bk-hint">시즌별 성적 「{recordSeason}」에도 동일한 점수와 성적이 반영됩니다.</div>}
+      {linked&&!team&&identityPreview.some(row=>row.status==="ambiguous")&&<FormError>같은 이름의 선수가 여러 명 있어 반영할 수 없습니다. 기록 화면에서 같은 사람을 합친 뒤 다시 시도해 주세요.</FormError>}
+      {commitErr&&<FormError>{commitErr}</FormError>}
       <div className="modal-actions">
-  <Button variant="second" onClick={()=>setPreview(null)} disabled={applying}>뒤로</Button>
+  <Button variant="second" onClick={()=>{setCommitErr("");setPreview(null);}} disabled={applying}>뒤로</Button>
   <Button
     variant="main" icon="check"
     onClick={commit}
@@ -425,7 +430,7 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
 
         <div className="bk-grow2">
           <div className="field">
-            <label htmlFor="bk-add-round">추가할 대회(회차 묶음)</label>
+            <label htmlFor="bk-add-round">기록할 대회</label>
             <Dropdown
               id="bk-add-round"
               value={tkey}

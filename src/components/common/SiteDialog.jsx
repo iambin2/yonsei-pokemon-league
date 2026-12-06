@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Modal from "./Modal.jsx";
 import Button from "./Button.jsx";
+import { FormError } from "./Field.jsx";
 import { t } from "../../i18n/t.js";
 
 /* 사이트 대화상자 — 브라우저 기본 alert / confirm / prompt 를 대신한다.
@@ -45,10 +46,12 @@ export function SiteDialogHost() {
     setQueue(rest => rest.slice(1));
   };
   const cancel = () => finish(current.kind === "confirm" ? false : current.kind === "prompt" ? null : undefined);
-  const accept = () => finish(current.kind === "confirm" ? true : current.kind === "prompt" ? value.trim() : undefined);
+  const promptEmpty = current.kind === "prompt" && !current.allowEmpty && !value.trim();
+  const accept = () => { if (!promptEmpty) finish(current.kind === "confirm" ? true : current.kind === "prompt" ? value.trim() : undefined); };
 
   return (
-    <Modal key={current.id} title={current.title} hint={current.body || undefined} onClose={cancel}>
+    <Modal key={current.id} title={current.title} hint={!current.danger && current.body ? current.body : undefined} onClose={cancel}>
+      {current.danger && <FormError>{current.body || t("되돌릴 수 없습니다.")}</FormError>}
       {current.kind === "prompt" && <div className="field">
         {current.label && <label htmlFor={`site-dialog-${current.id}`}>{current.label}</label>}
         <input
@@ -59,7 +62,7 @@ export function SiteDialogHost() {
           placeholder={current.placeholder}
           autoFocus
           onChange={event => setValue(event.target.value)}
-          onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); accept(); } }}
+          onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); accept(); } }}
         />
       </div>}
       <div className="modal-actions">
@@ -69,6 +72,7 @@ export function SiteDialogHost() {
           type="button"
           variant="main"
           icon={current.danger || current.kind === "alert" ? null : "check"}
+          disabled={promptEmpty}
           onClick={accept}
           autoFocus={current.kind !== "prompt" && !current.danger}
         >

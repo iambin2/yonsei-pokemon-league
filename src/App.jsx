@@ -319,7 +319,7 @@ export default function App() {
         {live&&view!=="home"&&view!=="bracket"&&<LiveStrip name={live.name} onGo={()=>go("bracket")}/>}
         {view==="home"&&<HomePage data={shown} go={go} admin={admin} siteFailed={siteFailed} onRetrySite={refresh}/>}
         {view==="about"&&<AboutPage go={go} data={shown} admin={admin}/>}
-        {view==="privacy"&&<PrivacyPage siteConfig={siteConfig}/>}
+        {view==="privacy"&&<PrivacyPage siteConfig={siteConfig} go={go}/>}
         {view==="alerts"&&<AlertsPage go={go}/>}
         {view==="more"&&<MorePage go={go} themePref={themePref} onTheme={chooseTheme} contrast={contrast} onToggleContrast={toggleContrast} admin={admin} onAdmin={onAdmin} siteConfig={siteConfig}/>}
         {view==="news"&&<NewsPage data={shown} siteFailed={siteFailed} admin={admin} setModal={setModal} save={save} submitForm={submitForm} refresh={refresh} go={go} flash={flash}/>}

@@ -209,7 +209,7 @@
   .bt-side {
     position: sticky; top: calc(var(--nav-height) + var(--s5));
     /* up and down only: a scroll box scrolls both ways unless told, and a trackpad pushed it sideways (feedback 2026-11-06) */
-    max-height: calc(100svh - var(--nav-height) - var(--s5) * 2); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin;
+    max-height: calc(100svh - var(--nav-height) - var(--s5) * 2); overflow: hidden; overscroll-behavior: contain; scrollbar-width: thin;
   }
 }
 /* the head's keys: back to the battle page, and on a phone the menu */

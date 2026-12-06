@@ -118,7 +118,7 @@
 .sc-choose-mon { display: flex; flex-direction: column; align-items: center; gap: var(--s1); padding: var(--s2); box-shadow: inset 0 -1px 0 var(--rule); color: var(--dim); font-size: var(--t12); font-weight: 600; transition: scale var(--move-press), background-color var(--move-tone), color var(--move-tone); }
 .sc-choose-mon img { width: 52px; height: 52px; object-fit: contain; }
 .sc-choose-mon span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-choose-mon.on { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); color: var(--lit); font-weight: 700; }
+.sc-choose-mon.inv { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); color: var(--lit); font-weight: 700; }
 
 /* an empty search, one form everywhere (DESIGN.md "Errors and empty"): one line under its rule; the count is in the search field */
 .ypl-empty.search-none { margin-top: var(--s5); }
@@ -126,16 +126,21 @@
 /* ---------- privacy (PrivacyPage.jsx) ---------- */
 /* reading stands in the 709 as a notice's does, never across the 1200 (DESIGN.md "Typesetting", Measure); the 439 beside it holds the
    articles, held in view (draft 2A, 2026-11-19). On a phone the articles come after the reading */
-.pv-toc { margin-top: var(--s13); }
+.pv-sum { margin-top: var(--s5); box-shadow: inset 0 var(--line) 0 var(--lit); padding-top: var(--line); }
+.pv-sum > div { padding: var(--s3) 0; }
+.pv-sum dd { margin: var(--s1) 0 0; }
+.pv-toc { margin-top: var(--s8); margin-bottom: var(--s8); }
 .pv-toc-list { margin: 0; padding: 0; list-style: none; }
 .pv-toc-row { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--h-control); padding: 0; text-align: left; }
-.pv-toc-row > .num { flex: none; width: var(--s13); white-space: nowrap; }
+.pv-toc-row > .num { flex: none; min-width: var(--s13); width: auto; white-space: nowrap; }
 .pv-toc-row > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .pv .nw-body h3 { scroll-margin-top: calc(var(--nav-height) + var(--s5)); }
+.pv-act { margin-top: var(--s8); }
 @media (min-width: 860px) {
   .pv { display: grid; grid-template-columns: minmax(0, 709fr) minmax(0, 439fr); column-gap: var(--s13); align-items: start; }
-  .pv > :not(.pv-toc) { grid-column: 1; }
-  .pv-toc { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: calc(var(--nav-height) + var(--s8)); margin-top: 0; }
+  .pv > h1 { grid-column: 1 / -1; }
+  .pv > :not(.pv-toc):not(h1) { grid-column: 1; }
+  .pv-toc { grid-column: 2; grid-row: 2 / span 5; position: sticky; top: calc(var(--nav-height) + var(--s8)); margin-top: 0; margin-bottom: 0; }
 }
 
 /* ---------- about (AboutPage.jsx: draft 1C, 2026-11-19, set as the almanac 2026-11-24; moved here from hall.css) ---------- */
@@ -180,6 +185,7 @@
   /* the big screen split as the home's: the steps on the 439, a hairline between them */
   .ab-screen { grid-template-columns: minmax(0, 1fr) calc((100% - var(--s13)) * 439 / 1148); column-gap: var(--s13); }
   .ab-lead { box-shadow: none; }
+  .ab-lead > .btn--main { width: auto; justify-self: start; }
   .ab-steps { padding-left: var(--s8); box-shadow: inset 1px 0 0 var(--rule); }
   .ab-flow { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ab-flow > li:nth-child(3)::before { content: "→"; }

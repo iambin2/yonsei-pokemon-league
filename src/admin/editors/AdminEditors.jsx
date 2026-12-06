@@ -1,7 +1,7 @@
 import Icon from "../../components/common/Icon.jsx";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { normTeam as normalizeLegacyParty } from "../../services/legacyPartyImages.js";
-import { Dropdown, Modal, Segmented, siteAlert } from "../../components/index.js";
+import { Dropdown, Modal, Segmented } from "../../components/index.js";
 import { CUP_RULES, REGULATIONS } from "../../data/index.js";
 import { getApplicationEventTypeLabel } from "../../services/bracketTeamParticipants.js";
 import { DEFAULT_POINT_TABLE } from "../../services/bracketRankingAwardSnapshot.js";
@@ -19,8 +19,9 @@ import { signInAdmin } from "../../storage.js";
 import { freshRead } from "../../services/readCache.js";
 import Button from "../../components/common/Button.jsx";
 import Field, { FormError } from "../../components/common/Field.jsx";
-import { Cell } from "../../components/common/Board.jsx";
+import { Cell, TabsLine } from "../../components/common/Board.jsx";
 import PickerSheet from "../../components/common/PickerSheet.jsx";
+import { reduced } from "../../components/common/motion.js";
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
@@ -46,8 +47,9 @@ export function ChampionEditor({ item, onClose, onSave, onDelete, normTeam = nor
   // the names the pictures are found by, offered as the operator types (the browser's own list): a name is picked, not guessed
   const [monNames,setMonNames]=useState([]);
   useEffect(()=>{ loadRecordsPokemonDirectory().then(d=>setMonNames([...new Set([...d.values()].map(r=>r.displayName).filter(Boolean))]),()=>{}); },[]);
+  const [nameErr,setNameErr]=useState("");
   const setMon=(i,patch)=>setMons(ms=>ms.map((m,j)=>j===i?{...m,...patch}:m));
-  const submit=()=>{ if(!name.trim()){siteAlert("챔피언 이름을 입력해 주세요.");return;}
+  const submit=()=>{ if(!name.trim()){setNameErr("챔피언 이름을 입력해 주세요.");return;}
     // site_data는 방문할 때마다 통째로 내려받으므로 base64 이미지는 저장하지 않는다. 그림은 이름으로 찾는다.
     const team=mons.filter(m=>m.name.trim()).map(m=>({name:m.name.trim(),img:m.img&&!m.img.startsWith("data:")?m.img:""}));
     onSave({id:item?.id||uid(),gen:gen.trim(),season:parseInt(season)||0,slabel:slabel.trim()||undefined,name:name.trim(),team}); };
@@ -56,7 +58,7 @@ export function ChampionEditor({ item, onClose, onSave, onDelete, normTeam = nor
       <Field label="대수"><input value={gen} onChange={e=>setGen(e.target.value)} placeholder="예: 6대"/></Field>
       <Field label="시즌 번호"><input value={season} onChange={e=>setSeason(e.target.value)} placeholder="예: 6"/></Field>
     </div>
-    <Field label="챔피언 이름"><input value={name} onChange={e=>setName(e.target.value)}/></Field>
+    <Field label="챔피언 이름" error={nameErr}><input value={name} onChange={e=>{setName(e.target.value);if(nameErr)setNameErr("");}}/></Field>
     <Field label="시즌 라벨 (선택)"><input value={slabel} onChange={e=>setSlabel(e.target.value)} placeholder="예: YPL 시즌 2"/></Field>
     <div className="field"><span className="field-label">우승 엔트리</span>
       <div className="ch-grid">{mons.map((m,i)=>{ const img=resolveHallOfFameArtwork(m,artwork)||m.img; return (<div className="ch-slot" key={i}>
@@ -166,18 +168,21 @@ export function TitleItemEditor({ groupKey, item, data, onClose, onSave, onDelet
     }catch{ /* 고를 이름이 적을 뿐, 직접 칠 수 있다 */ } })();
     return ()=>{ on=false; };
   },[]);
+  const [err,setErr]=useState({name:"",look:""});
   const submit=()=>{
     const saved=ownFace?normalizeTitleLook(look):null;
-    if(ownFace&&!saved){ siteAlert("칭호의 색을 하나 이상 골라 주세요."); return; }
+    const nextErr={name:!name.trim()?(partner?"트레이너 이름을 입력해 주세요.":"칭호 이름을 입력해 주세요."):"",look:ownFace&&!saved?"칭호의 색을 하나 이상 골라 주세요.":""};
+    if(nextErr.name||nextErr.look){ setErr(nextErr); return; }
     onSave({id:item?.id||uid(),name:name.trim(),desc:desc.trim()||undefined,holders,...(saved?{look:saved}:{})});
   };
   return (<Modal title={item?"칭호 수정":"칭호 추가"} onClose={onClose}>
-    <Field label={partner?"트레이너":"칭호 이름"}><input value={name} onChange={e=>setName(e.target.value)}/></Field>
+    <Field label={partner?"트레이너":"칭호 이름"} error={err.name}><input value={name} onChange={e=>{setName(e.target.value);if(err.name)setErr(x=>({...x,name:""}));}}/></Field>
     {!partner&&<Field label="설명 (선택)"><input value={desc} onChange={e=>setDesc(e.target.value)}/></Field>}
     <div className="field"><label htmlFor="title-holder">{partner?"파트너 포켓몬":"해당자"}</label>
       <HolderPicker id="title-holder" names={names} value={holders} onChange={setHolders} placeholder={partner?"예: 한카리아스":"예: 정두호"}/></div>
     {isAutoCheckedTitle(groupKey,name.trim())&&<div className="bk-hint fb-reveal">기록 반영 때 조건을 자동으로 확인하는 칭호입니다.</div>}
-    {ownFace&&<TitleLookPicker look={look} onChange={handleLookChange} onSuggest={handleSuggest} pokemonLookup={pokemonLookup}/>}
+    {ownFace&&<TitleLookPicker look={look} onChange={next=>{if(err.look)setErr(x=>({...x,look:""}));handleLookChange(next);}} onSuggest={handleSuggest} pokemonLookup={pokemonLookup}/>}
+    {err.look&&<FormError>{err.look}</FormError>}
     {/* 삭제 is rare: an underlined word at the sheet's end, so the strip stays the one pair 취소 and 저장 (2026-11-24, the owner: a heavy line stood between 삭제 and 취소) */}
     {onDelete&&<div className="ad-cancel"><Button variant="link" onClick={onDelete}>삭제</Button></div>}
     <div className="modal-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" onClick={submit}>저장</Button></div>
@@ -331,16 +336,19 @@ export function AnnEditor({ item, onClose, onSave, onDelete, earlier = [] }) {
   const [form,setForm]=useState(item?.form||{enabled:false,buttonLabel:"참가 신청",fields:[],responses:[]});
   const [linkOpen,setLinkOpen]=useState(!!(item?.link||item?.link2)); // 이미 링크가 있으면 펼친 상태로 시작
   /* 예약 게시와 수정 알림 (2026-11-22): 예약한 공지는 그 시각에 보이고 알림이 간다. 고친 공지는 원할 때만 다시 알린다. */
-  const [publishAt,setPublishAt]=useState(item?.publishAt||""),[renotify,setRenotify]=useState(false);
+  const [tab,setTab]=useState("basic");
+  const [publishAt,setPublishAt]=useState(item?.publishAt||""),[renotify,setRenotify]=useState(false),[formErr,setFormErr]=useState("");
+  const errRef=useRef(null);
   const championsDraft=form?.eventDraft?.eventType==="champions";
   const normalizedEventDraft=form?.enabled?{...(form.eventDraft||{}),eventType:form?.eventDraft?.eventType||"pokecup",division:normalizedAnnouncementDivision(form),isTeamEvent:championsDraft?false:Boolean(form?.eventDraft?.isTeamEvent),battleFormat:form?.eventDraft?.battleFormat||null,competitionFormat:championsDraft?null:(form?.eventDraft?.competitionFormat||null),regulationId:form?.eventDraft?.regulationId||Object.keys(REGULATIONS)[0]||null,cupRuleId:form?.eventDraft?.cupRuleId||"none"}:form?.eventDraft;
   if(form?.enabled&&normalizedEventDraft) normalizedEventDraft.subtitle=normalizedEventDraft.subtitle??eventSubtitleOf(normalizedEventDraft.name,{eventType:normalizedEventDraft.eventType,division:normalizedEventDraft.division==="both"?null:normalizedEventDraft.division,isTeamEvent:normalizedEventDraft.isTeamEvent,battleFormat:normalizedEventDraft.battleFormat});
   return (<Modal title={item?"공지 수정":"공지 작성"} onClose={onClose}>
-    <Field label="날짜"><input value={date} onChange={e=>setDate(e.target.value)} placeholder="2024-05-26"/></Field>
+    <TabsLine value={tab} onChange={setTab} label="공지 편집 항목" options={[["basic","기본 내용"],["form","대회 신청"],["publish","링크와 게시"]]}/>
+    {tab==="basic"&&<><Field label="날짜"><input value={date} onChange={e=>setDate(e.target.value)} placeholder="2024-05-26"/></Field>
     <Field label="제목"><input value={title} onChange={e=>setTitle(e.target.value)}/></Field>
-    <Field label="내용"><textarea value={body} onChange={e=>setBody(e.target.value)} style={{minHeight:"calc(var(--s21) + var(--s13))"}}/></Field>
-    <FormBuilder form={form} setForm={setForm} earlier={earlier.filter(a=>a.id!==item?.id&&a.form?.enabled&&a.form?.eventDraft)}/>
-    <div className={"fold"+(linkOpen?" open":"")}>
+    <Field label="내용"><textarea value={body} onChange={e=>setBody(e.target.value)} style={{minHeight:"calc(var(--s21) + var(--s13))"}}/></Field></>}
+    {tab==="form"&&<FormBuilder form={form} setForm={next=>{setForm(next);if(formErr)setFormErr("");}} earlier={earlier.filter(a=>a.id!==item?.id&&a.form?.enabled&&a.form?.eventDraft)}/>}
+    {tab==="publish"&&<><div className={"fold"+(linkOpen?" open":"")}>
       <button type="button" className="fold-head" onClick={()=>setLinkOpen(v=>!v)}>
         <span className="fold-title">링크 첨부 <span className="fold-note">(구글폼 등 외부 링크, 선택)</span></span>
         {(link||link2)&&!linkOpen&&<span className="fold-badge">{[link,link2].filter(Boolean).length}</span>}
@@ -355,10 +363,11 @@ export function AnnEditor({ item, onClose, onSave, onDelete, earlier = [] }) {
     </div>
     <Field label="게시 예약 (선택)" hint="비워 두면 저장하는 즉시 올라갑니다."><input type="datetime-local" value={publishAt} onChange={e=>setPublishAt(e.target.value)}/></Field>
     <div className="field"><input type="checkbox" checked={pinned} onChange={e=>setPinned(e.target.checked)} id="pin"/><label htmlFor="pin" style={{margin:0}}>상단 고정</label></div>
-    {item&&<div className="field"><input type="checkbox" checked={renotify} onChange={e=>setRenotify(e.target.checked)} id="renotify"/><label htmlFor="renotify" style={{margin:0}}>수정 알림 보내기</label></div>}
+    {item&&<div className="field"><input type="checkbox" checked={renotify} onChange={e=>setRenotify(e.target.checked)} id="renotify"/><label htmlFor="renotify" style={{margin:0}}>수정 알림 보내기</label></div>}</>}
     {/* 삭제 is rare: an underlined word at the sheet's end, so the strip stays the one pair 취소 and 저장 (2026-11-24, the owner: a heavy line stood between 삭제 and 취소) */}
+    {formErr&&<div ref={errRef}><FormError>{formErr}</FormError></div>}
     {onDelete&&<div className="ad-cancel"><Button variant="link" onClick={onDelete}>삭제</Button></div>}
-    <div className="modal-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" onClick={()=>{ const missing=missingAnnouncementTimes(form); if(missing.length){ siteAlert(`${missing.join(", ")}을 입력해 주세요.`); return; } onSave({id:announcementId,date,title:title.trim()||"(제목 없음)",body,pinned,link:link.trim(),linkLabel:linkLabel.trim(),link2:link2.trim(),link2Label:link2Label.trim(),...(publishAt?{publishAt}:{}),form:{...form,eventDraft:normalizedEventDraft}},{renotify}); }}>저장</Button></div>
+    <div className="modal-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" onClick={()=>{ const missing=missingAnnouncementTimes(form); if(missing.length){ setTab("form"); setFormErr(`다음 항목을 입력해 주세요: ${missing.join(", ")}`); requestAnimationFrame(()=>errRef.current?.scrollIntoView({behavior:reduced()?"auto":"smooth",block:"center"})); return; } onSave({id:announcementId,date,title:title.trim()||"(제목 없음)",body,pinned,link:link.trim(),linkLabel:linkLabel.trim(),link2:link2.trim(),link2Label:link2Label.trim(),...(publishAt?{publishAt}:{}),form:{...form,eventDraft:normalizedEventDraft}},{renotify}); }}>저장</Button></div>
   </Modal>);
 }
 export function StandingsEditor({ title, rows, onClose, onSave }) {
@@ -375,7 +384,7 @@ export function StandingsEditor({ title, rows, onClose, onSave }) {
       <input type="number" aria-label="준우승" value={r.ru} onChange={e=>upd(i,"ru",e.target.value)}/>
       <input type="number" aria-label="4강" value={r.top4} onChange={e=>upd(i,"top4",e.target.value)}/>
       <input type="number" aria-label="포인트" value={r.points} onChange={e=>upd(i,"points",e.target.value)}/>
-      <button className="ed-del" onClick={()=>del(i)} title="삭제"><Icon n="x" size={16}/></button>
+      <button type="button" className="ed-del" onClick={()=>del(i)} title="삭제" aria-label="삭제"><Icon n="x" size={16}/></button>
     </div>))}</div>
     <Button variant="second" size="sm" style={{marginTop:"var(--s3)"}} onClick={add}>트레이너 추가</Button>
     <div className="modal-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" onClick={submit}>저장</Button></div>
@@ -427,7 +436,7 @@ export function RoundsEditor({ title, rounds, onClose, onSave, seasons, pointPol
       <label className="ed-auto"><input type="checkbox" checked={autoSort} onChange={e=>setAutoSort(e.target.checked)}/> 저장 시 자동 날짜정렬</label>
     </div>
     <div className="ed-scroll">{list.map((r,i)=>(<div className="ed-round" key={i}>
-      <div className="ed-rtop"><input className="ed-w" value={r.date} onChange={e=>upd(i,"date",e.target.value)} placeholder="날짜 (2025.06)" aria-label="날짜 (2025.06)"/><input className="ed-w" value={r.round} onChange={e=>upd(i,"round",e.target.value)} placeholder="회차" aria-label="회차"/><button className="ed-mv" onClick={()=>moveUp(i)} disabled={i===0} title="위로" aria-label="위로"><Icon n="up" size={16}/></button><button className="ed-mv" onClick={()=>moveDown(i)} disabled={i===list.length-1} title="아래로" aria-label="아래로"><Icon n="down" size={16}/></button><button className="ed-del" onClick={()=>del(i)} title="삭제"><Icon n="x" size={16}/></button></div>
+      <div className="ed-rtop"><input className="ed-w" value={r.date} onChange={e=>upd(i,"date",e.target.value)} placeholder="날짜 (2025.06)" aria-label="날짜 (2025.06)"/><input className="ed-w" value={r.round} onChange={e=>upd(i,"round",e.target.value)} placeholder="회차" aria-label="회차"/><button type="button" className="ed-mv" onClick={()=>moveUp(i)} disabled={i===0} title="위로" aria-label="위로"><Icon n="up" size={16}/></button><button type="button" className="ed-mv" onClick={()=>moveDown(i)} disabled={i===list.length-1} title="아래로" aria-label="아래로"><Icon n="down" size={16}/></button><button type="button" className="ed-del" onClick={()=>del(i)} title="삭제" aria-label="삭제"><Icon n="x" size={16}/></button></div>
       <div style={{display:"flex",gap:"var(--s2)",flexWrap:"wrap"}}>
         <Segmented value={!!r.team} onChange={v=>upd(i,"team",v)} ariaLabel="경기 방식" options={[[false,"개인전"],[true,"팀전"]]}/>
         <Segmented value={!!r.champ} onChange={v=>upd(i,"champ",v)} ariaLabel="형식" options={[[false,"일반"],[true,"챔피언스 시리즈"]]}/>
@@ -442,7 +451,7 @@ export function RoundsEditor({ title, rounds, onClose, onSave, seasons, pointPol
         <div className="ed-team"><span className="ed-rk">준우승 팀</span>
           <input value={r.ru} onChange={e=>upd(i,"ru",e.target.value)} placeholder="팀 이름 (선택)" aria-label="팀 이름 (선택)"/>
           <input value={r.ruM} onChange={e=>upd(i,"ruM",e.target.value)} placeholder="팀원 (쉼표 구분)" aria-label="팀원 (쉼표 구분)"/></div>
-        {r.sfTeams.map((t,k)=>(<div className="ed-team" key={k}><span className="ed-rk">4강 팀 {k+1} <button className="ed-x" onClick={()=>sfDel(i,k)}><Icon n="x" size={16}/></button></span>
+        {r.sfTeams.map((t,k)=>(<div className="ed-team" key={k}><span className="ed-rk">4강 팀 {k+1} <button type="button" className="ed-x" onClick={()=>sfDel(i,k)} aria-label="삭제"><Icon n="x" size={16}/></button></span>
           <input value={t.name} onChange={e=>sfUpd(i,k,"name",e.target.value)} placeholder="팀 이름 (선택)" aria-label="팀 이름 (선택)"/>
           <input value={t.mem} onChange={e=>sfUpd(i,k,"mem",e.target.value)} placeholder="팀원 (쉼표 구분)" aria-label="팀원 (쉼표 구분)"/></div>))}
         <Button variant="second" size="sm" onClick={()=>sfAdd(i)} style={{alignSelf:"flex-start"}}>4강 팀 추가</Button>
