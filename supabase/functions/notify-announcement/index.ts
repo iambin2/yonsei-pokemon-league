@@ -20,14 +20,22 @@ const reply = (status: number, body: unknown) =>
 const TTL: Record<string, number> = { match: 900 };
 const URGENT = new Set(["notice", "match"]);
 
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+let serverPromise: Promise<ApplicationServer> | null = null;
+const getServer = () => (serverPromise ??= (async () => ApplicationServer.new({
+  contactInformation: "https://league.pokeyonsei.com/",
+  vapidKeys: await importVapidKeys(JSON.parse(Deno.env.get("VAPID_KEYS")!)),
+}))().catch(err => { serverPromise = null; throw err; }));
+
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  if (req.method !== "POST") return reply(405, { error: "POST only" });
 
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const body = await req.json().catch(() => ({}));
 
   if (body?.id != null) {
     const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+    if (!token) return reply(403, { error: "forbidden" });
     const { data: { user } } = await db.auth.getUser(token);
     if (user?.app_metadata?.ypl_admin !== true) return reply(403, { error: "forbidden" });
     const id = String(body.id);
@@ -41,12 +49,9 @@ Deno.serve(async req => {
 
   const { data: due, error } = await db.rpc("push_take", { p_sweep: body?.sweep === true });
   if (error) return reply(500, { error: error.message });
-  if (!due.length) return reply(200, { sent: 0, failed: 0, removed: 0 });
+  if (!due?.length) return reply(200, { sent: 0, failed: 0, removed: 0 });
 
-  const server = await ApplicationServer.new({
-    contactInformation: "https://league.pokeyonsei.com/",
-    vapidKeys: await importVapidKeys(JSON.parse(Deno.env.get("VAPID_KEYS")!)),
-  });
+  const server = await getServer();
   type Due = { kind: string; endpoint: string; p256dh: string; auth: string; title: string; body: string; url: string };
   const results = await Promise.allSettled((due as Due[]).map(({ kind, endpoint, p256dh, auth, title, body, url }) =>
     server.subscribe({ endpoint, keys: { p256dh, auth } }).pushTextMessage(JSON.stringify({ title, body, url }), {
@@ -60,7 +65,10 @@ Deno.serve(async req => {
   const gone = [...new Set(failed
     .filter(({ reason }) => reason instanceof PushMessageError && [404, 410].includes(reason.response.status))
     .map(({ endpoint }) => endpoint))];
-  if (gone.length) await db.from("push_subscriptions").delete().in("endpoint", gone);
+  if (gone.length) {
+    const { error: delError } = await db.from("push_subscriptions").delete().in("endpoint", gone);
+    if (delError) console.error(delError);
+  }
 
   return reply(200, { sent: due.length - failed.length, failed: failed.length, removed: gone.length });
 });

@@ -68,7 +68,7 @@ const COMMON_ITEMS = [
   "Darkinium Z", "Steelium Z", "Fairium Z",
 ];
 
-const wtWorker = () => new Worker(new URL("./tournament.worker.js", import.meta.url), { type: "module" });
+const wtWorker = () => new Worker(new URL("./cpu.worker.js", import.meta.url), { type: "module" });
 
 // 배틀 중 상단 양측 기믹 현황 HUD
 export function TournamentGimmickHud({ gimmicks, run }) {
@@ -374,7 +374,7 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
         w.postMessage({ id, type, ...args });
       });
       w.ask = ask;
-      ask("start", {
+      ask("wtStart", {
         p1Name: nextRun.playerName,
         p2Name: foeName,
         p1Team: nextRun.currentSet.p1Team,

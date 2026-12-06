@@ -158,10 +158,16 @@ const APPLY_REFUSAL: Record<string, string> = {
 /* An official battle's winner goes into the bracket the way an operator's pick does: the same calculation
    (bracketWinnerPlan.js) on the bracket as it stands, written by one locked transaction. If the bracket moved meanwhile the
    database answers stale and this reads and plans again. What cannot be applied is kept on the battle for the operators. */
+function withEngine<T>(engine: any, fn: (b: any) => T): T {
+  try { return fn(engine); } finally { try { engine?.destroy?.(); } catch {} }
+}
+
 async function applyResult(battleId: string) {
   try {
     for (let tries = 0; tries < 3; tries++) {
-      const { data: battle } = await db.from("battles").select("*").eq("id", battleId).maybeSingle();
+      const { data: battle } = await db.from("battles")
+        .select("id, kind, applied_at, status, ended_by, source_node_key, winner, p1_entry_id, p2_entry_id, event_id")
+        .eq("id", battleId).maybeSingle();
       if (!battle || battle.kind !== "official" || battle.applied_at || battle.status !== "ended" || battle.ended_by === "void") return;
       const bout = parseBoutKey(battle.source_node_key);
       if (bout) { if (await applyTeamSeries(battle, bout.parent)) return; continue; }
@@ -239,7 +245,7 @@ async function applyTeamSeries(battle: Record<string, any>, parent: string) {
 // version is the public row's version this view is of, so the screen does not ask again when its poll reaches that version.
 /* out: the readout of the engine in that state. A caller that has just run the engine passes its own readout instead of loading the
    state it has just written (one engine load less on every choice; tests/battleEngine.test.mjs holds the two to be the same). */
-function playerView(row: { status: string; winner: string | null; version: number }, secret: { state: object; pending: Record<string, string> }, side: string, out = readout(loadBattle(secret.state))) {
+function playerView(row: { status: string; winner: string | null; version: number }, secret: { state: object; pending: Record<string, string> }, side: string, out = withEngine(loadBattle(secret.state), readout)) {
   return {
     side, version: row.version, status: row.status, turn: out.turn, winner: row.winner ?? out.winner,
     request: row.status === "active" ? out.request[side] : null,
@@ -281,7 +287,7 @@ const drawFor = (daily: string | null | undefined, key: string) => (daily ? seed
 async function nextGame(name: string, wins: number, party: unknown[] | null = null, { foe = null, hard = false, random = serverRandom, seen = [] }: { foe?: Record<string, any> | null; hard?: boolean; random?: () => number; seen?: string[] | null } = {}) {
   const id = newId(), token = newToken();
   const game = streakGame(name, wins, random, party, foe, hard, seen || []);
-  const out = readout(game.engine);
+  const out = withEngine(game.engine, readout);
   return {
     id, token, memory: { wins, cpu: game.memory, ...(seen ? { seen: game.foeSeen } : {}), ...(hard ? { hard: true } : {}) } as StreakMemory,
     args: {
@@ -362,11 +368,6 @@ async function userIdOf(jwt: string) {
   const claims = data?.claims;
   return !error && claims?.role === "authenticated" && claims.sub ? String(claims.sub) : null;
 }
-async function userOf(req: Request) {
-  const user = await userIdOf((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
-  if (!user) refuse(401, "Google 계정으로 로그인해 주세요.");
-  return user!;
-}
 /* 계정에 배틀 기록 (docs/db/account_teams.sql, 2026-11-16): a seat taken by a request signed in with Google (the site sends the
    session's token when it has one, storage.js callFunction) is written on the battle as that account's, so 기록 lists it on any
    device. After the answer, so a seat never waits on it; a token that is the anon key or not a user's is passed over without asking
@@ -390,10 +391,10 @@ function seatAccount(req: Request | undefined, id: string, side: string, user: s
 }
 // A streak game the player gives up or lets run out of time: lost, saved, and a lamp of the run goes out (streakAfter).
 async function endStreakGame(battle: Record<string, any>, secret: Record<string, any>, side: string, endedBy: "forfeit" | "timeout") {
-  const engine = loadBattle(secret.state);
-  forfeit(engine, side);
-  const out = readout(engine);
-  const state = engine.toJSON();
+  const { out, state } = withEngine(loadBattle(secret.state), engine => {
+    forfeit(engine, side);
+    return { out: readout(engine), state: engine.toJSON() };
+  });
   const saved = await save(battle.id, battle.version, {
     p_status: "ended", p_winner: out.winner, p_ended_by: endedBy, p_turn: out.turn, p_spectator_log: out.spectatorLog,
     p_log: out.log, p_input_log: out.inputLog, p_state: state, p_pending: {},
@@ -438,9 +439,10 @@ async function openBattle({ regulation, formatid, name, team, room }: { regulati
 async function seatSecond(battle: Record<string, any>, secret: Record<string, any>, p2: string, team: unknown, token: string) {
   if (p2 === battle.p1_name) refuse(400, "상대와 다른 이름을 입력해 주세요.");
   const sets = checkTeam(battle.format_id, team);
-  const engine = startBattle({ formatid: battle.format_id, p1: { name: battle.p1_name, team: secret.p1_team }, p2: { name: p2, team: sets } });
-  const out = readout(engine);
-  const state = engine.toJSON();
+  const { out, state } = withEngine(startBattle({ formatid: battle.format_id, p1: { name: battle.p1_name, team: secret.p1_team }, p2: { name: p2, team: sets } }), engine => ({
+    out: readout(engine),
+    state: engine.toJSON(),
+  }));
   const saved = await save(battle.id, battle.version, {
     p_status: "active", p_p2_name: p2, p_turn: out.turn, p_spectator_log: out.spectatorLog,
     p_p2_token_hash: await sha256(token), p_state: state, p_pending: {},
@@ -449,6 +451,104 @@ async function seatSecond(battle: Record<string, any>, secret: Record<string, an
   return { token, ...playerView({ status: "active", winner: null, version: battle.version + 1 }, { state, pending: {} }, "p2", out) };
 }
 const readOr = async (id: string) => { try { return await read(id); } catch (e) { if (e instanceof Refusal && e.status === 404) return null; throw e; } };
+
+async function rematchSeat({ id, token, team }: Record<string, any>, again = false): Promise<unknown> {
+  const { battle, secret } = await read(String(id));
+  const side = await seat(secret, token);
+  if (battle.kind !== "friendly") refuse(409, "친선 배틀만 다시 할 수 있습니다.");
+  if (battle.status !== "ended") refuse(409, "끝난 배틀만 다시 할 수 있습니다.");
+  const { data: row, error } = await db.from("battles").select("regulation, p2_name, rematch_id").eq("id", battle.id).maybeSingle();
+  if (error || !row) refuse(503, "다시하기를 아직 쓸 수 없습니다.");
+  const mine = side === "p1" ? battle.p1_name : row.p2_name;
+  const next = row.rematch_id ? await readOr(row.rematch_id) : null;
+  if (next && next.battle.status === "waiting" && next.battle.p1_name !== mine) {
+    const fresh = newToken();
+    const view = await withRetry(async () => {
+      const now = await read(row.rematch_id);
+      if (now.battle.status !== "waiting") refuse(409, "다시하기 배틀이 이미 시작되었습니다.");
+      return seatSecond(now.battle, now.secret, mine, team, fresh);
+    });
+    return { id: row.rematch_id, side: "p2", joined: true, ...view };
+  }
+  // the one this player opened is still waiting, or already being played: the screen goes to it
+  if (next && next.battle.p1_name === mine && next.battle.status !== "ended") return { id: row.rematch_id, side: "p1", mine: true };
+  const made = await openBattle({ regulation: row.regulation, formatid: battle.format_id, name: mine, team, room: "code" });
+  if (await rpc("battle_set_rematch", { p_id: battle.id, p_rematch: made.id, p_expected: row.rematch_id ?? null })) { signal(battle.id, null); return made; }
+  // the other asked in the same moment and was written first: ours goes, and theirs is taken
+  await rpc("battle_cancel", { p_id: made.id });
+  if (again) refuse(409, "다른 요청과 겹쳤습니다. 다시 시도해 주세요.");
+  return rematchSeat({ id, token, team }, true);
+}
+
+async function officialSeat({ eventId, nodeKey, side, pin, player }: Record<string, any>) {
+  // a team bout (src/services/teamBouts.js): the member names themselves, and the seat is theirs, not their team's
+  const bout = parseBoutKey(nodeKey);
+  if (bout && !/^[0-9a-f-]{36}$/i.test(String(player ?? ""))) refuse(403, SEAT_REFUSAL.not_player[1]);
+  const seatInfo = bout
+    ? await rpc("battle_team_seat", {
+      p_event_id: String(eventId ?? ""), p_bout_key: String(nodeKey ?? ""), p_side: String(side ?? ""), p_player_id: String(player ?? ""), p_pin: String(pin ?? ""),
+    })
+    : await rpc("battle_official_seat", {
+      p_event_id: String(eventId ?? ""), p_source_node_key: String(nodeKey ?? ""), p_side: String(side ?? ""), p_pin: String(pin ?? ""),
+    });
+  if (seatInfo?.status !== "ok") {
+    const [status, message] = SEAT_REFUSAL[seatInfo?.status] || [500, "잠시 뒤 다시 시도해 주세요."];
+    refuse(status, message);
+  }
+  // an event played in Pokémon Champions (the default) has no site battles: its results are entered by the operators
+  const { data: event } = await db.schema("ypl_schema_validation").from("events").select("competition_settings").eq("id", String(eventId)).maybeSingle();
+  const matchPlay = event?.competition_settings?.matchPlay;
+  if (matchPlay !== "site" && matchPlay !== "random") refuse(409, "이 대회는 포켓몬 챔피언스로 경기를 치릅니다. 결과는 운영진이 대진표에 넣습니다.");
+  let formatid = "";
+  try { formatid = formatId(seatInfo.regulation, seatInfo.battleFormat); } catch { refuse(409, "이 대회의 규정은 사이트 배틀이 아직 지원하지 않습니다."); }
+  // a random battle event plays a random party drawn for this seat; otherwise the latest official party
+  const team = checkTeam(formatid, matchPlay === "random" ? "random" : officialTeam(seatInfo.team));
+  const token = newToken();
+  const hash = await sha256(token);
+  return withRetry(async () => {
+    const { data: open } = await db.from("battles")
+      .select("id, version, status, format_id, p1_name, p1_entry_id, p2_entry_id, p1_player_id, p2_player_id")
+      .eq("event_id", String(eventId)).eq("source_node_key", String(nodeKey)).in("status", ["waiting", "active"]).maybeSingle();
+    if (!open) {
+      const id = newId();
+      const { error } = await db.rpc("battle_create_official", {
+        p_id: id, p_regulation: seatInfo.regulation, p_format_id: formatid, p_engine: ENGINE, p_p1_name: seatInfo.registrationName,
+        p_p1_token_hash: hash, p_p1_team: team, p_event_id: String(eventId), p_source_node_key: String(nodeKey),
+        p_p1_entry_id: seatInfo.entryId, p_p1_player_id: seatInfo.playerId,
+      });
+      if (error?.code === "23505") return undefined; // the other player opened it a moment earlier: read again
+      if (error) throw error;
+      // the opponent's 내 경기 alert: the new room's trigger queued it (docs/db/push_kinds.sql), the sender sends it now (docs/PUSH.md)
+      later(fetch(`${URL_BASE}/functions/v1/notify-announcement`, {
+        method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" }, body: "{}",
+      }));
+      return { id, token, side: "p1" };
+    }
+    const mine = open.p1_entry_id === seatInfo.entryId ? "p1" : open.p2_entry_id === seatInfo.entryId ? "p2" : null;
+    // in a team bout the side is the team's: only the member who sat there may take it again
+    if (mine && bout && open[`${mine}_player_id`] !== seatInfo.playerId) refuse(409, "이 판의 자리에는 같은 팀의 다른 선수가 먼저 앉았습니다.");
+    if (mine) {
+      await rpc("battle_set_seat", { p_id: open.id, p_side: mine, p_entry_id: null, p_player_id: null, p_token_hash: hash });
+      return { id: open.id, token, side: mine };
+    }
+    if (open.status !== "waiting") refuse(409, "이미 진행 중인 배틀입니다.");
+    const { data: secret, error: secretError } = await db.from("battle_secrets").select("p1_team").eq("battle_id", open.id).maybeSingle();
+    if (secretError) throw secretError;
+    if (!secret) return undefined;
+    const { out, state } = withEngine(startBattle({ formatid: open.format_id, p1: { name: open.p1_name, team: secret.p1_team }, p2: { name: seatInfo.registrationName, team } }), engine => ({
+      out: readout(engine),
+      state: engine.toJSON(),
+    }));
+    // the start, the second entry and the engine state go in together, so a failure never leaves a battle nobody can enter
+    const saved = await rpc("battle_start_official", {
+      p_id: open.id, p_version: open.version, p_p2_name: seatInfo.registrationName, p_turn: out.turn, p_spectator_log: out.spectatorLog,
+      p_p2_token_hash: hash, p_state: state, p_p2_entry_id: seatInfo.entryId, p_p2_player_id: seatInfo.playerId,
+    });
+    if (saved !== true) return undefined;
+    signal(open.id, open.version + 1, true);
+    return { id: open.id, token, side: "p2" };
+  });
+}
 
 const actions: Record<string, (body: Record<string, any>, again?: boolean, req?: Request) => Promise<unknown>> = {
   async create({ regulation, battleFormat, inverse, name, team, room }, _again, req) {
@@ -465,7 +565,7 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
      loads the battle's engine state, and answers nothing. */
   async warm({ id }) {
     const found = id ? await readOr(String(id)) : null;
-    if (found?.secret?.state) readout(loadBattle(found.secret.state));
+    if (found?.secret?.state) withEngine(loadBattle(found.secret.state), readout);
     return {};
   },
 
@@ -499,36 +599,9 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
      the other, asking next, sits down in it and it starts. Each plays under the name they played under; the party is the one they
      send, and a random party is drawn again. A rematch that was cancelled, or has already been played, is replaced by a new one. */
   async rematch(body, again = false, req) {
-    const next = await actions.rematchSeat(body, again, req) as Record<string, any>;
+    const next = await rematchSeat(body, again) as Record<string, any>;
     if (next?.token) seatAccount(req, next.id, next.side);
     return next;
-  },
-  async rematchSeat({ id, token, team }, again = false) {
-    const { battle, secret } = await read(String(id));
-    const side = await seat(secret, token);
-    if (battle.kind !== "friendly") refuse(409, "친선 배틀만 다시 할 수 있습니다.");
-    if (battle.status !== "ended") refuse(409, "끝난 배틀만 다시 할 수 있습니다.");
-    const { data: row, error } = await db.from("battles").select("regulation, p2_name, rematch_id").eq("id", battle.id).maybeSingle();
-    if (error || !row) refuse(503, "다시하기를 아직 쓸 수 없습니다.");
-    const mine = side === "p1" ? battle.p1_name : row.p2_name;
-    const next = row.rematch_id ? await readOr(row.rematch_id) : null;
-    if (next && next.battle.status === "waiting" && next.battle.p1_name !== mine) {
-      const fresh = newToken();
-      const view = await withRetry(async () => {
-        const now = await read(row.rematch_id);
-        if (now.battle.status !== "waiting") refuse(409, "다시하기 배틀이 이미 시작되었습니다.");
-        return seatSecond(now.battle, now.secret, mine, team, fresh);
-      });
-      return { id: row.rematch_id, side: "p2", joined: true, ...view };
-    }
-    // the one this player opened is still waiting, or already being played: the screen goes to it
-    if (next && next.battle.p1_name === mine && next.battle.status !== "ended") return { id: row.rematch_id, side: "p1", mine: true };
-    const made = await openBattle({ regulation: row.regulation, formatid: battle.format_id, name: mine, team, room: "code" });
-    if (await rpc("battle_set_rematch", { p_id: battle.id, p_rematch: made.id, p_expected: row.rematch_id ?? null })) { signal(battle.id, null); return made; }
-    // the other asked in the same moment and was written first: ours goes, and theirs is taken
-    await rpc("battle_cancel", { p_id: made.id });
-    if (again) refuse(409, "다른 요청과 겹쳤습니다. 다시 시도해 주세요.");
-    return actions.rematchSeat({ id, token, team }, true);
   },
 
   async view({ id, token }) {
@@ -547,21 +620,24 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
       const streak = battle.kind === "streak";
       // the player's clock ran out (by this server's clock): the game is lost on time, as the room battles' clock rules
       if (streak && Date.now() > Date.parse(battle.deadline_at ?? "") + 1000) return endStreakGame(battle, secret, side, "timeout");
-      const engine = loadBattle(secret.state);
-      const result = choose(engine, secret.pending, side, String(choice ?? ""), rq == null ? undefined : String(rq));
-      if (result.stale) refuse(409, "선택할 차례가 바뀌었습니다. 새 선택지에서 다시 골라 주세요.");
-      if (!result.ok) refuse(400, "고를 수 없는 선택입니다.", { reason: result.error });
-      if (!result.committed) {
+      const memory = secret.cpu_memory as StreakMemory | null;
+      const computed = withEngine(loadBattle(secret.state), engine => {
+        const result = choose(engine, secret.pending, side, String(choice ?? ""), rq == null ? undefined : String(rq));
+        if (result.stale) refuse(409, "선택할 차례가 바뀌었습니다. 새 선택지에서 다시 골라 주세요.");
+        if (!result.ok) refuse(400, "고를 수 없는 선택입니다.", { reason: result.error });
+        if (!result.committed) return { committed: false as const };
+        const turn = streak ? computerTurns(engine, memory?.wins ?? 0, memory?.cpu, serverRandom, Boolean(memory?.hard)) : null;
+        const out = readout(engine);
+        const state = turn?.state ?? engine.toJSON();
+        const pending = turn?.pending ?? {};
+        return { committed: true as const, turn, out, state, pending };
+      });
+      if (!computed.committed) {
         const pending = { ...secret.pending, [side]: String(choice) };
         if (!(await save(battle.id, battle.version, { p_pending: pending }))) return undefined;
         return playerView({ ...battle, version: battle.version + 1 }, { state: secret.state, pending }, side);
       }
-      // a streak game: the computer answers here (streakEngine.mjs), its choice waiting as p2's pending one
-      const memory = secret.cpu_memory as StreakMemory | null;
-      const turn = streak ? computerTurns(engine, memory?.wins ?? 0, memory?.cpu, serverRandom, Boolean(memory?.hard)) : null;
-      const out = readout(engine);
-      const state = turn?.state ?? engine.toJSON();
-      const pending = turn?.pending ?? {};
+      const { turn, out, state, pending } = computed;
       const ended = out.ended ? { p_status: "ended", p_winner: out.winner, p_ended_by: "battle", p_log: out.log, p_input_log: out.inputLog } : {};
       if (!(await save(battle.id, battle.version, { p_turn: out.turn, p_spectator_log: out.spectatorLog, p_state: state, p_pending: pending, ...ended }))) return undefined;
       // the bracket line is written after the answer: the ended screen reads applied_at (or apply_error) when it comes, as it always has
@@ -582,10 +658,10 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
       const side = await seat(secret, token);
       if (battle.status !== "active") refuse(409, "진행 중인 배틀이 아닙니다.");
       if (battle.kind === "streak") return endStreakGame(battle, secret, side, "forfeit");
-      const engine = loadBattle(secret.state);
-      forfeit(engine, side);
-      const out = readout(engine);
-      const state = engine.toJSON();
+      const { out, state } = withEngine(loadBattle(secret.state), engine => {
+        forfeit(engine, side);
+        return { out: readout(engine), state: engine.toJSON() };
+      });
       const saved = await save(battle.id, battle.version, {
         p_status: "ended", p_winner: out.winner, p_ended_by: "forfeit", p_turn: out.turn, p_spectator_log: out.spectatorLog,
         p_log: out.log, p_input_log: out.inputLog, p_state: state, p_pending: {},
@@ -806,9 +882,10 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
     if (!/^[0-9a-f]{64}$/.test(key)) refuse(404, "리플레이를 찾을 수 없습니다.");
     const { data } = await db.from("cpu_battles").select("format_id, winner, ended_by, turns, input_log, created_at").eq("id", key).maybeSingle();
     if (!data) refuse(404, "리플레이를 찾을 수 없습니다.");
-    const battle = replay(data.input_log);
-    return { row: { id: key, kind: "cpu", status: "ended", format_id: data.format_id, winner: data.winner, ended_by: data.ended_by, turn: data.turns,
-      p1_name: battle.p1.name, p2_name: CPU_NAME, spectator_log: readout(battle).spectatorLog, created_at: data.created_at, updated_at: data.created_at } };
+    return withEngine(replay(data.input_log), battle => ({
+      row: { id: key, kind: "cpu", status: "ended", format_id: data.format_id, winner: data.winner, ended_by: data.ended_by, turn: data.turns,
+        p1_name: battle.p1.name, p2_name: CPU_NAME, spectator_log: readout(battle).spectatorLog, created_at: data.created_at, updated_at: data.created_at },
+    }));
   },
 
   /* ---------- the clock (docs/db/battle_timer.sql; DESIGN.md "Battle", The clock) ----------
@@ -820,18 +897,16 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
       const { battle, secret } = await read(String(id));
       const side = await seat(secret, token);
       if (battle.status !== "active") refuse(409, "진행 중인 배틀이 아닙니다.");
-      // read on its own, so the function still runs before battle_timer.sql adds the column (there is no deadline to pass then)
-      const { data: clock } = await db.from("battles").select("deadline_at").eq("id", battle.id).maybeSingle();
-      const deadline = Date.parse(clock?.deadline_at ?? "");
+      const deadline = Date.parse(battle.deadline_at ?? "");
       if (!Number.isFinite(deadline) || Date.now() < deadline + 1000) refuse(409, "아직 시간이 남았습니다.");
       const late = side === "p1" ? "p2" : "p1";
-      const engine = loadBattle(secret.state);
-      const { request } = readout(engine);
-      const owes = (s: string) => Boolean(request[s] && !request[s].wait && !secret.pending?.[s]);
-      if (!owes(late) || owes(side)) refuse(409, "시간이 다 된 쪽이 없습니다.");
-      forfeit(engine, late);
-      const out = readout(engine);
-      const state = engine.toJSON();
+      const { out, state } = withEngine(loadBattle(secret.state), engine => {
+        const { request } = readout(engine);
+        const owes = (s: string) => Boolean(request[s] && !request[s].wait && !secret.pending?.[s]);
+        if (!owes(late) || owes(side)) refuse(409, "시간이 다 된 쪽이 없습니다.");
+        forfeit(engine, late);
+        return { out: readout(engine), state: engine.toJSON() };
+      });
       const saved = await save(battle.id, battle.version, {
         p_status: "ended", p_winner: out.winner, p_ended_by: "timeout", p_turn: out.turn, p_spectator_log: out.spectatorLog,
         p_log: out.log, p_input_log: out.inputLog, p_state: state, p_pending: {},
@@ -858,73 +933,9 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
      latest official party. The first one in opens the battle, the second starts it. The same player again (another phone)
      gets a new token for the same seat. */
   async official(body, _again, req) {
-    const seated = await actions.officialSeat(body) as Record<string, any>;
+    const seated = await officialSeat(body) as Record<string, any>;
     seatAccount(req, seated.id, seated.side);
     return seated;
-  },
-  async officialSeat({ eventId, nodeKey, side, pin, player }) {
-    // a team bout (src/services/teamBouts.js): the member names themselves, and the seat is theirs, not their team's
-    const bout = parseBoutKey(nodeKey);
-    if (bout && !/^[0-9a-f-]{36}$/i.test(String(player ?? ""))) refuse(403, SEAT_REFUSAL.not_player[1]);
-    const seatInfo = bout
-      ? await rpc("battle_team_seat", {
-        p_event_id: String(eventId ?? ""), p_bout_key: String(nodeKey ?? ""), p_side: String(side ?? ""), p_player_id: String(player ?? ""), p_pin: String(pin ?? ""),
-      })
-      : await rpc("battle_official_seat", {
-        p_event_id: String(eventId ?? ""), p_source_node_key: String(nodeKey ?? ""), p_side: String(side ?? ""), p_pin: String(pin ?? ""),
-      });
-    if (seatInfo?.status !== "ok") {
-      const [status, message] = SEAT_REFUSAL[seatInfo?.status] || [500, "잠시 뒤 다시 시도해 주세요."];
-      refuse(status, message);
-    }
-    // an event played in Pokémon Champions (the default) has no site battles: its results are entered by the operators
-    const { data: event } = await db.schema("ypl_schema_validation").from("events").select("competition_settings").eq("id", String(eventId)).maybeSingle();
-    const matchPlay = event?.competition_settings?.matchPlay;
-    if (matchPlay !== "site" && matchPlay !== "random") refuse(409, "이 대회는 포켓몬 챔피언스로 경기를 치릅니다. 결과는 운영진이 대진표에 넣습니다.");
-    let formatid = "";
-    try { formatid = formatId(seatInfo.regulation, seatInfo.battleFormat); } catch { refuse(409, "이 대회의 규정은 사이트 배틀이 아직 지원하지 않습니다."); }
-    // a random battle event plays a random party drawn for this seat; otherwise the latest official party
-    const team = checkTeam(formatid, matchPlay === "random" ? "random" : officialTeam(seatInfo.team));
-    const token = newToken();
-    const hash = await sha256(token);
-    return withRetry(async () => {
-      const { data: open } = await db.from("battles").select("*")
-        .eq("event_id", String(eventId)).eq("source_node_key", String(nodeKey)).in("status", ["waiting", "active"]).maybeSingle();
-      if (!open) {
-        const id = newId();
-        const { error } = await db.rpc("battle_create_official", {
-          p_id: id, p_regulation: seatInfo.regulation, p_format_id: formatid, p_engine: ENGINE, p_p1_name: seatInfo.registrationName,
-          p_p1_token_hash: hash, p_p1_team: team, p_event_id: String(eventId), p_source_node_key: String(nodeKey),
-          p_p1_entry_id: seatInfo.entryId, p_p1_player_id: seatInfo.playerId,
-        });
-        if (error?.code === "23505") return undefined; // the other player opened it a moment earlier: read again
-        if (error) throw error;
-        // the opponent's 내 경기 alert: the new room's trigger queued it (docs/db/push_kinds.sql), the sender sends it now (docs/PUSH.md)
-        later(fetch(`${URL_BASE}/functions/v1/notify-announcement`, {
-          method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" }, body: "{}",
-        }));
-        return { id, token, side: "p1" };
-      }
-      const mine = open.p1_entry_id === seatInfo.entryId ? "p1" : open.p2_entry_id === seatInfo.entryId ? "p2" : null;
-      // in a team bout the side is the team's: only the member who sat there may take it again
-      if (mine && bout && open[`${mine}_player_id`] !== seatInfo.playerId) refuse(409, "이 판의 자리에는 같은 팀의 다른 선수가 먼저 앉았습니다.");
-      if (mine) {
-        await rpc("battle_set_seat", { p_id: open.id, p_side: mine, p_entry_id: null, p_player_id: null, p_token_hash: hash });
-        return { id: open.id, token, side: mine };
-      }
-      if (open.status !== "waiting") refuse(409, "이미 진행 중인 배틀입니다.");
-      const { data: secret } = await db.from("battle_secrets").select("*").eq("battle_id", open.id).maybeSingle();
-      const engine = startBattle({ formatid: open.format_id, p1: { name: open.p1_name, team: secret.p1_team }, p2: { name: seatInfo.registrationName, team } });
-      const out = readout(engine);
-      // the start, the second entry and the engine state go in together, so a failure never leaves a battle nobody can enter
-      const saved = await rpc("battle_start_official", {
-        p_id: open.id, p_version: open.version, p_p2_name: seatInfo.registrationName, p_turn: out.turn, p_spectator_log: out.spectatorLog,
-        p_p2_token_hash: hash, p_state: engine.toJSON(), p_p2_entry_id: seatInfo.entryId, p_p2_player_id: seatInfo.playerId,
-      });
-      if (saved !== true) return undefined;
-      signal(open.id, open.version + 1, true);
-      return { id: open.id, token, side: "p2" };
-    });
   },
 };
 
@@ -934,7 +945,8 @@ Deno.serve(async req => {
   const started = performance.now(), cold = served++ === 0;
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return reply(400, { error: "요청을 읽지 못했습니다." }); }
-  const action = actions[String(body?.action)];
+  const actionName = String(body?.action ?? "");
+  const action = Object.hasOwn(actions, actionName) ? actions[actionName] : undefined;
   if (!action) return reply(400, { error: "알 수 없는 요청입니다." });
   const tally: Spent = { db: 0, dbN: 0, auth: 0, authN: 0 };
   const res = await spent.run(tally, async () => {

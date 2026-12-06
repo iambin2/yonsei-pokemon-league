@@ -30,14 +30,14 @@ from fontTools.varLib import instancer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = {400: "4Regular", 600: "6SemiBold", 700: "7Bold"}
-SOURCE_DIR = os.path.join(ROOT, "public/fonts/freesentation")
-OUT_DIR = os.path.join(SOURCE_DIR, "slices")
+SOURCE_DIR = os.path.join(ROOT, "scripts/font-sources/freesentation")
+OUT_DIR = os.path.join(ROOT, "public/fonts/freesentation/slices")
 TOKENS = os.path.join(ROOT, "src/styles/tokens.css")
 INDEX = os.path.join(ROOT, "index.html")
 PRELOAD = (400, 600, 700)  # body, labels and headlines: the first screen shows all three
 HANGUL = range(0xAC00, 0xD7A4)
 PUNCTUATION = (range(0x3000, 0x3100), range(0xFF00, 0xFFF0))
-JA_SOURCE = os.path.join(ROOT, "public/fonts/noto-sans-jp/NotoSansJP-wght.woff2")
+JA_SOURCE = os.path.join(ROOT, "scripts/font-sources/noto-sans-jp/NotoSansJP-wght.woff2")
 JA_OUT = os.path.join(ROOT, "public/fonts/noto-sans-jp/slices")
 JA_PRELOAD = (400, 600)  # body and labels; a 700 title waits for its file like any rest slice
 JA_CHUNK = 1000  # ideographs per rest file
