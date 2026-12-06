@@ -534,12 +534,14 @@ function wholeChoices(state, side, rows, width, slotWidth) {
 
 /* ---------- playing a pair of choices and one more greedy turn ---------- */
 // the one more turn both sides play in a simulation: each place's move worth the most by the heuristic, never a switch
-function greedy(state, side) {
+function greedy(state, side, guard = true) {
   const doubles = isDoubles(state);
   const rows = requestRows(state, side);
   let mega = false;
   return rows.active.map((active, i) => {
-    const options = slotChoices(state, side, i, active, rows.mons, doubles).filter(o => o.to == null);
+    const all = slotChoices(state, side, i, active, rows.mons, doubles).filter(o => o.to == null);
+    const attacks = guard ? all : all.filter(o => !o.move || !state.dex.moves.get(o.move).stallingMove);
+    const options = attacks.length ? attacks : all;
     let best = options[0], bestScore = -1;
     for (const o of options) { const score = prior(state, side, i, o, doubles); if (score > bestScore) { bestScore = score; best = o; } }
     let choice = best?.choice || "move 1";
@@ -620,7 +622,8 @@ function idle(state, side, choice, seed) {
   const s = calcOn(revive(strip(state), seed));
   const foe = other(side);
   if (!s.choose(side, choice)) return false;
-  if (owes(s, foe) && !s.choose(foe, greedy(s, foe))) return false;
+  // the foe attacks: behind its Protect every move reads as blocked, and Shadow Ball into a Normal type passed as doing something
+  if (owes(s, foe) && !s.choose(foe, greedy(s, foe, false))) return false;
   let tags = null;
   const done = () => tags?.length > 0 && tags.every(t => NOTHING.has(t)) && tags.some(t => t !== "-hint");
   for (const line of s.log) {

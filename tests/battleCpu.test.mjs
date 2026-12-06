@@ -109,7 +109,7 @@ test("the computer never plays a move that does nothing to what stands in front 
         const req = battle[side].activeRequest;
         if (!req || req.wait || battle[side].isChoiceDone()) continue;
         let choice;
-        if (side === "p1") choice = req.forceSwitch ? quickChoice(battle, side) : battle.p1.active[0].species.name === "Alakazam" ? (req.side.pokemon[1].condition.endsWith(" fnt") ? "move 1" : "switch 2") : battle.p1.active[0].species.isMega ? "move 1" : "move 1 mega";
+        if (side === "p1") choice = req.forceSwitch ? quickChoice(battle, side) : battle.p1.active[0].species.name === "Alakazam" ? (req.side.pokemon[1].condition.endsWith(" fnt") ? "move 1" : "switch 2") : `move ${req.active[0].moves.findIndex(m => !m.disabled) + 1}${battle.p1.active[0].species.isMega ? "" : " mega"}`;
         else {
           choice = cpu.decide(battle, side);
           const mon = battle.p2.active[0], move = /^move (\d)/.exec(choice);

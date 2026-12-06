@@ -2,7 +2,7 @@ name: Watch and auto-rollover regulation
 
 # Checks Pokémon Showdown daily for a new Champions regulation (e.g. M-E).
 # When detected, runs the full rollover pipeline:
-#   1. Upgrades @pkmn/sim & @pkmn/mods if a newer version is on npm
+#   1. Moves the battle engine to the newest @pkmn/sim & @pkmn/mods (scripts/update-battle-engine.mjs)
 #   2. Refreshes Showdown/PokeAPI data, Korean battle info, Korean item/move/Mega Stone names, and move-fx animations
 #   3. Updates src/data/regulations.json with exact live Champions learnsets
 #   4. Generates role-aware sample sets for new Pokémon and upgrades existing sets for newly unlocked items/Megas
@@ -100,7 +100,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
-          git add package.json package-lock.json src/data/ scripts/move-anims.mjs public/sprites/ public/cries/ src/pages/battle/cryLevels.js
+          git add package.json package-lock.json src/data/ scripts/move-anims.mjs scripts/build-battle-text.mjs supabase/functions/battle/engine.mjs public/sprites/ public/cries/ src/pages/battle/cryLevels.js
           git commit -m "chore(data): 레귤레이션 ${NEXT_SHORT} 자동 전환 및 데이터 갱신" -m "문제 인식: Showdown에 새 포켓몬 챔피언스 레귤레이션 ${NEXT_SHORT}가 출시되었습니다." -m "사고 과정: detect-regulation과 auto-rollover-regulation으로 포켓몬 풀, 도구, live 기술폭, 한글 매핑, 신규 및 기존 샘플, 제로 베이스 도전의 탑 6티어, 미디어 자산과 배틀 엔진을 갱신하고 전체 테스트와 빌드를 통과했습니다." -m "기획 방향성: 새 레귤레이션 전환 시 수동 개입 없이 사이트와 배틀 함수가 일관되게 최신 규정을 반영합니다." -m "프롬프트 (사용자 지시): 새 레귤레이션 전환 자동 감지, 제로 베이스 티어 재설계 및 자동 배포 워크플로 실행"
           git push --force origin "$BRANCH"
           PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"

@@ -1,7 +1,7 @@
 // The battle engine: Pokémon Showdown's simulator as @pkmn/sim packages it (MIT), with no database and no I/O.
 // The battle function runs it bundled (npm run build:battle); tests/battleEngine.test.mjs runs this source in Node.
 // Every ruling is Showdown's. This file only picks the format, carries choices in and reads the logs out.
-import { Battle, Dex, TeamValidator, Teams, extractChannelMessages, toID } from "@pkmn/sim";
+import { Battle, Dex, Side, TeamValidator, Teams, extractChannelMessages, toID } from "@pkmn/sim";
 import * as champions from "@pkmn/mods/champions";
 import * as championsregmb from "@pkmn/mods/championsregmb";
 import { requestKey } from "../../../src/services/battleLog.js";
@@ -12,12 +12,31 @@ import { FOUR_GIMMICKS_FORMAT_ID, attachFourGimmicksRules, filterGimmickRequest,
 export { requestKey, FOUR_GIMMICKS_FORMAT_ID, getGimmickStatus };
 
 // Pinned in package.json; the deployed function runs the bundle scripts/build-battle-engine.mjs makes of this file. A battle keeps the engine it was played on, so its log can be replayed on it.
-export const ENGINE = "@pkmn/sim@0.11.0 (smogon/pokemon-showdown)";
+export const ENGINE = "@pkmn/sim@0.11.2 (smogon/pokemon-showdown)";
 
 const MOD_DEX = {
   champions: Dex.mod("champions", champions),
   championsregmb: Dex.mod("championsregmb", championsregmb),
 };
+
+// Since 0.11.2 (smogon/pokemon-showdown e5d26285) the input log writes "move 2" as "move solarbeam". For a locked move
+// (a charging Solar Beam) Showdown takes the number with no target but asks the name for one, so a doubles log stopped
+// replaying. A locked move named is read as its number, as it was chosen.
+// ponytail: drop once Showdown reads a locked move's name like its number (tests/battleEngine.test.mjs replay test).
+const chooseMove = Side.prototype.chooseMove;
+Side.prototype.chooseMove = function (moveText, targetLoc, event) {
+  const pokemon = this.requestState === "move" && this.active[this.getChoiceIndex()];
+  if (pokemon && typeof moveText === "string" && !/^\d+$/.test(moveText) && (pokemon.getLockedMove() || pokemon.getSemiLockedMove())) {
+    const slot = pokemon.getMoveRequestData().moves.findIndex(m => m.id === toID(moveText) && !m.target);
+    if (slot >= 0) moveText = String(slot + 1);
+  }
+  return chooseMove.call(this, moveText, targetLoc, event);
+};
+
+// @pkmn/mods 0.11.2 dropped M-B's singles format from championsregmb; it stays as 0.11.0 defined it, so M-B singles still plays.
+if (!MOD_DEX.championsregmb.formats.get("gen9championsbssregmb").exists) {
+  MOD_DEX.championsregmb.formats.extend([{ id: "gen9championsbssregmb", name: "[Gen 9 Champions] BSS Reg M-B", mod: "championsregmb", searchShow: false, bestOfDefault: true, ruleset: ["Flat Rules", "VGC Timer"] }]);
+}
 
 // If @pkmn/mods/champions lags behind a newly launched Showdown regulation (e.g. M-D before 0.11.1),
 // register its legal species/items and formats from regulations.json on top of the champions Dex.

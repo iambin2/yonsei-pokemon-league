@@ -1,6 +1,7 @@
 name: Refresh Champions data
 
-# Rebuilds src/data/champions-data.json from Showdown and PokeAPI once a week
+# Rebuilds src/data/champions-data.json from Showdown and PokeAPI once a week, and moves the battle engine
+# to the newest @pkmn/sim so its rulings never lag the data (scripts/update-battle-engine.mjs),
 # and opens a pull request only when the data changed. A failed download or a
 # failed validation fails the run; nothing is merged without review.
 on:
@@ -29,6 +30,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Move the battle engine to the newest @pkmn/sim
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/update-battle-engine.mjs
       - run: npm run data:champions
       - run: npm run data:battle-info
       - run: npm run data:fill-samples
@@ -36,7 +41,7 @@ jobs:
       - name: Check for changes
         id: diff
         run: |
-          if git diff --quiet -- src/data/champions-data.json src/data/records-pokemon.json src/data/battle-info-ko.json src/data/random-sets.json; then
+          if git diff --quiet -- src/data/champions-data.json src/data/records-pokemon.json src/data/battle-info-ko.json src/data/random-sets.json src/data/battle-text-ko.json src/data/battle-text-en.json src/data/battle-text-ja.json src/data/battle-info-en.json package.json package-lock.json scripts/build-battle-text.mjs supabase/functions/battle/engine.mjs; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Champions data is already up to date."
           else
@@ -55,12 +60,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
-          git commit -m "chore(data): refresh Champions data, Korean battle info, and missing samples" -- src/data/champions-data.json src/data/records-pokemon.json src/data/battle-info-ko.json src/data/random-sets.json
+          git commit -m "chore(data): refresh Champions data, battle engine, Korean battle info, and missing samples" -- src/data/champions-data.json src/data/records-pokemon.json src/data/battle-info-ko.json src/data/random-sets.json src/data/battle-text-ko.json src/data/battle-text-en.json src/data/battle-text-ja.json src/data/battle-info-en.json package.json package-lock.json scripts/build-battle-text.mjs supabase/functions/battle/engine.mjs
           git push --force origin "$BRANCH"
           if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = "0" ]; then
             gh pr create --base main --head "$BRANCH" \
               --title "chore(data): refresh Champions data" \
-              --body "The weekly refresh updated Showdown/PokeAPI data, Korean battle info, and any missing fallback sample sets, and npm test passed. Merging deploys the site and battle function."
+              --body "The weekly refresh updated the battle engine (@pkmn/sim) when a newer one was out, Showdown/PokeAPI data, Korean battle info, and any missing fallback sample sets, and npm test passed. Merging deploys the site and battle function."
           fi
       - if: always()
         uses: ./.github/actions/alert

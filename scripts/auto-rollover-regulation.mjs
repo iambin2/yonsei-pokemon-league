@@ -1,5 +1,5 @@
 // Automated regulation rollover script run by .github/workflows/regulation-watch.yml.
-// Detects a newly launched Showdown Champions regulation, updates @pkmn/sim if available,
+// Detects a newly launched Showdown Champions regulation, moves the battle engine to the newest @pkmn/sim,
 // updates src/data/regulations.json, refreshes Champions data, fills missing sample sets,
 // updates species-power.json & tower-tiers.json, and verifies with check-sets & build:battle.
 //
@@ -11,10 +11,10 @@ import { fileURLToPath } from "node:url";
 import { Dex, toID } from "@pkmn/sim";
 import * as champions from "@pkmn/mods/champions";
 import { detectRegulation } from "./detect-regulation.mjs";
+import { updateBattleEngine } from "./update-battle-engine.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const MANIFEST_PATH = new URL("src/data/regulations.json", ROOT);
-const PKG_PATH = new URL("package.json", ROOT);
 const CHAMPIONS_DATA_PATH = new URL("src/data/champions-data.json", ROOT);
 const POWER_PATH = new URL("src/data/species-power.json", ROOT);
 const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
@@ -81,14 +81,8 @@ async function main() {
     return;
   }
 
-  // 1. Upgrade @pkmn/sim & @pkmn/mods if a newer version is published on npm
-  if (info.simUpgradeAvailable) {
-    const pkg = JSON.parse(readFileSync(PKG_PATH, "utf8"));
-    pkg.devDependencies["@pkmn/sim"] = info.npmSimVersion;
-    pkg.devDependencies["@pkmn/mods"] = info.npmSimVersion;
-    writeFileSync(PKG_PATH, JSON.stringify(pkg, null, 2) + "\n", "utf8");
-    run(npmCmd, ["install"]);
-  }
+  // 1. Move the battle engine to the newest @pkmn/sim and @pkmn/mods, with its ENGINE name and battle text (update-battle-engine.mjs)
+  await updateBattleEngine();
 
   // 2. Refresh Champions data, Korean battle info, and Korean item/move localization from Showdown/PokeAPI first
   run(npmCmd, ["run", "data:champions"]);

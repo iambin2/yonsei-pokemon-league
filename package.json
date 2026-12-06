@@ -32,8 +32,8 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.16",
-    "@pkmn/mods": "0.11.0",
-    "@pkmn/sim": "0.11.0",
+    "@pkmn/mods": "0.11.2",
+    "@pkmn/sim": "0.11.2",
     "@vitejs/plugin-react": "^4.3.1",
     "esbuild": "0.21.5",
     "vite": "^5.4.0"
