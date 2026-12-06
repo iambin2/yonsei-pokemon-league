@@ -1338,7 +1338,7 @@ export async function zMoveStart(stage, key) {
   const at = centre(stage, key), s = sizeOf(stage, key), { W, H } = e, own = ownKey(stage, key);
   const tex = gimmickTex(e);
   a.lit = true;
-  sfx("megaStart", { pan: panOf(e, at) });
+  sfx("zMoveStart", { pan: panOf(e, at) });
   e.anim(e.grade, { dim: [1, .16] }, { dur: DUR.light, fill: true }).then(() => {});
   e.shot(at[0], at[1], 1.28, { smooth: .44 });
 
@@ -1381,7 +1381,7 @@ export async function zMoveStart(stage, key) {
   });
 
   await wait(FLY + 360);
-  sfx("megaEnd", { pan: panOf(e, at) });
+  sfx("zMoveEnd", { pan: panOf(e, at) });
   flashStage(stage, .42, 360, "#FFF4B8");
   e.emit({ at, tex: "glint", ramp: "gold", size: [s * .35, s * 2.4], life: 560, grow: true, emis: 1 });
   e.emit({ at, tex: "glow", ramp: "electric.h", size: [s * 1.2, s * 3.4], life: 880, alpha: .62, layer: 0, grow: true, emis: 1 });
@@ -1406,7 +1406,7 @@ export async function dynamaxStart(stage, key) {
   const at = centre(stage, key), feet = centre(stage, key, 0.08), s = sizeOf(stage, key), { W, H } = e, own = ownKey(stage, key);
   const tex = gimmickTex(e);
   a.lit = true;
-  sfx("megaStart", { pan: panOf(e, at) });
+  sfx("dynamaxStart", { pan: panOf(e, at) });
   e.anim(e.grade, { dim: [1, .14] }, { dur: DUR.light, fill: true }).then(() => {});
   e.shot(at[0], at[1], .86, { smooth: .55 });
 
@@ -1441,7 +1441,7 @@ export async function dynamaxStart(stage, key) {
   await wait(620);
 
   // Phase 3: 2단 거대화 임팩트 + 대형 충격파 2연발 + 강진
-  sfx("megaEnd", { pan: panOf(e, at) });
+  sfx("dynamaxEnd", { pan: panOf(e, at) });
   flashStage(stage, .38, 380, "#FFD1EC");
   shock(e, at, s * 2.6, { dur: 460 });
   shock(e, at, s * 4.4, { dur: 760, delay: 60 });
@@ -1494,7 +1494,7 @@ export async function teraStart(stage, key, type = "Normal") {
   const g = parseInt(hex.slice(3, 5), 16) / 255;
   const b = parseInt(hex.slice(5, 7), 16) / 255;
   a.lit = true;
-  sfx("megaStart", { pan: panOf(e, at) });
+  sfx("teraStart", { pan: panOf(e, at) });
   e.anim(e.grade, { dim: [1, .16] }, { dur: DUR.light, fill: true }).then(() => {});
   e.shot(at[0], at[1], 1.28, { smooth: .42 });
 
@@ -1528,7 +1528,7 @@ export async function teraStart(stage, key, type = "Normal") {
 
   // Phase 3: 프리즘 결계 산산조각 폭발 + 타입 광채 해방
   facet.burst = e.T;
-  sfx("megaEnd", { pan: panOf(e, at) });
+  sfx("teraEnd", { pan: panOf(e, at) });
   flashStage(stage, .44, 380, hex);
   e.emit({ at, tex: "glint", ramp: "glint", size: [s * .32, s * 2.3], life: 560, grow: true, emis: 1 });
   e.emit({ at, tex: "glow", ramp: `${tid}.h`, size: [s * 1.2, s * 3.4], life: 920, alpha: .55, layer: 0, grow: true, emis: 1 });

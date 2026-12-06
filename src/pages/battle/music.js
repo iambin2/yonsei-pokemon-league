@@ -1,188 +1,160 @@
 /* 배틀 배경음악 (DESIGN.md "Battle", Sound).
-   포켓몬 쇼다운 공식 공개 오디오 CDN(play.pokemonshowdown.com/audio/)의 포켓몬 공식 배틀 브금을 우선 재생하며,
-   오프라인·네트워크 차단 시에는 기존 로컬 public/music/*.m4a 트랙으로 자동 폴백한다.
-   사운드 시트(cries.js mixOf / onMix)의 전체·배경음악 음량과 음소거를 실시간으로 따른다. */
+   100% 공식 포켓몬 BGM 트랙(public/music/*.m4a, -20 LUFS 정규화·심리스 루프)을 Web Audio 단일 마스터 버스(cries.js channel("music"))로 재생한다.
+   HTML5 Audio 우회 없이 iOS/데스크톱 모두에서 사운드 시트 음량·음소거·덕킹(duck)·마스터 리미터가 동일하게 동작한다. */
 import { useEffect } from "react";
-import { channel, mixOf, onMix, whenAudio } from "./cries.js";
+import { channel, whenAudio } from "./cries.js";
+import { LENGTH, PAD } from "./musicMeta.js";
 
-const SHOWDOWN_AUDIO = "https://play.pokemonshowdown.com/audio/";
-
-// 씬별 포켓몬 공식 브금 트랙 풀 (Pokémon Showdown 공개 오디오 카탈로그)
-const OFFICIAL_TRACKS = {
-  battle: [
-    "bw-trainer.mp3",
-    "xy-trainer.mp3",
-    "sm-trainer.mp3",
-    "dpp-trainer.mp3",
-    "hgss-johto-trainer.mp3",
-    "oras-trainer.mp3",
-  ],
-  lobby: ["dpp-rival.mp3", "xy-rival.mp3"],
-  tower: ["hgss-johto-trainer.mp3", "dpp-rival.mp3", "bw-rival.mp3"],
-  "wt-qf": ["bw2-kanto-gym-leader.mp3", "bw2-homika-dogars.mp3", "bw-subway-trainer.mp3"],
-  "wt-sf": ["spl-elite4.mp3", "bw2-rival.mp3", "oras-rival.mp3"],
-  "wt-final": ["sm-rival.mp3", "hgss-kanto-trainer.mp3", "bw-rival.mp3", "spl-elite4.mp3"],
+const POOLS = {
+  lobby: ["lobby"],
+  battle: ["battle", "battle-2", "battle-3"],
+  tower: ["tower"],
+  "wt-qf": ["wt-qf"],
+  "wt-sf": ["wt-sf"],
+  "wt-final": ["wt-final"],
 };
 
-function pickOfficialUrl(name) {
-  const pool = OFFICIAL_TRACKS[name] || OFFICIAL_TRACKS.battle;
-  const track = pool[Math.floor(Math.random() * pool.length)];
-  return `${SHOWDOWN_AUDIO}${track}`;
-}
-
-function targetMusicVolume() {
-  const m = mixOf();
-  if (!m || m.all?.mute || m.music?.mute) return 0;
-  return Math.min(1, Math.max(0, (m.all?.v ?? 1) * (m.music?.v ?? 0.5)));
-}
-
-// ---------- HTML5 Audio 공식 브금 재생기 ----------
-let htmlAudio = null;
-let htmlFadeTimer = null;
-let htmlTrackName = null;
-
-function stopHtmlAudio(fadeMs = 600) {
-  clearInterval(htmlFadeTimer);
-  htmlFadeTimer = null;
-  const el = htmlAudio;
-  htmlAudio = null;
-  htmlTrackName = null;
-  if (!el) return;
-  const startVol = el.volume;
-  if (fadeMs <= 0 || startVol <= 0.01) {
-    try { el.pause(); el.src = ""; } catch { /* ignore */ }
-    return;
-  }
-  const steps = 12;
-  let step = 0;
-  const timer = setInterval(() => {
-    step += 1;
-    el.volume = Math.max(0, startVol * (1 - step / steps));
-    if (step >= steps) {
-      clearInterval(timer);
-      try { el.pause(); el.src = ""; } catch { /* ignore */ }
-    }
-  }, Math.max(20, Math.round(fadeMs / steps)));
-}
-
-onMix(() => {
-  if (htmlAudio && !htmlFadeTimer) {
-    htmlAudio.volume = targetMusicVolume();
-  }
-});
-
-// ---------- 로컬 .m4a Web Audio 폴백 (오프라인/차단 시) ----------
 const OAC = typeof window !== "undefined" && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
 let dec = null;
 const buffers = new Map();
-function loadLocal(name) {
+
+function loadTrack(key) {
   if (!OAC) return Promise.resolve(null);
-  const key = name.startsWith("wt-") ? "battle" : name;
   if (!buffers.has(key)) {
-    buffers.set(key, fetch(`${import.meta.env?.BASE_URL ?? "/"}music/${key}.m4a`)
-      .then(res => (res.ok ? res.arrayBuffer() : null))
-      .then(data => data && new Promise(resolve => (dec ||= new OAC(2, 1, 44100)).decodeAudioData(data, resolve, () => resolve(null))))
-      .catch(() => null));
+    const base = import.meta.env?.BASE_URL ?? "/";
+    buffers.set(
+      key,
+      fetch(`${base}music/${key}.m4a`)
+        .then(res => (res.ok ? res.arrayBuffer() : null))
+        .then(data => data && new Promise(resolve => (dec ||= new OAC(2, 1, 44100)).decodeAudioData(data, resolve, () => resolve(null))))
+        .catch(() => null),
+    );
   }
   return buffers.get(key);
 }
 
-const LENGTH = { battle: 4089273, lobby: 3848727, tower: 3024000 };
-const INTRO = { battle: 240545 };
-const LAYER = { battle: "battle-heat" };
-const PAD = 2048;
-const FADE = 1.2, FADE_IN = 2.4, HEAT = 1.4;
+const FADE = 1.0;
+const FADE_IN = 1.6;
+const HEAT_OUT = 0.35;
+const HEAT_GAP = 0.08;
+const HEAT_IN = 0.25;
 
 let now = null;
-let want = null, hot = 0;
+let wantScene = null;
+let wantHeat = 0;
+let pickedKey = null;
+let hot = false;
+let heatSrc = null;
+let heatGain = null;
 
-function stopLocal(fade = FADE) {
+function stopSource(src, gain, fade) {
+  if (!src || !gain) return;
+  const t = gain.context.currentTime;
+  gain.gain.cancelScheduledValues(t);
+  gain.gain.setValueAtTime(gain.gain.value, t);
+  gain.gain.linearRampToValueAtTime(0, t + fade);
+  try { src.stop(t + fade + 0.06); } catch { /* already stopped */ }
+}
+
+function stopCurrent(fade = FADE) {
+  if (heatSrc) {
+    stopSource(heatSrc, heatGain, fade);
+    heatSrc = null;
+    heatGain = null;
+  }
+  hot = false;
   if (!now) return;
-  const { srcs, gain } = now, t = gain.context.currentTime;
-  gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(0, t + fade);
-  for (const src of srcs) try { src.stop(t + fade + .05); } catch { /* already stopped */ }
+  stopSource(now.src, now.gain, fade);
   now = null;
 }
 
-function playLocalFallback(name) {
-  const localName = name.startsWith("wt-") ? "battle" : name;
-  Promise.all([loadLocal(localName), LAYER[localName] ? loadLocal(LAYER[localName]) : null, new Promise(resolve => whenAudio(resolve))]).then(([buffer, layer, c]) => {
-    if (!buffer || want !== name || now?.name === name) return;
-    stopLocal();
-    const gain = c.createGain(), t = c.currentTime + .05;
-    const play = (buf, into) => {
-      const src = c.createBufferSource(); src.buffer = buf;
-      const sr = buf.sampleRate, end = (buf.length - PAD) / sr;
-      src.loop = true; src.loopStart = end - (LENGTH[localName] || LENGTH.battle) / sr; src.loopEnd = end;
-      src.connect(into); src.start(t, end - (INTRO[localName] ?? LENGTH[localName] ?? LENGTH.battle) / sr);
-      return src;
-    };
-    const srcs = [play(buffer, gain)];
-    let over = null;
-    if (layer) { over = c.createGain(); over.gain.value = hot; over.connect(gain); srcs.push(play(layer, over)); }
-    gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(.15, t + FADE_IN * .42); gain.gain.linearRampToValueAtTime(1, t + FADE_IN);
-    gain.connect(channel(c, "music"));
-    now = { name, srcs, gain, over };
-  });
+function startBuffer(c, buf, key, into) {
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const sr = buf.sampleRate;
+  const loopLen = (LENGTH[key] || 0) / sr;
+  const lead = Math.max(0, (buf.length - (LENGTH[key] || buf.length) - PAD * 2) / sr) + PAD / sr;
+  const end = loopLen > 1 ? Math.min(buf.duration - PAD / sr, lead + loopLen) : buf.duration - PAD / sr;
+  src.loop = true;
+  src.loopStart = Math.max(0, end - loopLen);
+  src.loopEnd = Math.max(src.loopStart + 0.5, end);
+  src.connect(into);
+  src.start(c.currentTime + 0.04, src.loopStart);
+  return src;
+}
+
+function switchHeat(c, nextHot) {
+  if (!now || hot === nextHot) return;
+  hot = nextHot;
+  if (nextHot) {
+    loadTrack("battle-heat").then(buf => {
+      if (!buf || !now || !hot || heatSrc) return;
+      const t = c.currentTime + 0.04;
+      now.gain.gain.cancelScheduledValues(t);
+      now.gain.gain.setValueAtTime(now.gain.gain.value, t);
+      now.gain.gain.linearRampToValueAtTime(0, t + HEAT_OUT);
+
+      const tIn = t + HEAT_OUT + HEAT_GAP;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, tIn);
+      g.gain.linearRampToValueAtTime(1, tIn + HEAT_IN);
+      g.connect(channel(c, "music"));
+      heatGain = g;
+      heatSrc = startBuffer(c, buf, "battle-heat", g);
+    });
+  } else {
+    const t = c.currentTime + 0.04;
+    if (heatSrc && heatGain) {
+      stopSource(heatSrc, heatGain, HEAT_OUT);
+      heatSrc = null;
+      heatGain = null;
+    }
+    const tIn = t + HEAT_OUT + HEAT_GAP;
+    now.gain.gain.cancelScheduledValues(t);
+    now.gain.gain.setValueAtTime(now.gain.gain.value, t);
+    now.gain.gain.linearRampToValueAtTime(1, tIn + HEAT_IN);
+  }
 }
 
 export function music(name, heat = 0) {
-  want = name; hot = heat;
+  const prevScene = wantScene;
+  wantScene = name;
+  wantHeat = heat;
   if (!name) {
-    stopHtmlAudio();
-    stopLocal();
-    return;
-  }
-  if (htmlTrackName === name && htmlAudio) return;
-  if (now?.name === name) {
-    if (now.over) {
-      const g = now.over.gain, t = now.over.context.currentTime;
-      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(hot, t + HEAT);
-    }
+    pickedKey = null;
+    stopCurrent();
     return;
   }
 
-  // 공식 포켓몬 쇼다운 오디오 우선 재생 (실패 시 로컬 .m4a 폴백)
-  whenAudio(() => {
-    if (want !== name || htmlTrackName === name) return;
-    stopHtmlAudio(400);
-    stopLocal(0.4);
-    if (typeof Audio === "undefined") {
-      playLocalFallback(name);
-      return;
+  const nextHot = heat >= 1;
+  if (now?.scene === name) {
+    if (name === "battle" || name === "tower" || name.startsWith("wt-")) {
+      switchHeat(now.gain.context, nextHot);
     }
-    const el = new Audio(pickOfficialUrl(name));
-    el.loop = true;
-    el.volume = 0;
-    htmlAudio = el;
-    htmlTrackName = name;
+    return;
+  }
 
-    const fallback = () => {
-      if (htmlAudio === el) {
-        stopHtmlAudio(0);
-        if (want === name) playLocalFallback(name);
-      }
-    };
-    el.addEventListener("error", fallback, { once: true });
+  if (prevScene !== name || !pickedKey) {
+    const pool = name === "battle" && heat >= 0.5 && heat < 1 ? POOLS["wt-qf"] : (POOLS[name] || POOLS.battle);
+    pickedKey = pool[Math.floor(Math.random() * pool.length)];
+  }
+  const key = pickedKey;
 
-    const p = el.play();
-    if (p && typeof p.then === "function") {
-      p.then(() => {
-        if (htmlAudio !== el) return;
-        let step = 0;
-        const steps = 16;
-        htmlFadeTimer = setInterval(() => {
-          step += 1;
-          const target = targetMusicVolume();
-          el.volume = Math.min(target, target * (step / steps));
-          if (step >= steps) {
-            clearInterval(htmlFadeTimer);
-            htmlFadeTimer = null;
-            el.volume = targetMusicVolume();
-          }
-        }, 75);
-      }).catch(fallback);
-    }
+  whenAudio(c => {
+    if (wantScene !== name || now?.scene === name) return;
+    loadTrack(key).then(buf => {
+      if (!buf || wantScene !== name || now?.scene === name) return;
+      stopCurrent(FADE);
+      const t = c.currentTime + 0.04;
+      const gain = c.createGain();
+      const startHot = wantHeat >= 1 && (name === "battle" || name === "tower" || name.startsWith("wt-"));
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(startHot ? 0 : 1, t + FADE_IN);
+      gain.connect(channel(c, "music"));
+      const src = startBuffer(c, buf, key, gain);
+      now = { scene: name, key, src, gain };
+      if (startHot) switchHeat(c, true);
+    });
   });
 }
 

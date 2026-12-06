@@ -335,6 +335,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
               if (lost < 0 && event.from === "drain" && source) await fx.flow(stage, source, k);
               if (lost > 0 && event.from === "leechseed" && source) fx.flow(stage, k, source);
               const drain = fx.drain(stage, k, was.hp / was.maxhp, event.hp / event.maxhp, { quick: several });
+              if (own(k) && was.hp / was.maxhp > 0.2 && event.hp > 0 && event.hp / event.maxhp <= 0.2) sfx("lowHp");
               if (lost < 0) await Promise.all([drain, fx.heal(stage, k)]);
               else {
                 const shook = reel || fx.hit(stage, k, { ...strike, share: several ? .1 : lost / event.maxhp });

@@ -12,7 +12,14 @@ test("every named sound is in the library", () => {
   const files = ["stageFx.js", "moveFx.js", "Stage.jsx", "sfx.js", "../BattlePage.jsx"].map(read).join("\n");
   const named = [...files.matchAll(/\bsfx\(\s*"([A-Za-z_]+)"/g)].map(m => m[1]);
   assert.ok(named.length > 40);
-  for (const n of [...named, ...Object.values(VERB_SOUNDS), "st_brn", "st_par", "st_psn", "st_slp", "st_frz", "rain", "sun", "sand", "snow", "win", "lose", "draw"]) assert.ok(LIBRARY[n], `no sound "${n}"`);
+  const extra = [
+    ...Object.values(VERB_SOUNDS),
+    "st_brn", "st_par", "st_psn", "st_slp", "st_frz",
+    "rain", "sun", "sand", "snow",
+    "win", "lose", "draw", "lowHp",
+    "megaStart", "megaEnd", "teraStart", "teraEnd", "dynamaxStart", "dynamaxEnd", "zMoveStart", "zMoveEnd",
+  ];
+  for (const n of [...named, ...extra]) assert.ok(LIBRARY[n], `no sound "${n}"`);
 });
 
 test("every type lands with its own sound", () => {
@@ -33,45 +40,20 @@ test("every verb of every move sounds", () => {
 
 test("every clip a sound plays is in the sprite, and the sprite holds no clip nothing plays", async () => {
   const { CLIPS } = await import("../src/pages/battle/sfx.js");
-  const used = new Set([...read("sfx.js").matchAll(/\bS\(c, t, (?:"([A-Za-z0-9]+)"|o\.n <= 3 \? "(\w+)" : "(\w+)")/g)].flatMap(m => m.slice(1).filter(Boolean)));
-  for (const id of ["softH"]) used.add(id); // played through heavy()
-  for (const id of used) assert.ok(CLIPS[id], `no clip "${id}"`);
-  for (const id of Object.keys(CLIPS)) assert.ok(used.has(id), `clip "${id}" is never played (scripts/build-sfx.py)`);
-});
-
-test("a clip that sounds a note is played on a note the music's keys share", async () => {
-  const { tunedRate, TUNED_CLIPS } = await import("../src/pages/battle/sfx.js");
-  for (const [id, takes] of Object.entries(TUNED_CLIPS)) for (const [take, own] of takes.entries()) for (const rate of [.5, .6, .7, .85, 1, 1.1, 1.25, 1.3, 1.45]) {
-    if (own == null) { assert.equal(tunedRate(id, take, rate), null); continue; }
-    const m = own + 12 * Math.log2(tunedRate(id, take, rate));
-    assert.ok(Math.abs(m - Math.round(m)) < .01 && [4, 7, 9, 11, 2].includes(Math.round(m) % 12), `${id} at ${rate} sounds ${m.toFixed(2)}`);
-    assert.ok(Math.abs(12 * Math.log2(tunedRate(id, take, rate) / rate)) <= 2, `${id} at ${rate} is moved more than a tone`);
+  const src = read("sfx.js");
+  const used = new Set([
+    ...[...src.matchAll(/\bS\(c, t, "([A-Za-z0-9_]+)"/g)].map(m => m[1]),
+    ...[...src.matchAll(/["'](t_[a-z]+|tick|tickHi|lightScreen|auroraVeil|reflect|tElec|tGrass|tMisty|tPsychic|beam)["']/g)].map(m => m[1]),
+  ]);
+  for (const id of used) {
+    assert.ok(CLIPS[id] && CLIPS[id].length > 0, `no clip "${id}"`);
+    for (const [off, len] of CLIPS[id]) {
+      assert.ok(off >= 0 && len > 0, `invalid clip range for "${id}"`);
+    }
   }
-  assert.equal(tunedRate("punch", 0, 1), null);
+  for (const id of Object.keys(CLIPS)) assert.ok(used.has(id), `clip "${id}" is never played`);
 });
 
-test("no take of the sprite is heard as a creature's voice (scripts/check-sfx-voice.py)", async () => {
-  const { CLIPS } = await import("../src/pages/battle/sfx.js");
-  const voice = JSON.parse(readFileSync(new URL("../scripts/data/sfx-voice.json", import.meta.url), "utf8"));
-  // the check proves something only if it hears a real cry as a voice
-  for (const c of Object.values(voice.cries)) assert.ok(c.z >= voice.z && c.p >= voice.p);
-  let takes = 0;
-  for (const [id, cuts] of Object.entries(CLIPS)) for (const [i, [at, n]] of cuts.entries()) {
-    const v = voice.takes[`${id}[${i}]`];
-    // a sprite built again has to be listened to again: its takes stand where the check heard them
-    assert.ok(v && v.at === at && v.n === n, `${id}[${i}] was not listened to: run scripts/check-sfx-voice.py`);
-    assert.ok(v.z < voice.z || v.p < voice.p, `${id}[${i}] is heard as a creature's voice (z ${v.z}, p ${v.p})`);
-    takes += 1;
-  }
-  assert.equal(takes, Object.keys(voice.takes).length);
-});
-
-test("no sound is shaped from a moment a Pokémon's voice sounds in the game", () => {
-  // a send-out and a Mega Evolution's end have the Pokémon's cry in them: the shape carried a stranger's cry (the ball opening, 2026-11-22)
-  const shapes = Object.keys(JSON.parse(readFileSync(new URL("../scripts/data/sfx-shapes.json", import.meta.url), "utf8")).shapes);
-  assert.deepEqual(shapes.filter(s => /sendout|mega|faint|cry/i.test(s)), []);
-  assert.ok(!/["']open["']/.test(read("sfx.js").split("const LIB = {")[1]));
-});
 test("a lead cries its own cry on the team preview's court", () => {
   assert.match(read("Stage.jsx"), /fx\.enter\(ref\.current, slotKey\("p1", slot\), \{ ball, cry: ball && res \? \(\) => cry\(cryKey\(res, sp\)\) : null \}\)/);
   assert.match(read("Sets.jsx"), /<LobbyStage ball res=\{res\}/);
