@@ -9,7 +9,7 @@ description: Pre- and post-flight for any visual or presentation change in the Y
 
 ## Before editing
 
-1. Read `DESIGN.md`: its Philosophy chapter, then the section for what you are changing. It is the YPL League Almanac law, with every value and the reason for it.
+1. Read `DESIGN.md` (core tokens, hierarchy, rules) and only the relevant sub-doc under `docs/design/` (`COMPOSING.md`, `COMPONENTS_AND_VOICE.md`, `PAGES.md`, or `BATTLE.md`). They form the YPL League Almanac law, with every value and the reason for it.
 2. Build from the shared parts in `src/components/common/Board.jsx` and `src/styles/board.css`, and take every value from `src/styles/tokens.css`. Both themes live there under `<html data-theme>`; a hardcoded color breaks one theme silently. If a new value or pattern seems needed, propose a change to `DESIGN.md` first.
 3. Confirm the change is presentation-only. If it touches anything in `src/services/`, it is a data change — stop and read `docs/ARCHITECTURE.md` first.
 
@@ -17,7 +17,7 @@ description: Pre- and post-flight for any visual or presentation change in the Y
 
 These come from the site owner and override generic design instincts:
 
-- One hue, navy `#081C3D`; emphasis is size, weight and the rule (lit, dim, muted, and bold over the 2px rule for the decided thing). Amber is the one 8px mark, for live things, and never text. No status hue, no trophy gold.
+- One hue, navy `#081C3D`; emphasis is size, weight and the rule (lit, dim, muted, and bold over the 2px rule for the decided thing). Amber is the one 8px mark, for live things, and never text. No status hue; champions' `--gold` is reserved solely for the hall of fame rail, banner cap, and generation figure.
 - No radius, border, outline, shadow, gradient, glow or blur. Entries close by a 1px `--rule` hairline, and sections open with a 2px `--lit` rule.
 - Big numbers are thin Albert Sans figures (`Fig`, `src/components/common/Fig.jsx`), never under 32; everything read in a line is type.
 - A Pokémon stands in a panel on its floor, placed by its ink; it never floats or gets a box.

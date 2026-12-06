@@ -2,39 +2,25 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Documentation map
+
+- **Active Source of Truth**: `CLAUDE.md` (engineering & workflow), `PRODUCT.md` (product scope), `DESIGN.md` + `docs/design/*.md` (`COMPOSING.md`, `COMPONENTS_AND_VOICE.md`, `PAGES.md`, `BATTLE.md`), `docs/ARCHITECTURE.md` (normalized DB schema invariants), `docs/ADDING_A_FEATURE.md`, `docs/RUNBOOK.md`.
+- **Historical Archive (do not treat as current law)**: `docs/superpowers/*`, `docs/visual-audit/*`, `.visual-audit/*`.
+
 ## Commands
 
 ```bash
-npm run dev      # Vite dev server (http://localhost:5173)
-npm run build    # production build → dist/
-npm run preview  # serve the built dist/
-npm test         # full suite: node --test "tests/*.test.mjs"  (including the design law)
+npm run dev        # Vite dev server (http://localhost:5173)
+npm run build      # production build -> dist/
+npm run preview    # serve the built dist/
+npm test           # full suite: node --test "tests/*.test.mjs" (including designLaw & i18nCatalog)
 npm run verify:db  # validate docs/db SQL in disposable PostgreSQL (PGlite), no Supabase connection
-npm run backup -- [output-dir]  # read-only Supabase snapshot (one JSON per table)
-npm run data:champions  # rebuild the committed src/data/champions-data.json from Showdown + PokeAPI
-STATS_CACHE=<dir> node scripts/tune-sets.mjs  # M-C sample sets: the ladder's (src/data/random-sets.ladder.json, scripts/build-random-sets.mjs)
-                        # with stat points spent by targets into src/data/random-sets.json; then node scripts/curate-sets.mjs (one build, one item;
-                        # most species one set) and node scripts/render-sample-sets.mjs (docs/SAMPLE_SETS.md)
-node scripts/rate-species.mjs --play --draw sets --games 6000 --out g.jsonl  # measure every sample set's share of a win (docs/BATTLE_STREAK.md 19장);
-                        # then --fit g.jsonl writes src/data/species-power.json, and --tiers (its own run) src/data/tower-tiers.json, tiers by sample set
-node scripts/build-ranker-teams.mjs  # rebuild src/data/ranker-teams.json, then tower-tiers.json (what 도전의 탑's foe builders learn from, and its draft pool)
-                        # from champs.pokedb.tokyo's open top-team files; rerun by hand when a season's file comes out (docs/BATTLE_STREAK.md 14장)
-                        # (refresh-champions-data.yml reruns data:champions weekly and opens a PR when it changed; no workflow runs this one)
-node scripts/check-sets.mjs  # list the sample sets that make no sense (Light Clay without a screen); tests/sampleSets.test.mjs holds m-c to it
-npm run data:cpu-learn  # blend players' parties into src/data/random-sets.json (what learn-cpu-sets.yml runs weekly)
-npm run data:battle-info  # rebuild src/data/battle-info-ko.json, the games' own Korean text for each move, ability and item
-python scripts/compose-music.py  # compose public/music/*.m4a (the three loops and the battle's hot layer) and public/sfx/{win,lose,draw}.m4a in code
-                        # (--draft <dir> to listen), then music.js LENGTH and INTRO; its docstring holds what was measured from the praised Pokémon themes
-python scripts/build-sfx.py <dir>  # rebuild public/sfx/sprite.m4a and src/pages/battle/sfxSprite.js from the unpacked CC0 packs (its docstring lists them)
-<earshot's python> scripts/check-sfx-voice.py  # after build-sfx.py: listen to every take of the sprite, none may read as a creature's voice (writes scripts/data/sfx-voice.json)
-python scripts/build-cry-levels.py  # rebuild src/pages/battle/cryLevels.js, each cry's gain to -22 LUFS (rerun after build-cries.py)
-node scripts/build-sprite-ink.cjs  # rebuild src/data/sprite-ink.json, every Pokémon picture's ink read ahead (rerun after build-sprites.py)
-python scripts/build-albert-sans.py <AlbertSans[wght].ttf>  # rebuild the Latin font with tabular digits (Albert Sans has no tnum; DESIGN.md "Typesetting")
-npm run font:slices     # re-cut Freesentation into unicode-range slices (needs pip install -r scripts/requirements-fonts.txt)
-                        # (deploy.yml runs it before every build; the result ships but is not committed back)
-npm run build:battle    # bundle the engine into supabase/functions/battle before deploying that function
+npm run i18n:keys  # extract new t() strings into src/i18n/en.json and ja.json as null
+npm run build:battle              # bundle engine into supabase/functions/battle before deploy
 npm run bench:cpu -- --games 300  # measure the battle computer (docs/BATTLE_COMPUTER.md)
 ```
+
+For asset, audio, font, and dataset rebuild pipelines (`backup`, `data:champions`, `font:slices`, `compose-music.py`, etc.), see [docs/RUNBOOK.md](docs/RUNBOOK.md#asset-audio-font-and-data-pipelines).
 
 Run one test file directly — each is a standalone `node:test` module with no runner config:
 
@@ -95,7 +81,7 @@ Client-side checks are UX guards only. The RPC/DB layer is the integrity boundar
 
 ## Product and design constraints
 
-When changing or adding UI, read `DESIGN.md` first and use only its tokens and the existing components. Its "The cover is the standard" chapter keeps the founding owner's philosophy for whoever runs the site after the handover. The owner called the home (`src/pages/HomePage.jsx`, the league's cover) the site at its best on 2026-11-24, and every new feature is placed and judged beside it. The chapter asks for how a screen is set over how much it holds, reduction rebuilt from zero, YPL's own name and marks as the hero, functions as small keys on the home, the same cover on phone and desktop, a finished screen, and forms that hold more seasons without a new layout. Its "Composing a screen" chapter (and "Judging the stage", "Judging the play screen" and "Judging a game" in Battle) is the owner's eye written down: every screen is checked against it at 390 and 1440 in both themes before it is shown. If a new value or pattern seems needed, propose updating `DESIGN.md` first; never invent one in place.
+When changing or adding UI, read `DESIGN.md` (and the relevant module under `docs/design/`: `COMPOSING.md`, `COMPONENTS_AND_VOICE.md`, `PAGES.md`, `BATTLE.md`) first and use only its tokens and the existing components. Its "The cover is the standard" chapter keeps the founding owner's philosophy for whoever runs the site after the handover. The owner called the home (`src/pages/HomePage.jsx`, the league's cover) the site at its best on 2026-11-24, and every new feature is placed and judged beside it. The chapter asks for how a screen is set over how much it holds, reduction rebuilt from zero, YPL's own name and marks as the hero, functions as small keys on the home, the same cover on phone and desktop, a finished screen, and forms that hold more seasons without a new layout. Its "Composing a screen" chapter (`docs/design/COMPOSING.md`) and "Battle" (`docs/design/BATTLE.md`) hold the owner's eye written down: every screen is checked against it at 390 and 1440 in both themes before it is shown. If a new value or pattern seems needed, propose updating `DESIGN.md` first; never invent one in place.
 
 `PRODUCT.md` and `DESIGN.md` are binding, not background reading, and a frontend change must not alter data behavior.
 

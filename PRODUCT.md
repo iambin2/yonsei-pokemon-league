@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Primary: members of 포켓몬 센터 연세점 (연세대학교 포켓몬스터 동아리) — trainers who play in YPL. They open the site mostly on a phone, both on ordinary days and on tournament day at the venue, to read notices, apply, submit an official party, follow the live bracket, and look up records, rankings, titles, and the hall of fame.
+Primary: members of 포켓몬센터 연세점 (연세대학교 포켓몬스터 동아리) — trainers who play in YPL. They open the site mostly on a phone, both on ordinary days and on tournament day at the venue, to read notices, apply, submit an official party, follow the live bracket, and look up records, rankings, titles, and the hall of fame.
 
 Secondary: the operating committee (운영위원) using the same site in admin mode to run events end to end; newcomers who arrive from Discord to see what the league is.
 
@@ -29,7 +29,7 @@ Not a generic club homepage: every record on the site is derived from real, oper
 
 ## Capabilities and Constraints
 
-- Views: 홈, 소개, 공지, 게시판 (자유, 샘플, 파티), 기록 (트레이너, 대회, 포켓몬, 랭킹), 대진표 (공식, 사설), 칭호, 명예의 전당, 팀 빌더, 계산기, 더보기. URL routing via `?view=`.
+- Views: 홈, 소개, 공지, 게시판 (자유, 샘플, 파티), 기록 (트레이너, 대회, 포켓몬, 랭킹), 대진표 (공식, 사설), 배틀 (배틀 열기, 도전의 탑, 방 목록, 관전), 알림, 칭호, 명예의 전당, 팀 빌더, 계산기, 더보기. URL routing via `?view=`.
 - Anonymous board posts and comments by nickname; notice search; application and party submission from notices; notice alerts by Web Push.
 - Admin mode behind the shared Supabase Auth login, with editors, bracket making and result entry, record apply and revert. The database is the integrity boundary.
 - React 18 + Vite, deployed to GitHub Pages; data from Supabase normalized schema. Frontend redesign must not change data behavior.
@@ -38,7 +38,7 @@ Not a generic club homepage: every record on the site is derived from real, oper
 ## Brand Commitments
 
 - Name: YPL — Yonsei Pokémon League, 포켓몬 센터 연세점.
-- The site has one hue, navy `#081C3D` (a darkened Yonsei blue), in solid fills only: in dark it is the ground, in light it is the words, so the whole site is one colour on one ground. The one other colour is the amber lamp, which means live and is never text. No gradient, no trophy gold, no status hue; the user prefers complete solid colours like psacard.com.
+- The site has one hue, navy `#081C3D` (a darkened Yonsei blue), in solid fills only: in dark it is the ground, in light it is the words, so the whole site is one colour on one ground. The one other colour is the amber lamp, which means live and is never text. No gradient, no status hue; champions' `--gold` is reserved solely for the hall of fame rail, banner cap, and generation figure (never a surface or body text). The user prefers complete solid colours like psacard.com.
 - The brand mark is the user-approved Wing Y (`public/brand/ypl-wing-y.svg`), the user's 2026-10-12 mark as refined on 2026-10-27 (candidate H, the user's pick): two raised wings, each a broad top feather and one shorter one, meet in a Y; under a straight band cut across the neck, a fan tail of three feathers split by two slits. Every edge is straight and the mark is exactly symmetric. Preserve its proportions. The wordmark is the solid slanted YPL (`public/brand/ypl-wordmark.svg`). Both are used as drawn, never redrawn. Earlier marks live only in git history.
 - Copy is plain Korean prose in 합니다체: no middle-dot (·) separators, no exclamation marks, no em dashes (DESIGN.md "Voice and tone").
 - Tone: an official league site, not a fan site, as plain as psacard.com. The home is the league's cover: the three words (`Yonsei`, `Pokémon`, `League`) with their facts, and the small action keys on the League line. Rankings, notices and champions stay on their own pages.

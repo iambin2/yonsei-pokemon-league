@@ -4,7 +4,7 @@
 
 ## 1. 작업 전 읽을 문서
 
-1. `DESIGN.md`의 Philosophy, The cover is the standard, Composing a screen 장을 읽습니다. YPL의 시각 언어는 **리그 연감(YPL League Almanac)**이며, 사각 카드나 그림자 없이 바탕 위에 글자, 1px 머리카락선(`--rule`), 2px 강조선(`--lit`), 얇은 큰 숫자(`Fig`)로만 화면을 짓습니다.
+1. `DESIGN.md`의 Philosophy, The cover is the standard 장과 [docs/design/COMPOSING.md](design/COMPOSING.md), [docs/design/PAGES.md](design/PAGES.md)를 읽습니다. YPL의 시각 언어는 **리그 연감(YPL League Almanac)**이며, 사각 카드나 그림자 없이 바탕 위에 글자, 1px 머리카락선(`--rule`), 2px 강조선(`--lit`), 얇은 큰 숫자(`Fig`)로만 화면을 짓습니다.
 2. `PRODUCT.md`의 원칙을 확인합니다. 디자인 변경이 데이터 동작이나 운영 기능을 깨뜨려서는 안 됩니다.
 3. 데이터 읽기나 쓰기가 포함되면 `docs/ARCHITECTURE.md`를 읽습니다. 활성 대회, 신청, 대진, 기록은 정규화 스키마(`ypl_schema_validation`) RPC를 통해서만 다루고, `public.site_data`는 공지, 칭호, 명예의 전당, 포인트 정책, 사이트 설정(`siteConfig`)에만 씁니다.
 
