@@ -2,7 +2,7 @@
 // both its width and its height, and the information column opens on the tab the one looking needs first
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layoutOf, firstInfoTab } from "../src/pages/battle/layout.js";
+import { layoutOf, firstInfoTab, showCastLog } from "../src/pages/battle/layout.js";
 
 test("a phone held upright is tall, on its side short, a desktop wide", () => {
   assert.equal(layoutOf(390, 844), "tall");
@@ -30,4 +30,23 @@ test("a seated player reads the foe first; a watcher, a replay and a full screen
   assert.equal(firstInfoTab({ seated: false, ended: false, theater: false }), "log");
   assert.equal(firstInfoTab({ seated: true, ended: true, theater: false }), "log");
   assert.equal(firstInfoTab({ seated: true, ended: false, theater: true }), "log");
+});
+
+test("spectator log band shows during live narrow play and steps aside when the match ends", () => {
+  assert.equal(showCastLog({ cast: true, narrow: true, short: false, started: true, shownEnded: false, endBand: null, streak: false }), true);
+  assert.equal(showCastLog({ cast: true, narrow: true, short: false, started: true, shownEnded: false, endBand: null, streak: true }), true);
+  assert.equal(showCastLog({ cast: true, narrow: true, short: true, started: true, shownEnded: false, endBand: null, streak: false }), true);
+
+  assert.equal(showCastLog({ cast: true, narrow: true, short: false, started: true, shownEnded: true, endBand: null, streak: true }), false);
+  assert.equal(showCastLog({ cast: true, narrow: true, short: false, started: true, shownEnded: true, endBand: { title: "승리" }, streak: false }), false);
+  assert.equal(showCastLog({ cast: true, narrow: true, short: false, started: true, shownEnded: true, endBand: null, streak: false }), false);
+
+  assert.equal(showCastLog({ cast: true, narrow: true, short: true, started: true, shownEnded: true, endBand: { title: "승리" }, streak: false }), false);
+  assert.equal(showCastLog({ cast: true, narrow: true, short: true, started: true, shownEnded: true, endBand: null, streak: true }), false);
+
+  assert.equal(showCastLog({ cast: true, narrow: true, short: true, started: true, shownEnded: true, endBand: null, streak: false }), true);
+  assert.equal(showCastLog({ cast: false, narrow: true, short: true, started: true, shownEnded: true, endBand: null, streak: false }), true);
+
+  assert.equal(showCastLog({ cast: true, narrow: false, short: false, started: true, shownEnded: false, endBand: null, streak: false }), false);
+  assert.equal(showCastLog({ cast: true, narrow: false, short: false, started: true, shownEnded: true, endBand: null, streak: false }), false);
 });

@@ -1048,8 +1048,8 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
 .bt-castlog .bt-log { contain: none; }
 .bt-match.cast .bt-castlog .bt-line { display: flex; align-items: center; min-height: var(--h-row); padding-block: 0; }
 @media (max-width: 859px) {
-  .bt-match.cast:not(.theater) .bs-stage.hud { --say-h: 0px; }
-  .bt-match.cast:not(.theater) :is(.bt-say, .bt-clock) { display: none; }
+  .bt-match.cast:not(.theater):has(.bt-castlog) .bs-stage.hud { --say-h: 0px; }
+  .bt-match.cast:not(.theater):has(.bt-castlog) :is(.bt-say, .bt-clock) { display: none; }
   .bt-match.cast .bt-castlog .bt-log { height: calc(var(--h-row) * 4 + var(--seam) * 3); max-height: none; }
 }
 

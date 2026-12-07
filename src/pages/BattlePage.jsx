@@ -38,7 +38,7 @@ import { logUpTo, nextStop, prevStop, replayStops, secondsLeft, turnStop } from 
 import { claimTimeout, expireStreakGame, rememberBattle } from "../services/battleWatch.js";
 import { BattleLists, ReplayBar, downloadReplay, replayKey } from "./battle/Replay.jsx";
 import { FoeSix, InfoPanel, PartyCards, PickDock, TeamPick, WatchPick, ownCards, packedCards, seenCards } from "./battle/Sets.jsx";
-import { firstInfoTab, useLayout } from "./battle/layout.js";
+import { firstInfoTab, showCastLog, useLayout } from "./battle/layout.js";
 import { StreakBand, StreakEnd, StreakOpen, StreakStake, TrackBar, floorCall, useAccount } from "./battle/Streak.jsx";
 import { liftArrive, towerDrop } from "./battle/tower.js";
 import { floorGame, runTrack, streakFloor, streakMaster } from "../services/streak.js";
@@ -1844,10 +1844,11 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
         {watching && started && liveStops && liveStops.stops.length > 1 && <ReplayBar stops={liveStops.stops} at={at} playing={autoplay} onJump={jump} onStep={stepOn} onPlay={play}
           sound={sound} awake={awake} onSound={soundKey} live={cue == null} onLive={() => jump(Infinity)} full={theater} onFull={toggleTheater} />}
         {short && previewing && <FoeSix res={res} foe={preview[foe].preview} foeName={names[foe]} keeper={row.kind === "streak" && streakMaster(seat.wins ?? 0)} />}
-        {cast && narrow && started && <div className="bt-castlog"><Log box={tape.lines} live /></div>}
-        {/* a finished battle's replay on a short window: until the result stands, the log fills the column under the replay's keys, which
-            stood over an empty column there (2026-11-30) */}
-        {short && !cast && shownEnded && !endBand && row.kind !== "streak" && <div className="bt-castlog"><Log box={tape.lines} live /></div>}
+        {/* live spectator log band steps aside once the battle ends so the stage keeps its height; a short window's replay keeps it until the result stands */}
+        {showCastLog({ cast, narrow, short, started, shownEnded, endBand, streak: row.kind === "streak" }) && <div className="bt-castlog"><Log box={tape.lines} live /></div>}
+
+
+
         {/* a short window's result stands here, between the replay's keys and the end's, so the stage keeps its court whole */}
         {short && endBand && <ResultBand result={endBand} res={res} className="bt-result bt-result-aside" />}
         {shownEnded && <section className="bt-end" aria-label={t("배틀 결과")}>
@@ -1861,7 +1862,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
               first (승리, 패배); anyone watching reads who won; a replay playing from its start keeps it until it reaches the end.
               Sharing went to the menu (링크 공유, 게시판에 공유), and a run's break between games stands in the stage's place */}
           <div className="bt-end-row">
-            {revealed && (row.kind === "streak" || (cast && narrow)) && <div className={"bt-end-head " + (seat && row.winner !== seat.side ? "pn" : "inv")}>
+            {revealed && row.kind === "streak" && <div className={"bt-end-head " + (seat && row.winner !== seat.side ? "pn" : "inv")}>
               <b className="bt-end-title">{endTitle}</b>
               {/* a rematch asked for is said in the result's own grey line with its lamp, in no room of its own: as a panel over the result
                   it made the deck 54 taller the moment it came, and the stage over it dropped (2026-11-10, measured on the other phone) */}

@@ -31,3 +31,7 @@ export function useLayout() {
 
 // the information column's first tab: a seated player in play reads the foe's party; a watcher, a replay and a full screen the log
 export const firstInfoTab = ({ seated, ended, theater }) => (seated && !ended && !theater ? "foe" : "log");
+
+// whether the deck holds the spectator's live log band (or a finished replay's log on a short window until the result stands)
+export const showCastLog = ({ cast, narrow, short, started, shownEnded, endBand, streak }) =>
+  Boolean((cast && narrow && started && !shownEnded) || (short && shownEnded && !endBand && !streak));
