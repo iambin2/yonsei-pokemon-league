@@ -44,7 +44,7 @@ import { liftArrive, towerDrop } from "./battle/tower.js";
 import { floorGame, runTrack, streakFloor, streakMaster } from "../services/streak.js";
 import { LiveCard, LiveHall, useLabels, useLiveBoards } from "./battle/Live.jsx";
 import { Bench, Choices, tipFor } from "./battle/Choices.jsx";
-import { WorldTournamentOpen, WorldTournamentRoom } from "./battle/WorldTournament.jsx";
+import { TournamentGimmickHud, WorldTournamentOpen, WorldTournamentRoom } from "./battle/WorldTournament.jsx";
 import Segmented from "../components/common/Segmented.jsx";
 
 /* 배틀 (DESIGN.md "Battle"). 친선전은 팀 빌더에 저장한 팀으로 열고, 링크를 받은 사람이 참가한다.
@@ -1838,6 +1838,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
       onClickCapture={pressClick} onContextMenu={pressMenu}>
       <div className="bt-main">
         {(compact || theater) && head}
+        {compact && tournament?.gimmicks && <TournamentGimmickHud gimmicks={tournament.gimmicks} roundLabel={tournament.roundLabel} />}
         <div className="bt-stagebox" ref={setStageBox} onDoubleClick={bar ? e => { if (!e.target.closest?.("button, a, input")) toggleTheater(); } : undefined}>
           {/* a finished battle stands on its stage from the first moment, empty until the leads come out: its replay opens on the
               board saying who plays, never on the team preview (2026-11-07, the user: "처음에 선택 창이 미묘하게 보이는 문제") */}
@@ -1884,7 +1885,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
             </div>}
             {streak ? <StreakEnd id={row.id} won={row.winner === seat?.side} res={res} {...streak} settle={settle} onInfo={setSheetTip}
               stage={stageBox} away={autoplay || cue != null}
-              ours={(preview[perspective]?.preview || []).map(mon)} theirs={(preview[foe]?.preview || []).map(mon)} /> : tournament ? <Dock><div className={"bt-end-keys" + (revealed ? "" : " wait")}><Button variant="main" onClick={tournament.onContinue}>{t("다음 단계로")}</Button></div></Dock> : (rematch || official || leave) && <Dock>
+              ours={(preview[perspective]?.preview || []).map(mon)} theirs={(preview[foe]?.preview || []).map(mon)} /> : tournament ? <Dock><div className={"bt-end-keys" + (revealed ? "" : " wait")}><Button variant="main" onClick={tournament.onContinue}>{!row.winner ? t("대진표로 돌아가기") : row.winner === seat?.side ? (tournament.isFinal ? t("우승 대관식으로") : t("다음 라운드로")) : t("결과 보기")}</Button></div></Dock> : (rematch || official || leave) && <Dock>
               <div className={"bt-end-keys" + (revealed ? "" : " wait")}>
                 {rematch ? <Button variant="main" icon="refresh" loading={again} onClick={rematch}>{offered ? t("다시하기 수락") : t("다시하기")}</Button>
                   : official ? <Button variant="main" onClick={() => go?.("bracket", { eventId: row.event_id })}>{t("대진표")}</Button> : null}
@@ -1906,15 +1907,16 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
           </div>}
           {hint && choosing && !peek && <div className="bt-hint"><Toast>{t("기술을 길게 누르면 설명을 볼 수 있습니다.")}</Toast></div>}
           {choosing ? <Choices key={requestKey(view?.turn, request)} request={request} ghost={lastAsked.current} doubles={doubles} res={res} foes={foes} typesAt={typesAt} nameAt={nameAt} monAt={monAt}
-            field={moveField} perspective={perspective} onSend={send} setAsk={setAsk} onAim={watch} narrow={narrow} toast={error ? <Toast error>{error}</Toast> : null} screensAt={screensAt} formatId={row.format_id} />
+            field={moveField} perspective={perspective} onSend={send} setAsk={setAsk} onAim={watch} narrow={narrow} toast={error ? <Toast error>{error}</Toast> : null} screensAt={screensAt} formatId={row.format_id} tournamentMode={Boolean(tournament)} />
             : lockedAsk && <Choices key="locked" locked fresh={!lastAsked.current} request={lockedAsk} doubles={doubles} res={res} foes={foes} typesAt={typesAt} nameAt={nameAt} monAt={monAt}
-            field={moveField} perspective={perspective} onSend={send} setAsk={setAsk} narrow={narrow} screensAt={screensAt} formatId={row.format_id} />}
+            field={moveField} perspective={perspective} onSend={send} setAsk={setAsk} narrow={narrow} screensAt={screensAt} formatId={row.format_id} tournamentMode={Boolean(tournament)} />}
         </div>}
         {error && !choosing && <Dock toast={<Toast error>{error}</Toast>} />}
         </div>
       </div>
       {!compact && <div className="bt-side">
         {!theater && head}
+        {tournament?.gimmicks && <TournamentGimmickHud gimmicks={tournament.gimmicks} roundLabel={tournament.roundLabel} />}
         {/* a 도전의 탑 game's stake on its team preview stands under the head on a desktop, so the pick stays in one window */}
         {!started && !ended && row.kind === "streak" && seat && <StreakBand wins={seat.wins ?? 0} lives={seat.lives} />}
         {wide && pickDock}

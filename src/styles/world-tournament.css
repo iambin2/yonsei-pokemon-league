@@ -1,4 +1,4 @@
-/* 월드 토너먼트 (도전의 탑 Streak + 팀 빌더 MonCard 통일, YPL League Almanac 100% 준수) */
+/* 월드 토너먼트 로비 & 배틀 기믹 HUD (YPL League Almanac 준수 — tokens.css 변수만 사용) */
 
 .wt-seg {
   margin-bottom: var(--s5);
@@ -34,6 +34,7 @@
   object-fit: contain;
 }
 
+/* 6라운드 진행 트랙 (도전의 탑 TrackBar 문법 통일: 1px hairline 위 2px lit/signal/mute 룰) */
 .wt-stage-track {
   position: relative;
   display: grid;
@@ -49,8 +50,22 @@
 }
 
 .wt-track-step > i {
+  position: relative;
   display: block;
-  height: 2px;
+  height: var(--line);
+}
+
+.wt-track-step > i::before,
+.wt-track-step > i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.wt-track-step > i::before {
+  height: var(--hair);
   background: var(--rule);
 }
 
@@ -58,7 +73,8 @@
   color: var(--lit);
 }
 
-.wt-track-step.won > i {
+.wt-track-step.won > i::after {
+  top: 0;
   background: var(--lit);
 }
 
@@ -67,56 +83,35 @@
   font-weight: 700;
 }
 
-.wt-track-step.now > i {
+.wt-track-step.now > i::after {
+  top: 0;
   background: var(--signal);
 }
 
-/* 무대 하단 (옛 사이드보드 클래스 제거됨 — 인게임 플레이 스타일은 world-tournament-play.css) */
-
-/* 도구 / 테라타입 피커 시트 */
-.wt-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s1);
+.wt-track-step.lost {
+  color: var(--mute);
 }
 
-.wt-tera-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s1);
+.wt-track-step.lost > i::after {
+  top: 0;
+  background: var(--mute);
 }
 
-.wt-pick-opt {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
-  min-height: 44px;
-  padding: var(--s2);
-  background: transparent;
-  color: var(--lit);
-  box-shadow: inset 0 -1px 0 var(--rule);
-  text-align: left;
-  cursor: pointer;
-}
-
-.wt-pick-opt:hover {
-  background: var(--tint);
-}
-
-.wt-pick-opt.on {
-  font-weight: 700;
-  box-shadow: inset 0 -2px 0 var(--lit);
-}
-
-/* 배틀 중 상단 양측 기믹 현황 HUD 및 4대 기믹 키 */
+/* 배틀 중 양측 기믹 현황 HUD (Arena 내부 통합) */
 .wt-hud {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: var(--s3);
-  padding: var(--s2) 0;
-  box-shadow: inset 0 -1px 0 var(--rule);
+  gap: var(--s2);
+  padding: var(--s1) var(--pad);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+}
+
+@media (min-width: 860px) {
+  .wt-hud {
+    gap: var(--s3);
+    padding: var(--s2) 0;
+  }
 }
 
 .wt-hud-side {
@@ -142,11 +137,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--h-strip);
-  height: var(--h-strip);
-  padding-bottom: var(--s1);
-  box-shadow: inset 0 -1px 0 var(--rule);
+  width: var(--s5);
+  height: var(--s5);
+  padding-bottom: var(--seam);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
   transition: opacity var(--move-tone);
+}
+
+@media (min-width: 860px) {
+  .wt-hud-emb {
+    width: var(--h-strip);
+    height: var(--h-strip);
+    padding-bottom: var(--s1);
+  }
 }
 
 .wt-hud-emb.ready {
@@ -159,24 +162,41 @@
   filter: grayscale(1);
 }
 
+/* 배틀 덱 상단 4대 기믹 바 (44px 터치 규격 & 1줄 고정 높이) */
 .wt-gimmick-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  margin-bottom: var(--s2);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: var(--seam);
 }
 
 .wt-gkey {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--s2);
-  padding: var(--s2) var(--s3);
+  min-width: 0;
+  min-height: var(--h-control);
+  padding: 0 var(--s2);
   background: transparent;
   color: var(--lit);
-  box-shadow: inset 0 -1px 0 var(--rule);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
   font-size: var(--t12);
+  line-height: var(--l12);
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--move-tone), color var(--move-tone);
+}
+
+.wt-gkey > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (hover: hover) {
+  .wt-gkey:not(:disabled):not(.on):hover {
+    background: var(--tint);
+  }
 }
 
 .wt-gkey-ico {
@@ -191,12 +211,21 @@
   box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
 }
 
-.wt-result-counts {
-  display: flex;
-  gap: var(--s5);
-  margin: var(--s5) 0;
+.wt-gkey:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
 }
 
-.wt-arena-wrap {
-  width: 100%;
+/* 고대비 모드 (DESIGN.md Colour and light) */
+:root[data-contrast="more"] .wt-hud-emb.ready,
+:root[data-contrast="more"] .wt-gkey.on {
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--act);
+}
+
+:root[data-contrast="more"] .wt-gkey.on {
+  color: var(--act);
+}
+
+:root[data-contrast="more"] .wt-track-step.now > i::after {
+  background: var(--act);
 }

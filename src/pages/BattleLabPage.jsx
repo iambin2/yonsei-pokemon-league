@@ -6,6 +6,11 @@ import Empty from "../components/common/Empty.jsx";
 import Loader from "../components/common/Loader.jsx";
 import { Choice, Question, SectionHead } from "../components/common/Board.jsx";
 import { Arena, Waiting, useResources } from "./BattlePage.jsx";
+import { ChampionCoronation, LiveBracket, TournamentDraft, TournamentSetup, VsFaceoff, WorldTournamentOpen } from "./battle/WorldTournament.jsx";
+import { buildBracket, createTournamentRun, currentOpponent, currentRoundSpec } from "../services/worldTournament.js";
+import { buildTournamentDraft } from "../services/worldTournamentDraft.js";
+import { trainerLabel, trainerTitle } from "../services/worldTournamentRoster.js";
+import { Chips } from "../components/common/Board.jsx";
 import { createBattleReader } from "../services/battleLog.js";
 import { readSavedTeams, showdownTeam } from "../services/battleTeams.js";
 import { formatId, startBattle, choose, forfeit, readout, randomTeam } from "../../supabase/functions/battle/engine.mjs";
@@ -23,7 +28,7 @@ import { glOf } from "./battle/gl.js";
 const NAMES = { p1: "가람", p2: "나래" };
 const SEATS = [["p1", `${NAMES.p1} 자리`], ["p2", `${NAMES.p2} 자리`], ["spectator", "관전"]];
 const FORMATS = [["doubles", "더블"], ["singles", "싱글"]];
-const SCREENS = ["기술", "배틀", "대기 (친선)", "대기 (공식)"];
+const SCREENS = ["기술", "배틀", "대기 (친선)", "대기 (공식)", "월드 토너먼트"];
 const KINDS = ["친선", "공식 (반영)", "공식 (넣는 중)", "공식 (오류)"];
 const CHASE = { Normal: "Hyper Voice", Fire: "Flamethrower", Water: "Hydro Pump", Electric: "Thunderbolt", Grass: "Energy Ball", Ice: "Ice Beam", Fighting: "Aura Sphere", Poison: "Sludge Bomb", Ground: "Earth Power", Flying: "Air Slash", Psychic: "Psychic", Bug: "Bug Buzz", Rock: "Power Gem", Ghost: "Shadow Ball", Dragon: "Draco Meteor", Dark: "Dark Pulse", Steel: "Flash Cannon", Fairy: "Moonblast" };
 const HITS = [["없음", 0], ["25%", .25], ["50%", .5], ["전부", 1]];
@@ -161,7 +166,7 @@ function Lab({ res, say, go }) {
       <Question id="lab-screen" label="화면" group>
         <Choice name="lab-screen" options={SCREENS} value={screen} onChange={setScreen} />
       </Question>
-      {screen === "기술" ? <MoveBench res={res} /> : <>
+      {screen === "기술" ? <MoveBench res={res} /> : screen === "월드 토너먼트" ? <WorldTournamentLab res={res} say={say} /> : <>
       {screen !== "배틀"
         ? <Waiting row={{ ...waitingRow, p1_name: "실험실", created_at: new Date(Date.now() - 42000).toISOString() }} res={res} team={{ id: "lab", name: "견본 A", regulationId: DEFAULT_REGULATION_ID, members: LAB_TEAMS["견본 A"].map(s => ({ pokemonName: s.species, pokemonId: s.species.toLowerCase().replace(/[^a-z0-9]/g, "") })) }} onShare={() => say?.("실험실: 링크 공유")} onCancel={() => say?.("실험실: 대기 취소")} />
         : row
@@ -493,4 +498,107 @@ function MoveBench({ res }) {
     <Question id="bench-toxic" label="독압정을 쓴 횟수" group><Choice name="bench-toxic" options={["1", "2"]} value={toxicLayers} onChange={setToxicLayers} /></Question>
     <p className="t12 dim">다크와 라이트는 위쪽 막대의 테마 단추로 바꿉니다. 무대가 바로 다시 그려집니다.</p>
   </>;
+}
+
+const WT_LAB_VIEWS = [
+  ["lobby-idle", "로비 (휴식)"],
+  ["lobby-active", "로비 (진행중)"],
+  ["draft", "드래프트"],
+  ["setup", "엔트리 세팅"],
+  ["bracket-early", "브래킷 (예선)"],
+  ["bracket-finals", "브래킷 (결선)"],
+  ["vs", "VS 페이스오프"],
+  ["result-won", "결과 (우승)"],
+  ["result-lost", "결과 (패배)"],
+];
+
+function WorldTournamentLab({ res, say }) {
+  const [view, setView] = useState("draft");
+  const [sample] = useState(() => {
+    const draft = buildTournamentDraft();
+    const picks = draft.map(col => col[0].species);
+    const team = draft.map(col => col[0]);
+    const baseRun = createTournamentRun({ playerName: "나", playerTeam: team });
+    baseRun.draft = draft;
+    baseRun.draftPicks = picks;
+    const bFinals = buildBracket();
+    bFinals.matches.early.r64[0].winner = { kind: "player" };
+    bFinals.matches.early.r32[0].winner = { kind: "player" };
+    bFinals.matches.early.r16.winner = { kind: "player" };
+    return { baseRun, bFinals, team };
+  });
+
+  const makeRun = kind => {
+    const { baseRun, bFinals } = sample;
+    if (kind === "draft") return { ...baseRun, phase: "draft", draftPicks: [sample.team[0].species, sample.team[1].species, "", "", "", ""] };
+    if (kind === "setup") return { ...baseRun, phase: "setup" };
+    if (kind === "bracket-early") return { ...baseRun, phase: "bracket", roundIndex: 1 };
+    if (kind === "bracket-finals") {
+      return {
+        ...baseRun,
+        phase: "bracket",
+        roundIndex: 3,
+        bracket: bFinals,
+        lastSetResult: { winner: "p1", roundCleared: "r16", turns: 14 },
+      };
+    }
+    if (kind === "vs") return { ...baseRun, phase: "vs", roundIndex: 4 };
+    if (kind === "result-won") {
+      return {
+        ...baseRun,
+        phase: "result",
+        status: "won",
+        roundIndex: 5,
+        totalTurns: 68,
+        setsPlayed: 6,
+        history: baseRun.bracket.opponents.map((id, i) => ({
+          roundId: ["r64", "r32", "r16", "qf", "sf", "final"][i],
+          opponentId: id,
+          p1Score: 1,
+          p2Score: 0,
+          winner: "p1",
+        })),
+      };
+    }
+    if (kind === "result-lost") {
+      return {
+        ...baseRun,
+        phase: "result",
+        status: "lost",
+        roundIndex: 2,
+        totalTurns: 34,
+        setsPlayed: 3,
+        history: [
+          { roundId: "r64", opponentId: baseRun.bracket.opponents[0], p1Score: 1, p2Score: 0, winner: "p1" },
+          { roundId: "r32", opponentId: baseRun.bracket.opponents[1], p1Score: 1, p2Score: 0, winner: "p1" },
+          { roundId: "r16", opponentId: baseRun.bracket.opponents[2], p1Score: 0, p2Score: 1, winner: "p2" },
+        ],
+      };
+    }
+    return baseRun;
+  };
+
+  const run = useMemo(() => makeRun(view), [view, sample]);
+  const spec = currentRoundSpec(run);
+  const foe = currentOpponent(run);
+  const foeName = trainerLabel(foe, "ko");
+  const foeSub = trainerTitle(foe, "ko");
+  const noop = () => say?.("실험실 프리뷰");
+
+  return (
+    <div style={{ display: "grid", gap: "var(--s5)" }}>
+      <Chips label="월드 토너먼트 화면" value={view} onChange={setView} options={WT_LAB_VIEWS} />
+      {view === "lobby-idle" && <WorldTournamentOpen res={res} onOpen={noop} tabs={null} segment={null} />}
+      {view === "lobby-active" && <WorldTournamentOpen res={res} onOpen={noop} tabs={null} segment={null} />}
+      {view === "draft" && <TournamentDraft res={res} run={run} onPick={noop} onConfirm={noop} onBack={noop} onAbort={noop} />}
+      {view === "setup" && <TournamentSetup res={res} run={run} backLabel="대진표" onConfirm={noop} onBack={noop} onAbort={noop} />}
+      {(view === "bracket-early" || view === "bracket-finals") && (
+        <LiveBracket res={res} run={run} spec={spec} foe={foe} foeName={foeName} foeSub={foeSub} lang="ko" error="" onEditSetup={noop} onStartBattle={noop} onBack={noop} onAbort={noop} />
+      )}
+      {view === "vs" && <VsFaceoff res={res} run={run} spec={spec} foe={foe} foeName={foeName} foeSub={foeSub} onDone={noop} />}
+      {(view === "result-won" || view === "result-lost") && (
+        <ChampionCoronation res={res} run={run} lang="ko" onDone={noop} onRestart={noop} />
+      )}
+    </div>
+  );
 }

@@ -87,7 +87,7 @@ const megaFormOf = (detail, item) => Object.values(detail?.pokedex || {}).find(p
 
 /* locked: the keys of a request already answered, shown dimmed while the turn plays; ghost: the last move request, whose keys stand
    locked over the bench in a forced switch, so the moves keep their place */
-export function Choices({ request, locked = false, fresh = false, ghost = null, doubles, res, foes, typesAt, nameAt, monAt, field, perspective, onSend, setAsk, onAim, toast, narrow = false, screensAt = () => [], formatId = "" }) {
+export function Choices({ request, locked = false, fresh = false, ghost = null, doubles, res, foes, typesAt, nameAt, monAt, field, perspective, onSend, setAsk, onAim, toast, narrow = false, screensAt = () => [], formatId = "", tournamentMode = false }) {
   const root = useRef(null);
   const side = request.side;
   const foeSide = side.id === "p1" ? "p2" : "p1";
@@ -339,9 +339,16 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   const extras = (...keys) => keys.filter(Boolean);
   // fresh: locked keys nothing was asked on yet (the stage has just taken the team preview's place) come as they are, never down from lit
   const lockedClass = locked ? (fresh ? " locked fresh" : " locked") : "";
+  const gimmickBar = (tournamentMode || (extraGimmicks && !forced)) && <div className="wt-gimmick-bar" role="group" aria-label={t("배틀 기믹")}>
+    {(tournamentMode || active?.canMegaEvo) && <button type="button" className={"wt-gkey wt-gkey-mega" + (activeGimmick === "mega" ? " on" : "")} disabled={frozen || forced || !active?.canMegaEvo || megaTaken} aria-pressed={activeGimmick === "mega"} onClick={() => toggleGimmick("mega")}><img className="wt-gkey-ico" src="/brand/mega-evolution.png" alt="" width={18} height={18} draggable="false" /><span>{t("메가진화")}</span></button>}
+    {(tournamentMode || hasZ) && <button type="button" className={"wt-gkey wt-gkey-zmove" + (activeGimmick === "zmove" ? " on" : "")} disabled={frozen || forced || !hasZ} aria-pressed={activeGimmick === "zmove"} onClick={() => toggleGimmick("zmove")}><img className="wt-gkey-ico" src="/brand/z-move.png" alt="" width={18} height={18} draggable="false" /><span>{t("Z기술")}</span></button>}
+    {(tournamentMode || hasDmax) && <button type="button" className={"wt-gkey wt-gkey-dynamax" + (activeGimmick === "dynamax" ? " on" : "")} disabled={frozen || forced || !hasDmax} aria-pressed={activeGimmick === "dynamax"} onClick={() => toggleGimmick("dynamax")}><img className="wt-gkey-ico" src="/brand/dynamax.png" alt="" width={18} height={18} draggable="false" /><span>{t("다이맥스")}</span></button>}
+    {(tournamentMode || hasTera) && <button type="button" className={"wt-gkey wt-gkey-terastallize" + (activeGimmick === "terastallize" ? " on" : "")} disabled={frozen || forced || !hasTera} aria-pressed={activeGimmick === "terastallize"} onClick={() => toggleGimmick("terastallize")}><img className="wt-gkey-ico" src="/brand/terastallize.png" alt="" width={18} height={18} draggable="false" /><span>{teraType ? `${t("테라스탈")} ${res.text.types[teraType] || teraType}` : t("테라스탈")}</span></button>}
+  </div>;
   // a forced switch: the bench, under the last moves (and the Mega key) standing off where they were
   if (forced) return <div className={"bt-choices forced" + lockedClass} ref={root}>
-    {moveKeys(ghost?.active?.[at] || null, true, megaRow && megaKey(true))}
+    {tournamentMode && gimmickBar}
+    {moveKeys(ghost?.active?.[at] || null, true, !tournamentMode && megaRow && megaKey(true))}
     {bench(extras(undoKey))}
     {toast && <Dock toast={toast} />}
   </div>;
@@ -372,15 +379,9 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
       {toast && <Dock toast={toast} />}
     </div>;
   }
-  const gimmickBar = extraGimmicks && !forced && <div className="wt-gimmick-bar" role="group" aria-label={t("배틀 기믹")}>
-    {active?.canMegaEvo && <button type="button" className={"wt-gkey wt-gkey-mega" + (activeGimmick === "mega" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "mega"} onClick={() => toggleGimmick("mega")}><img className="wt-gkey-ico" src="/brand/mega-evolution.png" alt="" width={18} height={18} draggable="false" /><span>{t("메가진화")}</span></button>}
-    {hasZ && <button type="button" className={"wt-gkey wt-gkey-zmove" + (activeGimmick === "zmove" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "zmove"} onClick={() => toggleGimmick("zmove")}><img className="wt-gkey-ico" src="/brand/z-move.png" alt="" width={18} height={18} draggable="false" /><span>{t("Z기술")}</span></button>}
-    {hasDmax && <button type="button" className={"wt-gkey wt-gkey-dynamax" + (activeGimmick === "dynamax" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "dynamax"} onClick={() => toggleGimmick("dynamax")}><img className="wt-gkey-ico" src="/brand/dynamax.png" alt="" width={18} height={18} draggable="false" /><span>{t("다이맥스")}</span></button>}
-    {hasTera && <button type="button" className={"wt-gkey wt-gkey-terastallize" + (activeGimmick === "terastallize" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "terastallize"} onClick={() => toggleGimmick("terastallize")}><img className="wt-gkey-ico" src="/brand/terastallize.png" alt="" width={18} height={18} draggable="false" /><span>{teraType ? `${t("테라스탈")} ${res.text.types[teraType] || teraType}` : t("테라스탈")}</span></button>}
-  </div>;
   return <div className={"bt-choices" + lockedClass} ref={root}>
     {gimmickBar}
-    {moveKeys(active, frozen, !extraGimmicks && megaRow && megaKey(!megaOpen))}
+    {moveKeys(active, frozen, !tournamentMode && !extraGimmicks && megaRow && megaKey(!megaOpen))}
     {bench(extras(undoKey))}
     {toast && <Dock toast={toast} />}
   </div>;

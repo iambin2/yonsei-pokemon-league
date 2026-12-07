@@ -1,7 +1,7 @@
-﻿/* 월드 토너먼트 인게임 플레이 레이어 (도전의 탑 tower-play.css + YPL League Almanac 절제된 심미성 준수) */
+﻿/* 월드 토너먼트 인게임 플레이 레이어 (도전의 탑 + 팀 빌더 + 공식 대진표 + 명예의 전당 양식 통일) */
 
 /* =========================================================================
-   1. 공통 씬 프레임 & 6슬롯 스트립
+   1. 공통 씬 프레임
    ========================================================================= */
 .wtp-scene {
   position: relative;
@@ -19,107 +19,40 @@
   box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
 }
 
-.wtp-head-sub {
+.wtp-head-meta {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  margin-top: var(--s1);
   color: var(--dim);
 }
 
-.wtp-party-strip {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--seam);
-}
-
-.wtp-slot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  height: var(--h-row2);
-  padding: var(--s1);
-  background: transparent;
-  color: var(--mute);
-  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
-  font-family: var(--font-fig);
-  font-size: var(--t15);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color var(--move-tone), color var(--move-tone);
-}
-
-.wtp-slot::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--line);
-  background: var(--lit);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--move-leave);
-}
-
-.wtp-slot.now::after {
-  transform: none;
-  transition: transform var(--move-tone);
-}
-
-.wtp-slot.full,
-.wtp-slot.now {
-  color: var(--lit);
-}
-
-.wtp-slot:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
-
-@media (hover: hover) {
-  .wtp-slot:not(.now):not(:disabled):hover {
-    background: var(--tint);
-  }
-}
-
-.wtp-slot-mon {
-  width: var(--h-control);
-  height: var(--h-control);
-  object-fit: contain;
-}
-
-.wtp-slot-name {
-  font-family: var(--font);
-  font-size: var(--t12);
-  line-height: var(--l12);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.wtp-slot-mega {
-  position: absolute;
-  top: var(--s1);
-  right: var(--s1);
-  width: var(--s3);
-  height: var(--s3);
+.wtp-abort-row {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* =========================================================================
-   2. National Dex 포켓몬 드래프트 카드 (.wtp-draft-row)
+   2. National Dex 포켓몬 드래프트 (도전의 탑 DraftBoard 양식 이식)
    ========================================================================= */
-.wtp-draft-row {
+.wtp-draft-rows {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--s3);
 }
 
-@media (min-width: 780px) {
+.wtp-draft-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.wtp-draft-row.gone {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+
+@media (min-width: 860px) {
   .wtp-draft-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--s5);
   }
 }
@@ -127,6 +60,7 @@
 .wtp-pick {
   position: relative;
   display: grid;
+  align-content: start;
   gap: var(--s3);
   padding: var(--s3) 0;
   background: transparent;
@@ -134,8 +68,7 @@
   text-align: left;
   box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
   cursor: pointer;
-  transition: background-color var(--move-tone), opacity var(--move-tone);
-  animation: y-fade var(--move-light) backwards;
+  transition: background-color var(--move-tone), opacity var(--move-leave);
 }
 
 .wtp-pick::after {
@@ -149,6 +82,7 @@
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--move-leave);
+  pointer-events: none;
 }
 
 .wtp-pick.on::after {
@@ -157,11 +91,11 @@
 }
 
 .wtp-pick.off {
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
 }
 
 @media (hover: hover) {
-  .wtp-pick:hover {
+  .wtp-pick:not(.on):hover {
     background: var(--tint);
   }
 }
@@ -179,11 +113,24 @@
   flex: none;
 }
 
+.wtp-pick-stand .mon {
+  left: 0;
+  right: 0;
+  height: calc(100% - var(--floor) - var(--s1));
+  margin-inline: auto;
+}
+
 .wtp-pick-id {
   display: grid;
   gap: var(--s1);
   min-width: 0;
   flex: 1;
+}
+
+.wtp-pick-id > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .wtp-pick-mega {
@@ -192,148 +139,193 @@
   height: var(--s5);
 }
 
-.wtp-stats {
-  display: grid;
-  gap: var(--seam);
+.wtp-pick-ability {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: var(--s1) 0;
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
 }
 
-.wtp-stat {
-  display: grid;
-  grid-template-columns: var(--s8) minmax(0, 1fr) var(--s8);
-  align-items: center;
-  gap: var(--s2);
-  font-size: var(--t12);
-  line-height: var(--l12);
-  font-variant-numeric: tabular-nums;
+.wtp-pick-ability > span {
   color: var(--dim);
 }
 
-.wtp-stat > b {
-  text-align: right;
+.wtp-pick-ability > b {
   color: var(--lit);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .wtp-bst-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: var(--t12);
-  color: var(--dim);
   padding-top: var(--s1);
-}
-
-/* =========================================================================
-   3. 챔피언십 엔트리 커스텀 세팅 (프리셋 바만 보조 — 본체는 team-builder.css 공용)
-   ========================================================================= */
-.wtp-preset-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s1);
-  margin-bottom: var(--s2);
-}
-
-.wtp-preset-btn {
-  padding: var(--s1) var(--s2);
-  min-height: var(--h-strip);
-  background: transparent;
-  color: var(--dim);
-  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
   font-size: var(--t12);
-  font-weight: 600;
-  cursor: pointer;
+  line-height: var(--l12);
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
 }
 
-.wtp-preset-btn:hover {
-  background: var(--tint);
+.wtp-bst-row > b {
   color: var(--lit);
+  font-weight: 700;
 }
 
-/* =========================================================================
-   4. 8인 토너먼트 브래킷 (.wtp-bracket)
-   ========================================================================= */
-.wtp-bracket-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--s8);
-}
-
-@media (min-width: 920px) {
-  .wtp-bracket-grid {
-    grid-template-columns: 1.4fr 1fr;
-    align-items: start;
+@media (max-width: 639px) {
+  .wtp-pick {
+    gap: var(--s2);
+    padding: var(--s2) 0;
+  }
+  .wtp-pick-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s1);
+  }
+  .wtp-pick-stand {
+    width: 56px;
+    height: 56px;
+  }
+  .wtp-pick-id {
+    width: 100%;
+  }
+  .wtp-pick-id > b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .wtp-pick-mega {
+    position: absolute;
+    top: var(--s2);
+    right: 0;
+    width: var(--s3);
+    height: var(--s3);
+  }
+  .wtp-pick-ability > span {
+    display: none;
+  }
+  .wtp-pick-ability > b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wtp-draft-row .streak-stats {
+    gap: 0;
+  }
+  .wtp-draft-row .streak-stat {
+    grid-template-columns: 24px minmax(0, 1fr) 26px;
+    gap: 4px;
+    line-height: 14px;
+  }
+  .wtp-draft-row .streak-stat > b {
+    white-space: nowrap;
   }
 }
 
-.wtp-tree {
+/* =========================================================================
+   3. 챔피언십 엔트리 커스텀 세팅 (팀 빌더 439 / 709 2컬럼 + 모바일 자연 순서)
+   ========================================================================= */
+.wtp-setup-layout {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s5);
-  overflow-x: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "slots"
+    "editor"
+    "actions";
+  gap: var(--s8);
+  align-items: start;
 }
 
-.wtp-tree-col {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
+.wtp-setup-slots {
+  grid-area: slots;
+  min-width: 0;
+}
+
+.wtp-setup-editor {
+  grid-area: editor;
+  min-width: 0;
+}
+
+.wtp-setup-actions {
+  grid-area: actions;
+  display: grid;
   gap: var(--s3);
-  min-width: 140px;
+  min-width: 0;
 }
 
-.wtp-tree-col-head {
-  font-size: var(--t12);
-  font-weight: 700;
-  color: var(--dim);
-  padding-bottom: var(--s1);
-  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--rule);
+@media (min-width: 860px) {
+  .wtp-setup-layout {
+    grid-template-columns: minmax(0, 439fr) minmax(0, 709fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "slots editor"
+      "actions editor";
+    column-gap: var(--s13);
+    row-gap: var(--s5);
+  }
+  .wtp-setup-slots .tb-team-slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
-.wtp-match-box {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: var(--s1) 0;
-  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
-}
-
-.wtp-match-box.active {
-  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
-}
-
-.wtp-match-slot {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  min-height: var(--h-strip);
-  font-size: var(--t12);
-  color: var(--dim);
-}
-
-.wtp-match-slot.won {
-  color: var(--lit);
-  font-weight: 700;
-}
-
-.wtp-match-slot.lost {
-  color: var(--mute);
-  opacity: var(--opacity-disabled);
-}
-
-.wtp-match-slot.player {
-  color: var(--lit);
-  font-weight: 700;
-}
-
-.wtp-slot-ace {
-  width: 24px;
-  height: 24px;
+.wtp-slot-gimmick {
+  position: absolute;
+  top: var(--s1);
+  right: var(--s1);
+  width: var(--s5);
+  height: var(--s5);
   object-fit: contain;
-  flex: none;
+  pointer-events: none;
+}
+
+.wtp-slot-warn {
+  position: absolute;
+  top: var(--s1);
+  left: var(--s1);
+  pointer-events: none;
+}
+
+.wtp-setup-presets {
+  margin-bottom: var(--s2);
+}
+
+/* =========================================================================
+   4. 64강 라이브 브래킷 (공식 대진표 brackets.css Draw Sheet + 709 / 439)
+   ========================================================================= */
+.wtp-bracket-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s8);
+  align-items: start;
+}
+
+.wtp-bracket-main {
+  min-width: 0;
+}
+
+.wtp-bracket-main .bk-scroll {
+  margin-inline: 0;
+  padding-inline: 0;
 }
 
 .wtp-foe-preview {
   display: grid;
-  gap: var(--s3);
+  gap: var(--s5);
+  min-width: 0;
+}
+
+@media (min-width: 860px) {
+  .wtp-bracket-grid {
+    grid-template-columns: minmax(0, 709fr) minmax(0, 439fr);
+    gap: var(--s13);
+  }
+  .wtp-foe-preview {
+    position: sticky;
+    top: calc(var(--nav-height) + var(--s8));
+  }
 }
 
 .wtp-foe-hero {
@@ -341,13 +333,26 @@
   align-items: flex-end;
   gap: var(--s3);
   padding-bottom: var(--s3);
-  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
 }
 
 .wtp-foe-stand {
   width: 96px;
   height: 96px;
   flex: none;
+}
+
+.wtp-foe-stand .mon {
+  left: 0;
+  right: 0;
+  height: calc(100% - var(--floor) - var(--s1));
+  margin-inline: auto;
+}
+
+.wtp-foe-meta {
+  display: grid;
+  gap: var(--s1);
+  min-width: 0;
 }
 
 .wtp-sig-line {
@@ -362,36 +367,57 @@
 .wtp-party-bar {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--s1);
-  padding: var(--s2) 0;
-  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+  gap: var(--seam);
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
-.wtp-party-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-size: var(--t12);
-  color: var(--dim);
+@media (hover: hover) {
+  .wtp-party-bar:hover .wtp-party-mon {
+    background: var(--tint);
+  }
 }
 
-.wtp-party-chip > img {
-  width: var(--h-control);
-  height: var(--h-control);
+.wtp-party-mon {
+  aspect-ratio: 1;
+  transition: background-color var(--move-tone);
+}
+
+.wtp-party-mon .mon {
+  left: 0;
+  right: 0;
+  height: calc(100% - var(--floor) - var(--s1));
+  margin-inline: auto;
+}
+
+.wtp-slot-ace {
+  width: 20px;
+  height: 20px;
   object-fit: contain;
+  flex: none;
 }
 
 /* =========================================================================
-   5. VS 페이스오프 컷인 (.wtp-vs-screen — WebGL2 무대 + 에디토리얼 프레임)
+   5. VS 페이스오프 컷인 (무스크롤 1화면 + 대칭 양측 + 2.4초 진행 바)
    ========================================================================= */
 .wtp-vs-screen {
   position: relative;
   display: grid;
-  gap: var(--s5);
-  padding: var(--s3) 0 var(--s5);
+  align-content: center;
+  gap: var(--s3);
+  min-height: calc(100dvh - var(--s8));
+  padding: var(--s2) 0;
   cursor: pointer;
   animation: y-fade var(--move-light) backwards;
+}
+
+@media (min-width: 860px) {
+  .wtp-vs-screen {
+    min-height: calc(100dvh - var(--nav-height) - var(--s8));
+    gap: var(--s5);
+  }
 }
 
 .wtp-vs-top {
@@ -406,7 +432,19 @@
 .wtp-vs-court {
   position: relative;
   width: 100%;
-  box-shadow: inset 0 -1px 0 var(--rule);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+}
+
+.wtp-vs-court .bs-stage {
+  width: 100%;
+  max-height: 36dvh;
+}
+
+@media (min-width: 860px) {
+  .wtp-vs-court .bs-stage {
+    aspect-ratio: auto;
+    height: min(36dvh, 340px);
+  }
 }
 
 .wtp-vs-strip {
@@ -415,7 +453,7 @@
   gap: var(--s3);
   align-items: center;
   padding-bottom: var(--s3);
-  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
 }
 
 @media (min-width: 720px) {
@@ -429,6 +467,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--s2);
+  min-width: 0;
 }
 
 .wtp-vs-side.own {
@@ -445,27 +484,65 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--seam);
-  max-width: 340px;
+  width: 100%;
+  max-width: 320px;
 }
 
 .wtp-vs-mon {
   aspect-ratio: 1;
 }
 
+.wtp-vs-mon .mon {
+  left: 0;
+  right: 0;
+  height: calc(100% - var(--floor) - var(--s1));
+  margin-inline: auto;
+}
+
+.wtp-vs-foe-q {
+  position: absolute;
+  inset: 0 0 var(--floor);
+  display: grid;
+  place-items: center;
+  color: var(--mute);
+  font-size: var(--t12);
+  font-weight: 700;
+}
+
 .wtp-vs-sig {
   display: inline-flex;
   align-items: center;
   gap: var(--s2);
-  margin-top: var(--s1);
 }
 
 .wtp-vs-logo {
   font-family: var(--font-fig);
-  font-size: clamp(44px, 7vw, 72px);
+  font-size: clamp(40px, 6vw, 64px);
   font-weight: 200;
   line-height: 0.9;
   color: var(--lit);
   text-align: center;
+}
+
+.wtp-vs-foot {
+  display: grid;
+  gap: var(--s2);
+}
+
+.wtp-vs-bar {
+  position: relative;
+  height: var(--line);
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.wtp-vs-bar > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--lit);
+  transform-origin: left;
+  animation: wtpProgress 2400ms linear forwards;
 }
 
 .wtp-vs-skip {
@@ -474,49 +551,47 @@
   color: var(--dim);
 }
 
-/* 6. 스카우트 보상 제거됨 (초기 엔트리 고정) */
-
-/* 7. 우승 대관식은 hall.css (.hof-crown / .hof-past) 공용 양식 사용 */
-
 /* =========================================================================
-   8. 배틀 중 NPC 대사 & 기믹 키 강조 (YPL 2px --lit 룰 문법)
+   6. 배틀 중 NPC 대사 & 기믹 키 강조 (메시지 창 바로 위 1줄 배치)
    ========================================================================= */
 .wtp-callout {
   position: absolute;
-  top: var(--s2);
-  left: 50%;
-  transform: translateX(-50%);
+  left: var(--s2);
+  bottom: calc(var(--say-h, 64px) + var(--s2));
   z-index: 7;
-  max-width: min(92%, 400px);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  max-width: min(calc(64% - var(--s3)), 420px);
   padding: var(--s1) var(--s3);
   background: var(--ground);
   color: var(--lit);
-  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
   pointer-events: none;
   animation: y-fade 280ms ease-out forwards;
 }
 
+:root[data-contrast="more"] .wtp-pick.on::after {
+  background: var(--act);
+}
+
 .wtp-callout-head {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--s1);
+  flex: none;
   font-size: var(--t12);
   color: var(--dim);
 }
 
 .wtp-callout-text {
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--t12);
   font-weight: 600;
-}
-
-.wt-gkey-mega.on,
-.wt-gkey-zmove.on,
-.wt-gkey-dynamax.on,
-.wt-gkey-terastallize.on {
-  color: var(--lit);
-  font-weight: 700;
-  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
 }
 
 .bt-moves[data-gimmick="mega"] .bt-move:not(.off),
@@ -524,6 +599,86 @@
 .bt-moves[data-gimmick="dynamax"] .bt-move.wtp-powered:not(.off),
 .bt-moves[data-gimmick="terastallize"] .bt-move:not(.off) {
   box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
+}
+
+/* =========================================================================
+   7. 우승 대관식 & 도전 종료 (명예의 전당 .hof-crown + 표준 리스트 행)
+   ========================================================================= */
+.wtp-lost-hero {
+  display: grid;
+  gap: var(--s5);
+  padding-bottom: var(--s5);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+}
+
+.wtp-lost-fig {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s2);
+}
+
+.wtp-lost-fig > .t20 {
+  line-height: 1;
+}
+
+.wtp-lost-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s5);
+}
+
+.wtp-hist-list {
+  display: grid;
+  box-shadow: inset 0 var(--line) 0 var(--lit);
+}
+
+.wtp-hist-row {
+  display: grid;
+  grid-template-columns: var(--h-row2) var(--h-control) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--h-row2);
+  padding: var(--s2) 0;
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+}
+
+.wtp-hist-round {
+  display: grid;
+  gap: 2px;
+}
+
+.wtp-hist-round > b {
+  font-size: var(--t15);
+  line-height: var(--l15);
+}
+
+.wtp-hist-row.lost .wtp-hist-round > b {
+  color: var(--mute);
+}
+
+.wtp-hist-mon {
+  width: var(--h-control);
+  height: var(--h-control);
+}
+
+.wtp-hist-mon .mon {
+  left: 0;
+  right: 0;
+  height: calc(100% - var(--floor) - var(--s1));
+  margin-inline: auto;
+}
+
+.wtp-hist-who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wtp-hist-who > b,
+.wtp-hist-who > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @keyframes wtpSlideLeft {
@@ -536,12 +691,18 @@
   to { opacity: 1; transform: none; }
 }
 
+@keyframes wtpProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wtp-pick,
   .wtp-vs-screen,
   .wtp-vs-side.own,
   .wtp-vs-side.foe,
-  .wtp-callout {
+  .wtp-callout,
+  .wtp-vs-bar > i {
     animation: none !important;
     transition: none !important;
   }

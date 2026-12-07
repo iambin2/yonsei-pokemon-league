@@ -27,23 +27,49 @@ export function GimmickEmblem({ kind, size = 36 }) {
   );
 }
 
+// 6라운드 진행 트랙 (로비, 브래킷, 결과 화면 공용)
+export function TournamentTrack({ roundIndex = 0, active = false, won = false, lost = false }) {
+  return (
+    <div className="wt-stage-track" role="img" aria-label={t("토너먼트 진행")}>
+      {TOURNAMENT_ROUNDS.map((step, idx) => {
+        const state = won
+          ? "won"
+          : lost
+            ? (idx < roundIndex ? "won" : idx === roundIndex ? "lost" : "")
+            : active
+              ? (idx < roundIndex ? "won" : idx === roundIndex ? "now" : "")
+              : "";
+        return (
+          <div key={step.id} className={"wt-track-step " + state}>
+            <span className="t12">{t(step.labelKey)}</span>
+            <i aria-hidden="true" />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // 일반 배틀 로비와 동일한 WebGL2 경기장 + 월드 토너먼트 4대 기믹/라운드 트랙
 export function TournamentStage({ res, run, party, lang }) {
   const roundIdx = run?.roundIndex ?? 0;
   const active = run?.status === "active";
   const won = run?.status === "won";
+  const inPrep = active && (run?.phase === "draft" || run?.phase === "setup");
   const foeId = run?.bracket?.opponents?.[roundIdx]
     || (roundIdx <= 3 ? run?.bracket?.qfOpponentId : roundIdx === 4 ? run?.bracket?.sfOpponentId : run?.bracket?.finalOpponentId);
-  const foeTrainer = foeId ? trainerById(foeId) : null;
+  const foeTrainer = !inPrep && foeId ? trainerById(foeId) : null;
   const six = (party?.members?.length ? party.members : run?.playerTeam || []).map(m => m.species).filter(Boolean);
   const ourLead = six[0] || "Metagross";
   const foeAce = foeTrainer?.ace || "Charizard";
   const roundSpec = TOURNAMENT_ROUNDS[roundIdx] || TOURNAMENT_ROUNDS[0];
   const roundTag = won
     ? t("월드 토너먼트 우승")
-    : active
-      ? t(roundSpec.labelKey)
-      : t("64강 싱글 토너먼트");
+    : inPrep
+      ? (run.phase === "draft" ? t("파티 드래프트") : t("엔트리 세팅"))
+      : active
+        ? t(roundSpec.labelKey)
+        : t("64강 싱글 토너먼트");
 
   return (
     <div className="wt-lobby-stage">
@@ -75,17 +101,7 @@ export function TournamentStage({ res, run, party, lang }) {
         </LobbyArena>
       )}
 
-      <div className="wt-stage-track">
-        {TOURNAMENT_ROUNDS.map((step, idx) => {
-          const state = won || roundIdx > idx ? "won" : active && roundIdx === idx ? "now" : "";
-          return (
-            <div key={step.id} className={"wt-track-step " + state}>
-              <span className="t12">{t(step.labelKey)}</span>
-              <i aria-hidden="true" />
-            </div>
-          );
-        })}
-      </div>
+      {(active || won) && <TournamentTrack roundIndex={roundIdx} active={active} won={won} />}
     </div>
   );
 }
