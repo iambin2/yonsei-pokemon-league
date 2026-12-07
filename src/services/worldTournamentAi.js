@@ -464,7 +464,7 @@ export function chooseAiGimmick(trainer, remainingGimmicks = ["mega", "zmove", "
 // =========================================================================
 // 메인 6v6 랭커 AI 의사결정 (실제 엔진 2인 페이오프 행렬 + 미니맥스/기대값 혼합)
 // =========================================================================
-export function chooseWorldTournamentAction(battle, sideId = "p2") {
+export function chooseWorldTournamentAction(battle, sideId = "p2", { roundIndex = 3 } = {}) {
   const side = battle[sideId];
   const foeSideId = sideId === "p1" ? "p2" : "p1";
   const req = side?.activeRequest;
@@ -472,7 +472,11 @@ export function chooseWorldTournamentAction(battle, sideId = "p2") {
 
   if (req.teamPreview) return chooseAiLeadOrder(battle, sideId);
 
-  const aiCandidates = collectCandidates(battle, sideId, { maxMoves: 5, maxSwitches: 2 });
+  const championship = roundIndex >= 4; // 4강 / 결승 (Tier 3 챔피언 풀 탐색)
+  const aiCandidates = collectCandidates(battle, sideId, {
+    maxMoves: championship ? 6 : 5,
+    maxSwitches: championship ? 3 : 2,
+  });
   if (!aiCandidates.length) return "move 1";
   if (aiCandidates.length === 1) return aiCandidates[0];
 
@@ -494,11 +498,16 @@ export function chooseWorldTournamentAction(battle, sideId = "p2") {
   }
 
   // 상대(플레이어)가 고를 법한 후보 생성 (시뮬레이션용)
-  const foeCandidates = collectCandidates(battle, foeSideId, { maxMoves: 3, maxSwitches: 1 });
+  const foeCandidates = collectCandidates(battle, foeSideId, {
+    maxMoves: championship ? 4 : 3,
+    maxSwitches: championship ? 2 : 1,
+  });
   const effectiveFoe = foeCandidates.length ? foeCandidates : ["move 1"];
   const snap = cloneBattleForSim(battle);
+  const worstWeight = championship ? 0.75 : 0.65;
+  const meanWeight = 1 - worstWeight;
 
-  let bestChoice = aiCandidates[0];
+  const scored = [];
   let bestScore = -Infinity;
 
   for (const aiC of aiCandidates) {
@@ -518,13 +527,16 @@ export function chooseWorldTournamentAction(battle, sideId = "p2") {
     if (!vals.length) continue;
     const worst = Math.min(...vals);
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
-    // 6v6 랭커 판단: 최악의 응수 방어(65%) + 평균 기대 이득(35%)
-    const score = worst * 0.65 + mean * 0.35;
-    if (score > bestScore) {
-      bestScore = score;
-      bestChoice = aiC;
-    }
+    const score = worst * worstWeight + mean * meanWeight;
+    scored.push({ choice: aiC, score });
+    if (score > bestScore) bestScore = score;
   }
 
-  return bestChoice;
+  if (!scored.length) return aiCandidates[0];
+  // 64강/32강(Tier 1)은 상위 6점 이내 동급 수 중 하나를 택하고, 16강 이후는 무조건 최선 수만 선택
+  if (roundIndex <= 1) {
+    const topBand = scored.filter(s => s.score >= bestScore - 6);
+    if (topBand.length > 1) return topBand[Math.floor(Math.random() * topBand.length)].choice;
+  }
+  return scored.find(s => s.score === bestScore)?.choice || scored[0].choice;
 }

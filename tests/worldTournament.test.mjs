@@ -5,9 +5,25 @@ import { FOUR_GIMMICKS_FORMAT_ID, choose, readout, startBattle, validateTeam } f
 import { calcMaxMovePower, calcZMovePower, checkItemGimmickCompatibility, normalizeEvsForNatDex } from "../supabase/functions/battle/fourGimmicks.mjs";
 import { createBattleReader } from "../src/services/battleLog.js";
 import { createScoutingReport, ingestScoutingLog } from "../src/services/battleScouting.js";
-import { RENTAL_TEAMS, WORLD_TRAINERS, adaptTeamForGimmick } from "../src/services/worldTournamentRoster.js";
+import { RENTAL_TEAMS, WORLD_TRAINERS, adaptTeamForGimmick, trainerLine } from "../src/services/worldTournamentRoster.js";
 import { chooseAiLeadOrder, chooseWorldTournamentAction, shouldAiTerastallize } from "../src/services/worldTournamentAi.js";
-import { createTournamentRun, finishTournamentSet, startTournamentSet } from "../src/services/worldTournament.js";
+import {
+  TOURNAMENT_ROUNDS,
+  confirmTournamentDraft,
+  confirmTournamentSetup,
+  createTournamentRun,
+  finishTournamentSet,
+  openTournamentSetup,
+  pickDraftSlot,
+  startTournamentSet,
+} from "../src/services/worldTournament.js";
+import { DRAFT_POOL, buildTournamentDraft } from "../src/services/worldTournamentDraft.js";
+import {
+  buildDefaultTeamFromPicks,
+  buildNatDexDraft,
+  getNatDexDraftPool,
+  getSpeciesCatalog,
+} from "../supabase/functions/battle/natDexDraft.mjs";
 import koText from "../src/data/battle-text-ko.json" with { type: "json" };
 
 test("all 18 named trainers and 3 rental teams pass 4-gimmick NatDex validator across all gimmick presets", () => {
@@ -150,14 +166,14 @@ test("scouting parser skips |split| secrets, handles forced switch ident attribu
   assert.deepEqual(report.pokemon.zoroark.moves, ["Dark Pulse"]);
 });
 
-test("tie (|tie|) in World Tournament is NOT treated as AI win and preserves score & gimmick locks", () => {
+test("tie (|tie|) in World Tournament is NOT treated as AI win and returns to bracket cleanly", () => {
   let run = createTournamentRun({ playerName: "테스터", playerTeam: RENTAL_TEAMS[0].members, rng: () => 0.1 });
-  run = startTournamentSet(run, { playerTeam: RENTAL_TEAMS[0].members, playerGimmick: "mega", leadIndex: 0 });
+  run = startTournamentSet(run, { playerTeam: RENTAL_TEAMS[0].members, leadIndex: 0 });
   run = finishTournamentSet(run, { winner: "tie", turns: 12, p1Log: "" });
   assert.equal(run.p1Score, 0);
   assert.equal(run.p2Score, 0);
-  assert.deepEqual(run.p1LockedGimmicks, []);
-  assert.equal(run.phase, "sideboard");
+  assert.equal(run.roundIndex, 0);
+  assert.equal(run.phase, "bracket");
   assert.equal(run.status, "active");
   assert.equal(run.totalTurns, 12);
 });
@@ -214,4 +230,106 @@ test("6v6 ranker AI plays a full multi-turn 4-gimmick match cleanly via real eng
   }
   assert.ok(battle.turn >= 5, `Expected multi-turn 6v6 play, got turn ${battle.turn}`);
   battle.destroy();
+});
+
+test("DRAFT_POOL 60+ sets all pass gen9ypl4gimmicks validation with dynamaxLevel 0", () => {
+  assert.ok(DRAFT_POOL.length >= 60, `Expected 60+ draft pool entries, got ${DRAFT_POOL.length}`);
+  for (const mon of DRAFT_POOL) {
+    assert.equal(mon.dynamaxLevel, 0, `${mon.species} dynamaxLevel must be 0`);
+    const problems = validateTeam(FOUR_GIMMICKS_FORMAT_ID, [mon]);
+    assert.equal(problems, null, `${mon.species} failed validation: ${problems}`);
+  }
+});
+
+test("buildTournamentDraft guarantees Mega slot, Z-Move slot, and zero duplicate species", () => {
+  const draft = buildTournamentDraft(() => 0.37);
+  assert.equal(draft.length, 6);
+  const seen = new Set();
+  for (let i = 0; i < 6; i += 1) {
+    assert.equal(draft[i].length, 3);
+    for (const c of draft[i]) {
+      assert.equal(seen.has(c.species), false, `Duplicate species in draft: ${c.species}`);
+      seen.add(c.species);
+      if (i === 0) assert.equal(checkItemGimmickCompatibility(c.species, c.item, c.moves, Dex).kind, "mega");
+      if (i === 1) assert.equal(checkItemGimmickCompatibility(c.species, c.item, c.moves, Dex).kind, "zmove");
+    }
+  }
+});
+
+test("64-player 6-round bracket progresses cleanly with fixed initial 6-mon roster (no scout swap)", () => {
+  let run = createTournamentRun({ playerName: "도전자", rng: () => 0.25 });
+  assert.equal(run.phase, "draft");
+  assert.equal(TOURNAMENT_ROUNDS.length, 6);
+  for (let i = 0; i < 6; i += 1) {
+    run = pickDraftSlot(run, i, run.draft[i][0].species);
+  }
+  run = confirmTournamentDraft(run);
+  assert.equal(run.phase, "setup");
+  const initialSpecies = run.playerTeam.map(m => m.species);
+  run = confirmTournamentSetup(run, run.playerTeam);
+  assert.equal(run.phase, "bracket");
+  assert.equal(run.playerTeam.length, 6);
+  assert.equal(validateTeam(FOUR_GIMMICKS_FORMAT_ID, run.playerTeam), null);
+
+  // 64강 -> 32강 -> 16강 -> 8강 -> 4강 -> 결승: 교체 보상 없이 바로 다음 라운드 브래킷으로 진행
+  for (let r = 0; r < 6; r += 1) {
+    assert.equal(run.roundIndex, r);
+    run = startTournamentSet(run);
+    assert.deepEqual(run.currentSet.p1Allowed, ["mega", "zmove", "dynamax", "terastallize"]);
+    run = finishTournamentSet(run, { winner: "p1", turns: 12 + r, p1Log: "" });
+    assert.deepEqual(run.playerTeam.map(m => m.species), initialSpecies);
+    if (r < 5) {
+      assert.equal(run.phase, "bracket");
+      assert.equal(run.roundIndex, r + 1);
+      if (r === 0) assert.ok(run.bracket.matches.early.r32[0].b, "32강 상대가 자동 진출해야 한다");
+      if (r === 3) assert.ok(run.bracket.matches.finals.sf[0].b, "4강 상대가 자동 진출해야 한다");
+      // 라운드 사이 초기 엔트리 세팅 편집(기술/도구/EV)은 가능
+      run = openTournamentSetup(run);
+      assert.equal(run.phase, "setup");
+      run = confirmTournamentSetup(run, run.playerTeam);
+      assert.equal(run.phase, "bracket");
+    } else {
+      assert.equal(run.phase, "result");
+      assert.equal(run.status, "won");
+      assert.equal(run.history.length, 6);
+      assert.equal(run.totalTurns, 12 + 13 + 14 + 15 + 16 + 17);
+    }
+  }
+});
+
+test("natDexDraft provides 400+ legal National Dex species, Mega slot 0, legal defaults, and species catalog", () => {
+  const pool = getNatDexDraftPool();
+  assert.ok(pool.length >= 400, `Expected 400+ NatDex pool, got ${pool.length}`);
+  const draft = buildNatDexDraft(() => 0.42);
+  assert.equal(draft.length, 6);
+  const seen = new Set();
+  for (let i = 0; i < 6; i += 1) {
+    assert.equal(draft[i].length, 3);
+    for (const mon of draft[i]) {
+      assert.equal(seen.has(mon.species), false);
+      seen.add(mon.species);
+      if (i === 0) assert.equal(mon.canMega, true);
+    }
+  }
+  const team = buildDefaultTeamFromPicks(draft.map(slot => slot[0].species));
+  assert.equal(team.length, 6);
+  assert.equal(validateTeam(FOUR_GIMMICKS_FORMAT_ID, team), null);
+
+  const cat = getSpeciesCatalog("Garchomp");
+  assert.ok(cat.abilities.length >= 1);
+  assert.ok(cat.learnset.length >= 20);
+  assert.ok(cat.megaStones.includes("Garchompite"));
+});
+
+test("all 18 WORLD_TRAINERS carry signatureGimmick and ko/en/ja battle lines", () => {
+  const validGimmicks = new Set(["mega", "zmove", "dynamax", "terastallize"]);
+  for (const tr of WORLD_TRAINERS) {
+    assert.ok(validGimmicks.has(tr.signatureGimmick), `${tr.id} missing signatureGimmick`);
+    for (const kind of ["intro", "gimmick", "clutch", "defeat"]) {
+      for (const lang of ["ko", "en", "ja"]) {
+        const line = trainerLine(tr, kind, lang);
+        assert.ok(typeof line === "string" && line.length > 0, `${tr.id} missing ${kind}.${lang}`);
+      }
+    }
+  }
 });

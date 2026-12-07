@@ -644,7 +644,7 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
   };
   const changeChallengeMode = next => {
     if (next === "tournament" && !admin) {
-      say?.(t("관리자 테스트 중입니다."));
+      say?.(t("월드 토너먼트는 곧 공개됩니다."));
       return;
     }
     setChallengeMode(next);
@@ -653,7 +653,21 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
     window.history.replaceState(window.history.state, "", url);
   };
   const tabs = <div className="bt-tabs"><TabsLine value={tab} onChange={changeTab} label={t("배틀 화면")} options={[["open", t("배틀 열기")], ["streak", t("도전")], ["rooms", rooms?.length ? `${t("방 목록")} ${rooms.length}` : t("방 목록")], ["live", live?.length ? `${t("관전")} ${live.length}` : t("관전")], ["mine", t("기록")]]} /></div>;
-  const challengeSegment = admin ? <div className="wt-seg"><Segmented value={challengeMode} onChange={changeChallengeMode} options={[["tower", t("도전의 탑")], ["tournament", t("월드 토너먼트")]]} ariaLabel={t("도전 모드")} /></div> : null;
+  const challengeSegment = (
+    <div className="wt-seg">
+      <Segmented
+        value={challengeMode}
+        onChange={changeChallengeMode}
+        options={[
+          ["tower", t("도전의 탑")],
+          admin
+            ? ["tournament", t("월드 토너먼트")]
+            : ["tournament", <span className="wt-seg-locked"><Icon n="lock" size={16} />{t("월드 토너먼트")}</span>, { disabled: true }],
+        ]}
+        ariaLabel={t("도전 모드")}
+      />
+    </div>
+  );
   if (tab === "live") return <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<LiveHall res={res} rows={live} onOpen={onOpen} onRetry={rereadLive} /></div>;
   if (tab === "mine") return <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<BattleLists onOpen={onOpen} /></div>;
   if (tab === "streak") return admin && challengeMode === "tournament" ? <WorldTournamentOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} /> : <StreakOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} enter={enterBattle} goingIn={goingIn} standUp={standUp} leaveNow={leaveNow} onPractice={() => { setFirstFoe("cpu"); changeTab("open"); }} />;
@@ -1829,7 +1843,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
               board saying who plays, never on the team preview (2026-11-07, the user: "처음에 선택 창이 미묘하게 보이는 문제") */}
           {started || ended
             ? <Stage scene={scene} stageRef={tape.stageRef} perspective={perspective} doubles={doubles} res={res} names={names} clock={left ?? pausedLeft} held={pausedLeft != null} mine={Boolean(seat && !waiting)} dark={Boolean(opening?.play)}
-                said={tape.said} ask={boxAsk} known={ownView ? known.current : []} onParty={scene && ownKey ? () => openInfo(ownKey) : null} onFoeParty={compact && scene && foeKey ? () => openInfo(foeKey) : null} result={short ? null : endBand} />
+                said={tape.said} ask={boxAsk} known={ownView ? known.current : []} onParty={scene && ownKey ? () => openInfo(ownKey) : null} onFoeParty={compact && scene && foeKey ? () => openInfo(foeKey) : null} result={short ? null : endBand} tournament={tournament} />
             : seat && previewParty.current
             ? <TeamPick res={res} foe={preview[foe].preview} foeName={names[foe]} pokemon={previewParty.current} count={pickCount.current}
                 locked={!choosing || !request?.teamPreview} picks={picks} setPicks={setPicks} doubles={doubles} onInfo={i => setSheetTip(`pick:${i}`)}

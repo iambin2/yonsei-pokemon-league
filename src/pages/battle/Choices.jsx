@@ -202,7 +202,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     }} />;
   /* the four keys, always four (a locked move, a recharge or Struggle asks one alone: the rest stand off beside it); off: all locked.
      mega: the Mega key, a column at the moves' right end two rows tall (2026-11-16, the owner's draft 2-C: it left the bench row) */
-  const moveKeys = (entry, off, megaEl = null) => <div className={"stack bt-moves" + (megaEl ? " with-mega" : "")}>
+  const moveKeys = (entry, off, megaEl = null) => <div className={"stack bt-moves" + (megaEl ? " with-mega" : "")} data-gimmick={activeGimmick || ""}>
       {fourMoves(entry, slots[k]?.moves).map(({ move, i }, n) => {
         const zInfo = activeGimmick === "zmove" ? entry?.canZMove?.[i] : null;
         const maxInfo = (activeGimmick === "dynamax" || isDynamaxed) ? entry?.maxMoves?.maxMoves?.[i] : null;
@@ -232,7 +232,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
           data.priority ? t("우선도 {0}{1}", [data.priority > 0 ? "+" : "", data.priority]) : null, SPEED_POWER.has(move.id) && t("스피드에 따라")].filter(Boolean).join(" ");
         const info = `move:${move.id}:${type}:${power > 0 ? power : ""}:${move.pp != null ? `${move.pp}/${move.maxpp}` : ""}:${range}`;
         const shownName = zInfo ? (res.text.moves[displayMoveId]?.name || zInfo.move) : maxInfo ? (res.text.moves[displayMoveId]?.name || maxInfo.move) : moveName(move.id);
-        return <button key={move.id} type="button" className={`bt-move type-${toID(type)}${aiming === i ? " on" : ""}${move.disabled || zDisabled ? " off" : ""}`} disabled={off || move.disabled || zDisabled || sending} data-was={move.disabled ? undefined : ""} onClick={() => choose(move, i)} aria-pressed={aiming === i}
+        return <button key={move.id} type="button" className={`bt-move type-${toID(type)}${aiming === i ? " on" : ""}${move.disabled || zDisabled ? " off" : ""}${(zInfo || maxInfo) ? " wtp-powered" : ""}`} disabled={off || move.disabled || zDisabled || sending} data-was={move.disabled ? undefined : ""} onClick={() => choose(move, i)} aria-pressed={aiming === i}
           data-info={info} data-key={n + 1} title={narrow ? undefined : t("단축키 {0}", [n + 1])}
           aria-label={`${shownName}, ${res.text.types[type] || type}, ${CATEGORY()[displayData.category || data.category] || ""}${power > 0 ? (moved && data.basePower > 0 ? t(" 위력 {0}, 기본 {1}", [power, data.basePower]) : t(" 위력 {0}", [power])) : ""}, ${zInfo || maxInfo || data.accuracy === true ? t("필중") : t("명중 {0}", [data.accuracy])}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko ? `, ${ko.word}` : ""}`}>
           <span className="bt-move-top">
@@ -373,10 +373,10 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     </div>;
   }
   const gimmickBar = extraGimmicks && !forced && <div className="wt-gimmick-bar" role="group" aria-label={t("배틀 기믹")}>
-    {active?.canMegaEvo && <button type="button" className={"wt-gkey" + (activeGimmick === "mega" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "mega"} onClick={() => toggleGimmick("mega")}><img className="wt-gkey-ico" src="/brand/mega-evolution.png" alt="" width={18} height={18} draggable="false" /><span>{t("메가진화")}</span></button>}
-    {hasZ && <button type="button" className={"wt-gkey" + (activeGimmick === "zmove" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "zmove"} onClick={() => toggleGimmick("zmove")}><img className="wt-gkey-ico" src="/brand/z-move.png" alt="" width={18} height={18} draggable="false" /><span>{t("Z기술")}</span></button>}
-    {hasDmax && <button type="button" className={"wt-gkey" + (activeGimmick === "dynamax" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "dynamax"} onClick={() => toggleGimmick("dynamax")}><img className="wt-gkey-ico" src="/brand/dynamax.png" alt="" width={18} height={18} draggable="false" /><span>{t("다이맥스")}</span></button>}
-    {hasTera && <button type="button" className={"wt-gkey" + (activeGimmick === "terastallize" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "terastallize"} onClick={() => toggleGimmick("terastallize")}><img className="wt-gkey-ico" src="/brand/terastallize.png" alt="" width={18} height={18} draggable="false" /><span>{teraType ? `${t("테라스탈")} ${res.text.types[teraType] || teraType}` : t("테라스탈")}</span></button>}
+    {active?.canMegaEvo && <button type="button" className={"wt-gkey wt-gkey-mega" + (activeGimmick === "mega" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "mega"} onClick={() => toggleGimmick("mega")}><img className="wt-gkey-ico" src="/brand/mega-evolution.png" alt="" width={18} height={18} draggable="false" /><span>{t("메가진화")}</span></button>}
+    {hasZ && <button type="button" className={"wt-gkey wt-gkey-zmove" + (activeGimmick === "zmove" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "zmove"} onClick={() => toggleGimmick("zmove")}><img className="wt-gkey-ico" src="/brand/z-move.png" alt="" width={18} height={18} draggable="false" /><span>{t("Z기술")}</span></button>}
+    {hasDmax && <button type="button" className={"wt-gkey wt-gkey-dynamax" + (activeGimmick === "dynamax" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "dynamax"} onClick={() => toggleGimmick("dynamax")}><img className="wt-gkey-ico" src="/brand/dynamax.png" alt="" width={18} height={18} draggable="false" /><span>{t("다이맥스")}</span></button>}
+    {hasTera && <button type="button" className={"wt-gkey wt-gkey-terastallize" + (activeGimmick === "terastallize" ? " on" : "")} disabled={frozen} aria-pressed={activeGimmick === "terastallize"} onClick={() => toggleGimmick("terastallize")}><img className="wt-gkey-ico" src="/brand/terastallize.png" alt="" width={18} height={18} draggable="false" /><span>{teraType ? `${t("테라스탈")} ${res.text.types[teraType] || teraType}` : t("테라스탈")}</span></button>}
   </div>;
   return <div className={"bt-choices" + lockedClass} ref={root}>
     {gimmickBar}

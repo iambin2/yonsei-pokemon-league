@@ -18,6 +18,9 @@ import Fig from "../../components/common/Fig.jsx";
 import { Bar, Mon } from "../../components/common/Board.jsx";
 import Icon from "../../components/common/Icon.jsx";
 import { lang, trainerName } from "../../i18n/lang.js";
+import { useLang } from "../../i18n/useLang.js";
+import { GimmickEmblem } from "./TournamentEmblems.jsx";
+import { trainerLine } from "../../services/worldTournamentRoster.js";
 import { sep, t } from "../../i18n/t.js";
 
 /* 배틀 무대 (DESIGN.md "Battle", The stage). 경기장 위에 두 편이 마주 서고, 각 포켓몬 머리 위에 쇼다운처럼 상태 막대가 뜬다.
@@ -430,21 +433,29 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
           case "change": {
             const next = R.state.sides[k.slice(0, 2)].active[k.charCodeAt(2) - 97];
             const ready = next ? decoded(spriteUrl(next.species)) : null;
-            if (fresh[i + 1]?.startsWith("|-mega|")) { fx.sceneOn(); await Promise.all([fx.megaStart(stage, k), ready]); }
+            if (fresh[i + 1]?.startsWith("|-mega|")) {
+              if (!own(k)) stage?.dispatchEvent(new CustomEvent("wt-gimmick", { detail: { own: false } }));
+              fx.sceneOn(); await Promise.all([fx.megaStart(stage, k), ready]);
+            }
             else await ready;
             show();
             if (!fresh[i + 1]?.startsWith("|-mega|")) await fx.flashMon(stage, k);
             break;
           }
           case "mega": show(); await Promise.all([fx.megaEnd(stage, k), fx.instant() ? null : fx.orSkipped(cryOf(k))]); fx.sceneOff(); break;
-          case "zpower": fx.sceneOn(); show(); await fx.zMoveStart(stage, k); fx.sceneOff(); break;
+          case "zpower":
+            if (!own(k)) stage?.dispatchEvent(new CustomEvent("wt-gimmick", { detail: { own: false } }));
+            fx.sceneOn(); show(); await fx.zMoveStart(stage, k); fx.sceneOff(); break;
           case "dynamax":
+            if (event.on && !own(k)) stage?.dispatchEvent(new CustomEvent("wt-gimmick", { detail: { own: false } }));
             fx.sceneOn(); show();
             if (event.on) await Promise.all([fx.dynamaxStart(stage, k), fx.instant() ? null : fx.orSkipped(cryOf(k))]);
             else await fx.dynamaxEnd(stage, k);
             fx.sceneOff();
             break;
-          case "tera": fx.sceneOn(); show(); await fx.teraStart(stage, k, event.type); fx.sceneOff(); break;
+          case "tera":
+            if (!own(k)) stage?.dispatchEvent(new CustomEvent("wt-gimmick", { detail: { own: false } }));
+            fx.sceneOn(); show(); await fx.teraStart(stage, k, event.type); fx.sceneOff(); break;
           case "status": show(); await fx.status(stage, k, event.status); break;
           case "cure": show(); sfx("cure", { pan: own(k) ? -.4 : .4 }); await fx.flashMon(stage, k, .5); break;
           // it does not affect it, or the move fails: the games' dull double knock
@@ -746,9 +757,46 @@ function Clock({ left, mine, held = false }) {
 
 // dark: the stage stands with its lamps off from its first frame (a replay playing from its start, whose opening switches them on)
 // onFoeParty (a phone): the foe's strip is the key to the foe's party, as ours is to 내 파티 (DESIGN.md "Battle", The party)
-export function Stage({ scene, stageRef, perspective, doubles, res, names, said, ask, known, onParty, onFoeParty = null, clock = null, held = false, mine = false, dark = false, result = null }) {
+export function Stage({ scene, stageRef, perspective, doubles, res, names, said, ask, known, onParty, onFoeParty = null, clock = null, held = false, mine = false, dark = false, result = null, tournament = null }) {
   const foe = other(perspective);
+  const curLang = useLang();
   const [info, setInfo] = useState(null);
+  const [callout, setCallout] = useState(null);
+  const spokenRef = useRef(new Set());
+  const calloutTimer = useRef(null);
+
+  const fireCallout = kind => {
+    if (!tournament?.opponent || spokenRef.current.has(kind)) return;
+    const text = trainerLine(tournament.opponent, kind, curLang);
+    if (!text) return;
+    spokenRef.current.add(kind);
+    clearTimeout(calloutTimer.current);
+    setCallout({ id: Date.now(), kind, text });
+    calloutTimer.current = setTimeout(() => setCallout(null), 2800);
+  };
+
+  useEffect(() => {
+    const st = stageRef.current;
+    if (!st || !tournament) return undefined;
+    const onGimmick = e => {
+      if (e.detail?.own === false) fireCallout("gimmick");
+    };
+    st.addEventListener("wt-gimmick", onGimmick);
+    return () => {
+      st.removeEventListener("wt-gimmick", onGimmick);
+      clearTimeout(calloutTimer.current);
+    };
+  }, [tournament]);
+
+  const aliveFoe = (scene?.[foe]?.roster || []).filter(m => !m.fainted).length;
+  const rosterReady = (scene?.[perspective]?.roster?.length || 0) >= 2 && (scene?.[foe]?.roster?.length || 0) >= 2;
+
+  useEffect(() => {
+    if (!tournament?.opponent || !scene) return;
+    if (scene.turn === 1) fireCallout("intro");
+    if (rosterReady && !scene.ended && aliveFoe === 1) fireCallout("clutch");
+    if (scene.ended && scene.winner === perspective) fireCallout("defeat");
+  }, [tournament, scene?.turn, scene?.ended, scene?.winner, aliveFoe, rosterReady]);
   /* before its first paint: a replay's arena drawn lit and dimmed a few frames later when its reading reached the start flashed as it
      opened (2026-11-07, the user: the arena flashed as a battle started) */
   useLayoutEffect(() => { if (dark) fx.hideAll(stageRef.current, { dark: true }); }, []);
@@ -784,6 +832,15 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
         </div>
         {/* the turn, the winner, an ability's plate and the opening stand here, outside the camera, so they keep the middle */}
         <div className="bs-over" aria-hidden="true" />
+        {callout && tournament?.opponent && (
+          <div key={callout.id} className="wtp-callout" aria-live="polite">
+            <div className="wtp-callout-head">
+              <GimmickEmblem kind={tournament.opponent.signatureGimmick || "mega"} size={16} />
+              <b>{tournament.opponentName || names[foe]}</b>
+            </div>
+            <p className="wtp-callout-text">{callout.text}</p>
+          </div>
+        )}
         {/* the HUD over the stage: the foe's plates together in the top corner, side by side in the order the two stand (as Showdown
             keeps a side's bars together), the field's tags under them; ours at the bottom right over the message window */}
         <div className={"bt-hud" + (doubles ? " two" : "")}>

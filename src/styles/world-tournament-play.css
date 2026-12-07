@@ -1,0 +1,548 @@
+﻿/* 월드 토너먼트 인게임 플레이 레이어 (도전의 탑 tower-play.css + YPL League Almanac 절제된 심미성 준수) */
+
+/* =========================================================================
+   1. 공통 씬 프레임 & 6슬롯 스트립
+   ========================================================================= */
+.wtp-scene {
+  position: relative;
+  display: grid;
+  gap: var(--s5);
+  padding-bottom: var(--s8);
+}
+
+.wtp-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-bottom: var(--s3);
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
+}
+
+.wtp-head-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s1);
+  color: var(--dim);
+}
+
+.wtp-party-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--seam);
+}
+
+.wtp-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: var(--h-row2);
+  padding: var(--s1);
+  background: transparent;
+  color: var(--mute);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+  font-family: var(--font-fig);
+  font-size: var(--t15);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color var(--move-tone), color var(--move-tone);
+}
+
+.wtp-slot::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--line);
+  background: var(--lit);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--move-leave);
+}
+
+.wtp-slot.now::after {
+  transform: none;
+  transition: transform var(--move-tone);
+}
+
+.wtp-slot.full,
+.wtp-slot.now {
+  color: var(--lit);
+}
+
+.wtp-slot:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .wtp-slot:not(.now):not(:disabled):hover {
+    background: var(--tint);
+  }
+}
+
+.wtp-slot-mon {
+  width: var(--h-control);
+  height: var(--h-control);
+  object-fit: contain;
+}
+
+.wtp-slot-name {
+  font-family: var(--font);
+  font-size: var(--t12);
+  line-height: var(--l12);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wtp-slot-mega {
+  position: absolute;
+  top: var(--s1);
+  right: var(--s1);
+  width: var(--s3);
+  height: var(--s3);
+}
+
+/* =========================================================================
+   2. National Dex 포켓몬 드래프트 카드 (.wtp-draft-row)
+   ========================================================================= */
+.wtp-draft-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s3);
+}
+
+@media (min-width: 780px) {
+  .wtp-draft-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s5);
+  }
+}
+
+.wtp-pick {
+  position: relative;
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3) 0;
+  background: transparent;
+  color: var(--lit);
+  text-align: left;
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+  cursor: pointer;
+  transition: background-color var(--move-tone), opacity var(--move-tone);
+  animation: y-fade var(--move-light) backwards;
+}
+
+.wtp-pick::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--line);
+  background: var(--lit);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--move-leave);
+}
+
+.wtp-pick.on::after {
+  transform: none;
+  transition: transform var(--move-tone);
+}
+
+.wtp-pick.off {
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .wtp-pick:hover {
+    background: var(--tint);
+  }
+}
+
+.wtp-pick-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.wtp-pick-stand {
+  width: 72px;
+  height: 72px;
+  flex: none;
+}
+
+.wtp-pick-id {
+  display: grid;
+  gap: var(--s1);
+  min-width: 0;
+  flex: 1;
+}
+
+.wtp-pick-mega {
+  flex: none;
+  width: var(--s5);
+  height: var(--s5);
+}
+
+.wtp-stats {
+  display: grid;
+  gap: var(--seam);
+}
+
+.wtp-stat {
+  display: grid;
+  grid-template-columns: var(--s8) minmax(0, 1fr) var(--s8);
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--t12);
+  line-height: var(--l12);
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+
+.wtp-stat > b {
+  text-align: right;
+  color: var(--lit);
+  font-weight: 700;
+}
+
+.wtp-bst-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--t12);
+  color: var(--dim);
+  padding-top: var(--s1);
+}
+
+/* =========================================================================
+   3. 챔피언십 엔트리 커스텀 세팅 (프리셋 바만 보조 — 본체는 team-builder.css 공용)
+   ========================================================================= */
+.wtp-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin-bottom: var(--s2);
+}
+
+.wtp-preset-btn {
+  padding: var(--s1) var(--s2);
+  min-height: var(--h-strip);
+  background: transparent;
+  color: var(--dim);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+  font-size: var(--t12);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wtp-preset-btn:hover {
+  background: var(--tint);
+  color: var(--lit);
+}
+
+/* =========================================================================
+   4. 8인 토너먼트 브래킷 (.wtp-bracket)
+   ========================================================================= */
+.wtp-bracket-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s8);
+}
+
+@media (min-width: 920px) {
+  .wtp-bracket-grid {
+    grid-template-columns: 1.4fr 1fr;
+    align-items: start;
+  }
+}
+
+.wtp-tree {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s5);
+  overflow-x: auto;
+}
+
+.wtp-tree-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: var(--s3);
+  min-width: 140px;
+}
+
+.wtp-tree-col-head {
+  font-size: var(--t12);
+  font-weight: 700;
+  color: var(--dim);
+  padding-bottom: var(--s1);
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--rule);
+}
+
+.wtp-match-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--s1) 0;
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+}
+
+.wtp-match-box.active {
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
+}
+
+.wtp-match-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--h-strip);
+  font-size: var(--t12);
+  color: var(--dim);
+}
+
+.wtp-match-slot.won {
+  color: var(--lit);
+  font-weight: 700;
+}
+
+.wtp-match-slot.lost {
+  color: var(--mute);
+  opacity: var(--opacity-disabled);
+}
+
+.wtp-match-slot.player {
+  color: var(--lit);
+  font-weight: 700;
+}
+
+.wtp-slot-ace {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex: none;
+}
+
+.wtp-foe-preview {
+  display: grid;
+  gap: var(--s3);
+}
+
+.wtp-foe-hero {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s3);
+  padding-bottom: var(--s3);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+}
+
+.wtp-foe-stand {
+  width: 96px;
+  height: 96px;
+  flex: none;
+}
+
+.wtp-sig-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-top: var(--s1);
+  font-size: var(--t12);
+  color: var(--dim);
+}
+
+.wtp-party-bar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s1);
+  padding: var(--s2) 0;
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+}
+
+.wtp-party-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--t12);
+  color: var(--dim);
+}
+
+.wtp-party-chip > img {
+  width: var(--h-control);
+  height: var(--h-control);
+  object-fit: contain;
+}
+
+/* =========================================================================
+   5. VS 페이스오프 컷인 (.wtp-vs-screen — WebGL2 무대 + 에디토리얼 프레임)
+   ========================================================================= */
+.wtp-vs-screen {
+  position: relative;
+  display: grid;
+  gap: var(--s5);
+  padding: var(--s3) 0 var(--s5);
+  cursor: pointer;
+  animation: y-fade var(--move-light) backwards;
+}
+
+.wtp-vs-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-bottom: var(--s3);
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
+}
+
+.wtp-vs-court {
+  position: relative;
+  width: 100%;
+  box-shadow: inset 0 -1px 0 var(--rule);
+}
+
+.wtp-vs-strip {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s3);
+  align-items: center;
+  padding-bottom: var(--s3);
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
+}
+
+@media (min-width: 720px) {
+  .wtp-vs-strip {
+    grid-template-columns: 1fr auto 1fr;
+    gap: var(--s5);
+  }
+}
+
+.wtp-vs-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.wtp-vs-side.own {
+  animation: wtpSlideLeft 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.wtp-vs-side.foe {
+  align-items: flex-end;
+  text-align: right;
+  animation: wtpSlideRight 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.wtp-vs-mons {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--seam);
+  max-width: 340px;
+}
+
+.wtp-vs-mon {
+  aspect-ratio: 1;
+}
+
+.wtp-vs-sig {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s1);
+}
+
+.wtp-vs-logo {
+  font-family: var(--font-fig);
+  font-size: clamp(44px, 7vw, 72px);
+  font-weight: 200;
+  line-height: 0.9;
+  color: var(--lit);
+  text-align: center;
+}
+
+.wtp-vs-skip {
+  text-align: center;
+  font-size: var(--t12);
+  color: var(--dim);
+}
+
+/* 6. 스카우트 보상 제거됨 (초기 엔트리 고정) */
+
+/* 7. 우승 대관식은 hall.css (.hof-crown / .hof-past) 공용 양식 사용 */
+
+/* =========================================================================
+   8. 배틀 중 NPC 대사 & 기믹 키 강조 (YPL 2px --lit 룰 문법)
+   ========================================================================= */
+.wtp-callout {
+  position: absolute;
+  top: var(--s2);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  max-width: min(92%, 400px);
+  padding: var(--s1) var(--s3);
+  background: var(--ground);
+  color: var(--lit);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+  pointer-events: none;
+  animation: y-fade 280ms ease-out forwards;
+}
+
+.wtp-callout-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  font-size: var(--t12);
+  color: var(--dim);
+}
+
+.wtp-callout-text {
+  margin: 0;
+  font-size: var(--t12);
+  font-weight: 600;
+}
+
+.wt-gkey-mega.on,
+.wt-gkey-zmove.on,
+.wt-gkey-dynamax.on,
+.wt-gkey-terastallize.on {
+  color: var(--lit);
+  font-weight: 700;
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
+}
+
+.bt-moves[data-gimmick="mega"] .bt-move:not(.off),
+.bt-moves[data-gimmick="zmove"] .bt-move.wtp-powered:not(.off),
+.bt-moves[data-gimmick="dynamax"] .bt-move.wtp-powered:not(.off),
+.bt-moves[data-gimmick="terastallize"] .bt-move:not(.off) {
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
+}
+
+@keyframes wtpSlideLeft {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes wtpSlideRight {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wtp-pick,
+  .wtp-vs-screen,
+  .wtp-vs-side.own,
+  .wtp-vs-side.foe,
+  .wtp-callout {
+    animation: none !important;
+    transition: none !important;
+  }
+}

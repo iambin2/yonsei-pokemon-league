@@ -4,6 +4,7 @@
    - 일반 CPU: start { formatid, name, team, level } · resume { inputLog, level } · choose { choice } · forfeit
    - 월드 토너먼트: wtStart { p1Name, p2Name, p1Team, p2Team, allowedGimmicks } · choose · forfeit · destroy */
 import { CPU_NAME, FOUR_GIMMICKS_FORMAT_ID, formatId, randomTeam, readout, replay, startBattle, choose, forfeit, validateTeam } from "../../../supabase/functions/battle/engine.mjs";
+import { buildDefaultTeamFromPicks, buildNatDexDraft, getSpeciesCatalog } from "../../../supabase/functions/battle/natDexDraft.mjs";
 import { createCpu, quickChoice } from "../../services/battleCpu.js";
 import { levelOf } from "../../services/cpuLevels.js";
 import { chooseWorldTournamentAction } from "../../services/worldTournamentAi.js";
@@ -82,7 +83,7 @@ function think() {
     const before = battle.inputLog.length;
     let picked = null;
     if (mode === "tournament") {
-      try { picked = chooseWorldTournamentAction(battle, CPU); } catch (e) { console.error("wt-ai", e); }
+      try { picked = chooseWorldTournamentAction(battle, CPU, { roundIndex: meta?.roundIndex ?? 3 }); } catch (e) { console.error("wt-ai", e); }
       if (!picked || !choose(battle, null, CPU, picked).ok) choose(battle, null, CPU, wtFallbackChoice(battle, CPU));
     } else {
       try { picked = cpu.decide(battle, CPU); } catch (e) { console.error("cpu", e); }
@@ -118,7 +119,19 @@ const handlers = {
     beginCpu(replay(inputLog), { regulation, createdAt, endedBy, level });
     return snapshot();
   },
-  wtStart({ p1Name, p2Name, p1Team, p2Team, allowedGimmicks }) {
+  wtDraft() {
+    return { draft: buildNatDexDraft() };
+  },
+  wtBuildDefaults({ speciesList }) {
+    return { team: buildDefaultTeamFromPicks(speciesList) };
+  },
+  wtCatalog({ species }) {
+    return { catalog: getSpeciesCatalog(species) };
+  },
+  wtValidate({ team }) {
+    return { problems: validateTeam(FOUR_GIMMICKS_FORMAT_ID, team) };
+  },
+  wtStart({ p1Name, p2Name, p1Team, p2Team, allowedGimmicks, roundIndex = 0 }) {
     cleanupBattle();
     const problems = validateTeam(FOUR_GIMMICKS_FORMAT_ID, p1Team);
     if (problems) throw Object.assign(new Error("파티가 4대 기믹 규정에 맞지 않습니다."), { problems }); // i18n-keep: 워커는 번역 카탈로그를 갖지 않는다
@@ -132,7 +145,7 @@ const handlers = {
       p2: { name: p2Name || "P2", team: p2Team },
       allowedGimmicks,
     });
-    meta = { createdAt: new Date().toISOString(), endedBy: null };
+    meta = { createdAt: new Date().toISOString(), endedBy: null, roundIndex };
     return snapshot();
   },
   choose({ choice }) {
