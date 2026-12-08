@@ -1100,8 +1100,8 @@ function Join({ row, res, code: linkCode, onJoined, onRefresh }) {
 const SPEED_KEY = "ypl-battle:speed";
 // slowest first, as the replay's < and > step through them; 느리게 is the golden ratio over 보통 (DESIGN.md "The golden law": time)
 const SPEEDS = [liveRow(1.618, () => t("느리게")), liveRow(1, () => t("보통")), liveRow(.5, () => t("빠르게")), liveRow(0, () => t("건너뛰기"))];
-function readSpeed() {
-  try { const v = localStorage.getItem(SPEED_KEY); return SPEEDS.some(([s]) => String(s) === v) ? Number(v) : 1; } catch { return 1; }
+function readSpeed(defaultSpeed = 1) {
+  try { const v = localStorage.getItem(SPEED_KEY); return SPEEDS.some(([s]) => String(s) === v) ? Number(v) : defaultSpeed; } catch { return defaultSpeed; }
 }
 
 /* the whole log behind its key. It reads its lines by itself (Stage.jsx useBox), so a line added draws the log and not the match, and
@@ -1258,7 +1258,13 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
      stood on a dark empty court with no keys, and a game ended by the clock went dark under its player) */
   const log = seat ? (ended && view && !view.log ? row.spectator_log : view?.log) : row.spectator_log;
   const doubles = isDoubles(row.format_id);
-  const [speed, setSpeedChoice] = useState(readSpeed);
+  const [speed, setSpeedChoice] = useState(() => readSpeed(tournament ? 0.5 : 1));
+  const cycleSpeed = () => {
+    const order = [1, 0.5, 0];
+    const next = order[(order.indexOf(speed) + 1) % order.length] ?? 0.5;
+    setSpeedChoice(next);
+  };
+  const speedShortLabel = (SPEEDS.find(([v]) => v === speed) || SPEEDS[2])[1];
   useEffect(() => { setStageSpeed(speed); try { localStorage.setItem(SPEED_KEY, String(speed)); } catch { /* the next visit plays at 보통 */ } }, [speed]);
   // the battle's sound (DESIGN.md "Battle", Sound): cries and effects on unless the viewer turns them off, remembered on the device
   const [sound, setSound] = useState(soundOn);
@@ -1838,7 +1844,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
       onClickCapture={pressClick} onContextMenu={pressMenu}>
       <div className="bt-main">
         {(compact || theater) && head}
-        {compact && tournament?.gimmicks && <TournamentGimmickHud gimmicks={tournament.gimmicks} roundLabel={tournament.roundLabel} />}
+        {compact && (row?.gimmicks || view?.gimmicks || tournament?.gimmicks) && <TournamentGimmickHud gimmicks={row?.gimmicks || view?.gimmicks || tournament.gimmicks} roundLabel={tournament?.roundLabel} speedLabel={tournament ? speedShortLabel : ""} onCycleSpeed={tournament ? cycleSpeed : null} />}
         <div className="bt-stagebox" ref={setStageBox} onDoubleClick={bar ? e => { if (!e.target.closest?.("button, a, input")) toggleTheater(); } : undefined}>
           {/* a finished battle stands on its stage from the first moment, empty until the leads come out: its replay opens on the
               board saying who plays, never on the team preview (2026-11-07, the user: "처음에 선택 창이 미묘하게 보이는 문제") */}
@@ -1916,7 +1922,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
       </div>
       {!compact && <div className="bt-side">
         {!theater && head}
-        {tournament?.gimmicks && <TournamentGimmickHud gimmicks={tournament.gimmicks} roundLabel={tournament.roundLabel} />}
+        {(row?.gimmicks || view?.gimmicks || tournament?.gimmicks) && <TournamentGimmickHud gimmicks={row?.gimmicks || view?.gimmicks || tournament.gimmicks} roundLabel={tournament?.roundLabel} speedLabel={tournament ? speedShortLabel : ""} onCycleSpeed={tournament ? cycleSpeed : null} />}
         {/* a 도전의 탑 game's stake on its team preview stands under the head on a desktop, so the pick stays in one window */}
         {!started && !ended && row.kind === "streak" && seat && <StreakBand wins={seat.wins ?? 0} lives={seat.lives} />}
         {wide && pickDock}

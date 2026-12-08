@@ -95,16 +95,18 @@ function refreshSession() {
 // 누가 비밀번호 재설정을 요청해도 메일이 남의 손에 들어가지 않는다.
 const adminEmailOf = login => (login.includes("@") ? login : `${login}@ypl.invalid`);
 
-// Supabase가 없는 환경(로컬 저장, 아티팩트)은 지킬 공유 데이터가 없으니 확인 없이 들여보낸다.
+// Supabase가 없는 환경(로컬 저장, 아티팩트)은 지킬 공유 데이터가 없으니 로컬 세션 마커만 남겨 새로고침/URL 이동 시 유지한다.
 export async function signInAdmin(login, password) {
   if (supa) await requestToken("password", { email: adminEmailOf(String(login || "").trim()), password });
+  else keepRefresh("local-admin");
 }
 
 // 새로고침한 탭: 남긴 갱신 토큰으로 다시 들어간다. 서버가 거절하면(만료, 다른 탭이 먼저 씀) 지우고 로그아웃 상태로 둔다.
 export async function restoreAdmin() {
   let kept = null;
   try { kept = sessionStorage.getItem(ADMIN_KEY); } catch { return false; }
-  if (!supa || !kept || session) return Boolean(session);
+  if (!supa) return kept === "local-admin";
+  if (!kept || session) return Boolean(session);
   try { await requestToken("refresh_token", { refresh_token: kept }); return true; }
   catch (error) { if (error.rejected) keepRefresh(null); return false; }
 }

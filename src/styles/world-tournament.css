@@ -117,7 +117,8 @@
 .wt-hud-side {
   display: flex;
   align-items: center;
-  gap: var(--s2);
+  gap: var(--s1);
+  min-width: 0;
 }
 
 .wt-hud-side.foe {
@@ -127,9 +128,29 @@
 .wt-hud-center {
   display: inline-flex;
   align-items: center;
-  gap: var(--s2);
+  gap: var(--s1);
   color: var(--lit);
   white-space: nowrap;
+}
+
+.wt-speed-btn {
+  margin-left: var(--s1);
+  padding: 2px var(--s2);
+  background: transparent;
+  color: var(--dim);
+  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+  font-size: var(--t12);
+  line-height: var(--l12);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .wt-speed-btn:hover {
+    background: var(--tint);
+    color: var(--lit);
+  }
 }
 
 .wt-hud-emb {
@@ -137,6 +158,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: none;
   width: var(--s5);
   height: var(--s5);
   padding-bottom: var(--seam);
@@ -146,9 +168,14 @@
 
 @media (min-width: 860px) {
   .wt-hud-emb {
-    width: var(--h-strip);
-    height: var(--h-strip);
+    width: var(--s8);
+    height: var(--s8);
     padding-bottom: var(--s1);
+  }
+  .bt-side .wt-hud-emb {
+    width: var(--s5);
+    height: var(--s5);
+    padding-bottom: var(--seam);
   }
 }
 
@@ -206,6 +233,7 @@
 }
 
 .wt-gkey.on {
+  background: var(--tint);
   color: var(--lit);
   font-weight: 700;
   box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);

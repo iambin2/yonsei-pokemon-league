@@ -6,7 +6,7 @@
 // 4. 6v6 기믹 보존 가치(Z기술/다이맥스/테라스탈을 초반에 낭비하지 않고 결정적 스윙에만 발동, 테라스탈은 위협 반감/무효 조건 검증)
 import { PRNG } from "@pkmn/sim";
 import { loadBattle } from "../../supabase/functions/battle/engine.mjs";
-import { attachFourGimmicksRules, calcMaxMovePower, calcZMovePower, canMonUseGimmick } from "../../supabase/functions/battle/fourGimmicks.mjs";
+import { attachFourGimmicksRules, calcMaxMovePower, calcZMovePower, canMonUseGimmick, validateFourGimmicksChoice } from "../../supabase/functions/battle/fourGimmicks.mjs";
 import { toID } from "./battleLog.js";
 
 const RECOVERY_MOVES = new Set(["recover", "roost", "softboiled", "slackoff", "synthesis", "morningsun", "moonlight", "shoreup", "milkdrink", "painsplit", "wish", "rest"]);
@@ -153,13 +153,26 @@ function bestThreatFromFoe(battle, foe, me, myTypesOverride = null) {
   return best;
 }
 
-// 테라스탈 발동 조건: 바뀔 타입이 현재 위협을 실제로 반감 이하(<= 0.5배) 또는 무효화할 때만 허용
-export function shouldAiTerastallize(battle, mon, foe, teraType) {
+// 테라스탈 발동 조건:
+// 1) 방어적: 바뀔 타입이 현재 위협을 실제로 반감 이하(<= 0.5배) 또는 무효화할 때
+// 2) 공격적: 테라 자속 보정으로 상대에게 치명타(>= 0.9)를 먹이거나, 트레이너 시그니처/에이스 클러치 상황
+export function shouldAiTerastallize(battle, mon, foe, teraType, { trainer = null, aliveCount = 6 } = {}) {
   if (!teraType || !foe || foe.fainted) return false;
   const currentThreat = bestThreatFromFoe(battle, foe, mon);
-  if (currentThreat.ratio < 0.42 && currentThreat.eff < 2) return false;
   const afterEff = typeEffectiveness(battle.dex, currentThreat.type, [teraType]);
-  return afterEff <= 0.5;
+  if ((currentThreat.ratio >= 0.42 || currentThreat.eff >= 2) && afterEff <= 0.5) return true;
+
+  const isSig = trainer?.signatureGimmick === "terastallize" || toID(mon.species?.baseSpecies) === toID(trainer?.ace);
+  const myTypes = mon.getTypes?.() || mon.species?.types || [];
+  for (const s of mon.moveSlots || []) {
+    const mv = battle.dex.moves.get(s.id);
+    if (!mv.exists || mv.category === "Status" || mv.type !== teraType) continue;
+    const baseDmg = estimateMoveDamageRatio(battle, mon, foe, s.id);
+    const boostedDmg = myTypes.includes(teraType) ? baseDmg * (4 / 3) : baseDmg * 1.5;
+    if (boostedDmg >= 0.9 && baseDmg < 0.85 && afterEff <= 1) return true;
+    if (isSig && boostedDmg >= 0.55 && afterEff <= 1) return true;
+  }
+  return Boolean(isSig && aliveCount <= 2 && afterEff <= 1);
 }
 
 function estimateSpeed(mon, battle) {
@@ -239,22 +252,26 @@ function evaluateSide6v6(sim, side, foeSide) {
     const speBoost = Math.max(0, active.boosts?.spe || 0);
     const defBoost = Math.max(0, (active.boosts?.def || 0) + (active.boosts?.spd || 0));
     score += offBoost * 0.28 + speBoost * 0.32 + defBoost * 0.12;
+    if (active.volatiles?.dynamax) {
+      const remTurns = Math.max(1, active.volatiles.dynamax.turns || 1);
+      score += remTurns * 0.32;
+    }
     if (foeActive && !foeActive.fainted) {
       const threat = bestThreatFromFoe(sim, foeActive, active);
       score -= Math.min(0.45, threat.ratio * 0.32);
     }
   }
 
-  // 6v6 기믹 보존 가치: 초반에 낭비하지 않도록 미사용 기믹에 보존 점수 부여
+  // 6v6 기믹 보존 가치: 극초반 낭비는 막되 실전 타이밍에 기믹이 자연스럽게 발동되도록 완화
   const gs = sim.yplGimmicks;
   if (gs && aliveCount >= 3) {
     const allowed = gs.allowed?.[side.id];
     const used = gs.usedBySide?.[side.id];
     if (allowed && used) {
-      if (allowed.has("dynamax") && !used.has("dynamax")) score += 0.34;
-      if (allowed.has("terastallize") && !used.has("terastallize")) score += 0.32;
-      if (allowed.has("zmove") && !used.has("zmove")) score += 0.26;
-      if (allowed.has("mega") && !used.has("mega")) score += 0.08;
+      if (allowed.has("dynamax") && !used.has("dynamax")) score += 0.14;
+      if (allowed.has("terastallize") && !used.has("terastallize")) score += 0.16;
+      if (allowed.has("zmove") && !used.has("zmove")) score += 0.14;
+      if (allowed.has("mega") && !used.has("mega")) score += 0.05;
     }
   }
 
@@ -312,7 +329,7 @@ function reviveSim(snap, seed) {
   return sim;
 }
 
-function collectCandidates(battle, sideId, { maxMoves = 5, maxSwitches = 2 } = {}) {
+function collectCandidates(battle, sideId, { maxMoves = 5, maxSwitches = 2, trainer = null } = {}) {
   const side = battle[sideId];
   const foeSide = battle[sideId === "p1" ? "p2" : "p1"];
   const req = side?.activeRequest;
@@ -338,12 +355,15 @@ function collectCandidates(battle, sideId, { maxMoves = 5, maxSwitches = 2 } = {
   const slotReq = req.active?.[0];
   if (!slotReq) return [];
   const moveOpts = [];
+  const aliveCount = side.pokemon.filter(p => !p.fainted).length;
+  const isLocked = Boolean(me.volatiles?.lockedmove || me.volatiles?.mustrecharge || me.volatiles?.twoturnmove);
+  const isSig = g => Boolean(trainer && (trainer.signatureGimmick === g || (toID(me.species?.baseSpecies) === toID(trainer.ace) && (g === "mega" || g === trainer.signatureGimmick))));
 
-  const canMega = Boolean(slotReq.canMegaEvo && canMonUseGimmick(battle, sideId, me, "mega"));
-  const canTera = Boolean(slotReq.canTerastallize && canMonUseGimmick(battle, sideId, me, "terastallize"));
-  const canDmax = Boolean(slotReq.canDynamax && canMonUseGimmick(battle, sideId, me, "dynamax"));
+  const canMega = !isLocked && Boolean(slotReq.canMegaEvo && canMonUseGimmick(battle, sideId, me, "mega"));
+  const canTera = !isLocked && Boolean(slotReq.canTerastallize && canMonUseGimmick(battle, sideId, me, "terastallize"));
+  const canDmax = !isLocked && Boolean(slotReq.canDynamax && canMonUseGimmick(battle, sideId, me, "dynamax"));
   const teraType = typeof slotReq.canTerastallize === "string" ? slotReq.canTerastallize : me.teraType;
-  const wantTera = canTera && shouldAiTerastallize(battle, me, foe, teraType);
+  const wantTera = canTera && shouldAiTerastallize(battle, me, foe, teraType, { trainer, aliveCount });
 
   const myHp = me.hp / Math.max(1, me.maxhp);
   const foeThreat = bestThreatFromFoe(battle, foe, me);
@@ -369,25 +389,34 @@ function collectCandidates(battle, sideId, { maxMoves = 5, maxSwitches = 2 } = {
     }
 
     const baseChoice = `move ${idx + 1}`;
-    moveOpts.push({ choice: baseChoice, score: prio });
+    moveOpts.push({ choice: baseChoice, score: prio, gimmick: "" });
 
-    if (canMega) moveOpts.push({ choice: `${baseChoice} mega`, score: prio + 25 });
-    if (wantTera && data.category !== "Status") moveOpts.push({ choice: `${baseChoice} terastallize`, score: prio + 18 });
-    if (slotReq.canZMove?.[idx] && canMonUseGimmick(battle, sideId, me, "zmove") && data.category !== "Status") {
+    if (canMega) moveOpts.push({ choice: `${baseChoice} mega`, score: prio + (isSig("mega") ? 30 : 25), gimmick: "mega" });
+    if (wantTera && data.category !== "Status") moveOpts.push({ choice: `${baseChoice} terastallize`, score: prio + (isSig("terastallize") ? 26 : 18), gimmick: "terastallize" });
+    if (!isLocked && slotReq.canZMove?.[idx] && canMonUseGimmick(battle, sideId, me, "zmove") && data.category !== "Status") {
       const zBp = calcZMovePower(battle.dex, id);
       const zDmg = foe ? estimateMoveDamageRatio(battle, me, foe, id, { powerOverride: zBp }) : 0.4;
-      moveOpts.push({ choice: `${baseChoice} zmove`, score: zDmg * 100 + 12 });
+      moveOpts.push({ choice: `${baseChoice} zmove`, score: zDmg * 100 + (isSig("zmove") ? 24 : 14), gimmick: "zmove" });
     }
-    if (canDmax && myHp > 0.45 && data.category !== "Status") {
+    if (canDmax && myHp > 0.25 && data.category !== "Status") {
       const maxInfo = slotReq.maxMoves?.maxMoves?.[idx];
       const maxBp = maxInfo ? calcMaxMovePower(battle.dex, id, maxInfo.move) : 110;
       const maxDmg = foe ? estimateMoveDamageRatio(battle, me, foe, id, { powerOverride: maxBp }) : 0.4;
-      moveOpts.push({ choice: `${baseChoice} dynamax`, score: maxDmg * 100 + 8 });
+      const dmaxBonus = (isSig("dynamax") ? 26 : 14) + (id === "bounce" || id === "fly" || data.type === "Flying" ? 10 : 0);
+      moveOpts.push({ choice: `${baseChoice} dynamax`, score: maxDmg * 100 + dmaxBonus, gimmick: "dynamax" });
     }
   });
 
   moveOpts.sort((a, b) => b.score - a.score);
-  const pickedMoves = moveOpts.slice(0, maxMoves).map(o => o.choice);
+  const picked = moveOpts.slice(0, maxMoves);
+  // 기믹별 최상위 1개씩은 슬라이싱에 잘리지 않도록 시뮬레이션 후보에 포함
+  for (const g of ["mega", "zmove", "dynamax", "terastallize"]) {
+    if (!picked.some(o => o.gimmick === g)) {
+      const bestG = moveOpts.find(o => o.gimmick === g);
+      if (bestG) picked.push(bestG);
+    }
+  }
+  const pickedMoves = picked.map(o => o.choice);
 
   const switches = [];
   if (!slotReq.trapped) {
@@ -464,7 +493,7 @@ export function chooseAiGimmick(trainer, remainingGimmicks = ["mega", "zmove", "
 // =========================================================================
 // 메인 6v6 랭커 AI 의사결정 (실제 엔진 2인 페이오프 행렬 + 미니맥스/기대값 혼합)
 // =========================================================================
-export function chooseWorldTournamentAction(battle, sideId = "p2", { roundIndex = 3 } = {}) {
+export function chooseWorldTournamentAction(battle, sideId = "p2", { roundIndex = 3, trainer = null } = {}) {
   const side = battle[sideId];
   const foeSideId = sideId === "p1" ? "p2" : "p1";
   const req = side?.activeRequest;
@@ -476,6 +505,7 @@ export function chooseWorldTournamentAction(battle, sideId = "p2", { roundIndex 
   const aiCandidates = collectCandidates(battle, sideId, {
     maxMoves: championship ? 6 : 5,
     maxSwitches: championship ? 3 : 2,
+    trainer,
   });
   if (!aiCandidates.length) return "move 1";
   if (aiCandidates.length === 1) return aiCandidates[0];
@@ -533,10 +563,15 @@ export function chooseWorldTournamentAction(battle, sideId = "p2", { roundIndex 
   }
 
   if (!scored.length) return aiCandidates[0];
-  // 64강/32강(Tier 1)은 상위 6점 이내 동급 수 중 하나를 택하고, 16강 이후는 무조건 최선 수만 선택
-  if (roundIndex <= 1) {
-    const topBand = scored.filter(s => s.score >= bestScore - 6);
+  scored.sort((a, b) => b.score - a.score);
+  const validScored = scored.filter(s => validateFourGimmicksChoice(battle, sideId, s.choice).ok);
+  const pool = validScored.length ? validScored : scored;
+  const topScore = pool[0].score;
+  // 64강/32강(Tier 1)은 상위 6점, 16강/8강(Tier 2)은 상위 2.5점 밴드, 4강/결승(Tier 3)은 무조건 최선 수 선택
+  const band = roundIndex <= 1 ? 6 : roundIndex <= 3 ? 2.5 : 0;
+  if (band > 0) {
+    const topBand = pool.filter(s => s.score >= topScore - band);
     if (topBand.length > 1) return topBand[Math.floor(Math.random() * topBand.length)].choice;
   }
-  return scored.find(s => s.score === bestScore)?.choice || scored[0].choice;
+  return pool[0].choice;
 }

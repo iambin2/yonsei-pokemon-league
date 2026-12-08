@@ -4,7 +4,8 @@
 // - 로컬 저장소 인터페이스를 유지해 추후 Supabase SQL + 칭호 지급으로 교체 가능하게 둔다.
 import { createScoutingReport, ingestScoutingLog } from "./battleScouting.js";
 import { WORLD_TRAINERS, adaptTeamForGimmick } from "./worldTournamentRoster.js";
-import { assembleDraftTeam, buildTournamentDraft } from "./worldTournamentDraft.js";
+import { CORE_POOL, ZMOVE_POOL, assembleDraftTeam, buildTournamentDraft } from "./worldTournamentDraft.js";
+import { toID } from "./battleLog.js";
 
 export const ALL_GIMMICKS = ["mega", "zmove", "dynamax", "terastallize"];
 
@@ -258,6 +259,26 @@ export function startTournamentSet(run, { playerTeam, leadIndex = 0 } = {}) {
   };
 }
 
+export function buildReinforceChoices(playerTeam = [], rng = Math.random) {
+  const owned = new Set((playerTeam || []).map(m => toID(m.species)));
+  const pool = [...CORE_POOL, ...ZMOVE_POOL].filter(m => !owned.has(toID(m.species)));
+  return shuffle(pool, rng).slice(0, 3).map(m => ({ ...m, moves: [...m.moves], evs: { ...m.evs }, level: 50, dynamaxLevel: 0 }));
+}
+
+export function applyReinforcement(run, chosenMember = null, replaceIndex = -1) {
+  if (!run || run.status !== "active") return run;
+  let playerTeam = run.playerTeam || [];
+  if (chosenMember && replaceIndex >= 0 && replaceIndex < playerTeam.length) {
+    playerTeam = playerTeam.map((m, i) => (i === replaceIndex ? { ...chosenMember, level: 50, dynamaxLevel: 0 } : m));
+  }
+  return {
+    ...run,
+    playerTeam,
+    reinforceChoices: null,
+    phase: "bracket",
+  };
+}
+
 export function finishTournamentSet(run, { winner, turns = 0, p1Log = "" }) {
   if (!run || !run.currentSet) return run;
   const spec = currentRoundSpec(run);
@@ -284,7 +305,7 @@ export function finishTournamentSet(run, { winner, turns = 0, p1Log = "" }) {
   const p2Score = run.p2Score + (p1Won ? 0 : 1);
 
   if (p1Won) {
-    const history = [...run.history, { roundId: spec.id, opponentId: foe.id, p1Score, p2Score, winner: "p1" }];
+    const history = [...run.history, { roundId: spec.id, opponentId: foe.id, p1Score, p2Score, winner: "p1", turns }];
     const bracket = advanceBracketAfterWin(run.bracket, run.roundIndex);
     if (run.roundIndex >= TOURNAMENT_ROUNDS.length - 1) {
       return {
@@ -303,24 +324,27 @@ export function finishTournamentSet(run, { winner, turns = 0, p1Log = "" }) {
         currentSet: null,
       };
     }
+    const nextRound = Math.min(TOURNAMENT_ROUNDS.length - 1, (run.roundIndex || 0) + 1);
+    const hitQuarterFinals = run.roundIndex === 2;
     return {
       ...run,
       bracket,
-      roundIndex: Math.min(TOURNAMENT_ROUNDS.length - 1, (run.roundIndex || 0) + 1),
+      roundIndex: nextRound,
       p1Score: 0,
       p2Score: 0,
       scouting: createScoutingReport(),
       totalTurns,
       setsPlayed,
       history,
-      phase: "bracket",
+      phase: hitQuarterFinals ? "reinforce" : "bracket",
+      reinforceChoices: hitQuarterFinals ? buildReinforceChoices(run.playerTeam) : null,
       reward: null,
       lastSetResult: { winner: "p1", turns, roundCleared: spec.id },
       currentSet: null,
     };
   }
 
-  const history = [...run.history, { roundId: spec.id, opponentId: foe.id, p1Score, p2Score, winner: "p2" }];
+  const history = [...run.history, { roundId: spec.id, opponentId: foe.id, p1Score, p2Score, winner: "p2", turns }];
   const bracket = markBracketLoss(run.bracket, run.roundIndex, foe.id);
   return {
     ...run,
@@ -383,4 +407,56 @@ export function recordTournamentChampion(run, storage = globalThis.localStorage)
   board.sort((a, b) => (b.titles - a.titles) || ((a.best_turns || 999) - (b.best_turns || 999)));
   try { storage?.setItem(TOURNAMENT_BOARD_KEY, JSON.stringify(board.slice(0, 50))); } catch { /* ignore */ }
   return board;
+}
+
+function supabaseEnv() {
+  const url = typeof import.meta !== "undefined" ? import.meta.env?.VITE_SUPABASE_URL : "";
+  const key = typeof import.meta !== "undefined" ? import.meta.env?.VITE_SUPABASE_ANON_KEY : "";
+  return url && key ? { url: url.replace(/\/?$/, "/"), key } : null;
+}
+
+export async function fetchTournamentBoard(storage = globalThis.localStorage) {
+  const local = readTournamentBoard(storage);
+  const env = supabaseEnv();
+  if (!env) return local;
+  try {
+    const res = await fetch(new URL("rest/v1/rpc/wt_board", env.url), {
+      method: "POST",
+      headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, "Content-Type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout?.(5000),
+    });
+    if (!res.ok) return local;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) return local;
+    const myNames = new Set(local.filter(r => r.mine).map(r => r.trainer_name));
+    return rows.map(r => ({
+      trainer_name: r.trainer_name,
+      titles: Number(r.titles || 0),
+      best_turns: Number(r.best_turns || 0),
+      updated_at: r.updated_at,
+      mine: myNames.has(r.trainer_name),
+    }));
+  } catch {
+    return local;
+  }
+}
+
+export async function submitTournamentChampion(run, storage = globalThis.localStorage) {
+  const local = recordTournamentChampion(run, storage);
+  const env = supabaseEnv();
+  if (!env || !run || run.status !== "won") return local;
+  try {
+    await fetch(new URL("rest/v1/rpc/wt_record_champion", env.url), {
+      method: "POST",
+      headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_trainer_name: String(run.playerName || "P1").slice(0, 24),
+        p_total_turns: Math.max(1, Number(run.totalTurns) || 1),
+        p_team_species: (run.playerTeam || []).map(m => m.species),
+      }),
+      signal: AbortSignal.timeout?.(5000),
+    });
+  } catch { /* SQL 미적용 또는 오프라인 시 로컬 기록으로 폴백 */ }
+  return local;
 }

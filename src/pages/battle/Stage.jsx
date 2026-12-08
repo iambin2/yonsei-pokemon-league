@@ -549,7 +549,7 @@ function Gauge({ share }) {
    message window at the bottom right, so none covers a Pokémon. Our HP is exact, the foe's in percent as Showdown shows it; a status
    rides by the name; rises, falls and what clings to it stand on a line under the bar only when there are any. Tapping it opens
    the Pokémon's sheet. */
-function Plate({ slotKey: key, mon, own, res, onInfo }) {
+function Plate({ slotKey: key, mon, own, doubles = false, res, onInfo }) {
   if (!mon) return null;
   const exact = own && mon.maxhp !== 100;
   const share = mon.fainted || !mon.maxhp ? 0 : mon.hp / mon.maxhp;
@@ -559,19 +559,21 @@ function Plate({ slotKey: key, mon, own, res, onInfo }) {
   const boosts = Object.entries(mon.boosts || {}).filter(([, v]) => v);
   const vols = (mon.volatiles || []).filter(v => !HIDDEN_VOLATILES.has(v));
   const status = mon.status && mon.status !== "fnt" ? mon.status : "";
-  const name = nameOf(res, mon.species);
+  const name = nameOf(res, mon.species) || mon.name || "";
+  const teraType = mon.teraType || "";
   const state = mon.fainted ? t("쓰러짐||fainted") : `HP ${hp}${exact ? ` / ${mon.maxhp}` : "%"}`;
   return (
     <button type="button" className={"bt-plate" + (own ? " own" : "") + (gone ? " out" : "")} data-bar={key} onClick={onInfo}
       aria-label={(own ? t("{0} 정보, {1}", [name, state]) : t("상대 {0} 정보, {1}", [name, state]))}>
-      <span className="bt-plate-top" key={mon.name}>
+      <span className="bt-plate-top">
         <b className="bt-plate-name">{name}</b>
         {mon.gender && <i className={`bt-sex ${mon.gender}`} aria-hidden="true">{mon.gender === "M" ? "♂" : "♀"}</i>}
         {/* every Pokémon here is level 50; a level is shown only when it is not */}
         {mon.level !== 50 && <span className="bt-plate-lv">{t("Lv{0}", [mon.level])}</span>}
+        {teraType && <span className={`bt-st type-${toID(teraType)}`}>{t("테라 {0}", [res.text.types?.[teraType] || teraType])}</span>}
         {status && <span className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status]}</span>}
         {/* on a phone in doubles the marks fold into their count (the sheet lists them), so two of our plates never hide a foe */}
-        {boosts.length + vols.length > 0 && <span className="bt-plate-more">{`+${boosts.length + vols.length}`}</span>}
+        {doubles && boosts.length + vols.length > 0 && <span className="bt-plate-more">{`+${boosts.length + vols.length}`}</span>}
       </span>
       <span className="bt-plate-hp">
         <Gauge share={share} />
@@ -616,7 +618,7 @@ function Marks({ items }) {
 }
 const plates = (side, scene, own, doubles, res, onInfo) => (doubles ? [0, 1] : [0]).map(slot => {
   const key = slotKey(side, slot);
-  return <Plate key={key} slotKey={key} mon={scene?.[side]?.active?.[slot]} own={own} res={res} onInfo={() => onInfo?.(key)} />;
+  return <Plate key={key} slotKey={key} mon={scene?.[side]?.active?.[slot]} own={own} doubles={doubles} res={res} onInfo={() => onInfo?.(key)} />;
 });
 
 function SideField({ side, scene, own, doubles }) {
@@ -772,31 +774,22 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
     spokenRef.current.add(kind);
     clearTimeout(calloutTimer.current);
     setCallout({ id: Date.now(), kind, text });
-    calloutTimer.current = setTimeout(() => setCallout(null), 2800);
+    calloutTimer.current = setTimeout(() => setCallout(null), 3500);
   };
 
-  useEffect(() => {
-    const st = stageRef.current;
-    if (!st || !tournament) return undefined;
-    const onGimmick = e => {
-      if (e.detail?.own === false) fireCallout("gimmick");
-    };
-    st.addEventListener("wt-gimmick", onGimmick);
-    return () => {
-      st.removeEventListener("wt-gimmick", onGimmick);
-      clearTimeout(calloutTimer.current);
-    };
-  }, [tournament]);
+  useEffect(() => () => clearTimeout(calloutTimer.current), []);
 
+  const foeGimmickCount = tournament?.gimmicks?.[foe]?.used?.length || 0;
   const aliveFoe = (scene?.[foe]?.roster || []).filter(m => !m.fainted).length;
   const rosterReady = (scene?.[perspective]?.roster?.length || 0) >= 2 && (scene?.[foe]?.roster?.length || 0) >= 2;
 
   useEffect(() => {
     if (!tournament?.opponent || !scene) return;
     if (scene.turn === 1) fireCallout("intro");
+    if (foeGimmickCount > 0) fireCallout("gimmick");
     if (rosterReady && !scene.ended && aliveFoe === 1) fireCallout("clutch");
     if (scene.ended && scene.winner === perspective) fireCallout("defeat");
-  }, [tournament, scene?.turn, scene?.ended, scene?.winner, aliveFoe, rosterReady]);
+  }, [tournament, scene?.turn, scene?.ended, scene?.winner, aliveFoe, rosterReady, foeGimmickCount]);
   /* before its first paint: a replay's arena drawn lit and dimmed a few frames later when its reading reached the start flashed as it
      opened (2026-11-07, the user: the arena flashed as a battle started) */
   useLayoutEffect(() => { if (dark) fx.hideAll(stageRef.current, { dark: true }); }, []);
@@ -833,7 +826,7 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
         {/* the turn, the winner, an ability's plate and the opening stand here, outside the camera, so they keep the middle */}
         <div className="bs-over" aria-hidden="true" />
         {callout && tournament?.opponent && (
-          <div key={callout.id} className="wtp-callout" aria-live="polite">
+          <div key={callout.id} className="wtp-callout" data-kind={callout.kind} aria-live="polite">
             <div className="wtp-callout-head">
               <GimmickEmblem kind={tournament.opponent.signatureGimmick || "mega"} size={16} />
               <b>{tournament.opponentName || names[foe]}</b>

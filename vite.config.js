@@ -85,7 +85,8 @@ export default defineConfig(({ command }) => {
             if (norm.includes("/node_modules/@smogon/calc/dist/data/species.js") || norm.includes("/node_modules/@smogon/calc/dist/util.js")) return "smogon-species";
             if (norm.includes("/node_modules/@smogon/calc/")) return "smogon-calc";
             if (/\/src\/pages\/battle\/(gl\.js|arena\.js|atlas\.js|stageCamera\.js)$/.test(norm)) return "battle-gl";
-            if (/\/src\/pages\/battle\/(Stage\.jsx|moveFx\.js|stageFx\.js)$/.test(norm) || norm.endsWith("/src/data/move-fx.json")) return "battle-stage";
+            if (/\/src\/pages\/battle\/(Stage\.jsx|moveFx\.js|stageFx\.js)$/.test(norm)) return "battle-stage";
+            if (norm.endsWith("/src/data/move-fx.json")) return "battle-move-fx";
             if (/\/src\/pages\/battle\/(Streak\.jsx|tower\.js|towerGL\.js)$/.test(norm) || norm.endsWith("/src/data/species-power.json")) return "battle-tower";
           },
         },

@@ -6,8 +6,8 @@ import Empty from "../components/common/Empty.jsx";
 import Loader from "../components/common/Loader.jsx";
 import { Choice, Question, SectionHead } from "../components/common/Board.jsx";
 import { Arena, Waiting, useResources } from "./BattlePage.jsx";
-import { ChampionCoronation, LiveBracket, TournamentDraft, TournamentSetup, VsFaceoff, WorldTournamentOpen } from "./battle/WorldTournament.jsx";
-import { buildBracket, createTournamentRun, currentOpponent, currentRoundSpec } from "../services/worldTournament.js";
+import { ChampionCoronation, LiveBracket, TournamentDraft, TournamentReinforce, TournamentSetup, VsFaceoff, WorldTournamentOpen } from "./battle/WorldTournament.jsx";
+import { buildBracket, buildReinforceChoices, createTournamentRun, currentOpponent, currentRoundSpec } from "../services/worldTournament.js";
 import { buildTournamentDraft } from "../services/worldTournamentDraft.js";
 import { trainerLabel, trainerTitle } from "../services/worldTournamentRoster.js";
 import { Chips } from "../components/common/Board.jsx";
@@ -506,6 +506,7 @@ const WT_LAB_VIEWS = [
   ["draft", "드래프트"],
   ["setup", "엔트리 세팅"],
   ["bracket-early", "브래킷 (예선)"],
+  ["reinforce", "결선 보강"],
   ["bracket-finals", "브래킷 (결선)"],
   ["vs", "VS 페이스오프"],
   ["result-won", "결과 (우승)"],
@@ -533,6 +534,14 @@ function WorldTournamentLab({ res, say }) {
     if (kind === "draft") return { ...baseRun, phase: "draft", draftPicks: [sample.team[0].species, sample.team[1].species, "", "", "", ""] };
     if (kind === "setup") return { ...baseRun, phase: "setup" };
     if (kind === "bracket-early") return { ...baseRun, phase: "bracket", roundIndex: 1 };
+    if (kind === "reinforce") {
+      return {
+        ...baseRun,
+        phase: "reinforce",
+        roundIndex: 3,
+        reinforceChoices: buildReinforceChoices(sample.team),
+      };
+    }
     if (kind === "bracket-finals") {
       return {
         ...baseRun,
@@ -592,6 +601,7 @@ function WorldTournamentLab({ res, say }) {
       {view === "lobby-active" && <WorldTournamentOpen res={res} onOpen={noop} tabs={null} segment={null} />}
       {view === "draft" && <TournamentDraft res={res} run={run} onPick={noop} onConfirm={noop} onBack={noop} onAbort={noop} />}
       {view === "setup" && <TournamentSetup res={res} run={run} backLabel="대진표" onConfirm={noop} onBack={noop} onAbort={noop} />}
+      {view === "reinforce" && <TournamentReinforce res={res} run={run} onApply={noop} onSkip={noop} onAbort={noop} />}
       {(view === "bracket-early" || view === "bracket-finals") && (
         <LiveBracket res={res} run={run} spec={spec} foe={foe} foeName={foeName} foeSub={foeSub} lang="ko" error="" onEditSetup={noop} onStartBattle={noop} onBack={noop} onAbort={noop} />
       )}

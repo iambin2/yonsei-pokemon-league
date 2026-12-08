@@ -2,6 +2,61 @@
 import { Dex, toID } from "@pkmn/sim";
 import { validateTeam } from "./engine.mjs";
 import { FOUR_GIMMICKS_FORMAT_ID, registerFourGimmicksFormat } from "./fourGimmicks.mjs";
+import { DRAFT_POOL } from "../../../src/services/worldTournamentDraft.js";
+
+const CURATED_BY_ID = new Map(DRAFT_POOL.map(m => [toID(m.species), m]));
+
+const TYPE_TO_Z_CRYSTAL = {
+  Normal: "Normalium Z",
+  Fire: "Firium Z",
+  Water: "Waterium Z",
+  Electric: "Electrium Z",
+  Grass: "Grassium Z",
+  Ice: "Icium Z",
+  Fighting: "Fightinium Z",
+  Poison: "Poisonium Z",
+  Ground: "Groundium Z",
+  Flying: "Flyinium Z",
+  Psychic: "Psychium Z",
+  Bug: "Buginium Z",
+  Rock: "Rockium Z",
+  Ghost: "Ghostium Z",
+  Dragon: "Dragonium Z",
+  Dark: "Darkinium Z",
+  Steel: "Steelium Z",
+  Fairy: "Fairium Z",
+};
+
+const TRAP_MOVES = new Set([
+  // 반동 휴식기
+  "hyperbeam", "gigaimpact", "frenzyplant", "blastburn", "hydrocannon", "rockwrecker", "roaroftime", "eternabeam",
+  // 2턴 차지기
+  "solarbeam", "solarblade", "skullbash", "skyattack", "dig", "fly", "dive", "bounce", "phantomforce",
+  "shadowforce", "razorwind", "freezeshock", "iceburn", "meteorbeam", "electroshot",
+  // 자폭 / 희생기
+  "explosion", "selfdestruct", "mistyexplosion", "finalgambit", "memento", "healingwish", "lunardance",
+  // 조건부 함정 / 일격기
+  "lastresort", "focuspunch", "dreameater", "belch", "steelroller", "snore", "sleeptalk", "spitup",
+  "bide", "endeavor", "flail", "reversal", "fissure", "sheercold", "horndrill", "guillotine",
+  "counter", "mirrorcoat", "synchronoise", "burnup", "doubleshock",
+]);
+
+const GOOD_STATUS_MOVES = new Set([
+  "stealthrock", "spikes", "swordsdance", "nastyplot", "dragondance", "calmmind", "quiverdance",
+  "shellsmash", "bulkup", "recover", "roost", "slackoff", "softboiled", "synthesis",
+  "morningsun", "moonlight", "shoreup", "willowisp", "toxic", "thunderwave", "defog", "taunt",
+]);
+
+const GOOD_UTILITY_ATTACKS = new Set(["uturn", "voltswitch", "flipturn", "knockoff", "rapidspin", "fakeout", "extremespeed", "bulletpunch", "iceshard", "suckerpunch", "aquajet"]);
+
+const EXCLUDED_SPECIES = new Set([
+  "unown", "ditto", "wobbuffet", "shedinja", "smeargle", "pyukumuku",
+  "delibird", "spinda", "luvdisc", "castform", "kricketune", "ledian", "delcatty",
+]);
+
+const STRONG_LOW_BST_ABILITIES = new Set([
+  "hugepower", "purepower", "disguise", "prankster", "regenerator", "magicguard", "speedboost", "waterbubble",
+]);
 
 let cachedPool = null;
 let cachedMegaMap = null;
@@ -48,20 +103,67 @@ function pickBestDefaultMoves(species, learnsetMoves, dex = Dex) {
 
   const scored = [];
   for (const m of learnsetMoves) {
+    if (TRAP_MOVES.has(m.id)) continue;
     if (m.category === "Status") {
-      let s = 20;
-      if (["stealthrock", "spikes", "swordsdance", "nastyplot", "dragondance", "calmmind", "quiverdance", "recover", "roost", "slackoff", "willowisp", "toxic", "thunderwave", "defog"].includes(m.id)) s = 78;
-      scored.push({ id: m.id, name: m.name, score: s });
+      if (!GOOD_STATUS_MOVES.has(m.id)) continue;
+      const s = ["stealthrock", "swordsdance", "nastyplot", "dragondance", "quiverdance", "shellsmash", "recover", "roost", "slackoff", "softboiled"].includes(m.id) ? 92 : 78;
+      scored.push({ id: m.id, name: m.name, type: m.type, category: m.category, isStab: false, score: s });
       continue;
     }
-    const stab = stabTypes.has(m.type) ? 1.4 : 1.0;
-    const catMatch = m.category === preferCat ? 1.25 : 0.7;
+    const stab = stabTypes.has(m.type) ? 1.45 : 1.0;
+    const catMatch = m.category === preferCat ? 1.3 : 0.55;
     const acc = m.accuracy === true ? 1 : (m.accuracy || 100) / 100;
-    const pow = (m.basePower || 60) * stab * catMatch * acc;
-    scored.push({ id: m.id, name: m.name, score: pow });
+    const accPen = acc < 0.85 ? 0.72 : acc;
+    const util = GOOD_UTILITY_ATTACKS.has(m.id) ? 16 : 0;
+    const bp = m.basePower || (m.id === "foulplay" || m.id === "bodypress" || m.id === "gyroball" || m.id === "heavyslam" ? 85 : 60);
+    const pow = bp * stab * catMatch * accPen + util;
+    scored.push({ id: m.id, name: m.name, type: m.type, category: m.category, isStab: stabTypes.has(m.type), score: pow });
   }
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, 4).map(x => x.name);
+
+  const picked = [];
+  const usedAttackTypes = new Set();
+  let statusCount = 0;
+
+  // 1) 타입당 최고 위력 자속기 최대 2개 우선 확보
+  for (const cand of scored) {
+    if (picked.length >= 2) break;
+    if (cand.category === "Status" || !cand.isStab || usedAttackTypes.has(cand.type)) continue;
+    picked.push(cand);
+    usedAttackTypes.add(cand.type);
+  }
+
+  // 2) 나머지 슬롯은 타입 중복 없는 견제기 + 우수 변화기 최대 1개로 채우기
+  for (const cand of scored) {
+    if (picked.length >= 4) break;
+    if (picked.some(p => p.id === cand.id)) continue;
+    if (cand.category === "Status") {
+      if (statusCount >= 1) continue;
+      statusCount += 1;
+      picked.push(cand);
+      continue;
+    }
+    if (usedAttackTypes.has(cand.type)) continue;
+    usedAttackTypes.add(cand.type);
+    picked.push(cand);
+  }
+
+  // 3) 4칸이 안 차면 안전한 공격기 폴백으로 채우기
+  if (picked.length < 4) {
+    for (const cand of scored) {
+      if (picked.length >= 4) break;
+      if (picked.some(p => p.id === cand.id)) continue;
+      picked.push(cand);
+    }
+  }
+  if (picked.length < 4) {
+    for (const m of learnsetMoves) {
+      if (picked.length >= 4) break;
+      if (picked.some(p => p.id === m.id)) continue;
+      picked.push({ id: m.id, name: m.name });
+    }
+  }
+  return picked.slice(0, 4).map(x => x.name);
 }
 
 function defaultSpreadFor(species, megaStone) {
@@ -150,6 +252,13 @@ export function getNatDexDraftPool(dex = Dex) {
     if (sp.tier === "AG" || sp.natDexTier === "AG") continue;
     // 코스메틱 폼 중복 제외 (예: Vivillon 패턴 등)
     if (sp.forme && sp.baseSpecies && dex.species.get(sp.baseSpecies).cosmeticFormes?.includes(sp.name)) continue;
+    if (EXCLUDED_SPECIES.has(sp.id)) continue;
+
+    const bs = sp.baseStats || {};
+    const bst = (bs.hp || 0) + (bs.atk || 0) + (bs.def || 0) + (bs.spa || 0) + (bs.spd || 0) + (bs.spe || 0);
+    const abilities = Object.values(sp.abilities || {}).filter(Boolean).map(toID);
+    const hasStrongAbility = abilities.some(a => STRONG_LOW_BST_ABILITIES.has(a));
+    if (bst < 460 && !hasStrongAbility && !CURATED_BY_ID.has(sp.id)) continue;
 
     const cat = getSpeciesCatalog(sp.name, dex);
     if (!cat || cat.learnset.length < 4 || cat.defaultSet.moves.length < 1) continue;
@@ -157,12 +266,19 @@ export function getNatDexDraftPool(dex = Dex) {
     if (problems) continue;
 
     const megaStones = megaMap.get(sp.id) || [];
+    const role = (bs.spe || 0) >= 95 && Math.max(bs.atk || 0, bs.spa || 0) >= 95
+      ? "sweeper"
+      : Math.max(bs.atk || 0, bs.spa || 0) >= 110
+        ? "wallbreaker"
+        : "pivot";
     pool.push({
       id: sp.id,
       baseId: toID(sp.baseSpecies || sp.name),
       species: sp.name,
       types: [...(sp.types || [])],
-      baseStats: { ...(sp.baseStats || {}) },
+      baseStats: { ...bs },
+      bst,
+      role,
       canMega: megaStones.length > 0,
       megaStone: megaStones[0] || "",
     });
@@ -198,16 +314,75 @@ export function buildNatDexDraft(rng = Math.random, dex = Dex) {
 
   const megaCandidates = pool.filter(p => p.canMega);
   const slot0 = take(megaCandidates, 3);
-  const slots = [slot0];
-  for (let i = 1; i < 6; i += 1) {
-    slots.push(take(pool, 3));
+  const zCandidates = pool.filter(p => !p.canMega && Math.max(p.baseStats?.atk || 0, p.baseStats?.spa || 0) >= 100);
+  const slot1 = take(zCandidates.length >= 3 ? zCandidates : pool, 3);
+  const slot2 = take(pool.filter(p => p.role === "pivot"), 3);
+  const slot3 = take(pool.filter(p => p.role === "sweeper"), 3);
+  const slot4 = take(pool.filter(p => p.role === "wallbreaker"), 3);
+  const slot5 = take(pool, 3);
+  return [slot0, slot1, slot2, slot3, slot4, slot5].map(s => (s.length >= 3 ? s : take(pool, 3)));
+}
+
+function chooseGeneralItem(set, usedItems, dex) {
+  const sp = dex.species.get(set.species);
+  const bs = sp.baseStats || {};
+  const hasHazardOrStatus = (set.moves || []).some(m => ["stealthrock", "spikes", "roost", "recover", "slackoff"].includes(toID(m)));
+  const weakToRock = (sp.types || []).some(t => t === "Fire" || t === "Flying" || t === "Ice" || t === "Bug");
+  const candidates = [];
+  if (weakToRock || (set.moves || []).some(m => ["uturn", "voltswitch", "flipturn"].includes(toID(m)))) candidates.push("Heavy-Duty Boots");
+  if ((bs.spe || 0) >= 85 && Math.max(bs.atk || 0, bs.spa || 0) >= 95) candidates.push("Life Orb", "Focus Sash", "Choice Scarf");
+  if (hasHazardOrStatus || (bs.hp || 0) >= 90) candidates.push("Leftovers", "Rocky Helmet", "Assault Vest");
+  candidates.push("Life Orb", "Heavy-Duty Boots", "Leftovers", "Focus Sash", "Expert Belt");
+  for (const item of candidates) {
+    if ((usedItems.get(item) || 0) < 2) {
+      usedItems.set(item, (usedItems.get(item) || 0) + 1);
+      return item;
+    }
   }
-  return slots;
+  return "Expert Belt";
+}
+
+function zCrystalForSet(set, dex) {
+  for (const mName of set.moves || []) {
+    const mv = dex.moves.get(mName);
+    if (mv.exists && mv.category !== "Status" && TYPE_TO_Z_CRYSTAL[mv.type]) {
+      return TYPE_TO_Z_CRYSTAL[mv.type];
+    }
+  }
+  const primary = dex.species.get(set.species)?.types?.[0];
+  return TYPE_TO_Z_CRYSTAL[primary] || "Normalium Z";
 }
 
 export function buildDefaultTeamFromPicks(speciesList = [], dex = Dex) {
-  return (speciesList || []).map(sp => {
+  const usedItems = new Map();
+  return (speciesList || []).map((sp, idx) => {
+    const curated = CURATED_BY_ID.get(toID(sp));
     const cat = getSpeciesCatalog(sp, dex);
-    return cat ? { ...cat.defaultSet, moves: [...cat.defaultSet.moves], evs: { ...cat.defaultSet.evs } } : null;
+    const baseSet = curated
+      ? {
+          ...curated,
+          moves: [...curated.moves],
+          evs: { ...curated.evs },
+          level: 50,
+          dynamaxLevel: 0,
+        }
+      : cat
+        ? { ...cat.defaultSet, moves: [...cat.defaultSet.moves], evs: { ...cat.defaultSet.evs } }
+        : null;
+    if (!baseSet) return null;
+
+    if (idx === 0 && cat?.megaStones?.length) {
+      baseSet.item = cat.megaStones[0];
+    } else if (idx === 1) {
+      baseSet.item = zCrystalForSet(baseSet, dex);
+    } else if (idx >= 2) {
+      const curItem = dex.items.get(baseSet.item);
+      if (!baseSet.item || curItem.megaStone || curItem.zMove) {
+        baseSet.item = chooseGeneralItem(baseSet, usedItems, dex);
+      } else {
+        usedItems.set(baseSet.item, (usedItems.get(baseSet.item) || 0) + 1);
+      }
+    }
+    return baseSet;
   }).filter(Boolean);
 }

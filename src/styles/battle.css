@@ -683,9 +683,9 @@
 .bt-mega.is-off > * { opacity: var(--opacity-disabled); }
 /* one next thing lights: in a forced switch the bench is asked and the last moves stand dimmed above it */
 .bt-choices.forced .bt-moves { opacity: var(--opacity-disabled); transition: opacity var(--move-tone); }
-.bt-sw { display: flex; align-items: center; gap: var(--s2); min-width: 0; min-height: var(--h-row); padding: 0 var(--pad) 0 var(--s1); text-align: left; color: var(--lit); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); transition: background-color var(--move-tone); }
-.bt-sw img { width: var(--h-strip); height: var(--h-strip); flex: none; object-fit: contain; }
-.bt-sw-say { display: grid; min-width: 0; }
+.bt-sw { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; overflow: hidden; min-height: var(--h-row); padding: var(--s1) 2px; text-align: center; color: var(--lit); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); transition: background-color var(--move-tone); }
+.bt-sw img { width: 28px; height: 28px; flex: none; object-fit: contain; }
+.bt-sw-say { display: grid; width: 100%; min-width: 0; font-size: var(--t12); line-height: 14px; font-variant-numeric: tabular-nums; }
 .bt-sw-say > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .bt-sw:disabled { color: var(--mute); cursor: default; }
 .bt-sw:disabled img { filter: grayscale(1); opacity: var(--opacity-disabled); }
@@ -977,9 +977,15 @@ button.bt-card:focus-visible { outline: var(--line) solid var(--lit); outline-of
   .bt-match .bt-preview { gap: var(--s3); }
   .bt-match .bt-foe-cell { padding-block: var(--s2); }
   .bt-match .bt-foe-cell > img { width: var(--h-row); height: var(--h-row); }
-  .bt-match .bt-preview .bt-card { gap: var(--s2); }
-  .bt-match .bt-preview .bt-card-pic { width: var(--h-row); height: var(--h-row); }
+  .bt-match .bt-preview .bt-card { gap: var(--s2); padding: var(--s2); }
+  .bt-match .bt-preview .bt-card-head { gap: var(--s1); }
+  .bt-match .bt-preview .bt-card-pic { width: 40px; height: 40px; }
+  .bt-match .bt-preview .bt-card-name { font-size: var(--t15); line-height: var(--l15); white-space: normal; word-break: keep-all; overflow: visible; }
   .bt-match .bt-preview .bt-cmove { min-height: 28px; }
+  .bt-side .choice-opt { white-space: nowrap; }
+}
+@media (min-width: 860px) and (max-width: 1359px) {
+  .bt-match .bt-cards:not(.one) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* the held move's card stands in the deck's own room, over the moves and the bench, never past it (2026-11-10: in the message window

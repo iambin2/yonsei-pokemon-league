@@ -24,7 +24,7 @@ const headers = profile => ({ apikey: key, Authorization: `Bearer ${key}`, "Acce
 const KNOWN = {
   public: ["site_data", "account_teams", "battle_secrets", "battles", "client_errors", "community_authors", "community_items",
     "community_reports", "cpu_battles", "form_private_answers", "player_accounts", "push_outbox", "push_subscriptions",
-    "streak_runs", "tower_archive", "tower_cup_players", "tower_cup_runs", "tower_cups", "visitor_pins"],
+    "streak_runs", "tower_archive", "tower_cup_players", "tower_cup_runs", "tower_cups", "visitor_pins", "world_tournament_runs"],
   data: ["seasons", "competition_editions", "league_intakes", "players", "player_partners", "events", "event_checkins",
     "event_registrations", "registration_submissions", "team_snapshots", "team_snapshot_members", "entries", "entry_departures",
     "entry_participants", "bracket_runtimes", "bracket_entry_slots", "bracket_identity_changes", "matches", "match_picks",

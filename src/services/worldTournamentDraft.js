@@ -101,12 +101,12 @@ export const CORE_POOL = [
 export const DRAFT_POOL = [...MEGA_POOL, ...ZMOVE_POOL, ...CORE_POOL];
 
 export const DRAFT_SLOT_META = [
-  { index: 0, labelKey: "메가진화 후보", hintKey: "메가진화가 가능한 포켓몬을 고르세요.", gimmick: "mega" }, // i18n-keep: t()에 넘기는 번역 키
-  { index: 1, labelKey: "2번째 포켓몬", hintKey: "파티의 축이 될 포켓몬을 고르세요.", gimmick: "zmove" }, // i18n-keep: t()에 넘기는 번역 키
-  { index: 2, labelKey: "3번째 포켓몬", hintKey: "상성과 역할을 보완할 포켓몬을 고르세요.", gimmick: "terastallize" }, // i18n-keep: t()에 넘기는 번역 키
-  { index: 3, labelKey: "4번째 포켓몬", hintKey: "공격과 수비의 균형을 맞출 포켓몬을 고르세요.", gimmick: "dynamax" }, // i18n-keep: t()에 넘기는 번역 키
-  { index: 4, labelKey: "5번째 포켓몬", hintKey: "결정타를 노릴 포켓몬을 고르세요.", gimmick: "terastallize" }, // i18n-keep: t()에 넘기는 번역 키
-  { index: 5, labelKey: "6번째 포켓몬", hintKey: "마지막 빈틈을 채울 포켓몬을 고르세요.", gimmick: "dynamax" }, // i18n-keep: t()에 넘기는 번역 키
+  { index: 0, labelKey: "메가진화 후보", hintKey: "메가스톤이 기본 장착됩니다.", gimmick: "mega" }, // i18n-keep: t()에 넘기는 번역 키
+  { index: 1, labelKey: "Z기술 후보", hintKey: "주력 기술 타입에 맞는 Z크리스탈이 장착됩니다.", gimmick: "zmove" }, // i18n-keep: t()에 넘기는 번역 키
+  { index: 2, labelKey: "3번째 포켓몬 (피벗)", hintKey: "파티 순환과 상성 보완 역할을 고르세요.", gimmick: "terastallize" }, // i18n-keep: t()에 넘기는 번역 키
+  { index: 3, labelKey: "4번째 포켓몬 (스위퍼)", hintKey: "고속 스위프나 다이맥스 활용에 좋은 포켓몬입니다.", gimmick: "dynamax" }, // i18n-keep: t()에 넘기는 번역 키
+  { index: 4, labelKey: "5번째 포켓몬 (돌파)", hintKey: "막이를 뚫거나 테라스탈 역전을 노릴 수 있습니다.", gimmick: "terastallize" }, // i18n-keep: t()에 넘기는 번역 키
+  { index: 5, labelKey: "6번째 포켓몬 (조커)", hintKey: "마지막 빈틈을 채울 포켓몬을 고르세요.", gimmick: "dynamax" }, // i18n-keep: t()에 넘기는 번역 키
 ];
 
 export const EV_PRESETS = [

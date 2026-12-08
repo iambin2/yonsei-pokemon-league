@@ -196,6 +196,110 @@ export const WORLD_TRAINERS = [
       pawmot: { zmove: "Electrium Z", fallback: "Life Orb" },
     },
   },
+  {
+    id: "sabrina",
+    tier: 1,
+    name: { ko: "초련", en: "Sabrina", ja: "ナツメ" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "노랑시티 체육관 관장", en: "Saffron Gym Leader", ja: "ヤマブキジムリーダー" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Alakazam",
+    signatureGimmick: "mega",
+    lines: {
+      intro: { ko: "3년 전부터 오늘의 승부가 내 눈에는 보였어.", en: "I saw this battle in a vision three years ago.", ja: "3年前から今日の勝負は私に見えていたわ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "억눌렸던 초능력이 한계를 넘어 펼쳐진다.", en: "Psychic power breaks free beyond every limit.", ja: "抑え込まれていた超能力が限界を超えて広がる。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "아직 미래가 바뀐 것은 아니야.", en: "The future has not shifted yet.", ja: "まだ未来が変わったわけではないわ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "내 예지마저 뛰어넘었군. 대단한 실력이야.", en: "You surpassed even my foresight. Remarkable.", ja: "私の予知すら超えてみせたのね。見事な実力だわ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Tapu Lele", "Choice Scarf", "Psychic Surge", ["Psychic", "Moonblast", "Focus Blast", "Psyshock"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Psychic"),
+      mon("Alakazam", "Alakazite", "Magic Guard", ["Psychic", "Focus Blast", "Shadow Ball", "Nasty Plot"], "Timid", { spa: 252, spe: 252, def: 4 }, "Fairy"),
+      mon("Slowbro", "Heavy-Duty Boots", "Regenerator", ["Scald", "Future Sight", "Slack Off", "Teleport"], "Relaxed", { hp: 252, def: 252, spd: 4 }, "Fairy"),
+      mon("Espeon", "Light Clay", "Magic Bounce", ["Psychic", "Reflect", "Light Screen", "Morning Sun"], "Timid", { hp: 252, def: 4, spe: 252 }, "Fairy"),
+      mon("Hatterene", "Leftovers", "Magic Bounce", ["Calm Mind", "Psyshock", "Draining Kiss", "Mystical Fire"], "Bold", { hp: 252, def: 252, spd: 4 }, "Water"),
+      mon("Gallade", "Life Orb", "Sharpness", ["Sacred Sword", "Psycho Cut", "Knock Off", "Swords Dance"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Fighting"),
+    ],
+    gimmickItems: {
+      alakazam: { mega: "Alakazite", zmove: "Psychium Z", fallback: "Focus Sash" },
+      tapulele: { zmove: "Psychium Z", fallback: "Choice Scarf" },
+    },
+  },
+  {
+    id: "clair",
+    tier: 1,
+    name: { ko: "이향", en: "Clair", ja: "イブキ" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "검은먹시티 체육관 관장", en: "Blackthorn Gym Leader", ja: "フスベジムリーダー" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Kingdra",
+    signatureGimmick: "zmove",
+    lines: {
+      intro: { ko: "드래곤을 다루는 자의 긍지를 보여주겠어.", en: "Let me show you the pride of a dragon tamer.", ja: "ドラゴン使いの誇りを見せてあげるわ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "거친 소용돌이처럼 모든 것을 집어삼켜라.", en: "Swallow everything like a raging whirlpool.", ja: "荒れ狂う渦潮のようにすべてを飲み込みなさい。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "여기까지 몰리다니. 하지만 끝이 아니야.", en: "Pushed this far, yet it is far from over.", ja: "ここまで追い詰められるとは。でもまだ終わらない。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "분하지만 인정할 수밖에 없겠네. 강해.", en: "Frustrating, yet I must acknowledge your strength.", ja: "悔しいけれど認めるしかないわね。強いわ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Pelipper", "Damp Rock", "Drizzle", ["Surf", "Hurricane", "U-turn", "Roost"], "Bold", { hp: 248, def: 252, spd: 8 }, "Ground"),
+      mon("Kingdra", "Waterium Z", "Swift Swim", ["Hydro Pump", "Draco Meteor", "Ice Beam", "Flip Turn"], "Modest", { spa: 252, spe: 252, hp: 4 }, "Water"),
+      mon("Dragonite", "Heavy-Duty Boots", "Multiscale", ["Dragon Dance", "Extreme Speed", "Outrage", "Earthquake"], "Adamant", { atk: 252, spe: 252, hp: 4 }, "Normal"),
+      mon("Altaria", "Altarianite", "Natural Cure", ["Hyper Voice", "Earthquake", "Roost", "Fire Blast"], "Modest", { hp: 248, spa: 252, spe: 8 }, "Fairy"),
+      mon("Archaludon", "Assault Vest", "Stamina", ["Electro Shot", "Draco Meteor", "Flash Cannon", "Body Press"], "Modest", { hp: 252, spa: 252, spd: 4 }, "Fairy"),
+      mon("Dragapult", "Choice Specs", "Infiltrator", ["Shadow Ball", "Draco Meteor", "Hydro Pump", "U-turn"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Ghost"),
+    ],
+    gimmickItems: {
+      altaria: { mega: "Altarianite", zmove: "Fairium Z", fallback: "Heavy-Duty Boots" },
+      kingdra: { zmove: "Waterium Z", fallback: "Choice Specs" },
+    },
+  },
+  {
+    id: "bea",
+    tier: 1,
+    name: { ko: "채두", en: "Bea", ja: "サイトウ" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "래터럴마을 체육관 관장", en: "Stow-on-Side Gym Leader", ja: "ラテラルジムリーダー" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Machamp",
+    signatureGimmick: "dynamax",
+    lines: {
+      intro: { ko: "마음을 비우고 정면 승부로 가겠습니다.", en: "I will clear my mind and meet you head-on.", ja: "心を無にして正面から勝負します。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "거대한 투지로 상대를 압도합니다.", en: "Overwhelming force through sheer fighting spirit.", ja: "巨大な闘志で相手を圧倒します。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "마지막 한 수까지 흔들리지 않습니다.", en: "Not wavering until the very last strike.", ja: "最後の一手まで揺るぎません。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "훌륭한 일격이었습니다. 더 수련하겠습니다.", en: "A splendid strike. I will train harder.", ja: "見事な一撃でした。さらに精進します。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Hawlucha", "Electric Seed", "Unburden", ["Acrobatics", "Close Combat", "Swords Dance", "Roost"], "Adamant", { atk: 252, spe: 252, hp: 4 }, "Flying"),
+      mon("Machamp", "Flame Orb", "Guts", ["Close Combat", "Facade", "Knock Off", "Bullet Punch"], "Adamant", { hp: 252, atk: 252, spd: 4 }, "Normal"),
+      mon("Medicham", "Medichamite", "Pure Power", ["Fake Out", "Close Combat", "Zen Headbutt", "Ice Punch"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Fighting"),
+      mon("Conkeldurr", "Assault Vest", "Guts", ["Drain Punch", "Mach Punch", "Knock Off", "Ice Punch"], "Adamant", { hp: 252, atk: 252, spd: 4 }, "Steel"),
+      mon("Urshifu-Rapid-Strike", "Choice Scarf", "Unseen Fist", ["Surging Strikes", "Close Combat", "U-turn", "Ice Spinner"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Water"),
+      mon("Falinks", "Life Orb", "Defiant", ["No Retreat", "Close Combat", "Knock Off", "Poison Jab"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Fighting"),
+    ],
+    gimmickItems: {
+      medicham: { mega: "Medichamite", zmove: "Fightinium Z", fallback: "Choice Band" },
+      machamp: { zmove: "Fightinium Z", fallback: "Flame Orb" },
+    },
+  },
+  {
+    id: "iono",
+    tier: 1,
+    name: { ko: "모야모", en: "Iono", ja: "ナンジャモ" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "누룩스시티 체육관 관장", en: "Levincia Gym Leader", ja: "ハッコウジムリーダー" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Bellibolt",
+    signatureGimmick: "terastallize",
+    lines: {
+      intro: { ko: "지금부터 생방송 시작이야. 눈 크게 뜨고 봐.", en: "Stream is live right now. Keep your eyes wide open.", ja: "今から生配信スタートだよ。しっかり見ててね。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "시청률 최고 찍는 반짝반짝 변신 타임이야.", en: "Time for a dazzling transformation to spike the ratings.", ja: "視聴率マックスのキラキラ変身タイムだよ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "아슬아슬해야 진짜 방송이 재밌는 거지.", en: "Close matches make the best streams.", ja: "ギリギリの方が配信は盛り上がるんだよね。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "완전 대패했네. 그래도 명장면은 건졌어.", en: "Total wipeout, yet we still got a highlight clip.", ja: "完全に負けちゃった。でもいいシーンは撮れたよ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Kilowattrel", "Heavy-Duty Boots", "Volt Absorb", ["Thunderbolt", "Hurricane", "Volt Switch", "Roost"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Ground"),
+      mon("Bellibolt", "Assault Vest", "Electromorphosis", ["Parabolic Charge", "Muddy Water", "Volt Switch", "Acid Spray"], "Modest", { hp: 252, spa: 252, spd: 4 }, "Water"),
+      mon("Luxray", "Flame Orb", "Guts", ["Wild Charge", "Facade", "Volt Switch", "Crunch"], "Adamant", { atk: 252, spe: 252, hp: 4 }, "Normal"),
+      mon("Mismagius", "Focus Sash", "Levitate", ["Shadow Ball", "Mystical Fire", "Thunderbolt", "Nasty Plot"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Ghost"),
+      mon("Manectric", "Manectite", "Lightning Rod", ["Thunderbolt", "Volt Switch", "Overheat", "Hidden Power Ice"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Ice"),
+      mon("Magnezone", "Choice Specs", "Analytic", ["Thunderbolt", "Flash Cannon", "Volt Switch", "Body Press"], "Modest", { hp: 168, spa: 252, spe: 88 }, "Water"),
+    ],
+    gimmickItems: {
+      manectric: { mega: "Manectite", zmove: "Electrium Z", fallback: "Choice Scarf" },
+      bellibolt: { zmove: "Electrium Z", fallback: "Assault Vest" },
+    },
+  },
 
   // =========================================================================
   // Tier 2 (4강): 사천왕 & 전설급 라이벌 (6인)
@@ -356,6 +460,110 @@ export const WORLD_TRAINERS = [
       gengar: { zmove: "Ghostium Z", fallback: "Focus Sash" },
     },
   },
+  {
+    id: "caitlin",
+    tier: 2,
+    name: { ko: "카틀레야", en: "Caitlin", ja: "カトレア" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "하나 사천왕", en: "Unova Elite Four", ja: "イッシュ四天王" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Reuniclus",
+    signatureGimmick: "zmove",
+    lines: {
+      intro: { ko: "하품이 나오지 않을 만큼 흥미로운 승부를 부탁해요.", en: "Give me a match intriguing enough to keep me awake.", ja: "あくびが出ないくらい興味深い勝負をお願いしますわ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "절제된 힘의 진수를 직접 느껴보세요.", en: "Feel the essence of restrained power.", ja: "抑えていた力の真髄を味わってみてください。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "이제야 조금 잠이 깨는 것 같군요.", en: "Now I am finally starting to wake up.", ja: "ようやく少し目が覚めてきましたわ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "품격 있는 승리였어요. 다시 겨루고 싶네요.", en: "A graceful victory. I would welcome a rematch.", ja: "品格のある勝利でしたわ。またお手合わせ願います。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Tapu Lele", "Choice Specs", "Psychic Surge", ["Psychic", "Moonblast", "Focus Blast", "Shadow Ball"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Fairy"),
+      mon("Reuniclus", "Psychium Z", "Magic Guard", ["Calm Mind", "Psyshock", "Focus Blast", "Recover"], "Bold", { hp: 252, def: 252, spd: 4 }, "Fighting"),
+      mon("Metagross", "Metagrossite", "Clear Body", ["Meteor Mash", "Earthquake", "Ice Punch", "Bullet Punch"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Steel"),
+      mon("Sigilyph", "Life Orb", "Magic Guard", ["Air Slash", "Psychic", "Heat Wave", "Roost"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Fire"),
+      mon("Gothitelle", "Leftovers", "Competitive", ["Psychic", "Thunderbolt", "Calm Mind", "Shadow Ball"], "Bold", { hp: 252, def: 252, spd: 4 }, "Water"),
+      mon("Bronzong", "Leftovers", "Levitate", ["Stealth Rock", "Gyro Ball", "Earthquake", "Toxic"], "Relaxed", { hp: 252, def: 252, spd: 4 }, "Water"),
+    ],
+    gimmickItems: {
+      metagross: { mega: "Metagrossite", zmove: "Steelium Z", fallback: "Assault Vest" },
+      reuniclus: { zmove: "Psychium Z", fallback: "Life Orb" },
+    },
+  },
+  {
+    id: "guzma",
+    tier: 2,
+    name: { ko: "구즈마", en: "Guzma", ja: "グズマ" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "스컬단 보스", en: "Team Skull Boss", ja: "スカル団ボス" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Golisopod",
+    signatureGimmick: "zmove",
+    lines: {
+      intro: { ko: "내가 바로 파괴 그 자체다. 각오해라.", en: "It is your boy Guzma, destruction in human form.", ja: "オレ様が破壊そのものだ。覚悟しな。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "빈틈없이 전부 박살 내주지.", en: "Gonna smash everything to pieces right here.", ja: "スキなく全部ぶっ壊してやるぜ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "제법 버티는데. 하지만 이젠 끝이야.", en: "You held on well, yet this is where it ends.", ja: "なかなか粘るじゃねえか。だがここまでだ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "빌어먹을, 또 깨졌군. 인정한다.", en: "Damn, beat again. I give you that.", ja: "クソッ、またやられたか。認めてやるよ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Araquanid", "Focus Sash", "Water Bubble", ["Sticky Web", "Liquidation", "Leech Life", "Mirror Coat"], "Adamant", { hp: 252, atk: 252, spd: 4 }, "Water"),
+      mon("Golisopod", "Buginium Z", "Emergency Exit", ["First Impression", "Liquidation", "Aqua Jet", "Knock Off"], "Adamant", { hp: 252, atk: 252, spd: 4 }, "Water"),
+      mon("Pinsir", "Pinsirite", "Hyper Cutter", ["Swords Dance", "Return", "Close Combat", "Quick Attack"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Flying"),
+      mon("Scizor", "Choice Band", "Technician", ["Bullet Punch", "U-turn", "Knock Off", "Close Combat"], "Adamant", { hp: 248, atk: 252, spd: 8 }, "Steel"),
+      mon("Vikavolt", "Heavy-Duty Boots", "Levitate", ["Thunderbolt", "Bug Buzz", "Volt Switch", "Roost"], "Modest", { hp: 248, spa: 252, spd: 8 }, "Electric"),
+      mon("Volcarona", "Heavy-Duty Boots", "Flame Body", ["Quiver Dance", "Flamethrower", "Bug Buzz", "Giga Drain"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Grass"),
+    ],
+    gimmickItems: {
+      pinsir: { mega: "Pinsirite", zmove: "Flyinium Z", fallback: "Life Orb" },
+      golisopod: { zmove: "Buginium Z", fallback: "Heavy-Duty Boots" },
+    },
+  },
+  {
+    id: "marnie",
+    tier: 2,
+    name: { ko: "마리", en: "Marnie", ja: "マリィ" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "스파이크마을 체육관 관장", en: "Spikemuth Gym Leader", ja: "スパイクジムリーダー" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Grimmsnarl",
+    signatureGimmick: "dynamax",
+    lines: {
+      intro: { ko: "응원해 주는 사람들 몫까지 제대로 붙어볼게.", en: "I will battle properly for everyone cheering me on.", ja: "応援してくれるみんなの分までしっかり戦うよ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "우리만의 승부수를 지금 보여줄게.", en: "Time to show our own trump card.", ja: "あたしたちの切り札を今見せてあげる。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "아직 포기 안 했어. 지금부터가 시작이야.", en: "Not giving up yet. It starts right here.", ja: "まだ諦めてないよ。ここからが本番だもん。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "졌지만 시원한 승부였어. 고마워.", en: "Lost, yet it was a clean match. Thanks.", ja: "負けたけどスッキリした勝負だったよ。ありがとう。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Grimmsnarl", "Light Clay", "Prankster", ["Reflect", "Light Screen", "Parting Shot", "Spirit Break"], "Careful", { hp: 252, def: 132, spd: 124 }, "Steel"),
+      mon("Morpeko", "Focus Sash", "Hunger Switch", ["Aura Wheel", "Rapid Spin", "Parting Shot", "Knock Off"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Electric"),
+      mon("Scrafty", "Leftovers", "Intimidate", ["Dragon Dance", "Knock Off", "Drain Punch", "Iron Head"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Poison"),
+      mon("Toxicroak", "Life Orb", "Dry Skin", ["Gunk Shot", "Close Combat", "Sucker Punch", "Swords Dance"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Dark"),
+      mon("Absol", "Absolite", "Justified", ["Sucker Punch", "Knock Off", "Play Rough", "Close Combat"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Dark"),
+      mon("Kingambit", "Black Glasses", "Supreme Overlord", ["Kowtow Cleave", "Sucker Punch", "Iron Head", "Swords Dance"], "Adamant", { hp: 252, atk: 252, spe: 4 }, "Dark"),
+    ],
+    gimmickItems: {
+      absol: { mega: "Absolite", zmove: "Darkinium Z", fallback: "Focus Sash" },
+      grimmsnarl: { zmove: "Fairium Z", fallback: "Light Clay" },
+    },
+  },
+  {
+    id: "rika",
+    tier: 2,
+    name: { ko: "칠리", en: "Rika", ja: "チリ" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "팔데아 사천왕", en: "Paldea Elite Four", ja: "パルデア四天王" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Clodsire",
+    signatureGimmick: "terastallize",
+    lines: {
+      intro: { ko: "면접은 이미 끝났으니 실전으로 봅시다.", en: "The interview is over, so let us see how you battle.", ja: "面接は終わりや。実戦で見せてもらいまひょか。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "단단한 땅 밑에서 한 방 뒤집어 보실까.", en: "Time to flip the matchup from beneath the ground.", ja: "硬い地面の下からひっくり返したろか。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "마지막 카드까지 쉽게 내주진 않습니다.", en: "Not handing over my last card easily.", ja: "最後の一枚はそう簡単には渡へんで。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "합격입니다. 다음 무대에서도 기대하겠어요.", en: "You pass. Looking forward to your next stage.", ja: "合格や。次の舞台も期待してるで。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Ting-Lu", "Leftovers", "Vessel of Ruin", ["Stealth Rock", "Earthquake", "Ruination", "Whirlwind"], "Careful", { hp: 252, def: 4, spd: 252 }, "Poison"),
+      mon("Clodsire", "Heavy-Duty Boots", "Unaware", ["Earthquake", "Toxic", "Recover", "Spikes"], "Careful", { hp: 252, def: 4, spd: 252 }, "Dark"),
+      mon("Great Tusk", "Heavy-Duty Boots", "Protosynthesis", ["Headlong Rush", "Close Combat", "Rapid Spin", "Ice Spinner"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Steel"),
+      mon("Camerupt", "Cameruptite", "Solid Rock", ["Fire Blast", "Earth Power", "Stealth Rock", "Ancient Power"], "Modest", { hp: 248, spa: 252, spd: 8 }, "Grass"),
+      mon("Dugtrio", "Focus Sash", "Sand Force", ["Earthquake", "Stone Edge", "Sucker Punch", "Stealth Rock"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Ground"),
+      mon("Donphan", "Assault Vest", "Sturdy", ["Earthquake", "Ice Shard", "Knock Off", "Rapid Spin"], "Adamant", { hp: 252, atk: 252, spd: 4 }, "Water"),
+    ],
+    gimmickItems: {
+      camerupt: { mega: "Cameruptite", zmove: "Groundium Z", fallback: "Life Orb" },
+      greattusk: { zmove: "Groundium Z", fallback: "Heavy-Duty Boots" },
+    },
+  },
 
   // =========================================================================
   // Tier 3 (결승): 역대 챔피언 & 레전드 (6인)
@@ -512,6 +720,110 @@ export const WORLD_TRAINERS = [
     ],
     gimmickItems: {
       gardevoir: { mega: "Gardevoirite", zmove: "Fairium Z", fallback: "Choice Specs" },
+    },
+  },
+  {
+    id: "alder",
+    tier: 3,
+    name: { ko: "노간주", en: "Alder", ja: "アデク" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "하나 초대 챔피언", en: "Former Unova Champion", ja: "イッシュ初代チャンピオン" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Volcarona",
+    signatureGimmick: "zmove",
+    lines: {
+      intro: { ko: "포켓몬과 마음이 통하는 뜨거운 승부를 펼쳐 보자.", en: "Let us have a fiery battle where hearts connect with Pokémon.", ja: "ポケモンと心が通い合う熱い勝負をしようじゃないか。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "태양보다 뜨거운 불꽃이 타오른다.", en: "Flames burning hotter than the sun itself.", ja: "太陽よりも熱い炎が燃え上がるぞ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "이 한 마리에 남은 모든 뜻을 걸겠다.", en: "Everything remaining rides on this final Pokémon.", ja: "この一匹に残りの全てを懸けるぞ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "허허, 참으로 눈부신 유대였어. 완패다.", en: "Haha, what a dazzling bond. Total defeat.", ja: "ハハハ、実に眩しい絆だったぞ。完敗だ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Bouffalant", "Assault Vest", "Sap Sipper", ["Head Charge", "Earthquake", "Close Combat", "Megahorn"], "Adamant", { hp: 252, atk: 252, spd: 4 }, "Ground"),
+      mon("Volcarona", "Firium Z", "Flame Body", ["Quiver Dance", "Fire Blast", "Bug Buzz", "Giga Drain"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Grass"),
+      mon("Escavalier", "Leftovers", "Overcoat", ["Megahorn", "Iron Head", "Knock Off", "Drill Run"], "Adamant", { hp: 252, atk: 252, spd: 4 }, "Water"),
+      mon("Heracross", "Heracronite", "Moxie", ["Close Combat", "Pin Missile", "Rock Blast", "Bullet Seed"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Bug"),
+      mon("Druddigon", "Rocky Helmet", "Rough Skin", ["Stealth Rock", "Dragon Tail", "Glare", "Earthquake"], "Impish", { hp: 252, def: 252, spd: 4 }, "Steel"),
+      mon("Braviary", "Heavy-Duty Boots", "Defiant", ["Brave Bird", "Close Combat", "U-turn", "Roost"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Flying"),
+    ],
+    gimmickItems: {
+      heracross: { mega: "Heracronite", zmove: "Fightinium Z", fallback: "Flame Orb" },
+      volcarona: { zmove: "Firium Z", fallback: "Heavy-Duty Boots" },
+    },
+  },
+  {
+    id: "iris",
+    tier: 3,
+    name: { ko: "아이리스", en: "Iris", ja: "アイリス" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "하나 챔피언", en: "Unova Champion", ja: "イッシュチャンピオン" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Haxorus",
+    signatureGimmick: "dynamax",
+    lines: {
+      intro: { ko: "전력으로 부딪혀 와. 나도 지지 않을 거니까.", en: "Come at me with everything. I will not lose either.", ja: "全力でぶつかってきて。あたしも負けないから。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "용의 기백으로 하늘을 가른다.", en: "Cleaving the sky with a dragon's spirit.", ja: "ドラゴンの気迫で空を切り裂くよ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "지금부터가 진짜 하이라이트야.", en: "Now comes the real highlight.", ja: "ここからが本当のクライマックスだよ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "우와, 진짜 강하네. 다음엔 꼭 이길 거야.", en: "Whoa, you are seriously strong. Next time I win.", ja: "うわあ、本当に強いね。次は絶対勝つからね。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Hydreigon", "Choice Scarf", "Levitate", ["Draco Meteor", "Dark Pulse", "Flamethrower", "U-turn"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Steel"),
+      mon("Haxorus", "Focus Sash", "Mold Breaker", ["Dragon Dance", "Outrage", "Earthquake", "Iron Head"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Steel"),
+      mon("Lapras", "Leftovers", "Water Absorb", ["Freeze-Dry", "Hydro Pump", "Thunderbolt", "Ice Shard"], "Modest", { hp: 252, spa: 252, spd: 4 }, "Water"),
+      mon("Aggron", "Aggronite", "Sturdy", ["Heavy Slam", "Earthquake", "Stealth Rock", "Body Press"], "Impish", { hp: 252, def: 252, spd: 4 }, "Water"),
+      mon("Archeops", "Focus Sash", "Defeatist", ["Head Smash", "Acrobatics", "Earthquake", "Taunt"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Rock"),
+      mon("Salamence", "Heavy-Duty Boots", "Intimidate", ["Dragon Dance", "Dual Wingbeat", "Earthquake", "Roost"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Steel"),
+    ],
+    gimmickItems: {
+      aggron: { mega: "Aggronite", zmove: "Steelium Z", fallback: "Rocky Helmet" },
+      haxorus: { zmove: "Dragonium Z", fallback: "Focus Sash" },
+    },
+  },
+  {
+    id: "kukui",
+    tier: 3,
+    name: { ko: "쿠쿠이박사", en: "Professor Kukui", ja: "ククイ博士" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "알로라 초대 챔피언", en: "Alola First Champion", ja: "アローラ初代チャンピオン" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Incineroar",
+    signatureGimmick: "zmove",
+    lines: {
+      intro: { ko: "전력 포즈로 마음을 맞춘 알로라의 열기를 보여주지.", en: "Feel the heat of Alola with all-out Z-Power.", ja: "ゼンリョクの熱さをアローラ流で見せてやるぜ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "온 힘을 다한 전력의 일격이 작렬한다.", en: "An all-out strike erupts at maximum power.", ja: "全力を込めた一撃が炸裂するぜ。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "챔피언의 무대는 마지막까지 뜨거워야 제맛이지.", en: "A champion's stage burns bright until the end.", ja: "チャンピオンの舞台は最後まで熱くないとな。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "이거 정말 최고였어. 다음 연구에 큰 영감이 되겠군.", en: "That was incredible. Great inspiration for my research.", ja: "これは最高だったぜ。研究のいい刺激になった。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Lycanroc", "Focus Sash", "Steadfast", ["Stealth Rock", "Accelerock", "Stone Edge", "Endeavor"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Rock"),
+      mon("Incineroar", "Incinium Z", "Intimidate", ["Darkest Lariat", "Flare Blitz", "Knock Off", "Parting Shot"], "Adamant", { hp: 252, atk: 252, spd: 4 }, "Ghost"),
+      mon("Ninetales-Alola", "Light Clay", "Snow Warning", ["Aurora Veil", "Blizzard", "Moonblast", "Freeze-Dry"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Water"),
+      mon("Braviary", "Choice Scarf", "Defiant", ["Brave Bird", "Close Combat", "U-turn", "Rock Slide"], "Jolly", { atk: 252, spe: 252, hp: 4 }, "Flying"),
+      mon("Magnezone", "Assault Vest", "Sturdy", ["Thunderbolt", "Flash Cannon", "Volt Switch", "Body Press"], "Modest", { hp: 168, spa: 252, spe: 88 }, "Water"),
+      mon("Venusaur", "Venusaurite", "Chlorophyll", ["Giga Drain", "Sludge Bomb", "Earth Power", "Synthesis"], "Modest", { hp: 248, spa: 252, spd: 8 }, "Steel"),
+    ],
+    gimmickItems: {
+      venusaur: { mega: "Venusaurite", zmove: "Grassium Z", fallback: "Black Sludge" },
+      incineroar: { zmove: "Incinium Z", fallback: "Heavy-Duty Boots" },
+    },
+  },
+  {
+    id: "geeta",
+    tier: 3,
+    name: { ko: "테사", en: "Geeta", ja: "オモダカ" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    title: { ko: "팔데아 톱 챔피언", en: "Paldea Top Champion", ja: "パルデアトップチャンピオン" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    ace: "Glimmora",
+    signatureGimmick: "terastallize",
+    lines: {
+      intro: { ko: "톱 챔피언의 품격으로 당신의 실력을 시험하겠습니다.", en: "As Top Champion, I shall test your true caliber.", ja: "トップチャンピオンの威厳をもって実力を試しましょう。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      gimmick: { ko: "찬란한 결정의 빛 아래 빈틈을 허용하지 않습니다.", en: "Under crystal radiance, no opening goes unpunished.", ja: "煌めく結晶の輝きの前では隙は許しません。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      clutch: { ko: "아직 승부는 끝나지 않았습니다. 집중하십시오.", en: "The match is not decided yet. Stay focused.", ja: "まだ勝負は決していません。集中なさい。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+      defeat: { ko: "탁월합니다. 팔데아의 새로운 별을 보았군요.", en: "Exemplary. I have witnessed a rising star.", ja: "見事です。新たな才能を目の当たりにしました。" }, // i18n-keep: 다국어 트레이너와 렌탈 데이터
+    },
+    team: [
+      mon("Glimmora", "Focus Sash", "Toxic Debris", ["Stealth Rock", "Mortal Spin", "Power Gem", "Earth Power"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Rock"),
+      mon("Espathra", "Leftovers", "Speed Boost", ["Calm Mind", "Lumina Crash", "Dazzling Gleam", "Protect"], "Bold", { hp: 252, def: 252, spe: 4 }, "Fairy"),
+      mon("Kingambit", "Black Glasses", "Supreme Overlord", ["Kowtow Cleave", "Sucker Punch", "Iron Head", "Swords Dance"], "Adamant", { hp: 252, atk: 252, spe: 4 }, "Dark"),
+      mon("Dragapult", "Choice Specs", "Infiltrator", ["Shadow Ball", "Draco Meteor", "Flamethrower", "U-turn"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Ghost"),
+      mon("Gardevoir", "Gardevoirite", "Trace", ["Hyper Voice", "Psyshock", "Focus Blast", "Calm Mind"], "Timid", { spa: 252, spe: 252, def: 4 }, "Fairy"),
+      mon("Chesnaught", "Rocky Helmet", "Bulletproof", ["Spikes", "Body Press", "Wood Hammer", "Synthesis"], "Impish", { hp: 252, def: 252, spd: 4 }, "Water"),
+    ],
+    gimmickItems: {
+      gardevoir: { mega: "Gardevoirite", zmove: "Fairium Z", fallback: "Choice Specs" },
+      glimmora: { zmove: "Rockium Z", fallback: "Focus Sash" },
     },
   },
 ];

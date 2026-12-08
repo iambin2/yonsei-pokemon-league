@@ -24,26 +24,28 @@ import {
   typeName,
 } from "../../services/teamBuilderCore.js";
 import { toID } from "../../services/battleLog.js";
-import { trainerLabel, trainerTitle } from "../../services/worldTournamentRoster.js";
+import { trainerLabel, trainerLine, trainerTitle } from "../../services/worldTournamentRoster.js";
 import { DRAFT_SLOT_META, EV_PRESETS, normalizeCustomMember } from "../../services/worldTournamentDraft.js";
 import {
   ALL_GIMMICKS,
   TOURNAMENT_ROUNDS,
   WORLD_TOURNAMENT_TITLE,
+  applyReinforcement,
   confirmTournamentDraft,
   confirmTournamentSetup,
   createTournamentRun,
   currentOpponent,
   currentRoundSpec,
   enterVsFaceoff,
+  fetchTournamentBoard,
   finishTournamentSet,
   openTournamentSetup,
   pickDraftSlot,
   readTournamentBoard,
   readTournamentRun,
-  recordTournamentChampion,
   saveTournamentRun,
   startTournamentSet,
+  submitTournamentChampion,
   trainerById,
 } from "../../services/worldTournament.js";
 import { STAT_LETTERS, TypeBadges } from "../builder/BuilderPanels.jsx";
@@ -55,6 +57,11 @@ import { sep, t } from "../../i18n/t.js";
 
 const MEGA_EMBLEM = "/brand/mega-evolution.png";
 const WIDE_QUERY = "(min-width: 860px)";
+const WT_NAME_KEY = "ypl-battle:wt:name";
+const readSavedWtName = () => { try { return localStorage.getItem(WT_NAME_KEY) || ""; } catch { return ""; } };
+const isMegaStoneItem = item => Boolean(
+  item && (/^(Red|Blue) Orb$/i.test(item) || (/ite( [XY])?$/i.test(item) && !/^Eviolite$/i.test(item)))
+);
 
 function useWide() {
   const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(WIDE_QUERY).matches);
@@ -82,12 +89,14 @@ const TERA_TYPES = [
   "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy",
 ];
 
-const Z_CRYSTALS = new Set([
-  "Normalium Z", "Firium Z", "Waterium Z", "Electrium Z", "Grassium Z",
-  "Icium Z", "Fightinium Z", "Poisonium Z", "Groundium Z", "Flyinium Z",
-  "Psychium Z", "Buginium Z", "Rockium Z", "Ghostium Z", "Dragonium Z",
-  "Darkinium Z", "Steelium Z", "Fairium Z",
-]);
+const Z_CRYSTAL_TYPES = {
+  "Normalium Z": "Normal", "Firium Z": "Fire", "Waterium Z": "Water", "Electrium Z": "Electric",
+  "Grassium Z": "Grass", "Icium Z": "Ice", "Fightinium Z": "Fighting", "Poisonium Z": "Poison",
+  "Groundium Z": "Ground", "Flyinium Z": "Flying", "Psychium Z": "Psychic", "Buginium Z": "Bug",
+  "Rockium Z": "Rock", "Ghostium Z": "Ghost", "Dragonium Z": "Dragon", "Darkinium Z": "Dark",
+  "Steelium Z": "Steel", "Fairium Z": "Fairy",
+};
+const Z_CRYSTALS = new Set(Object.keys(Z_CRYSTAL_TYPES));
 
 const GENERAL_ITEMS = [
   "Leftovers", "Life Orb", "Choice Scarf", "Choice Band", "Choice Specs",
@@ -162,7 +171,7 @@ function callWtWorker(type, args = {}) {
 }
 
 // 배틀 중 양측 기믹 현황 HUD (Arena 내부에 통합되어 100dvh 무스크롤 프레임 유지)
-export function TournamentGimmickHud({ gimmicks, run, roundLabel }) {
+export function TournamentGimmickHud({ gimmicks, run, roundLabel, speedLabel = "", onCycleSpeed = null }) {
   if (!gimmicks) return null;
   const labels = GIMMICK_LABEL();
   const renderSide = (sideName, side, cls) => (
@@ -192,6 +201,17 @@ export function TournamentGimmickHud({ gimmicks, run, roundLabel }) {
       <div className="wt-hud-center t12">
         <i className="lamp sig" aria-hidden="true" />
         <b>{centerLabel}</b>
+        {speedLabel && onCycleSpeed && (
+          <button
+            type="button"
+            className="wt-speed-btn"
+            onClick={onCycleSpeed}
+            title={t("배틀 연출 속도 전환")}
+            aria-label={t("연출 속도 {0}", [speedLabel])}
+          >
+            {speedLabel}
+          </button>
+        )}
       </div>
       {renderSide(t("상대 기믹"), gimmicks.p2, "foe")}
     </div>
@@ -206,7 +226,13 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
   const [run, setRun] = useState(() => readTournamentRun());
   const [board, setBoard] = useState(() => readTournamentBoard());
   const [boardMode, setBoardMode] = useState("titles");
+  const [playerName, setPlayerName] = useState(readSavedWtName);
   const [starting, setStarting] = useState(false);
+
+  const onNameChange = val => {
+    setPlayerName(val);
+    try { localStorage.setItem(WT_NAME_KEY, val); } catch { /* ignore */ }
+  };
 
   const startNew = async () => {
     if (run?.status === "active") {
@@ -218,15 +244,16 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
       });
       if (!ok) return;
     }
+    const cleanName = playerName.trim().slice(0, 16) || t("나");
     setStarting(true);
     try {
       const { draft } = await callWtWorker("wtDraft");
-      const next = createTournamentRun({ playerName: t("나"), draft });
+      const next = createTournamentRun({ playerName: cleanName, draft });
       saveTournamentRun(next);
       setRun(next);
       onOpen("wt");
     } catch {
-      const next = createTournamentRun({ playerName: t("나") });
+      const next = createTournamentRun({ playerName: cleanName });
       saveTournamentRun(next);
       setRun(next);
       onOpen("wt");
@@ -257,7 +284,12 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
   const spec = run ? currentRoundSpec(run) : null;
   const roundNum = spec ? ROUND_NUM[spec.id] : null;
 
-  useEffect(() => { setBoard(readTournamentBoard()); }, [run]);
+  useEffect(() => {
+    let live = true;
+    setBoard(readTournamentBoard());
+    fetchTournamentBoard().then(rows => { if (live && Array.isArray(rows)) setBoard(rows); });
+    return () => { live = false; };
+  }, [run]);
 
   return (
     <div className="bt-page">
@@ -268,6 +300,18 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
         <div className="bt-lobby-main">
           <div className="streak-scene">
             <TournamentStage res={res} run={run} party={run?.playerTeam?.length ? { members: run.playerTeam } : null} lang={lang} />
+          </div>
+
+          <div className="wtp-lobby-name">
+            <label className="t12 dim" htmlFor="wt-player-name">{t("도전자 이름")}</label>
+            <input
+              id="wt-player-name"
+              className="in"
+              maxLength={16}
+              value={playerName}
+              onChange={e => onNameChange(e.target.value)}
+              placeholder={t("나")}
+            />
           </div>
 
           <Dock>
@@ -313,6 +357,15 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
               </span>
             </div>
           </div>
+
+          <section aria-labelledby="wt-rules-head">
+            <SectionHead id="wt-rules-head" title={t("대회 규칙")} />
+            <div className="stack">
+              <Row title={t("30인의 역대 강자")} line={t("관장, 사천왕, 챔피언이 64강부터 결승까지 등판합니다.")} />
+              <Row title={t("4대 기믹 동시 활성화")} line={t("매 경기 메가진화, Z기술, 다이맥스, 테라스탈을 1회씩 씁니다.")} />
+              <Row title={t("8강 결선 전력 보강")} line={t("16강 예선 돌파 시 새 포켓몬을 영입할 기회가 열립니다.")} />
+            </div>
+          </section>
 
           <section aria-labelledby="wt-board-head">
             <SectionHead
@@ -363,6 +416,9 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
   };
 
   useEffect(() => () => destroyWorker(), []);
+  useLayoutEffect(() => {
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
+  }, [run?.phase, run?.roundIndex]);
 
   const api = useMemo(() => ({
     choose: (_, choice) => workerRef.current.ask("choose", { choice }),
@@ -425,6 +481,7 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
         p2Team: nextRun.currentSet.p2Team,
         allowedGimmicks: { p1: nextRun.currentSet.p1Allowed, p2: nextRun.currentSet.p2Allowed },
         roundIndex: nextRun.roundIndex || 0,
+        trainerMeta: { id: foe.id, signatureGimmick: foe.signatureGimmick, ace: foe.ace },
       }).catch(e => {
         setError(e.message || t("배틀을 시작하지 못했습니다."));
         updateRun({ ...run, phase: "bracket", currentSet: null });
@@ -443,7 +500,7 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
       turns: row?.turn || 0,
       p1Log: view?.log || "",
     });
-    if (updated.status === "won") recordTournamentChampion(updated);
+    if (updated.status === "won") submitTournamentChampion(updated);
     setBattleState(null);
     updateRun(updated);
   };
@@ -480,11 +537,12 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
 
   const restartNew = async () => {
     destroyWorker();
+    const cleanName = readSavedWtName().trim().slice(0, 16) || t("나");
     try {
       const { draft } = await callWtWorker("wtDraft");
-      updateRun(createTournamentRun({ playerName: t("나"), draft }));
+      updateRun(createTournamentRun({ playerName: cleanName, draft }));
     } catch {
-      updateRun(createTournamentRun({ playerName: t("나") }));
+      updateRun(createTournamentRun({ playerName: cleanName }));
     }
   };
 
@@ -579,6 +637,19 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
         lang={lang}
         onDone={() => { saveTournamentRun(null); onLeave(); }}
         onRestart={restartNew}
+      />
+    );
+  }
+
+  // 6) 예선 돌파 8강 결선 보강
+  if (run.phase === "reinforce" && Array.isArray(run.reinforceChoices) && run.reinforceChoices.length) {
+    return (
+      <TournamentReinforce
+        res={res}
+        run={run}
+        onApply={(chosen, replaceIdx) => updateRun(applyReinforcement(run, chosen, replaceIdx))}
+        onSkip={() => updateRun(applyReinforcement(run))}
+        onAbort={abortTournament}
       />
     );
   }
@@ -680,16 +751,57 @@ export function TournamentDraft({ res, run, onPick, onConfirm, onBack, onAbort }
   const slotMeta = DRAFT_SLOT_META[step] || DRAFT_SLOT_META[0];
   const abilityName = id => res.text.abilities?.[toID(id)]?.name || res.detail.abilities?.[toID(id)]?.name || id;
 
-  const choose = species => {
-    const already = picks[step] === species;
-    onPick(step, species);
+  const pendingAdvanceRef = useRef(null);
+
+  const choose = (species, immediate = false) => {
+    const targetStep = pendingAdvanceRef.current != null && immediate ? pendingAdvanceRef.current : step;
+    const list = draft[targetStep] || [];
+    const pickedSpecies = immediate && pendingAdvanceRef.current != null ? list[species]?.species : species;
+    const finalSpecies = pickedSpecies || species;
+    if (!finalSpecies) return;
+
+    const already = picks[targetStep] === finalSpecies;
+    onPick(targetStep, finalSpecies);
     clearTimeout(timerRef.current);
+    pendingAdvanceRef.current = null;
+    if (targetStep !== step) setStep(targetStep);
     if (already) return;
-    const nextEmpty = draft.findIndex((_, k) => k !== step && !picks[k]);
+    const nextEmpty = draft.findIndex((_, k) => k !== targetStep && !picks[k]);
     if (nextEmpty >= 0) {
-      timerRef.current = setTimeout(() => goStep(nextEmpty), DUR.light);
+      if (immediate) {
+        goStep(nextEmpty);
+      } else {
+        pendingAdvanceRef.current = nextEmpty;
+        timerRef.current = setTimeout(() => {
+          pendingAdvanceRef.current = null;
+          goStep(nextEmpty);
+        }, DUR.light);
+      }
     }
   };
+
+  useEffect(() => {
+    const onKey = e => {
+      if (e.target?.tagName === "INPUT" || e.target?.tagName === "TEXTAREA" || e.target?.tagName === "SELECT") return;
+      const idx = e.key === "1" ? 0 : e.key === "2" ? 1 : e.key === "3" ? 2 : -1;
+      if (idx < 0) return;
+      const activeStep = pendingAdvanceRef.current != null ? pendingAdvanceRef.current : step;
+      const cand = draft[activeStep]?.[idx];
+      if (cand) choose(cand.species, true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step, picks, draft]);
+
+  const pickedTypes = useMemo(() => {
+    const counts = new Map();
+    picks.forEach(sp => {
+      if (!sp) return;
+      const types = res.detail.pokedex?.[toID(sp)]?.types || [];
+      types.forEach(tp => counts.set(tp, (counts.get(tp) || 0) + 1));
+    });
+    return [...counts.entries()];
+  }, [picks, res]);
 
   const renderCards = (k, live) => {
     const list = draft[k] || [];
@@ -746,10 +858,11 @@ export function TournamentDraft({ res, run, onPick, onConfirm, onBack, onAbort }
       <div className="wtp-head">
         <div>
           <span className="wtp-head-meta t12">
-            {step === 0 && <GimmickEmblem kind="mega" size={16} />}
+            {slotMeta.gimmick && <GimmickEmblem kind={slotMeta.gimmick} size={16} />}
             <span>{t(slotMeta.labelKey)}</span>
           </span>
           <h1 className="page-title">{t("파티 드래프트")}</h1>
+          {slotMeta.hintKey && <p className="t12 dim" style={{ margin: "var(--s1) 0 0" }}>{t(slotMeta.hintKey)}</p>}
         </div>
         <Counter label={t("선발 진행")} value={`${doneCount} / ${draft.length}`} h={52} />
       </div>
@@ -778,6 +891,19 @@ export function TournamentDraft({ res, run, onPick, onConfirm, onBack, onAbort }
           );
         })}
       </div>
+
+      {pickedTypes.length > 0 && (
+        <div className="wtp-draft-types" aria-label={t("선발된 타입 구성")}>
+          <span className="t12 dim">{t("파티 타입")}</span>
+          <span className="tb-types">
+            {pickedTypes.map(([tp, n]) => (
+              <span key={tp} className={`tb-type type-${toID(tp)}`}>
+                {res.text.types?.[tp] || tp}{n > 1 ? ` ×${n}` : ""}
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
 
       <div className="wtp-draft-rows">
         <div key={step} ref={cardsRef} className="wtp-draft-row" role="radiogroup" aria-label={t("{0}번째 자리", [step + 1])}>
@@ -830,6 +956,7 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
   const [picker, setPicker] = useState(null); // "item" | 0..3 (move index)
   const [moveTypeFilter, setMoveTypeFilter] = useState("");
   const [moveCategoryFilter, setMoveCategoryFilter] = useState("");
+  const [evNote, setEvNote] = useState("");
   const [err, setErr] = useState("");
   const [checking, setChecking] = useState(false);
 
@@ -853,6 +980,11 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
     const val = Math.max(0, Math.min(252, Math.floor(Number(rawVal) || 0)));
     const otherSum = STAT_KEYS.reduce((s, k) => (k === key ? s : s + (cur.evs?.[k] || 0)), 0);
     const capped = Math.min(val, Math.max(0, 508 - otherSum));
+    if (val > capped && otherSum >= 508) {
+      setEvNote(t("노력치 합계 508이 모두 배분되었습니다. 다른 능력치를 먼저 줄여 주세요."));
+    } else {
+      setEvNote("");
+    }
     patchMember({ evs: { ...(cur.evs || {}), [key]: capped } });
   };
 
@@ -914,6 +1046,7 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
         const ko = moveLabel(m.name);
         const typeId = toID(m.type);
         const typeKo = TYPE_KO[m.type] || res.text.types?.[m.type] || m.type;
+        const isStab = m.category !== "Status" && curTypes.includes(m.type);
         const chosenElsewhere = cur?.moves?.some((mv, idx) => idx !== picker && toID(mv) === m.id);
         return {
           value: m.name,
@@ -921,7 +1054,7 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
           sub: ko !== m.name ? m.name : "",
           search: `${ko} ${m.name} ${typeKo}`,
           disabled: Boolean(chosenElsewhere),
-          badges: <span className={`tb-type type-${typeId}`}>{typeKo}</span>,
+          badges: <><span className={`tb-type type-${typeId}`}>{typeKo}</span>{isStab && <span className="tb-type">{t("자속")}</span>}</>,
           trailing: m.basePower > 0 ? `${t("위력")} ${m.basePower}` : t("변화"),
         };
       });
@@ -965,7 +1098,7 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
             <div className="tb-team-slots" role="tablist" aria-label={t("파티 슬롯")}>
               {team.map((m, idx) => {
                 const isZ = Z_CRYSTALS.has(m.item);
-                const isMega = m.item && /ite( [XY])?$|Orb$/i.test(m.item);
+                const isMega = isMegaStoneItem(m.item);
                 const needMoves = (m.moves || []).filter(Boolean).length < 4;
                 return (
                   <button
@@ -986,6 +1119,35 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
                 );
               })}
             </div>
+            {(() => {
+              const megaMon = team.find(m => isMegaStoneItem(m.item));
+              const zMon = team.find(m => Z_CRYSTALS.has(m.item));
+              const zType = zMon ? Z_CRYSTAL_TYPES[zMon.item] : "";
+              const zMatch = zMon && zType ? (zMon.moves || []).some(mv => {
+                const md = res.detail.moves?.[toID(mv)];
+                return !md || md.type === zType;
+              }) : true;
+              return (
+                <div className="wtp-gimmick-ready" aria-label={t("4대 기믹 준비 상태")}>
+                  <span className={"wtp-gr-cell" + (megaMon ? " on" : "")}>
+                    <GimmickEmblem kind="mega" size={16} />
+                    <span>{megaMon ? nameOf(res, megaMon.species) : t("미장착")}</span>
+                  </span>
+                  <span className={"wtp-gr-cell" + (zMon && zMatch ? " on" : !zMatch ? " warn" : "")}>
+                    <GimmickEmblem kind="zmove" size={16} />
+                    <span>{!zMon ? t("미장착") : !zMatch ? t("기술 불일치") : nameOf(res, zMon.species)}</span>
+                  </span>
+                  <span className="wtp-gr-cell on">
+                    <GimmickEmblem kind="dynamax" size={16} />
+                    <span>{t("전원 가능")}</span>
+                  </span>
+                  <span className="wtp-gr-cell on">
+                    <GimmickEmblem kind="terastallize" size={16} />
+                    <span>{t("전원 가능")}</span>
+                  </span>
+                </div>
+              );
+            })()}
           </div>
         </div>
 
@@ -1058,17 +1220,25 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
                   value={matchedPreset}
                   onChange={id => {
                     const preset = EV_PRESETS.find(p => p.id === id);
-                    if (preset) patchMember({ nature: preset.nature, evs: { ...preset.evs } });
+                    if (preset) { setEvNote(""); patchMember({ nature: preset.nature, evs: { ...preset.evs } }); }
                   }}
                   options={EV_PRESETS.map(p => [p.id, t(p.labelKey)])}
                 />
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => { setEvNote(""); patchMember({ evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 } }); }}
+                >
+                  {t("초기화")}
+                </Button>
               </div>
+              {evNote && <p className="t12 dim" role="status" style={{ margin: "0 0 var(--s2)" }}>{evNote}</p>}
               <div className="tb-stats">
                 {STAT_KEYS.map(key => {
                   const ev = Number(cur.evs?.[key] || 0);
                   const final = lv50Stats?.[key] ?? "-";
                   return (
-                    <div className="tb-stat-row" key={key}>
+                    <div className="tb-stat-row wtp-stat-row" key={key}>
                       <span className="t12 tb-stat-key">
                         <span aria-hidden="true">
                           {STAT_LETTERS[key]}
@@ -1087,6 +1257,14 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
                           onChange={e => setEv(key, e.target.value)}
                         />
                       </Bar>
+                      <button
+                        type="button"
+                        className={"wtp-ev-quick t12" + (ev >= 252 ? " on" : "")}
+                        onClick={() => setEv(key, ev >= 252 ? 0 : 252)}
+                        aria-label={t("{0} 노력치 최대 또는 0", [STAT_LABELS[key]])}
+                      >
+                        {ev >= 252 ? "0" : "252"}
+                      </button>
                       <input
                         className="tb-stat-number"
                         type="number"
@@ -1311,7 +1489,7 @@ function TournamentDrawSheet({ cols, activeCol, run, lang }) {
           onError={onSpriteError()}
         />
         <span className="mb-name">{isPlayer ? run.playerName : trainerLabel(tr, lang)}</span>
-        {isPlayer && <span className="tb-type mb-me">{t("나")}</span>}
+        {isPlayer && run.playerName !== t("나") && <span className="tb-type mb-me">{t("나")}</span>}
       </div>
     );
   };
@@ -1405,10 +1583,19 @@ export function LiveBracket({ res, run, spec, foe, foeName, foeSub, lang, error,
       <TournamentTrack roundIndex={roundIdx} active />
 
       {roundIdx === 3 && run.lastSetResult?.roundCleared === "r16" && (
-        <Toast>{t("예선 블록을 돌파해 8강 결선 토너먼트에 진출했습니다.")}</Toast>
+        <p className="wtp-note t15">{t("예선 블록을 돌파해 8강 결선 토너먼트에 진출했습니다.")}</p>
+      )}
+      {(run.lastSetResult?.roundCleared === "r64" || run.lastSetResult?.roundCleared === "r32") && (
+        <p className="wtp-note t15">
+          {t("{0} 돌파, 다음 상대 {1}의 주력 기믹은 {2}입니다.", [
+            t(TOURNAMENT_ROUNDS.find(r => r.id === run.lastSetResult.roundCleared)?.labelKey || ""),
+            foeName,
+            gimmickLabels[foe.signatureGimmick || "mega"],
+          ])}
+        </p>
       )}
       {run.lastSetResult?.winner === "tie" && (
-        <Toast>{t("직전 경기가 무승부로 끝나 같은 라운드를 다시 진행합니다.")}</Toast>
+        <p className="wtp-note t15">{t("직전 경기가 무승부로 끝나 같은 라운드를 다시 진행합니다.")}</p>
       )}
 
       {inFinals && (
@@ -1439,16 +1626,31 @@ export function LiveBracket({ res, run, spec, foe, foeName, foeSub, lang, error,
                 <GimmickEmblem kind={foe.signatureGimmick || "mega"} size={16} />
                 <span>{gimmickLabels[foe.signatureGimmick || "mega"]}</span>
               </div>
+              {trainerLine(foe, "intro", lang) && (
+                <p className="t12 dim" style={{ margin: "var(--s1) 0 0" }}>
+                  "{trainerLine(foe, "intro", lang)}"
+                </p>
+              )}
             </div>
           </div>
 
+          <div className="wtp-party-head">
+            <span className="t12 dim">{t("내 출전 파티")}</span>
+            <Button variant="link" size="sm" onClick={onEditSetup}>{t("세팅 수정")}</Button>
+          </div>
           <button type="button" className="wtp-party-bar" onClick={onEditSetup} aria-label={t("내 출전 파티 수정")}>
-            {(run.playerTeam || []).map((m, i) => (
-              <span key={i} className="stand wtp-party-mon">
-                <i className="floor" aria-hidden="true" />
-                <Mon src={spriteUrl(m.species)} onError={onSpriteError()} />
-              </span>
-            ))}
+            {(run.playerTeam || []).map((m, i) => {
+              const isZ = Z_CRYSTALS.has(m.item);
+              const isMega = isMegaStoneItem(m.item);
+              return (
+                <span key={i} className="stand wtp-party-mon">
+                  <i className="floor" aria-hidden="true" />
+                  <Mon src={spriteUrl(m.species)} onError={onSpriteError()} />
+                  {isMega && <img className="wtp-slot-gimmick" src="/brand/mega-evolution.png" alt="" draggable="false" />}
+                  {!isMega && isZ && <img className="wtp-slot-gimmick" src="/brand/z-move.png" alt="" draggable="false" />}
+                </span>
+              );
+            })}
           </button>
 
           <Dock toast={error ? <Toast error>{error}</Toast> : null}>
@@ -1551,6 +1753,11 @@ export function VsFaceoff({ res, run, spec, foe, foeName, foeSub, onDone }) {
             <GimmickEmblem kind={sigKind} size={18} />
             <span className="t12 dim">{gimmickLabels[sigKind]}</span>
           </div>
+          {trainerLine(foe, "intro", useLang()) && (
+            <p className="t12 dim wtp-vs-quote" style={{ margin: "var(--s1) 0 0" }}>
+              "{trainerLine(foe, "intro", useLang())}"
+            </p>
+          )}
         </div>
       </div>
 
@@ -1558,6 +1765,121 @@ export function VsFaceoff({ res, run, spec, foe, foeName, foeSub, onDone }) {
         <div className="wtp-vs-bar" aria-hidden="true"><i /></div>
         <div className="wtp-vs-skip">{t("화면을 누르면 바로 시작합니다")}</div>
       </div>
+    </div>
+  );
+}
+
+// =========================================================================
+// 4-2. 예선 돌파 8강 결선 보강 (3지선다 영입 또는 현재 파티 유지)
+// =========================================================================
+export function TournamentReinforce({ res, run, onApply, onSkip, onAbort }) {
+  const choices = run?.reinforceChoices || [];
+  const team = run?.playerTeam || [];
+  const [pickIdx, setPickIdx] = useState(0);
+  const [replaceIdx, setReplaceIdx] = useState(-1);
+  const chosen = choices[pickIdx] || null;
+  const moveLabel = id => res.text.moves?.[toID(id)]?.name || res.detail.moves?.[toID(id)]?.name || id;
+  const itemLabel = id => res.text.items?.[toID(id)]?.name || res.detail.items?.[toID(id)]?.name || id;
+
+  return (
+    <div className="bt-page wtp-scene">
+      <div className="wtp-head">
+        <div>
+          <span className="t12 dim">{t("예선 블록 돌파")}</span>
+          <h1 className="page-title">{t("결선 전력 보강")}</h1>
+          <p className="t12 dim" style={{ margin: "var(--s1) 0 0" }}>
+            {t("8강 결선을 앞두고 새 포켓몬을 영입하거나 현재 파티 그대로 출전합니다.")}
+          </p>
+        </div>
+        <Counter label={t("다음 라운드")} value="8" h={52} />
+      </div>
+
+      <section aria-labelledby="wt-reinf-cand-h">
+        <SectionHead id="wt-reinf-cand-h" title={t("영입 후보 3마리")} />
+        <div className="wtp-draft-row" role="radiogroup" aria-label={t("영입 후보")}>
+          {choices.map((cand, idx) => {
+            const on = idx === pickIdx;
+            const dex = res.detail?.pokedex?.[toID(cand.species)];
+            const types = dex?.types || [];
+            const baseStats = dex?.baseStats || {};
+            return (
+              <button
+                key={cand.species}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                className={"wtp-pick" + (on ? " on" : "")}
+                onClick={() => setPickIdx(idx)}
+              >
+                <div className="wtp-pick-head">
+                  <span className="stand wtp-pick-stand">
+                    <i className="floor" aria-hidden="true" />
+                    <Mon src={spriteUrl(cand.species)} onError={onSpriteError()} />
+                  </span>
+                  <div className="wtp-pick-id">
+                    <b className="t15">{nameOf(res, cand.species)}</b>
+                    <TypeBadges types={types} />
+                  </div>
+                </div>
+                <div className="wtp-pick-ability t12">
+                  <span>{t("도구")}</span>
+                  <b>{itemLabel(cand.item)}</b>
+                </div>
+                <div className="t12 dim" style={{ display: "grid", gap: "2px" }}>
+                  {(cand.moves || []).map(mv => <span key={mv}>{moveLabel(mv)}</span>)}
+                </div>
+                <BaseStatBars baseStats={baseStats} />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="wt-reinf-swap-h">
+        <SectionHead id="wt-reinf-swap-h" title={t("교체할 내 포켓몬 선택")} />
+        <div className="stack streak-party" role="radiogroup" aria-label={t("교체할 내 포켓몬")}>
+          {team.map((m, idx) => {
+            const on = idx === replaceIdx;
+            return (
+              <button
+                key={idx}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                className={"streak-slot full" + (on ? " now" : "")}
+                aria-label={nameOf(res, m.species)}
+                onClick={() => setReplaceIdx(on ? -1 : idx)}
+              >
+                <img src={spriteUrl(m.species)} alt="" draggable="false" onError={onSpriteError()} />
+              </button>
+            );
+          })}
+        </div>
+        {replaceIdx >= 0 && team[replaceIdx] && chosen && (
+          <p className="t12" style={{ marginTop: "var(--s2)" }}>
+            {t("{0} 대신 {1} 투입", [nameOf(res, team[replaceIdx].species), nameOf(res, chosen.species)])}
+          </p>
+        )}
+      </section>
+
+      <Dock>
+        <div className="bt-end-keys">
+          <Button variant="second" onClick={onSkip}>{t("현재 파티 유지")}</Button>
+          <Button
+            variant="main"
+            disabled={!chosen || replaceIdx < 0}
+            onClick={() => onApply(chosen, replaceIdx)}
+          >
+            {t("교체 후 8강 진출")}
+          </Button>
+        </div>
+      </Dock>
+
+      {onAbort && (
+        <div className="wtp-abort-row">
+          <Button variant="link" onClick={onAbort}>{t("토너먼트 중단")}</Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -1593,16 +1915,27 @@ export function ChampionCoronation({ res, run, lang, onDone, onRestart }) {
             </span>
           </div>
           <div className="hof-crown-six" aria-label={t("우승 파티")}>
-            {(run.playerTeam || []).map((m, i) => (
-              <span key={i} className="stand hof-crown-mon">
-                <Mon src={spriteUrl(m.species)} onError={onSpriteError()} />
-                <b className="floor hof-band t15">{nameOf(res, m.species)}</b>
-              </span>
-            ))}
+            {(run.playerTeam || []).map((m, i) => {
+              const itemKo = m.item ? (res.text.items?.[toID(m.item)]?.name || m.item) : "";
+              const teraKo = m.teraType ? (res.text.types?.[m.teraType] || m.teraType) : "";
+              return (
+                <div key={i} className="wtp-crown-item">
+                  <span className="stand hof-crown-mon">
+                    <Mon src={spriteUrl(m.species)} onError={onSpriteError()} />
+                    <b className="floor hof-band t15">{nameOf(res, m.species)}</b>
+                  </span>
+                  {(itemKo || teraKo) && (
+                    <span className="t12 dim wtp-crown-meta">
+                      {[itemKo, teraKo && t("테라 {0}", [teraKo])].filter(Boolean).join(" / ")}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       ) : (
-        <section className="wtp-lost-hero" aria-label={t("도전 종료")}>
+        <section className="wtp-lost-hero" aria-label={t("월드 토너먼트 {0} 탈락", [t(spec.labelKey)])}>
           <span className="t12 dim">{t("월드 토너먼트")}</span>
           <div className="wtp-lost-fig">
             {lostRoundNum ? (
@@ -1634,7 +1967,7 @@ export function ChampionCoronation({ res, run, lang, onDone, onRestart }) {
               <div key={i} className={"wtp-hist-row" + (isWin ? "" : " lost")}>
                 <div className="wtp-hist-round">
                   <b>{roundLabel}</b>
-                  <span className="t12 dim">{isWin ? t("승리") : t("패배")}</span>
+                  <span className="t12 dim">{isWin ? t("승리") : t("패배")}{h.turns ? ` ${t("{0}턴", [h.turns])}` : ""}</span>
                 </div>
                 <span className="stand wtp-hist-mon">
                   <i className="floor" aria-hidden="true" />

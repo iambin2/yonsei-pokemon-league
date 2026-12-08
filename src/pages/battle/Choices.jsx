@@ -210,6 +210,9 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
         const zDisabled = activeGimmick === "zmove" && !zInfo;
         const data = res.detail.moves[move.id] || {};
         const displayData = res.detail.moves[displayMoveId] || data;
+        const moveCat = (maxInfo || zInfo) && data.category && data.category !== "Status"
+          ? data.category
+          : (displayData.category || data.category);
         const type = typeOf(move);
         // every foe now out, in the order they stand; shown only when one of them is not ×1
         const marks = data.category && data.category !== "Status" ? foes.filter(Boolean).map(f => ({ f, m: effectiveness(type, f.types, move.id, inverse) })) : [];
@@ -234,7 +237,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
         const shownName = zInfo ? (res.text.moves[displayMoveId]?.name || zInfo.move) : maxInfo ? (res.text.moves[displayMoveId]?.name || maxInfo.move) : moveName(move.id);
         return <button key={move.id} type="button" className={`bt-move type-${toID(type)}${aiming === i ? " on" : ""}${move.disabled || zDisabled ? " off" : ""}${(zInfo || maxInfo) ? " wtp-powered" : ""}`} disabled={off || move.disabled || zDisabled || sending} data-was={move.disabled ? undefined : ""} onClick={() => choose(move, i)} aria-pressed={aiming === i}
           data-info={info} data-key={n + 1} title={narrow ? undefined : t("단축키 {0}", [n + 1])}
-          aria-label={`${shownName}, ${res.text.types[type] || type}, ${CATEGORY()[displayData.category || data.category] || ""}${power > 0 ? (moved && data.basePower > 0 ? t(" 위력 {0}, 기본 {1}", [power, data.basePower]) : t(" 위력 {0}", [power])) : ""}, ${zInfo || maxInfo || data.accuracy === true ? t("필중") : t("명중 {0}", [data.accuracy])}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko ? `, ${ko.word}` : ""}`}>
+          aria-label={`${shownName}, ${res.text.types[type] || type}, ${CATEGORY()[moveCat] || ""}${power > 0 ? (moved && data.basePower > 0 ? t(" 위력 {0}, 기본 {1}", [power, data.basePower]) : t(" 위력 {0}", [power])) : ""}, ${zInfo || maxInfo || data.accuracy === true ? t("필중") : t("명중 {0}", [data.accuracy])}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko ? `, ${ko.word}` : ""}`}>
           <span className="bt-move-top">
             <b className="bt-move-name">{shownName}</b>
             {shown.length > 0 && <span className="bt-effs" aria-hidden="true">{shown.map(x => <span key={x.f.slot} className={effClass(x.m)}>{effLabel(x.m)}</span>)}</span>}
@@ -242,7 +245,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
           <span className="bt-move-line" aria-hidden="true">
             <span className="bt-move-type" title={res.text.types[type] || type}>{res.text.types[type] || type}</span>
             {/* the power it goes out with now; lit when that is not its book power (feedback 2026-11-07: 어시스트파워, 웨더볼) */}
-            <span className="bt-move-kind"><span>{KEY_CATEGORY()[displayData.category || data.category] || ""}{power > 0 && !moved ? ` ${power}` : ""}</span>{power > 0 && moved && <b className="bt-move-pow">{power}</b>}{foot && <span>{foot}</span>}</span>
+            <span className="bt-move-kind"><span>{KEY_CATEGORY()[moveCat] || ""}{power > 0 && !moved ? ` ${power}` : ""}</span>{power > 0 && moved && <b className="bt-move-pow">{power}</b>}{foot && <span>{foot}</span>}</span>
             {/* a move locked in (Outrage, a charging move) is asked without its PP */}
             <span className="bt-move-pp">{move.pp != null ? `${move.pp}/${move.maxpp}` : ""}</span>
           </span>
@@ -340,10 +343,10 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   // fresh: locked keys nothing was asked on yet (the stage has just taken the team preview's place) come as they are, never down from lit
   const lockedClass = locked ? (fresh ? " locked fresh" : " locked") : "";
   const gimmickBar = (tournamentMode || (extraGimmicks && !forced)) && <div className="wt-gimmick-bar" role="group" aria-label={t("배틀 기믹")}>
-    {(tournamentMode || active?.canMegaEvo) && <button type="button" className={"wt-gkey wt-gkey-mega" + (activeGimmick === "mega" ? " on" : "")} disabled={frozen || forced || !active?.canMegaEvo || megaTaken} aria-pressed={activeGimmick === "mega"} onClick={() => toggleGimmick("mega")}><img className="wt-gkey-ico" src="/brand/mega-evolution.png" alt="" width={18} height={18} draggable="false" /><span>{t("메가진화")}</span></button>}
-    {(tournamentMode || hasZ) && <button type="button" className={"wt-gkey wt-gkey-zmove" + (activeGimmick === "zmove" ? " on" : "")} disabled={frozen || forced || !hasZ} aria-pressed={activeGimmick === "zmove"} onClick={() => toggleGimmick("zmove")}><img className="wt-gkey-ico" src="/brand/z-move.png" alt="" width={18} height={18} draggable="false" /><span>{t("Z기술")}</span></button>}
-    {(tournamentMode || hasDmax) && <button type="button" className={"wt-gkey wt-gkey-dynamax" + (activeGimmick === "dynamax" ? " on" : "")} disabled={frozen || forced || !hasDmax} aria-pressed={activeGimmick === "dynamax"} onClick={() => toggleGimmick("dynamax")}><img className="wt-gkey-ico" src="/brand/dynamax.png" alt="" width={18} height={18} draggable="false" /><span>{t("다이맥스")}</span></button>}
-    {(tournamentMode || hasTera) && <button type="button" className={"wt-gkey wt-gkey-terastallize" + (activeGimmick === "terastallize" ? " on" : "")} disabled={frozen || forced || !hasTera} aria-pressed={activeGimmick === "terastallize"} onClick={() => toggleGimmick("terastallize")}><img className="wt-gkey-ico" src="/brand/terastallize.png" alt="" width={18} height={18} draggable="false" /><span>{teraType ? `${t("테라스탈")} ${res.text.types[teraType] || teraType}` : t("테라스탈")}</span></button>}
+    {(tournamentMode || active?.canMegaEvo) && <button type="button" className={"wt-gkey wt-gkey-mega" + (activeGimmick === "mega" ? " on" : "")} disabled={frozen || forced || !active?.canMegaEvo || megaTaken} title={!active?.canMegaEvo || megaTaken ? t("현재 포켓몬은 메가진화를 쓸 수 없습니다") : t("메가진화 전환")} aria-pressed={activeGimmick === "mega"} onClick={() => toggleGimmick("mega")}><img className="wt-gkey-ico" src="/brand/mega-evolution.png" alt="" width={18} height={18} draggable="false" /><span>{t("메가진화")}</span></button>}
+    {(tournamentMode || hasZ) && <button type="button" className={"wt-gkey wt-gkey-zmove" + (activeGimmick === "zmove" ? " on" : "")} disabled={frozen || forced || !hasZ} title={!hasZ ? t("현재 포켓몬은 Z기술을 쓸 수 없습니다") : t("Z기술 전환")} aria-pressed={activeGimmick === "zmove"} onClick={() => toggleGimmick("zmove")}><img className="wt-gkey-ico" src="/brand/z-move.png" alt="" width={18} height={18} draggable="false" /><span>{t("Z기술")}</span></button>}
+    {(tournamentMode || hasDmax) && <button type="button" className={"wt-gkey wt-gkey-dynamax" + (activeGimmick === "dynamax" ? " on" : "")} disabled={frozen || forced || !hasDmax} title={!hasDmax ? t("현재 포켓몬은 다이맥스를 쓸 수 없습니다") : t("다이맥스 전환")} aria-pressed={activeGimmick === "dynamax"} onClick={() => toggleGimmick("dynamax")}><img className="wt-gkey-ico" src="/brand/dynamax.png" alt="" width={18} height={18} draggable="false" /><span>{t("다이맥스")}</span></button>}
+    {(tournamentMode || hasTera) && <button type="button" className={"wt-gkey wt-gkey-terastallize" + (activeGimmick === "terastallize" ? " on" : "")} disabled={frozen || forced || !hasTera} title={!hasTera ? t("현재 포켓몬은 테라스탈을 쓸 수 없습니다") : t("테라스탈 전환")} aria-pressed={activeGimmick === "terastallize"} onClick={() => toggleGimmick("terastallize")}><img className="wt-gkey-ico" src="/brand/terastallize.png" alt="" width={18} height={18} draggable="false" /><span>{teraType ? `${t("테라스탈")} ${res.text.types[teraType] || teraType}` : t("테라스탈")}</span></button>}
   </div>;
   // a forced switch: the bench, under the last moves (and the Mega key) standing off where they were
   if (forced) return <div className={"bt-choices forced" + lockedClass} ref={root}>

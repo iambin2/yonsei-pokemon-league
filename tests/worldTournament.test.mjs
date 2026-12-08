@@ -9,6 +9,7 @@ import { RENTAL_TEAMS, WORLD_TRAINERS, adaptTeamForGimmick, trainerLine } from "
 import { chooseAiLeadOrder, chooseWorldTournamentAction, shouldAiTerastallize } from "../src/services/worldTournamentAi.js";
 import {
   TOURNAMENT_ROUNDS,
+  applyReinforcement,
   confirmTournamentDraft,
   confirmTournamentSetup,
   createTournamentRun,
@@ -26,8 +27,11 @@ import {
 } from "../supabase/functions/battle/natDexDraft.mjs";
 import koText from "../src/data/battle-text-ko.json" with { type: "json" };
 
-test("all 18 named trainers and 3 rental teams pass 4-gimmick NatDex validator across all gimmick presets", () => {
-  assert.ok(WORLD_TRAINERS.length >= 18);
+test("all 30 named trainers (10 per tier) and 3 rental teams pass 4-gimmick NatDex validator across all gimmick presets", () => {
+  assert.ok(WORLD_TRAINERS.length >= 30);
+  assert.equal(WORLD_TRAINERS.filter(t => t.tier === 1).length, 10);
+  assert.equal(WORLD_TRAINERS.filter(t => t.tier === 2).length, 10);
+  assert.equal(WORLD_TRAINERS.filter(t => t.tier === 3).length, 10);
   for (const tr of WORLD_TRAINERS) {
     for (const preset of [["mega"], ["zmove"], ["dynamax"], ["terastallize"], ["mega", "zmove", "dynamax", "terastallize"]]) {
       const team = adaptTeamForGimmick(tr, preset);
@@ -271,7 +275,7 @@ test("64-player 6-round bracket progresses cleanly with fixed initial 6-mon rost
   assert.equal(run.playerTeam.length, 6);
   assert.equal(validateTeam(FOUR_GIMMICKS_FORMAT_ID, run.playerTeam), null);
 
-  // 64강 -> 32강 -> 16강 -> 8강 -> 4강 -> 결승: 교체 보상 없이 바로 다음 라운드 브래킷으로 진행
+  // 64강 -> 32강 -> 16강 -> (8강 결선 보강) -> 8강 -> 4강 -> 결승
   for (let r = 0; r < 6; r += 1) {
     assert.equal(run.roundIndex, r);
     run = startTournamentSet(run);
@@ -279,6 +283,11 @@ test("64-player 6-round bracket progresses cleanly with fixed initial 6-mon rost
     run = finishTournamentSet(run, { winner: "p1", turns: 12 + r, p1Log: "" });
     assert.deepEqual(run.playerTeam.map(m => m.species), initialSpecies);
     if (r < 5) {
+      if (r === 2) {
+        assert.equal(run.phase, "reinforce");
+        assert.equal(run.reinforceChoices.length, 3);
+        run = applyReinforcement(run);
+      }
       assert.equal(run.phase, "bracket");
       assert.equal(run.roundIndex, r + 1);
       if (r === 0) assert.ok(run.bracket.matches.early.r32[0].b, "32강 상대가 자동 진출해야 한다");

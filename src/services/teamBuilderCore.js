@@ -353,7 +353,10 @@ export function speciesIdentity(detailData, pokemon) {
 // forms with a picture of their own under public/sprites/pokemon (base-forme.webp) that the battle shows: a form change in battle
 // (Aegislash, Mimikyu, Morpeko, Palafin, Castform) or a form a party brings (Maushold, Polteageist, Sinistcha, Floette)
 const BATTLE_FORM_SLUGS = new Set(["castformsunny", "castformrainy", "castformsnowy", "aegislashblade", "mimikyubusted", "morpekohangry", "palafinhero",
-  "sinistchamasterpiece", "floetteeternal", "polteageistantique", "mausholdfour", "vivillonfancy", "vivillonpokeball"]);
+  "sinistchamasterpiece", "floetteeternal", "polteageistantique", "mausholdfour", "vivillonfancy", "vivillonpokeball",
+  "urshifurapidstrike", "tornadustherian", "ogerponwellspring", "golemalola", "rapidashgalar", "mukalola",
+  "electrodehisui", "weezinggalar", "articunogalar", "zapdosgalar", "moltresgalar", "lilliganthisui",
+  "darmanitangalar", "braviaryhisui", "oinkolognef", "dudunsparcethreesegment"]);
 // species whose other forms differ only in colour, all drawn with the base picture
 const COSMETIC_BASES = new Set(["vivillon", "alcremie"]);
 export function spriteSlug(name = "") {
