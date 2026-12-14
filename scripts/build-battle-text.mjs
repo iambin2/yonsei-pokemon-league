@@ -15,7 +15,7 @@ import { DATA_ID_OVERRIDES, localizedPokemonName } from "../src/services/teamBui
 import { setCatalogForTest } from "../src/i18n/t.js";
 import { setLang } from "../src/i18n/lang.js";
 
-export const SHOWDOWN_COMMIT = "7aa073fb2e466ad984fa24619312f87e42543a46";
+export const SHOWDOWN_COMMIT = "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7";
 const BASE = `https://raw.githubusercontent.com/smogon/pokemon-showdown/${SHOWDOWN_COMMIT}/data/text`;
 const OUTPUT = new URL("../src/data/battle-text-ko.json", import.meta.url);
 // the same messages in Showdown's own English, for a player who switches the battle to English (src/services/battleLang.js),
