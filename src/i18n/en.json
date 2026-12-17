@@ -2129,5 +2129,7 @@
   "세팅 수정": "Edit Setup",
   "배틀 연출 속도 전환": "Cycle Battle Animation Speed",
   "연출 속도 {0}": "Animation Speed: {0}",
-  "{0} 돌파, 다음 상대 {1}의 주력 기믹은 {2}입니다.": "{0} cleared. Next opponent {1} specializes in {2}."
+  "{0} 돌파, 다음 상대 {1}의 주력 기믹은 {2}입니다.": "{0} cleared. Next opponent {1} specializes in {2}.",
+  "현재 곡": "Now playing",
+  "다른 곡": "Next track"
 }

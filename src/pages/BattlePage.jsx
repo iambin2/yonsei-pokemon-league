@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { LANGS, setLang, trainerName } from "../i18n/lang.js";
+import { LANGS, lang, setLang, trainerName } from "../i18n/lang.js";
 import { liveRow, sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 import { DUR, desktop, goOut, handOff, light, lineup, place, reduced, tone } from "../components/common/motion.js";
@@ -26,7 +26,7 @@ import { createBattleReader, fourMoves, parseHP, requestKey, revives, slotPasses
 import { LobbyArena, LobbyStage, ResultBand, STATUS, Stage, effLabel, effectiveness, nameOf, other, sceneOf, typesOf, useBox, useStageTape } from "./battle/Stage.jsx";
 import { goIn, prewarm, setSpeed as setStageSpeed } from "./battle/stageFx.js";
 import { sfx } from "./battle/sfx.js";
-import { useMusic } from "./battle/music.js";
+import { TRACK_TITLES, currentTrack, nextTrack, onTrack, useMusic } from "./battle/music.js";
 import { CHANNELS, audio, madeAudio, mixOf, onMix, setMix, setSoundOn, soundOn, whenAudio } from "./battle/cries.js";
 import { readRunState } from "../services/battleService.js";
 import { BOARD_DRAFT_KEY, battleHref, battlePollDelay, canRematch, cancelBattle, chooseInBattle, createBattle, recordCpuBattle, readCpuReplay, forfeitBattle, forgetSeat, formatWord, isDoubles, isInverse, joinBattle, listEventBattles, listOpenRooms, playerViewIsCurrent, readBattleRow, readBattleVersion, readSeat, rematchBattle, runGames, takeOfficialSeat, viewBattle, warmBattle } from "../services/battleService.js";
@@ -1092,7 +1092,11 @@ function readSpeed(defaultSpeed = 1) {
    A slider moved turns its channel back on; 전체 off quiets every channel without losing their levels */
 function SoundSheet() {
   const [m, setM] = useState(mixOf);
+  const [track, setTrack] = useState(currentTrack);
   useEffect(() => onMix(setM), []);
+  useEffect(() => onTrack(setTrack), []);
+  const trackEntry = track?.key ? TRACK_TITLES[track.key] : null;
+  const trackTitle = trackEntry ? (trackEntry[lang()] || trackEntry.ko) : null;
   return <div className="stack bt-mixer">{CHANNELS.map(([k, label]) => {
     const on = !m[k].mute, pct = Math.round(m[k].v * 100), lit = on && (k === "all" || !m.all.mute);
     return <div key={k} className={"pn bt-mix" + (lit ? "" : " off")}>
@@ -1106,7 +1110,13 @@ function SoundSheet() {
       <Bar thick value={m[k].v}><input type="range" min="0" max="100" step="5" value={pct} aria-label={t("{0} 음량", [label])}
         onChange={e => setMix(k, { v: Number(e.target.value) / 100, mute: false })} /></Bar>
     </div>;
-  })}</div>;
+  })}
+  {trackTitle && <div className="pn bt-mix">
+    <span className="t12 dim">{t("현재 곡")}</span>
+    <b className="t15">{trackTitle}</b>
+    <Button size="sm" onClick={nextTrack}>{t("다른 곡")}</Button>
+  </div>}
+  </div>;
 }
 
 // live: always following its newest line (the watcher's band, the information column's 기록 tab); else only inside an open <details>
@@ -1512,12 +1522,12 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
      not yet started (2026-11-20, it played the lobby's track) */
   /* how hot the battle runs (music.js LAYER): all of the hot layer once either side is down to its last Pokémon, most of it through a
      도전의 탑 gatekeeper's game. The number brought is a player's own (the request); a watcher's music stays as it is */
-  const brought = useRef(0);
-  if (request?.side?.pokemon) brought.current = request.teamPreview ? pickCount.current : request.side.pokemon.length;
-  const leftOf = side => brought.current - (scene?.[side]?.roster || []).filter(m => m.fainted).length;
-  const heat = !started || shownEnded ? 0 : brought.current > 1 && Math.min(leftOf("p1"), leftOf("p2")) <= 1 ? 1 : row.kind === "streak" && seat && streakMaster(seat.wins ?? 0) ? .6 : 0;
-  const battleTrack = tournament?.roundId ? `wt-${tournament.roundId}` : "battle";
-  useMusic(shownEnded ? (row.kind === "streak" && seat ? "tower" : null) : !started ? "lobby" : battleTrack, heat);
+
+
+
+
+  const battleTrack = tournament?.roundId ? `wt-${tournament.roundId}` : row.kind === "streak" && seat && streakMaster(seat.wins ?? 0) ? "tower-boss" : "battle";
+  useMusic(shownEnded ? null : !started ? "lobby" : battleTrack);
   const nameAt = (side, slot) => { const m = scene?.[side]?.active?.[slot]; return m ? `${side === perspective ? "" : t("상대 ")}${nameOf(res, m.species)}` : t("빈 자리"); };
   // the typing as it stands now (a Soak, a Roost, a Trick-or-Treat), not the species' own
   const typesAt = (side, slot) => { const m = scene?.[side]?.active?.[slot]; return m && !m.fainted ? currentTypes(res, m) : null; };

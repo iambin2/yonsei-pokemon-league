@@ -10,12 +10,14 @@ Usage:
 import array
 import json
 import math
+import os
 import subprocess
+import sys
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = Path(r"C:\Users\jaebi\.gemini\antigravity\brain\6d9a38db-a319-49a3-9835-36fe3e5beac8\scratch\official-audio")
+CACHE = Path(os.environ.get("YPL_AUDIO_CACHE", ROOT / ".cache" / "official-audio"))
 BASE_URL = "https://raw.githubusercontent.com/pagefaultgames/pokerogue-assets/beta/"
 SR = 44100
 PAD = 2048
@@ -193,26 +195,89 @@ def mix_layers(layers: list[tuple[array.array, float, float]]) -> array.array:
     return out
 
 
+def probe_duration(path: Path) -> float:
+    cmd = [
+        "ffprobe", "-v", "error",
+        "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1",
+        str(path),
+    ]
+    p = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    return float(p.stdout.strip())
+
+
 def build_bgm():
     tracks = {
-        "lobby": "audio/bgm/menu.mp3",
-        "battle": "audio/bgm/battle_trainer.mp3",
-        "battle-2": "audio/bgm/battle_rival.mp3",
-        "battle-3": "audio/bgm/battle_unova_gym.mp3",
-        "battle-heat": "audio/bgm/battle_final.mp3",
-        "tower": "audio/bgm/title.mp3",
-        "wt-qf": "audio/bgm/battle_galar_gym.mp3",
-        "wt-sf": "audio/bgm/battle_paldea_elite.mp3",
-        "wt-final": "audio/bgm/battle_sinnoh_champion.mp3",
+        # Lobby / Team Preview (2 mainline GTS tracks)
+        "lobby-bw-gts": "audio/bgm/mystery_encounter_gen_5_gts.mp3",
+        "lobby-xy-gts": "audio/bgm/mystery_encounter_gen_6_gts.mp3",
+        # Trainers & Rivals (4)
+        "battle-trainer": "audio/bgm/battle_trainer.mp3",
+        "battle-rival": "audio/bgm/battle_rival.mp3",
+        "battle-rival-2": "audio/bgm/battle_rival_2.mp3",
+        "battle-rival-3": "audio/bgm/battle_rival_3.mp3",
+        # Gym Leaders (8)
+        "gym-kanto": "audio/bgm/battle_kanto_gym.mp3",
+        "gym-johto": "audio/bgm/battle_johto_gym.mp3",
+        "gym-hoenn": "audio/bgm/battle_hoenn_gym.mp3",
+        "gym-sinnoh": "audio/bgm/battle_sinnoh_gym.mp3",
+        "gym-unova": "audio/bgm/battle_unova_gym.mp3",
+        "gym-kalos": "audio/bgm/battle_kalos_gym.mp3",
+        "gym-galar": "audio/bgm/battle_galar_gym.mp3",
+        "gym-paldea": "audio/bgm/battle_paldea_gym.mp3",
+        # Evil Team Bosses & Named Trainers (10)
+        "boss-rocket": "audio/bgm/battle_rocket_boss.mp3",
+        "boss-aqua-magma": "audio/bgm/battle_aqua_magma_boss.mp3",
+        "boss-galactic": "audio/bgm/battle_galactic_boss.mp3",
+        "boss-plasma": "audio/bgm/battle_plasma_boss.mp3",
+        "boss-colress": "audio/bgm/battle_colress.mp3",
+        "boss-flare": "audio/bgm/battle_flare_boss.mp3",
+        "boss-skull": "audio/bgm/battle_skull_boss.mp3",
+        "boss-aether": "audio/bgm/battle_aether_boss.mp3",
+        "boss-mustard": "audio/bgm/battle_mustard.mp3",
+        "boss-star": "audio/bgm/battle_star_boss.mp3",
+        # Elite Four (6)
+        "e4-hoenn": "audio/bgm/battle_hoenn_elite.mp3",
+        "e4-unova": "audio/bgm/battle_unova_elite.mp3",
+        "e4-kalos": "audio/bgm/battle_kalos_elite.mp3",
+        "e4-alola": "audio/bgm/battle_alola_elite.mp3",
+        "e4-paldea": "audio/bgm/battle_paldea_elite.mp3",
+        "e4-blueberry": "audio/bgm/battle_bb_elite.mp3",
+        # Champions (10)
+        "champ-kanto": "audio/bgm/battle_kanto_champion.mp3",
+        "champ-johto": "audio/bgm/battle_johto_champion.mp3",
+        "champ-hoenn": "audio/bgm/battle_hoenn_champion_g6.mp3",
+        "champ-sinnoh": "audio/bgm/battle_sinnoh_champion.mp3",
+        "champ-iris": "audio/bgm/battle_champion_iris.mp3",
+        "champ-kalos": "audio/bgm/battle_kalos_champion.mp3",
+        "champ-alola": "audio/bgm/battle_champion_kukui.mp3",
+        "champ-galar": "audio/bgm/battle_galar_champion.mp3",
+        "champ-nemona": "audio/bgm/battle_champion_nemona.mp3",
+        "champ-kieran": "audio/bgm/battle_champion_kieran.mp3",
+        # Legendaries (6)
+        "leg-rayquaza": "audio/bgm/battle_legendary_rayquaza.mp3",
+        "leg-giratina": "audio/bgm/battle_legendary_giratina.mp3",
+        "leg-res-zek": "audio/bgm/battle_legendary_res_zek.mp3",
+        "leg-ultra-nec": "audio/bgm/battle_legendary_ultra_nec.mp3",
+        "leg-zac-zam": "audio/bgm/battle_legendary_zac_zam.mp3",
+        "leg-kor-mir": "audio/bgm/battle_legendary_kor_mir.mp3",
     }
+    music_dir = ROOT / "public" / "music"
+    music_dir.mkdir(parents=True, exist_ok=True)
+    for stale in music_dir.glob("*.m4a"):
+        if stale.stem not in tracks:
+            print(f"[BGM] removing obsolete {stale.name}")
+            stale.unlink()
+
     lengths = {}
     for name, rel in tracks.items():
-        print(f"[BGM] {name} <- {rel}")
         src = fetch(rel)
-        dur = 105.0 if name == "wt-qf" else None
+        raw_dur = probe_duration(src)
+        dur = 105.0 if name == "gym-galar" else (150.0 if raw_dur > 155.0 else None)
+        print(f"[BGM] {name} <- {rel} ({raw_dur:.1f}s{f' -> cap {dur:.0f}s' if dur else ''})")
         norm = loudnorm_two_pass(src, target_i=-20.0, target_tp=-1.0, duration=dur, fade_out=0.05 if dur else 0.0, trim_silence=True)
         looped, loop_frames = fold_seamless_loop(norm, fade_ms=40)
-        encode_m4a(looped, ROOT / "public" / "music" / f"{name}.m4a", bitrate="96k")
+        encode_m4a(looped, music_dir / f"{name}.m4a", bitrate="80k")
         lengths[name] = loop_frames
     meta_path = ROOT / "src" / "pages" / "battle" / "musicMeta.js"
     meta_path.write_text(
@@ -221,7 +286,7 @@ def build_bgm():
         f"export const LENGTH = {json.dumps(lengths)};\n",
         encoding="utf-8",
     )
-    print(f"[BGM] wrote {meta_path}")
+    print(f"[BGM] wrote {meta_path} ({len(lengths)} tracks)")
 
 
 def build_fanfares():
@@ -397,6 +462,8 @@ def build_sfx_sprite():
 
 
 if __name__ == "__main__":
+    bgm_only = "--bgm-only" in sys.argv[1:]
     build_bgm()
-    build_fanfares()
-    build_sfx_sprite()
+    if not bgm_only:
+        build_fanfares()
+        build_sfx_sprite()

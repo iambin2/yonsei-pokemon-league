@@ -23,3 +23,4 @@ src/services/.cpu-base-*.js
 /docs/visual-audit/after/
 /scripts/visual-audit-env/admin/data/
 /scripts/visual-audit-env/standin/server.mjs
+/.cache/
