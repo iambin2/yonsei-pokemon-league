@@ -407,6 +407,7 @@
   --font-fig: "Albert Sans", var(--font); --ls-fig: -.04em;
   /* a strip, the touch floor, a row, a two-line row, a counter */
   --h-strip: 32px; --h-control: 44px; --h-row: 52px; --h-row2: 64px; --h-counter: 84px;
+  --w-col-sm: calc(var(--s21) + var(--s13)); --w-dd: calc(var(--s21) * 2 + var(--s13));
   --hair: 1px; --line: 2px; --lamp: 8px;
   --gutter: var(--s5); --pad: var(--s3); --content: 1200px; --sheet-w: 576px;
   /* the room a door keeps inside its own lit face on each side (board.css): a phone's 12, a desktop's 20 */

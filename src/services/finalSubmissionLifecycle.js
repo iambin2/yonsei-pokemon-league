@@ -1,4 +1,4 @@
-const asArray = (value) => (Array.isArray(value) ? value : []);
+import { asArray } from "./textId.js";
 
 function id(value) {
   return String(value || "").trim();

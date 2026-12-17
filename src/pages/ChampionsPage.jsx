@@ -19,6 +19,8 @@ import { displaySeasonLabel, generationText } from "../services/seasonLabel.js";
 import { freshRead, peekRead } from "../services/readCache.js";
 import { CHAMPIONS_MAX_AGE_MS } from "../components/home/homeFacts.js";
 import { useItemTitle } from "../components/layout/title.js";
+import { useWide } from "../components/common/useMediaQuery.js";
+import { replaceQueryParams } from "../components/common/useQueryState.js";
 import { sep, t } from "../i18n/t.js";
 
 /* ============================== CHAMPIONS ==============================
@@ -26,16 +28,7 @@ import { sep, t } from "../i18n/t.js";
    굵은 줄 아래 이름, 시즌, 두 링크가 같은 단에, 여섯 마리가 한 줄 위에 이름과 함께 709에 선다. 아래: 계보, 이전 챔피언이 최신부터 한 줄씩
    1200을 받는다(세대 84, 이름, 시즌, 여섯 마리). 챔피언이 늘면 줄이 하나 느는 것뿐이다. 줄을 누르면 파티 시트가 열린다. */
 // desktop or a phone, as the stylesheet's 860 parts them (the displays' heights are attributes, not CSS)
-const WIDE = "(min-width: 860px)";
-function useWide() {
-  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(WIDE).matches);
-  useEffect(() => {
-    const q = window.matchMedia(WIDE), f = () => setWide(q.matches);
-    q.addEventListener("change", f);
-    return () => q.removeEventListener("change", f);
-  }, []);
-  return wide;
-}
+/* useWide imported from ../components/common/useMediaQuery.js */
 
 export default function ChampionsPage({ data, admin, setModal, normTeam = normalizeLegacyParty, go }) {
   // 홈과 같은 전당 조회 캐시: 홈에서 넘어오면 기억한 값으로 바로 그린다
@@ -66,9 +59,7 @@ export default function ChampionsPage({ data, admin, setModal, normTeam = normal
   const reignKey = c => (c.generationNumber > 0 ? String(c.generationNumber) : c.name);
   const setPop = c => {
     setPopState(c);
-    const url = new URL(window.location.href);
-    if (c) url.searchParams.set("gen", reignKey(c)); else url.searchParams.delete("gen");
-    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+    replaceQueryParams({ gen: c ? reignKey(c) : null });
   };
   useItemTitle(pop ? `${pop.name}${sep()}${generationWord(pop.gen) || t("챔피언")}` : null);
   const restored = useRef(false);

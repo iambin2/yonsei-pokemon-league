@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import Fig from "./common/Fig.jsx";
 import { place } from "./common/motion.js";
+import { useWide } from "./common/useMediaQuery.js";
 import { medalDrawn, medalUrl } from "./titleMedal.js";
 import { loadRecordsPokemonDirectory } from "../services/recordsPokemon.js";
 import { spriteUrl } from "../services/teamBuilderCore.js";
@@ -10,10 +11,7 @@ import { t } from "../i18n/t.js";
 /* ============================== 칭호의 메달 (DESIGN.md "Titles and hall of fame") ==============================
    칭호 페이지, 칭호 시트, 트레이너 시트가 같은 메달과 같은 판을 쓴다. */
 
-const DESK = "(min-width: 860px)";
-const deskNow = () => typeof window !== "undefined" && Boolean(window.matchMedia?.(DESK).matches);
-const onDesk = fn => { const m = typeof window !== "undefined" && window.matchMedia?.(DESK); m?.addEventListener("change", fn); return () => m?.removeEventListener("change", fn); };
-export const useDesk = () => useSyncExternalStore(onDesk, deskNow, () => false);
+export const useDesk = useWide;
 
 /* the theme and contrast a seal is drawn in: its ring and cut lines read tokens, so a seal redraws when theme or contrast turns */
 const groundNow = () => typeof document === "undefined" ? "" : `${document.documentElement.dataset.theme || ""}:${document.documentElement.dataset.contrast || ""}`;

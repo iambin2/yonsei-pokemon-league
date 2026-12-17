@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { THEMES } from "../components/layout/themes.js";
-import { Choice, Row } from "../components/common/Board.jsx";
+import { Choice, Row, SwitchRow } from "../components/common/Board.jsx";
 import Icon from "../components/common/Icon.jsx";
 import { resolveSiteConfig } from "../services/siteConfig.js";
 import { alertsSeenAt, readInbox, readPushKinds } from "../services/announcementPush.js";
@@ -110,19 +110,11 @@ export default function MorePage({ go, themePref, onTheme, contrast = false, onT
       <div className="more-side">
         <div className="more-group">
           <p className="t12 dim more-label">{t("설정")}</p>
-          {/* Choice's radiogroup takes no name of its own (Board.jsx), so the group around it carries one */}
-          <div role="group" aria-label={t("테마")}>
-            <Choice name="theme" options={THEMES.map(([, label]) => label)} value={THEMES.find(([key]) => key === themePref)?.[1]} onChange={v => { const key = THEMES.find(([, label]) => label === v)?.[0]; if (key && key !== themePref) onTheme(key); }} />
-          </div>
+          <Choice name="theme" ariaLabel={t("테마")} options={THEMES.map(([key, label]) => [key, label])} value={themePref} onChange={key => { if (key !== themePref) onTheme(key); }} />
           {/* the site's language, each named in its own words (src/i18n/lang.js), beside the theme it no longer shares a menu with */}
-          <div role="group" aria-label={t("언어")}>
-            <Choice name="lang" options={LANGS.map(([, label]) => label)} value={LANGS.find(([key]) => key === language)?.[1]} onChange={v => { const key = LANGS.find(([, label]) => label === v)?.[0]; if (key && key !== language) setLang(key); }} />
-          </div>
+          <Choice name="lang" ariaLabel={t("언어")} options={LANGS.map(([key, label]) => [key, label])} value={language} onChange={key => { if (key !== language) setLang(key); }} />
           <div className="stack">
-            <button type="button" className="pn row switch-row" role="switch" aria-checked={contrast} onClick={onToggleContrast}>
-              <span className="row-main"><b className="t15">{t("고대비")}</b></span>
-              <span className={"sw" + (contrast ? " on" : "")} aria-hidden="true"><i /></span>
-            </button>
+            <SwitchRow label={t("고대비")} checked={contrast} onChange={onToggleContrast} />
           </div>
         </div>
         <div className="more-group">

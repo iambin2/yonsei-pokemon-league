@@ -49,8 +49,6 @@
 .tb-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
 /* card-title */
 .tb-panel-head h2 { font-size: var(--t20); font-weight: 700; line-height: var(--l20); letter-spacing: var(--ls20); }
-@media (min-width: 1100px) { .tb-panel-head h2 { font-size: var(--t20); letter-spacing: var(--ls20); }
-}
 
 .tb-pool-panel {
   position: sticky; top: calc(var(--nav-height) + var(--s5));
@@ -61,19 +59,17 @@
 .tb-data-line:empty { display: none; }
 .tb-pokemon-list {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  display: flex; flex-direction: column; gap: var(--s1); margin: var(--s5) calc(var(--s2) * -1) 0; padding: 0 var(--s2);
+  margin: var(--s5) calc(var(--s2) * -1) 0; padding: 0 var(--s2);
 }
 .tb-pokemon-row {
   width: 100%; display: grid; grid-template-columns: var(--h-row2) minmax(0, 1fr) auto 32px; align-items: center; gap: var(--s1) var(--s3);
   min-height: var(--h-row2); padding: var(--s3) var(--band); border: 0; background: transparent; text-align: left;
   transition: scale var(--move-press), background-color var(--move-tone), opacity var(--move-tone);
 }
-@media (hover: hover) { .tb-pokemon-row:hover:not(:disabled) { background: var(--tint); }
-}
 /* the picture cell is a 64 square centred on the row, the Pokémon standing on its floor inside it: a taller row (name, tags and the
    stats under them) never leaves the picture low with an empty cell above it */
 .tb-pic { --floor: calc(var(--h-row2) * .24); align-self: center; height: var(--h-row2); }
-.tb-pic .mon { left: 0; right: 0; height: calc(100% - var(--floor) - var(--s1)); margin-inline: auto; }
+.tb-pic .mon { height: calc(100% - var(--floor) - var(--s1)); }
 /* 359마리를 다 그리되 화면 밖의 행은 그리기를 미룬다: 긴 목록도 스크롤이 가볍다 */
 .tb-pokemon-row { flex: none; content-visibility: auto; contain-intrinsic-size: auto 80px; }
 /* base stats under the name, one column per stat (H A B C D S 합); the sorted one reads brighter and heavier */
@@ -84,7 +80,7 @@
 .tb-base-strip {
   grid-column: 2 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
   padding-top: var(--s1);
-  font-size: var(--t12); line-height: var(--l12); font-variant-numeric: tabular-nums; color: var(--dim);
+  font-size: var(--t12); line-height: var(--l12); color: var(--dim);
 }
 .tb-base-strip > span { display: grid; justify-items: center; gap: var(--s1); white-space: nowrap; }
 .tb-base-strip i { font-style: normal; font-size: var(--t12); font-weight: 600; color: var(--mute); }
@@ -105,7 +101,7 @@
 
 /* ---------- a type (DESIGN.md "Colour and light"): one mark for a Pokémon's type and a move's type, 24 tall: an 8 square in the type's
    colour (a content colour), then its name. No box around it: the square is the mark. ---------- */
-.tb-types { display: flex; flex-wrap: wrap; gap: 0 var(--s3); }
+.tb-types { display: flex; flex-wrap: wrap; gap: var(--s1); }
 .tb-type, .pick-type {
   --type: var(--mute); display: inline-flex; align-items: center; gap: var(--s2); height: 24px; padding: 0;
   color: var(--lit); font-size: var(--t12); line-height: var(--l12); font-weight: 600; white-space: nowrap;
@@ -130,7 +126,6 @@
   content: ""; position: absolute; inset: calc(var(--s1) * -1); background: var(--type-mark, var(--type));
   -webkit-mask: url("/brand/type-symbols.webp") var(--sym) / 600% 300% no-repeat; mask: url("/brand/type-symbols.webp") var(--sym) / 600% 300% no-repeat;
 }
-.tb-types { gap: var(--s1); }
 /* the least of the words' colour each type needs to read at 3:1 on both grounds (tokens' --ground in dark and light) */
 .type-ground{--type-mark:color-mix(in srgb, var(--type) 92%, var(--lit))} .type-ghost{--type-mark:color-mix(in srgb, var(--type) 85%, var(--lit))} .type-dark{--type-mark:color-mix(in srgb, var(--type) 85%, var(--lit))} .type-normal{--type-mark:color-mix(in srgb, var(--type) 89%, var(--lit))} .type-electric{--type-mark:color-mix(in srgb, var(--type) 68%, var(--lit))} .type-ice{--type-mark:color-mix(in srgb, var(--type) 68%, var(--lit))} .type-fighting{--type-mark:color-mix(in srgb, var(--type) 88%, var(--lit))} .type-flying{--type-mark:color-mix(in srgb, var(--type) 77%, var(--lit))} .type-bug{--type-mark:color-mix(in srgb, var(--type) 95%, var(--lit))} .type-rock{--type-mark:color-mix(in srgb, var(--type) 84%, var(--lit))} .type-steel{--type-mark:color-mix(in srgb, var(--type) 95%, var(--lit))} .type-fairy{--type-mark:color-mix(in srgb, var(--type) 88%, var(--lit))}
 /* where the sheet sits on each type's cell (6 by 3) */
@@ -149,8 +144,6 @@
 .type-steel{--type:var(--type-steel);--type-ink:var(--on-type-dark)}.type-fairy{--type:var(--type-fairy);--type-ink:var(--on-type-dark)}
 
 /* ---------- editor ---------- */
-.tb-editor-section { margin-top: var(--s8); }
-
 .tb-field-meta { margin-top: var(--s2); font-size: var(--t12); line-height: var(--l12); color: var(--mute); }
 
 /* ---------- dialogs: rule change ---------- */
@@ -182,7 +175,7 @@
   .tb-base-strip > span:last-child { display: none; }
   /* English names the stats in words (HP Atk Def SpA SpD Spe), too wide beside their figures here: name over figure, as on a phone */
   :lang(en) .tb-base-strip > span:not(:last-child) { display: grid; gap: 0; }
-  .tb-bst { display: block; grid-column: 4; grid-row: 1; align-self: center; text-align: right; font-size: var(--t15); line-height: var(--l15); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tb-bst { display: block; grid-column: 4; grid-row: 1; align-self: center; text-align: right; font-size: var(--t15); line-height: var(--l15); font-weight: 700; }
   .tb-pokemon-row > .tb-add-mark { grid-column: 5; grid-row: 1 / span 2; align-self: center; }
 }
 

@@ -89,7 +89,7 @@
 /* the month's other climbers by floor (tower.js computeClimbers, leader rules drawn in WebGL2): right column labels */
 .tw-tag { position: absolute; transform: translateY(-50%); display: flex; align-items: baseline; gap: 8px; max-width: 40%; color: var(--dim); white-space: nowrap; pointer-events: none; }
 .tw-tag > b { display: inline-flex; align-items: center; gap: 5px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; font-weight: 600; }
-.tw-tag > span { font-family: var(--font-fig); font-size: 15px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tw-tag > span { font-family: var(--font-fig); font-size: 15px; line-height: 20px; font-weight: 600; }
 .tw-tag > span > small { margin-left: 2px; font-size: 12px; font-weight: 400; color: var(--mute); }
 /* too wide for the room right of the tower (English at 390): the count under the floor (tower.js mark) */
 .tw-tag.tall { flex-direction: column; align-items: flex-start; gap: 0; }

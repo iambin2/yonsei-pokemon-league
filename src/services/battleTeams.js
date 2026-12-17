@@ -15,12 +15,24 @@ export function showdownTeam(team, detailData) {
   }));
 }
 
-export function readSavedTeams(storage = globalThis.localStorage) {
+export function readSavedTeams(storageOrOptions = globalThis.localStorage, maybeOptions = {}) {
+  const isOptions = storageOrOptions && typeof storageOrOptions.getItem !== "function";
+  const storage = isOptions ? globalThis.localStorage : storageOrOptions;
+  const { includeEmpty = false, onError = "empty" } = isOptions ? storageOrOptions : maybeOptions;
   try {
-    const raw = JSON.parse(storage?.getItem(TEAM_STORAGE_KEY) || "[]");
-    return (Array.isArray(raw) ? raw : []).map(normalizeSavedTeam).filter(team => team?.members?.length)
+    const rawText = storage?.getItem(TEAM_STORAGE_KEY);
+    if (!rawText) return [];
+    const raw = JSON.parse(rawText);
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map(normalizeSavedTeam)
+      .filter(team => (includeEmpty ? Boolean(team) : Boolean(team?.members?.length)))
       .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
-  } catch {
+  } catch (error) {
+    if (onError === "null") {
+      console.warn("[YPL] 저장된 팀을 읽지 못했습니다.", error); // i18n-keep: a developer's console line
+      return null;
+    }
     return [];
   }
 }

@@ -1,5 +1,4 @@
-const asArray = (value) => (Array.isArray(value) ? value : []);
-const clean = (value) => String(value || "").trim();
+import { asArray, cleanName as clean } from "./textId.js";
 import { t } from "../i18n/t.js";
 
 const label = placement => ({ win: t("우승"), ru: t("준우승"), sf: t("4강"), participant: t("참가||Entered") })[placement];

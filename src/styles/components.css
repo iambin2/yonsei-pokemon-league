@@ -19,7 +19,7 @@
 }
 /* the main action is the one plane in its area: 1 high to phi squared wide, 52 by 136, and the 32 from its side to the word is phi times the 20 from its top to the ink */
 .btn--sm { height: 44px; min-width: 84px; padding: 0 var(--s5); }
-.btn--md, .btn--lg { height: 52px; min-width: calc(var(--s21) + var(--s13)); padding: 0 var(--s8); }
+.btn--md, .btn--lg { height: 52px; min-width: var(--w-col-sm); padding: 0 var(--s8); }
 .btn .ic { width: 20px; height: 20px; }
 .btn--sm .ic { width: 16px; height: 16px; }
 @media (hover: hover) { .btn:hover:not(:disabled) { background: var(--btn-bg-hover); } }
@@ -39,7 +39,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); height: 32px; padding: 0; color: var(--lit); font-size: var(--t12); line-height: 1; font-weight: 600; white-space: nowrap;
 }
 /* a count is a number */
-.fold-badge { min-width: 20px; height: 20px; padding: 0 var(--s2); display: inline-grid; place-items: center; color: var(--lit); font-size: var(--t12); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.fold-badge, .pr-n { min-width: 20px; height: 20px; padding: 0 var(--s2); display: inline-grid; place-items: center; color: var(--lit); font-size: var(--t12); font-weight: 600; line-height: 1; }
 
 /* ---------- Segmented is a choice (DESIGN.md "Controls"): a few options as 44 entries in a row, the chosen one lit over the 2px line
    that slides to it (board.css, motion.js slideLine), spanning the width so its edges line up with what is under it; past the width the row scrolls with no bar. Page tabs are TabsLine. ---------- */
@@ -62,10 +62,7 @@
   transition: background-color var(--move-tone), scale var(--move-press);
 }
 
-/* ---------- Empty (L3): sentences only, on the content's left edge like the content it stands in for (alignment law) ---------- */
-.ypl-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s13) 0; }
-.ypl-empty b { font-size: var(--t15); font-weight: 600; }
-.ypl-empty p { font-size: var(--t15); line-height: var(--l-read); color: var(--dim); }
+/* ---------- Empty (L3): styled in board.css ---------- */
 
 /* ---------- Field (M7): label, a word on a line, hint ---------- */
 .field { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s5); min-width: 0; }
@@ -78,15 +75,13 @@
   background: transparent; box-shadow: inset 0 -1px 0 var(--dim); color: var(--lit); font-size: var(--t15); line-height: var(--l15);
   -webkit-appearance: none; appearance: none;
 }
-/* a field is a 52 panel (DESIGN.md "Controls"); inside a sheet or a panel it is one tone up. Focus draws a 2px line along the bottom. */
-:where(.sheet, .pn, .plate, .tb-panel, .tb-validation, .tb-library-save, .tb-saved-list, .fb-wrap, .ed-round, .bk-submission, .bk-group) { --field-bg: var(--panel-2); }
 /* a field never draws a ring (2026-11-24, the owner: a box filled by an outline on a click read 너무너무 어색해): focus by click or key
    thickens its line to 2px --lit, the same line that says an error */
 :where(.ypl) :is(input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])), textarea):focus { outline: none; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 /* a long text (댓글 쓰기, 글 쓰기, a form's answer) is a solid --tint block with no outline; focus lays the 2px --lit line along its bottom */
-:where(.ypl) textarea { min-height: calc(var(--s21) + var(--s13)); resize: vertical; line-height: var(--l-read); padding: var(--s3) var(--pad); background: var(--tint); box-shadow: none; }
+:where(.ypl) textarea { min-height: calc(var(--s21) + var(--s13)); resize: none; line-height: var(--l-read); padding: var(--s3) var(--pad); background: var(--tint); box-shadow: none; }
 :where(.ypl) textarea:focus { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
-:where(.ypl) :where(input[type="number"]) { font-variant-numeric: tabular-nums; }
+:where(.ypl) :where(input[type="number"]) { }
 :where(.ypl) :is(input, textarea)[aria-invalid="true"] { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 :where(.ypl) input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 
@@ -125,7 +120,7 @@
 .dd-chev { color: var(--mute); transition: transform var(--move-light); }
 .dd.open .dd-chev { transform: rotate(180deg); }
 .dd-menu {
-  position: absolute; z-index: var(--z-popover); top: calc(100% + var(--s2)); left: 0; right: 0; min-width: calc(var(--s21) * 2 + var(--s13));
+  position: absolute; z-index: var(--z-popover); top: calc(100% + var(--s2)); left: 0; right: 0; min-width: var(--w-dd);
   max-height: min(calc(var(--s21) * 4 + var(--s5)), 61.8vh); overflow-y: auto; overscroll-behavior: contain; padding: 0; transform-origin: top center;
   animation: y-fade var(--move-tone);
   /* a menu is a solid --tint plane with no outline (2026-11-24); the row under the pointer steps to --rule, the chosen one is lit 700 with its check */
@@ -162,7 +157,7 @@
 .popover .mi:focus-visible { background: var(--rule); }
 .mi-sep { height: var(--seam); background: var(--ground); }
 .modal > .menu .mi-sep { height: var(--hair); background: var(--rule); }
-.popover { position: fixed; z-index: var(--z-popover); min-width: calc(var(--s21) * 2 + var(--s13)); padding: 0; background: var(--ground); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
+.popover { position: fixed; z-index: var(--z-popover); min-width: var(--w-dd); padding: 0; background: var(--ground); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
 .popover .mi { height: 44px; font-size: var(--t15); }
 
 /* ---------- search field: a 48px line with the magnifier on it ---------- */
@@ -221,7 +216,6 @@
   position: absolute; top: var(--s1); right: 0; z-index: var(--z-raised); width: 52px; height: 52px; display: grid; place-items: center; color: var(--dim);
   transition: scale var(--move-press), background-color var(--move-tone), color var(--move-tone);
 }
-textarea { resize: none; }
 @media (hover: hover) { .modal-x:hover { color: var(--lit); } }
 /* actions stand along the sheet's foot and stay reachable while the body scrolls; the primary sits on the right. They stand inside the sheet
    on the content's own edges (2026-11-24, the owner: keys narrower than the sheet yet flush on its bottom edge "크기가 안 맞는"): the same
@@ -245,7 +239,7 @@ textarea { resize: none; }
 @media (min-width: 860px) { .share-here { display: flex; justify-content: flex-end; } .share-here > .btn.btn--second { width: auto; } .sheet.wide .modal-actions, .sheet .modal-actions:has(> .btn--second:only-child) { justify-content: flex-end; } .sheet.wide .modal-actions > .btn:only-child, .sheet .modal-actions > .btn--second:only-child { flex: 0 0 auto; width: auto; } }
 /* in a sheet's bottom strip a word action (취소, 나중에) stands as a second action does: lit 700 words centred over its own hairline
    across its share of the strip, beside the filled main key of the same 52, a pointer laying --tint on it */
-.modal-actions .btn:is(.btn--link, .btn--second) { --btn-bg: transparent; --btn-bg-hover: var(--tint); --btn-fg: var(--lit); justify-content: center; box-shadow: inset 0 -1px 0 var(--rule); height: var(--h-row); padding: 0 var(--s5); font-size: var(--t15); line-height: var(--l15); font-weight: 700; text-decoration: none; }
+.modal-actions .btn.btn--link { --btn-bg: transparent; --btn-bg-hover: var(--tint); --btn-fg: var(--lit); justify-content: center; box-shadow: inset 0 -1px 0 var(--rule); height: var(--h-row); padding: 0 var(--s5); font-size: var(--t15); line-height: var(--l15); font-weight: 700; text-decoration: none; }
 /* between a phone and the desktop a sheet still rises from the bottom, on the content's 576 column (tokens.css) */
 @media (min-width: 640px) and (max-width: 859px) { .sheet { left: 50%; right: auto; width: var(--content); translate: -50% 0; } }
 @media (min-width: 860px) {
@@ -300,7 +294,7 @@ textarea { resize: none; }
 .pick-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s1); }
 .pick-copy strong { font-size: var(--t15); font-weight: 600; line-height: var(--l15); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-copy small { font-size: var(--t12); line-height: var(--l12); color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pick-trail { font-style: normal; font-size: var(--t15); font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
+.pick-trail { font-style: normal; font-size: var(--t15); font-weight: 600; color: var(--dim); }
 .pick-field { position: relative; min-width: 0; }
 .pick-field .dd-btn { width: 100%; }
 .pick-field:has(.pick-clear) .dd-btn { padding-right: var(--s13); }
@@ -335,6 +329,6 @@ textarea { resize: none; }
 .pick-recent { display: grid; gap: var(--s2); margin-top: var(--s5); }
 .pick-recent-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .pick-recent-one { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; transition: scale var(--move-press), background-color var(--move-tone); }
-.pick-recent-one .mon { position: absolute; inset: var(--s1) var(--s1) 0; width: calc(100% - var(--s2)); height: calc(100% - var(--s1)); object-fit: contain; object-position: bottom; }
+.pick-recent-one .mon { position: absolute; inset: var(--s1) var(--s1) 0; width: calc(100% - var(--s2)); height: calc(100% - var(--s1)); margin-inline: 0; object-fit: contain; object-position: bottom; }
 @media (hover: hover) { .pick-recent-one:hover { background: var(--tint); } }
 .toast .toast-act { margin-left: auto; }

@@ -1,9 +1,16 @@
-import { supa as client } from "../storage.js";
 import {
-  NORMALIZED_DATA_SCHEMA,
   getCurrentSeason,
   resolveAutomaticRoundNumber,
 } from "./normalizedCompetitionService.js";
+import {
+  db as baseDb,
+  fail as baseFail,
+  isNormalizedSchemaEnabled,
+  newDatabaseId as databaseUuid,
+  readRows,
+  readRowsIn,
+} from "./normalizedDb.js";
+import { asArray } from "./textId.js";
 import {
   isNormalizedChampionsHallOfFame,
   buildChampionshipHallOfFameParty,
@@ -24,41 +31,20 @@ import { draftSubtitle, formatEventName } from "./eventName.js";
 import { readAll } from "./pagedRead.js";
 import { t } from "../i18n/t.js";
 
-function db() {
-  if (!client || NORMALIZED_DATA_SCHEMA !== "ypl_schema_validation") {
-    throw new Error("챔피언스 운영은 테스트 데이터베이스에서만 사용할 수 있습니다."); // i18n-keep: 관리자만 봄
-  }
-  return client.schema(NORMALIZED_DATA_SCHEMA);
-}
-
-function fail(error, fallback) {
-  const next = new Error(error?.message || fallback);
-  next.code = error?.code || "YPL_CHAMPIONS_ERROR";
-  next.details = error?.details || null;
-  throw next;
-}
-
-const asArray = (value) => (Array.isArray(value) ? value : []);
+const VALIDATION_MSG = "챔피언스 운영은 테스트 데이터베이스에서만 사용할 수 있습니다."; // i18n-keep: 관리자만 봄
+const db = () => baseDb({ requireValidation: true, message: VALIDATION_MSG });
+const fail = (error, fallback) => baseFail(error, fallback, "YPL_CHAMPIONS_ERROR");
 const ids = (rows) => asArray(rows).map((row) => row?.id).filter(Boolean);
-
-async function rows(query, fallback) {
-  const { data, error } = await query;
-  if (error) fail(error, fallback);
-  return data || [];
-}
-
-async function rowsFor(table, select, column, values, fallback) {
-  if (!values.length) return [];
-  return rows(readAll(() => db().from(table).select(select).in(column, values)), fallback);
-}
+const rows = (query, fallback) => readRows(query, fallback, "YPL_CHAMPIONS_ERROR");
+const rowsFor = (table, select, column, values, fallback) =>
+  readRowsIn(table, select, column, values, fallback, {
+    requireValidation: true,
+    validationMessage: VALIDATION_MSG,
+    code: "YPL_CHAMPIONS_ERROR",
+  });
 
 export function championsOperationsEnabled() {
-  return Boolean(client && NORMALIZED_DATA_SCHEMA === "ypl_schema_validation");
-}
-
-function databaseUuid() {
-  if (!globalThis.crypto?.randomUUID) throw new Error("이 브라우저에서는 저장할 수 없습니다. 최신 Chrome이나 Safari에서 다시 열어 주세요."); // i18n-keep: 관리자만 봄
-  return globalThis.crypto.randomUUID();
+  return isNormalizedSchemaEnabled();
 }
 
 async function currentSeasonId() {

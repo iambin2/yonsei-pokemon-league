@@ -6,9 +6,12 @@ import Fig from "../../components/common/Fig.jsx";
 import Loader from "../../components/common/Loader.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
 import PickerSheet, { PickField } from "../../components/common/PickerSheet.jsx";
-import { BackLink, Bang, Bar, Cell, Chips, Counter, Dock, Mon, Row, SectionHead, Toast } from "../../components/common/Board.jsx";
+import { BackLink, Bang, Bar, Cell, Chips, Counter, Dock, Mon, Row, SectionHead, Toast, TypeMark } from "../../components/common/Board.jsx";
 import StandTable from "../../components/common/StandTable.jsx";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
+import { SheetWires, computeSheetRects, useSheetGeo } from "../../components/common/sheetGeometry.jsx";
+import { attachBattleWorker, callCpuWorkerOnce as callWtWorker } from "./workerClient.js";
+import { useWide } from "../../components/common/useMediaQuery.js";
 import { DUR, EASE_IN, EASE_OUT, STAGGER, forgetLine, place, reduced, slideLine } from "../../components/common/motion.js";
 import { TYPE_OPTIONS } from "../../data/index.js";
 import {
@@ -63,16 +66,7 @@ const isMegaStoneItem = item => Boolean(
   item && (/^(Red|Blue) Orb$/i.test(item) || (/ite( [XY])?$/i.test(item) && !/^Eviolite$/i.test(item)))
 );
 
-function useWide() {
-  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(WIDE_QUERY).matches);
-  useEffect(() => {
-    const q = window.matchMedia(WIDE_QUERY);
-    const onChange = () => setWide(q.matches);
-    q.addEventListener("change", onChange);
-    return () => q.removeEventListener("change", onChange);
-  }, []);
-  return wide;
-}
+/* useWide imported from ../../components/common/useMediaQuery.js */
 
 const GIMMICK_LABEL = () => ({
   mega: t("메가진화"),
@@ -152,23 +146,7 @@ function BaseStatBars({ baseStats, bestByKey = null }) {
   );
 }
 
-const wtWorker = () => new Worker(new URL("./cpu.worker.js", import.meta.url), { type: "module" });
-
-function callWtWorker(type, args = {}) {
-  return new Promise((resolve, reject) => {
-    const w = wtWorker();
-    w.onmessage = ({ data }) => {
-      w.terminate();
-      if (data.ok) resolve(data);
-      else reject(new Error(data.error || "worker error"));
-    };
-    w.onerror = e => {
-      w.terminate();
-      reject(e);
-    };
-    w.postMessage({ id: 1, type, ...args });
-  });
-}
+/* callWtWorker imported from ./workerClient.js */
 
 // 배틀 중 양측 기믹 현황 HUD (Arena 내부에 통합되어 100dvh 무스크롤 프레임 유지)
 export function TournamentGimmickHud({ gimmicks, run, roundLabel, speedLabel = "", onCycleSpeed = null }) {
@@ -402,17 +380,10 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
   const [setupFrom, setSetupFrom] = useState("draft");
   const [error, setError] = useState("");
   const workerRef = useRef(null);
-  const callsRef = useRef(new Map());
-  const seqRef = useRef(0);
 
   const destroyWorker = () => {
-    const w = workerRef.current;
-    if (w) {
-      try { w.postMessage({ id: ++seqRef.current, type: "destroy" }); } catch { /* ignore */ }
-      w.terminate();
-      workerRef.current = null;
-    }
-    callsRef.current.clear();
+    workerRef.current?.terminate({ sendDestroy: true });
+    workerRef.current = null;
   };
 
   useEffect(() => () => destroyWorker(), []);
@@ -446,35 +417,16 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
       const nextRun = startTournamentSet(run, { playerTeam: run.playerTeam, leadIndex });
       updateRun(nextRun);
       destroyWorker();
-      const w = wtWorker();
-      workerRef.current = w;
-      w.onmessage = ({ data }) => {
-        if (data.push) {
-          setBattleState({ row: data.row, view: data.view, gimmicks: data.gimmicks });
-          return;
-        }
-        const call = callsRef.current.get(data.id);
-        callsRef.current.delete(data.id);
-        if (!call) return;
-        if (data.ok) {
-          setBattleState({ row: data.row, view: data.view, gimmicks: data.gimmicks });
-          call.resolve(data.view);
-        } else {
-          call.reject(new Error(data.error));
-        }
-      };
-      w.onerror = e => {
-        console.error("wt-worker", e);
-        setError(t("배틀 워커를 불러오지 못했습니다."));
-        updateRun({ ...run, phase: "bracket", currentSet: null });
-      };
-      const ask = (type, args = {}) => new Promise((resolve, reject) => {
-        const id = ++seqRef.current;
-        callsRef.current.set(id, { resolve, reject });
-        w.postMessage({ id, type, ...args });
+      const client = attachBattleWorker({
+        onData: data => setBattleState({ row: data.row, view: data.view, gimmicks: data.gimmicks }),
+        onError: e => {
+          console.error("wt-worker", e);
+          setError(t("배틀 워커를 불러오지 못했습니다."));
+          updateRun({ ...run, phase: "bracket", currentSet: null });
+        },
       });
-      w.ask = ask;
-      ask("wtStart", {
+      workerRef.current = client;
+      client.ask("wtStart", {
         p1Name: nextRun.playerName,
         p2Name: foeName,
         p1Team: nextRun.currentSet.p1Team,
@@ -833,7 +785,7 @@ export function TournamentDraft({ res, run, onPick, onConfirm, onBack, onAbort }
               <b className="t15">{nameOf(res, cand.species)}</b>
               <span className="tb-types">
                 {types.map(tp => (
-                  <span key={tp} className={`tb-type type-${toID(tp)}`} title={res.text.types?.[tp] || tp}>{res.text.types?.[tp] || tp}</span>
+                  <TypeMark key={tp} id={toID(tp)} label={res.text.types?.[tp] || tp} />
                 ))}
               </span>
             </div>
@@ -1054,7 +1006,7 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
           sub: ko !== m.name ? m.name : "",
           search: `${ko} ${m.name} ${typeKo}`,
           disabled: Boolean(chosenElsewhere),
-          badges: <><span className={`tb-type type-${typeId}`}>{typeKo}</span>{isStab && <span className="tb-type">{t("자속")}</span>}</>,
+          badges: <><TypeMark id={typeId} label={typeKo} />{isStab && <span className="tb-type">{t("자속")}</span>}</>,
           trailing: m.basePower > 0 ? `${t("위력")} ${m.basePower}` : t("변화"),
         };
       });
@@ -1421,52 +1373,16 @@ function wtSlotMatch(slot, winner) {
   return slot.kind !== "player" && winner.kind !== "player" && slot.id === winner.id;
 }
 
-function wtSheetRects(geo, layout) {
-  const rects = [];
-  const H = (x0, x1, y, lit) => rects.push(lit ? { x: x0, y: y - 1, w: x1 - x0, h: 2, lit: 1 } : { x: x0, y, w: x1 - x0, h: 1, lit: 0 });
-  const V = (x, y0, y1, lit) => rects.push(lit ? { x: x - 2, y: y0 - 1, w: 2, h: y1 - y0 + 2, lit: 1 } : { x: x - 1, y: y0, w: 1, h: y1 - y0 + 1, lit: 0 });
-  layout.slots.forEach((col, c) => {
-    const g = geo[c];
-    if (!g) return;
-    const xr = g.x + g.w;
-    const x0 = c ? g.x : g.x;
-    col.forEach(({ ya, yb, ym, m }) => {
-      const wa = wtSlotMatch(m.a, m.winner);
-      const wb = wtSlotMatch(m.b, m.winner);
-      H(x0, xr, g.y + ya, wa);
-      H(x0, xr, g.y + yb, wb);
-      V(xr, g.y + ya, g.y + ym, wa);
-      V(xr, g.y + ym, g.y + yb, wb);
-    });
-  });
-  rects.sort((a, b) => a.lit - b.lit);
-  return rects;
-}
+/* wtSheetRects moved to ../../components/common/sheetGeometry.jsx */
 
 function TournamentDrawSheet({ cols, activeCol, run, lang }) {
   const treeRef = useRef(null);
-  const [geo, setGeo] = useState(null);
   const layout = useMemo(() => wtLayoutCols(cols.map(c => c.ms)), [cols]);
-
-  useLayoutEffect(() => {
-    const tree = treeRef.current;
-    if (!tree) return undefined;
-    const measure = () => {
-      const next = [...tree.querySelectorAll(":scope > .bk-col2")].map(col => {
-        const body = col.querySelector(":scope > .bk-col-body");
-        return col.offsetParent && body ? { x: col.offsetLeft, w: col.offsetWidth, y: col.offsetTop + body.offsetTop } : null;
-      });
-      const maxX = Math.max(...next.filter(Boolean).map(c => c.x + c.w), 0);
-      next.size = { w: maxX || tree.scrollWidth, h: tree.scrollHeight };
-      setGeo(prev => (JSON.stringify(prev) === JSON.stringify(next) && prev?.size?.w === next.size.w && prev?.size?.h === next.size.h ? prev : next));
-    };
-    measure();
-    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
-    ro?.observe(tree);
-    return () => ro?.disconnect();
-  }, [cols.length]);
-
-  const rects = useMemo(() => (geo ? wtSheetRects(geo, layout) : []), [geo, layout]);
+  const geo = useSheetGeo(treeRef, [cols.length]);
+  const rects = useMemo(
+    () => (geo ? computeSheetRects(geo, layout, { won: (m, side) => wtSlotMatch(m[side], m.winner), inset: 0 }) : []),
+    [geo, layout]
+  );
 
   const renderSlot = (slot, winner) => {
     if (!slot) {
@@ -1521,13 +1437,7 @@ function TournamentDrawSheet({ cols, activeCol, run, lang }) {
             </div>
           </div>
         ))}
-        {geo && (
-          <svg className="bk-wires" width={geo.size.w} height={geo.size.h} shapeRendering="crispEdges" aria-hidden="true">
-            {rects.map((r, i) => (
-              <rect key={i} className={r.lit ? "lit" : "dim"} x={r.x} y={r.y} width={r.w} height={r.h} />
-            ))}
-          </svg>
-        )}
+        <SheetWires geo={geo} rects={rects} />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { Dex, toID } from "@pkmn/sim";
 import { validateTeam } from "./engine.mjs";
 import { FOUR_GIMMICKS_FORMAT_ID, registerFourGimmicksFormat } from "./fourGimmicks.mjs";
 import { DRAFT_POOL } from "../../../src/services/worldTournamentDraft.js";
+import { shuffle } from "../../../src/services/textId.js";
 
 const CURATED_BY_ID = new Map(DRAFT_POOL.map(m => [toID(m.species), m]));
 
@@ -288,14 +289,7 @@ export function getNatDexDraftPool(dex = Dex) {
   return pool;
 }
 
-function shuffle(list, rng = Math.random) {
-  const arr = [...list];
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
+/* shuffle imported from ../../../src/services/textId.js */
 
 export function buildNatDexDraft(rng = Math.random, dex = Dex) {
   const pool = getNatDexDraftPool(dex);

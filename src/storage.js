@@ -122,14 +122,14 @@ export function signOutAdmin() {
    토큰을 못 얻으면 지금처럼 익명으로 보낸다. 토큰은 visitorAuth.js가 알려 준다(그 모듈이 이 모듈을 읽으므로 거꾸로 읽지 않는다). */
 let accountToken = null;
 export const setAccountToken = read => { accountToken = read; };
-export async function callFunction(name, body, { account = false } = {}) {
+export async function callFunction(name, body, { account = false, bearer } = {}) {
   if (!supa) throw new Error("이 환경에서는 쓸 수 없습니다.");
-  const bearer = account && accountToken ? await accountToken().catch(() => null) : null;
+  const resolvedBearer = bearer !== undefined ? bearer : (account && accountToken ? await accountToken().catch(() => null) : null);
   let response;
   try {
     response = await fetch(new URL(`functions/v1/${name}`, SUPA_URL.replace(/\/?$/, "/")), {
       method: "POST",
-      headers: { apikey: SUPA_KEY, Authorization: `Bearer ${bearer || SUPA_KEY}`, "Content-Type": "application/json" },
+      headers: { apikey: SUPA_KEY, Authorization: `Bearer ${resolvedBearer || SUPA_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       // a request that hangs is given up, so a choice on its way never leaves the keys locked for good
       signal: AbortSignal.timeout?.(20_000),

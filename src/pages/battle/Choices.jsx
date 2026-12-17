@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { desktop, handOff, light, place } from "../../components/common/motion.js";
 import Button from "../../components/common/Button.jsx";
 import Icon from "../../components/common/Icon.jsx";
-import { Dock } from "../../components/common/Board.jsx";
+import { Dock, TypeMark, TypeMarks } from "../../components/common/Board.jsx";
 import { onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { fourMoves, parseHP, revives, slotPasses, toID } from "../../services/battleLog.js";
 import { STATUS, effLabel, effectiveness, nameOf } from "./Stage.jsx";
@@ -40,7 +40,7 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
       [t("명중"), data.accuracy === true ? t("필중") : String(data.accuracy || "")], data.priority ? [t("우선도"), `${data.priority > 0 ? "+" : ""}${data.priority}`] : null,
       pp ? ["PP", pp] : null].filter(Boolean);
     return <div className="bt-tip">
-      <div className="bt-tip-head"><b className="bt-tip-name">{res.text.moves[id]?.name || data.name || id}</b><span className={`tb-type type-${toID(type || data.type || "Normal")}`} title={res.text.types[type || data.type] || type}>{res.text.types[type || data.type] || type}</span></div>
+      <div className="bt-tip-head"><b className="bt-tip-name">{res.text.moves[id]?.name || data.name || id}</b><TypeMark id={toID(type || data.type || "Normal")} label={res.text.types[type || data.type] || type} /></div>
       {ranges.map(([slot, lo, hi, cur, n, sure]) => <div key={slot} className="bt-dmg">
         <div className="bt-dmg-top">
           <span><b>{t("{0}~{1}%||range", [lo, hi])}</b><small>{`${foeAt(slot)} HP ${cur}%`}</small></span>
@@ -58,7 +58,7 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
     const form = Object.values(res.detail.pokedex || {}).find(p => /^Mega/.test(p.forme) && toID(p.requiredItem) === toID(item));
     const ability = form?.abilities?.[0];
     return <div className="bt-tip">
-      <div className="bt-tip-head"><b className="bt-tip-name">{t("{0} 메가진화", [nameOf(res, species)])}</b>{form && <span className="tb-types">{form.types.map(t => <span key={t} className={`tb-type type-${toID(t)}`} title={res.text.types[t] || t}>{res.text.types[t] || t}</span>)}</span>}</div>
+      <div className="bt-tip-head"><b className="bt-tip-name">{t("{0} 메가진화", [nameOf(res, species)])}</b>{form && <TypeMarks types={form.types.map(tp => ({ id: toID(tp), label: res.text.types[tp] || tp }))} />}</div>
       {why && <p className="bt-tip-say">{why}</p>}
       {ability && <div className="pn2 bt-tip-fact"><small>{t("특성")}</small><b>{res.text.abilities[toID(ability)]?.name || ability}</b>{res.info?.abilities?.[toID(ability)] && <span>{res.info.abilities[toID(ability)]}</span>}</div>}
     </div>;

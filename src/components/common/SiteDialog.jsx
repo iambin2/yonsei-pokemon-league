@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Modal from "./Modal.jsx";
 import Button from "./Button.jsx";
-import { FormError } from "./Field.jsx";
+import Field, { FormError } from "./Field.jsx";
 import { t } from "../../i18n/t.js";
 
 /* 사이트 대화상자 — 브라우저 기본 alert / confirm / prompt 를 대신한다.
@@ -52,10 +52,8 @@ export function SiteDialogHost() {
   return (
     <Modal key={current.id} title={current.title} hint={!current.danger && current.body ? current.body : undefined} onClose={cancel}>
       {current.danger && <FormError>{current.body || t("되돌릴 수 없습니다.")}</FormError>}
-      {current.kind === "prompt" && <div className="field">
-        {current.label && <label htmlFor={`site-dialog-${current.id}`}>{current.label}</label>}
+      {current.kind === "prompt" && <Field id={`site-dialog-${current.id}`} label={current.label}>
         <input
-          id={`site-dialog-${current.id}`}
           type={current.secret ? "password" : "text"}
           inputMode={current.inputMode}
           value={value}
@@ -64,7 +62,7 @@ export function SiteDialogHost() {
           onChange={event => setValue(event.target.value)}
           onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); accept(); } }}
         />
-      </div>}
+      </Field>}
       <div className="modal-actions">
         {current.kind !== "alert" && <Button variant="second" type="button" onClick={cancel} autoFocus={Boolean(current.danger)}>{current.cancelLabel || t("취소")}</Button>}
         {/* a ✓ says done: a destructive confirm and a plain notice go without it, and a destructive one starts the focus on the way back (Hierarchy) */}

@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useMemo, useState } from "react";
 import { Icon } from "../../components/index.js";
-import { Bang, Bar, Cell, Choice, Mon, Steps } from "../../components/common/Board.jsx";
+import { Bang, Bar, Cell, Choice, Mon, Steps, TypeMark, TypeMarks } from "../../components/common/Board.jsx";
 import { place } from "../../components/common/motion.js";
 import { formatDate } from "../../services/dateFormat.js";
 import { championsData, getSubmissionWriteGate } from "../../services/index.js";
@@ -10,7 +10,7 @@ import Button from "../../components/common/Button.jsx";
 import { sep, t } from "../../i18n/t.js";
 
 export function TypeBadges({ types = [] }) {
-  return <div className="tb-types">{types.map(type => <span key={type} className={`tb-type type-${championsData.toID(type)}`} title={TYPE_KO[type] || type}>{TYPE_KO[type] || type}</span>)}</div>;
+  return <TypeMarks types={types.map(type => ({ id: championsData.toID(type), label: TYPE_KO[type] || type }))} />;
 }
 
 /* Showdown 목록처럼 행마다 여섯 종족값과 합계. 한국 커뮤니티의 HABCDS 표기, 정렬 중인 값은 굵고 밝게. */
@@ -142,7 +142,7 @@ export const TypeMatchups = memo(function TypeMatchups({ team, detailData, displ
         <tbody>
           {rows.map(row => (
             <tr key={row.type.id}>
-              <th scope="row"><span className={`tb-type type-${row.type.id}`} title={typeName(row.type)}>{typeName(row.type)}</span></th>
+              <th scope="row"><TypeMark id={row.type.id} label={typeName(row.type)} /></th>
               {cells(row).map(([m, label], index) => <td key={team[index].uid} className={m >= 4 ? "x4" : m != null && m < 1 ? "lo" : undefined} aria-label={label ? `${names[index]} ${label}` : undefined}>{multiplierMark(m)}</td>)}
               {totals.map(([label, count, lit]) => <td key={label} className={"tb-mx-total" + (!count(row) ? " off" : lit(row) ? "" : " lo")}>{count(row)}</td>)}
             </tr>

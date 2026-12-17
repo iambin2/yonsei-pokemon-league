@@ -7,7 +7,9 @@ import {
   db,
   fail,
   getEvent,
+  isNormalizedSchemaEnabled,
   loadPlayerNames,
+  newDatabaseId as databaseUuid,
 } from "./normalizedDb.js";
 import { applyWithAccount } from "./visitorAuth.js";
 import { lowerPlacements } from "./bracketLowerPlacements.js";
@@ -131,7 +133,7 @@ export async function deleteLeagueIntakeNotice(eventId, announcementId) {
 // normalized schema. Production remains on the legacy ypl_data_v4 adapter
 // until an explicit migration/cutover changes this boundary.
 export function normalizedSingleBracketRuntimeEnabled() {
-  return Boolean(client && DATA_SCHEMA === "ypl_schema_validation");
+  return isNormalizedSchemaEnabled();
 }
 
 export function normalizedBracketRuntimeEnabled() {
@@ -244,10 +246,7 @@ export async function listEventsAwaitingRecord(now = new Date()) {
   return data || [];
 }
 
-function databaseUuid() {
-  if (!globalThis.crypto?.randomUUID) throw new Error("이 브라우저에서는 저장할 수 없습니다. 최신 Chrome이나 Safari에서 다시 열어 주세요."); // i18n-keep: 관리자만 봄
-  return globalThis.crypto.randomUUID();
-}
+/* databaseUuid imported from ./normalizedDb.js */
 
 export function buildNormalizedSingleCreateAttempt(participants = [], { plan = null } = {}) {
   const input = (participants || []).map((participant, index) => ({
@@ -939,25 +938,25 @@ export async function findSubmissionRegistration(eventId, registrationName) {
   };
 }
 
+async function readEventRows(table, select, eventId, { source = null } = {}) {
+  if (!eventId) return null;
+  let query = db().from(table).select(select).eq("event_id", eventId);
+  if (source) query = query.eq("source", source);
+  const { data, error } = await query;
+  return error ? null : (data || []);
+}
+
 // 결과 입력의 게임 점수와 불참(docs/db/match_outcome.sql). 경기 키마다 { score_a, score_b, resolution }.
 // 그 SQL을 실행하기 전에는 점수 열이 없어 읽기가 실패한다: null을 돌려주고, 화면은 점수와 불참을 보이지 않는다.
 export async function readMatchOutcomes(eventId) {
-  if (!eventId) return null;
-  const { data, error } = await db()
-    .from("matches")
-    .select("source_node_key, score_a, score_b, resolution, played_at")
-    .eq("event_id", eventId)
-    .eq("source", NORMALIZED_BRACKET_RUNTIME_SOURCE);
-  if (error) return null;
-  return new Map((data || []).map(row => [row.source_node_key, row]));
+  const data = await readEventRows("matches", "source_node_key, score_a, score_b, resolution, played_at", eventId, { source: NORMALIZED_BRACKET_RUNTIME_SOURCE });
+  return data ? new Map(data.map(row => [row.source_node_key, row])) : null;
 }
 
 // 대회 도중의 기권과 실격(docs/db/handover_features.sql): 출전 id -> 'withdrew' | 'disqualified'. 그 SQL 전에는 표가 없어 null.
 export async function readEntryDepartures(eventId) {
-  if (!eventId) return null;
-  const { data, error } = await db().from("entry_departures").select("entry_id, kind").eq("event_id", eventId);
-  if (error) return null;
-  return new Map((data || []).map(row => [row.entry_id, row.kind]));
+  const data = await readEventRows("entry_departures", "entry_id, kind", eventId);
+  return data ? new Map(data.map(row => [row.entry_id, row.kind])) : null;
 }
 
 // kind null 이면 지운다. 검사(운영진, 진행 중인 대회, 그 대회의 출전)는 RPC가 한다.
@@ -968,10 +967,8 @@ export async function setEntryDeparture({ eventId, entryId, kind = null } = {}) 
 
 // 선출(docs/db/handover_features.sql match_picks): "경기키|출전id" -> pokemon_id 목록. 그 SQL 전에는 표가 없어 null.
 export async function readMatchPicks(eventId) {
-  if (!eventId) return null;
-  const { data, error } = await db().from("match_picks").select("source_node_key, entry_id, pokemon_ids").eq("event_id", eventId);
-  if (error) return null;
-  return new Map((data || []).map(row => [`${row.source_node_key}|${row.entry_id}`, row.pokemon_ids || []]));
+  const data = await readEventRows("match_picks", "source_node_key, entry_id, pokemon_ids", eventId);
+  return data ? new Map(data.map(row => [`${row.source_node_key}|${row.entry_id}`, row.pokemon_ids || []])) : null;
 }
 
 // 기록 화면의 포켓몬 선출: 공개된 대회의 모든 선출과 그 경기의 승자. RLS 가 공개 전 대회의 선출을 가린다. 표가 없으면(SQL 전) 빈 값.
@@ -1012,18 +1009,16 @@ export async function fetchRegistrationLatestRosters(registrationIds = []) {
 
 // 셀프 체크인(docs/db/handover_features.sql): 그 대회에서 체크인한 신청 id. 그 SQL 전이나 읽지 못하면 빈 Set.
 export async function readEventCheckins(eventId) {
-  if (!eventId) return new Set();
-  const { data, error } = await db().from("event_checkins").select("registration_id").eq("event_id", eventId);
-  return new Set(error ? [] : (data || []).map(row => row.registration_id));
+  const data = await readEventRows("event_checkins", "registration_id", eventId);
+  return new Set((data || []).map(row => row.registration_id));
 }
 
 // 선수 결과 보고(docs/db/handover_features.sql): 경기키 -> [{ entry_id, winner_entry_id }]. 운영진의 읽기, 그 SQL 전에는 null.
 export async function readMatchReports(eventId) {
-  if (!eventId) return null;
-  const { data, error } = await db().from("match_reports").select("source_node_key, entry_id, winner_entry_id").eq("event_id", eventId);
-  if (error) return null;
+  const data = await readEventRows("match_reports", "source_node_key, entry_id, winner_entry_id", eventId);
+  if (!data) return null;
   const out = new Map();
-  for (const row of data || []) { if (!out.has(row.source_node_key)) out.set(row.source_node_key, []); out.get(row.source_node_key).push(row); }
+  for (const row of data) { if (!out.has(row.source_node_key)) out.set(row.source_node_key, []); out.get(row.source_node_key).push(row); }
   return out;
 }
 

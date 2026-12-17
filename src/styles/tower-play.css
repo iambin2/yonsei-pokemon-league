@@ -61,12 +61,12 @@
    game's muted 2 is the game itself, with a lit ::after over it that is off at rest and settles off it as a run's end arrives */
 .streak-track { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
 .streak-track-bar { display: grid; grid-template-columns: repeat(5, var(--s8)); align-items: center; gap: var(--s1); }
-.streak-track-bar > i { position: relative; height: var(--line); }
-.streak-track-bar > i::before, .streak-track-bar > i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; transform-origin: left; }
-.streak-track-bar > i::before { height: var(--hair); background: var(--rule); }
-.streak-track-bar > i::after { top: 0; }
-.streak-track-bar > i.won::after { background: var(--lit); }
-.streak-track-bar > i.now::after { background: var(--signal); }
+:is(.streak-track-bar, .wt-track-step) > i { position: relative; height: var(--line); }
+:is(.streak-track-bar, .wt-track-step) > i::before, :is(.streak-track-bar, .wt-track-step) > i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; transform-origin: left; }
+:is(.streak-track-bar, .wt-track-step) > i::before { height: var(--hair); background: var(--rule); }
+:is(.streak-track-bar, .wt-track-step) > i::after { top: 0; }
+.streak-track-bar > i.won::after, .wt-track-step.won > i::after { background: var(--lit); }
+.streak-track-bar > i.now::after, .wt-track-step.now > i::after { background: var(--signal); }
 .streak-track-bar > i.next::after { top: auto; height: var(--hair); background: var(--dim); }
 .streak-track-bar > i.lost { background: var(--mute); }
 .streak-track-bar > i.lost::before { content: none; }
@@ -120,7 +120,6 @@
 /* the trade's mark between the two sides of a row, dim, lit on the row chosen */
 .streak-trades-mark { position: relative; display: grid; place-items: center; color: var(--mute); }
 .streak-trades-mark.on { color: var(--lit); }
-:is(.streak-trade, .streak-trades-mark, .streak-take)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); background: var(--lit); transform: scaleX(0); transform-origin: left; transition: transform var(--move-leave); pointer-events: none; }
 :is(.streak-trade, .streak-trades-mark, .streak-take).on::after { transform: none; transition: transform var(--move-tone); }
 .streak-trades-mark.on::after { transition-delay: 38ms; }
 .streak-take.on::after { transition-delay: 76ms; }
@@ -146,7 +145,7 @@
    (tone). A Mega candidate carries the Mega emblem at its top right, and its place carries it small once chosen */
 .streak-draft { display: grid; gap: var(--seam); }
 .streak-party { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.streak-slot { position: relative; display: grid; place-items: center; min-width: 0; height: var(--h-row); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); color: var(--mute); font-family: var(--font-fig); font-size: var(--t15); line-height: var(--l15); font-weight: 400; font-variant-numeric: tabular-nums; transition: background-color var(--move-tone), color var(--move-tone); }
+.streak-slot { position: relative; display: grid; place-items: center; min-width: 0; height: var(--h-row); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); color: var(--mute); font-family: var(--font-fig); font-size: var(--t15); line-height: var(--l15); font-weight: 400; transition: background-color var(--move-tone), color var(--move-tone); }
 .streak-slot > img { width: var(--h-control); height: var(--h-control); object-fit: contain; }
 .streak-slot.full { color: var(--lit); }
 .streak-slot.now { color: var(--lit); }
@@ -157,9 +156,9 @@
 .streak-slot:focus-visible { outline: var(--line) solid currentColor; outline-offset: calc(var(--line) * -1); }
 @media (hover: hover) { button.streak-slot:not(.now):not(:disabled):hover { background: var(--tint); } }
 /* a step's three leaving stand over the next three while those rise in their place (Streak.jsx DraftBoard) */
-.streak-draft-rows { position: relative; display: grid; }
-.streak-draft-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.streak-draft-row.gone { position: absolute; inset: 0 0 auto; pointer-events: none; }
+.streak-draft-rows, .wtp-draft-rows { position: relative; display: grid; }
+.streak-draft-row, .wtp-draft-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.streak-draft-row.gone, .wtp-draft-row.gone { position: absolute; inset: 0 0 auto; pointer-events: none; }
 .streak-draft-row .bt-card-hp { display: none; }
 /* a chosen card says so by its rule, and its place is the strip's lit place: its order number stood under the Mega emblem
    (2026-11-19, the user: "드래프트 창에서 선택했을 때 숫자와 메가 아이콘이 겹침") */
@@ -169,12 +168,11 @@
 .streak-pick { position: relative; display: grid; min-width: 0; box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); }
 .streak-pick > .bt-card { box-shadow: none; }
 .streak-pick > .bt-card::before, .streak-pick > .bt-card::after { content: none; }
-.streak-pick::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); background: var(--lit); transform: scaleX(0); transform-origin: left; transition: transform var(--move-leave); pointer-events: none; }
 .streak-pick:has(> .bt-card.on)::after { transform: none; transition: transform var(--move-tone); }
 .streak-pick > .streak-mega-mark { position: absolute; top: var(--s2); right: var(--s2); width: var(--s5); height: var(--s5); pointer-events: none; }
 /* a set's six as bars on their tracks (Streak.jsx StatBars, the info sheet's bar form): the word, the bar, the number, one row each */
 .streak-stats { display: grid; gap: var(--seam); }
-.streak-stat { display: grid; grid-template-columns: var(--s8) minmax(0, 1fr) var(--s8); align-items: center; gap: var(--s1); font-size: var(--t12); line-height: var(--l12); font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
+.streak-stat { display: grid; grid-template-columns: var(--s8) minmax(0, 1fr) var(--s8); align-items: center; gap: var(--s1); font-size: var(--t12); line-height: var(--l12); font-weight: 600; color: var(--dim); }
 .streak-stat > small { font-size: inherit; white-space: nowrap; }
 .streak-stat > b { text-align: right; color: var(--lit); font-weight: 700; }
 /* held against another set: the higher of a pair lit, the lower its number dim and its bar muted */
@@ -218,8 +216,7 @@
    fire as the hairline under the door, and as the 2px rule under it once it is the one chosen (no ring: 2026-11-24, the owner, "색이
    있는 건 외곽선이 있으니 부자연스러워"; no filled door). The rule draws in from the door's start edge (420) as it is chosen and retracts
    to it (260) from the door given up. No bar on the edge (2026-11-11, the user: "보통 상대와 강한 상대의 상호작용 버튼 왼쪽의 색깔 줄" removed) */
-.streak-door { box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--type); }
-.streak-door::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); background: var(--type); transform: scaleX(0); transform-origin: left; transition: transform var(--move-leave); pointer-events: none; }
+.streak-door { --rule-ink: var(--type); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--type); }
 .streak-door.on::after { transform: none; transition: transform var(--move-light); }
 .streak-door-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); font-size: var(--t15); line-height: var(--l15); }
 .streak-door-head > b { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; white-space: nowrap; }
@@ -244,15 +241,12 @@
 :is(.streak-stake-head, .streak-band, .streak-break-name).inv::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); background: var(--lit); transform-origin: left; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .streak-break { animation: none; }
-  .streak-pick::after, .streak-door::after, :is(.streak-trade, .streak-trades-mark, .streak-take)::after { transition: none; }
 }
 
 /* ---------- the draft on a short window (layout.js; docs/superpowers/specs/2026-11-30-battle-layout-reform-design.md, 9): the battle's two
    columns. At the left the three to choose from, the window's height, each saying its ability and item a line each; at the right the
    title, the six places filling the column two across, and the key at its foot. The page's name, tabs and the site's bars step away, so
    the cards are never under a docked key (2026-11-30 audit A1: at 844 by 390 the key and the tab bar took a third of the window) ---------- */
-.ypl:has(.streak-draft[data-layout="short"]) { --tab-height: 0px; }
-.ypl:has(.streak-draft[data-layout="short"]) :is(.topbar, .tabbar, .admin-dock, .site-foot, .live-strip) { display: none; }
 .page:has(.streak-draft[data-layout="short"]) { width: 100%; max-width: none; margin: 0; padding: 0; }
 .bt-page:has(.streak-draft[data-layout="short"]) {
   position: fixed; inset: 0; z-index: var(--z-raised); display: grid; width: 100%; max-width: none; margin: 0;

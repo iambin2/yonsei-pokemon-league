@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Chips, Dock } from "../../components/common/Board.jsx";
+import { Chips, Dock, TypeMark } from "../../components/common/Board.jsx";
 import Icon from "../../components/common/Icon.jsx";
 import Button from "../../components/common/Button.jsx";
 import { onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
@@ -18,7 +18,7 @@ const hpTone = share => (share <= .2 ? "type-fire" : share <= .5 ? "type-electri
 const says = (res, table, id) => (id ? res.info?.[table]?.[toID(id)] || "" : "");
 const named = (res, table, id) => (id ? res.text[table]?.[toID(id)]?.name || res.detail[table]?.[toID(id)]?.name || id : "");
 const Types = ({ res, species }) => <span className="bt-card-types">
-  {typesOf(res, species).map(t => <span key={t} className={`tb-type type-${toID(t)}`} title={res.text.types[t] || t}>{res.text.types[t] || t}</span>)}
+  {typesOf(res, species).map(t => <TypeMark key={t} id={toID(t)} label={res.text.types[t] || t} />)}
 </span>;
 
 /* one Pokémon. moves: [{ id, pp: "12/16" or "2회" or "" }]; known: what the viewer may see (false keeps ability and item unknown);

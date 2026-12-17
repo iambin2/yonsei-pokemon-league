@@ -1,7 +1,7 @@
 import { supa as client } from "../storage.js";
 import { t } from "../i18n/t.js";
 
-const DATA_SCHEMA = import.meta.env.VITE_YPL_DATA_SCHEMA || "public";
+const DATA_SCHEMA = import.meta.env?.VITE_YPL_DATA_SCHEMA || "public";
 export const CHAMPIONS_EVENT_SELECT_FIELDS = DATA_SCHEMA === "ypl_schema_validation"
   ? `,
       championship_phase,
@@ -34,18 +34,48 @@ export const EVENT_DETAIL_SELECT = `
 `;
 
 export const NORMALIZED_DATA_SCHEMA = DATA_SCHEMA;
+export const isNormalizedSchemaEnabled = () => Boolean(client && DATA_SCHEMA === "ypl_schema_validation");
 
 // also handed to the pure modules (playerRename, recordsExport) by their screens, so node tests never load the connection
-export function db() {
+export function db({ requireValidation = false, message } = {}) {
   if (!client) throw new Error(t("데이터베이스 연결이 설정되지 않았습니다."));
+  if (requireValidation && DATA_SCHEMA !== "ypl_schema_validation") {
+    throw new Error(message || t("기록 조회 설정이 없습니다."));
+  }
   return client.schema(DATA_SCHEMA);
 }
 
-export function fail(error, fallback) {
+export function fail(error, fallback, code = "YPL_DB_ERROR") {
   const next = new Error(error?.message || fallback);
-  next.code = error?.code || "YPL_DB_ERROR";
+  next.code = error?.code || code;
   next.details = error?.details || null;
   throw next;
+}
+
+export async function readRows(queryPromise, fallback, code = "YPL_DB_ERROR") {
+  const { data, error } = await queryPromise;
+  if (error) fail(error, fallback, code);
+  return data || [];
+}
+
+export async function readRowsIn(table, select, column, values, fallback, { requireValidation = false, validationMessage, code = "YPL_DB_ERROR" } = {}) {
+  if (!values?.length) return [];
+  const clientDb = db({ requireValidation, message: validationMessage });
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const res = await clientDb.from(table).select(select).in(column, values).range(from, from + 999);
+    if (res.error) fail(res.error, fallback, code);
+    const page = res.data || [];
+    rows.push(...page);
+    if (page.length < 1000) return rows;
+  }
+}
+
+export function newDatabaseId() {
+  if (!globalThis.crypto?.randomUUID) {
+    throw new Error("이 브라우저에서는 저장할 수 없습니다. 최신 Chrome이나 Safari에서 다시 열어 주세요."); // i18n-keep: 관리자만 봄
+  }
+  return globalThis.crypto.randomUUID();
 }
 
 export async function getEvent(eventId) {

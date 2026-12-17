@@ -22,7 +22,7 @@
 .bd-post-cc { grid-column: -2; grid-row: 1; align-self: center; white-space: nowrap; }
 .bd-minis { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--seam); }
 .bd-mini { height: var(--h-row); }
-.bd-mini .mon { left: 0; right: 0; height: calc(100% - var(--floor)); margin-inline: auto; }
+.bd-mini .mon { height: calc(100% - var(--floor)); }
 .bd-post.one { grid-template-columns: var(--h-row2) minmax(0, 1fr) auto; align-items: center; }
 .bd-post.one .bd-post-top { grid-column: 2; }
 .bd-post.one .bd-minis { grid-row: 1; grid-column: 1; grid-template-columns: minmax(0, 1fr); }
@@ -46,7 +46,7 @@
 .bd-art-head > .bd-title-h + .bd-date-line { margin-top: var(--s1); }
 .bd-six { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); margin-top: var(--s8); }
 .bd-cell { --floor: var(--h-control); display: block; width: 100%; aspect-ratio: 1; }
-.bd-cell .mon { left: 0; right: 0; height: calc(100% - var(--floor) - var(--s2)); margin-inline: auto; }
+.bd-cell .mon { height: calc(100% - var(--floor) - var(--s2)); }
 .bd-band { display: grid; place-items: center; padding: 0 var(--s3); }
 .bd-band > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--seam); }
@@ -56,7 +56,7 @@
 /* the sample's one Pokémon: a panel it stands in, its name and types on the floor band; its set beside it */
 .sc-one { display: grid; gap: var(--s8); margin-top: var(--s8); }
 .sc-one-hero { --floor: var(--h-row); min-height: calc(var(--s21) * 4); }
-.sc-one-hero > .mon { left: 0; right: 0; height: min(calc(100% - var(--floor) - var(--s8)), calc(var(--s21) * 4)); margin-inline: auto; bottom: calc(var(--floor) + var(--s5)); }
+.sc-one-hero > .mon { height: min(calc(100% - var(--floor) - var(--s8)), calc(var(--s21) * 4)); bottom: calc(var(--floor) + var(--s5)); }
 .sc-one-band { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 0; box-shadow: inset 0 var(--line) 0 var(--lit); }
 .sc-one-who { display: flex; align-items: baseline; gap: var(--s2); min-width: 0; }
 .sc-one-band .tb-types { flex-wrap: nowrap; }
@@ -114,7 +114,7 @@
 .bd-reply-form > .bd-cform { margin-block: var(--s2) var(--s3); }
 .bd-cform { margin-top: var(--s5); }
 /* the fields and 등록 in one grid: 닉네임 and 비밀번호, then the comment and its key */
-.bd-cform-grid { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--s21) + var(--s13)); grid-template-areas: "nick pin" "body key"; gap: var(--seam); }
+.bd-cform-grid { display: grid; grid-template-columns: minmax(0, 1fr) var(--w-col-sm); grid-template-areas: "nick pin" "body key"; gap: var(--seam); }
 .bd-cform-grid.as { grid-template-areas: "body key"; }
 .bd-cform-nick { grid-area: nick; } .bd-cform-pin { grid-area: pin; } .bd-cform-body { grid-area: body; } .bd-cform-grid > .btn { grid-area: key; }
 .bd-cform-extra { display: grid; gap: var(--s2); margin-bottom: var(--s2); }

@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import ShareHere from "../components/ShareHere.jsx";
 import { Dropdown, Empty, ErrorNote, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Pager, StandTable, siteConfirm, sitePrompt } from "../components/index.js";
-import { BackLink, Bar, Chips, Counter, Mon, Row, SectionHead, TabsLine, useArrival } from "../components/common/Board.jsx";
+import { BackLink, Bar, Chips, Counter, Mon, Row, SectionHead, TabsLine, TypeMark, useArrival } from "../components/common/Board.jsx";
 import TeamSheet, { rosterSheet, useTeamDisplay } from "../components/common/TeamSheet.jsx";
 import { buildRecordsSnapshot, displayRecordMeta, displayTeamName, myMatchRecord } from "../services/recordsAnalytics.js";
 import { formatDate } from "../services/dateFormat.js";
+import { replaceQueryParams, useQueryTab } from "../components/common/useQueryState.js";
+import { uid } from "../services/textId.js";
 import { buildNormalizedRecordsProjection } from "../services/normalizedRecordsProjection.js";
 import { ALIGNMENTS, STAT_KEYS, STAT_LABELS, TYPE_KO, abilityName, dexRecord, itemName, moveName, natureName, spriteUrl } from "../services/teamBuilderCore.js";
 import { loadRecordsPokemonDirectory } from "../services/recordsPokemon.js";
@@ -75,7 +77,7 @@ function useBattleUsage(dex) {
   return ids.map(id => usage.get(id)).find(Boolean) || null;
 }
 
-const uid = () => Math.random().toString(36).slice(2, 9);
+/* uid imported from ../services/textId.js */
 
 const placementLabel = (p, team = false) => {
   if (p === "win") return team ? t("팀 우승") : t("우승");
@@ -144,17 +146,7 @@ function PartySheet({ open, onClose, onTrainer }) {
 // The Pokémon directory comes from files that only change with a deploy, so one load serves the visit.
 let directorySeen = null;
 export default function RecordsPage({ data, admin, setModal, save, go }) {
-  const [tab, setTabState] = useState(() => {
-    const asked = new URLSearchParams(window.location.search).get("tab");
-    return RECORD_TABS.some(([key]) => key === asked) ? asked : "trainer";
-  });
-  // 어느 탭인지 주소에 남는다: 새로고침과 공유가 같은 탭으로 돌아온다.
-  const setTab = (next) => {
-    setTabState(next);
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", next);
-    window.history.replaceState(window.history.state, "", url);
-  };
+  const [tab, setTab, setTabState] = useQueryTab("tab", RECORD_TABS.map(([key]) => key), "trainer");
   // 파티 시트도 페이지 하나가 연다. 대회, 트레이너, 포켓몬이 같은 시트를 쓴다.
   const [party, setParty] = useState(null);
   // 트레이너 시트는 페이지 하나가 연다. 목록, 랭킹 표, 그리고 다른 페이지에서 온 ?trainer=<이름> 링크가 같은 시트를 쓴다.
@@ -288,9 +280,7 @@ function trainerHint(profile) {
 
 /* 주소의 한 칸을 쓰거나 지운다. 지금 기록 항목을 바꿀 뿐 새 항목을 쌓지 않는다. */
 function setParam(key, value) {
-  const url = new URL(window.location.href);
-  if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
-  if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+  replaceQueryParams({ [key]: value || null });
 }
 
 /* 이름이나 키로 트레이너 기록을 찾는다. 다른 페이지의 링크는 이름만 알고 있다. */
@@ -1016,7 +1006,7 @@ function BarRow({ name, tag, note, share, value, top = false, keyed = false, onC
     </Box>
   );
 }
-const typeTag = (type) => type ? <span className={`tb-type type-${type.toLowerCase()}`} title={TYPE_KO[type] || type}>{TYPE_KO[type] || type}</span> : null;
+const typeTag = (type) => type ? <TypeMark id={type.toLowerCase()} label={TYPE_KO[type] || type} /> : null;
 /* a ranking as bars: its label, then the rows ([{ key, name, tag, note, count, rate }], most first); columns runs them down two columns */
 function BarGroup({ label, rows, total, unit = "%", columns = 1 }) {
   const lead = rows.length > 1 && rows[0].count > rows[1].count;

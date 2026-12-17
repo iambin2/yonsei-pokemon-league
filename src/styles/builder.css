@@ -19,9 +19,9 @@
 @media (min-width: 860px) { .tb-panel-head { padding-top: var(--s3); box-shadow: inset 0 var(--line) 0 var(--lit); } }
 
 .tb-team-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); }
-.tb-mon { --floor: var(--h-row); position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.272; text-align: left; }
+.tb-mon { --floor: var(--h-row); position: relative; display: block; width: 100%; aspect-ratio: auto; height: calc(var(--h-row2) + var(--h-strip)); text-align: left; }
 .tb-mon.empty { display: grid; place-items: center; color: var(--mute); }
-.tb-mon .mon { left: 0; right: 0; height: calc(100% - var(--floor) - var(--s2)); margin-inline: auto; }
+.tb-mon .mon { height: calc(100% - var(--floor) - var(--s1)); }
 .tb-mon-remove { position: absolute; top: 0; right: 0; z-index: var(--z-raised); display: grid; place-items: center; width: var(--h-control); height: var(--h-control); color: var(--dim); opacity: 0; transition: scale var(--move-press), opacity var(--move-tone); }
 /* the × is the slot's sibling (a button never holds a button), so the cell that holds both is what it hangs from */
 .tb-mon-cell { position: relative; }
@@ -34,7 +34,7 @@
 @media (max-width: 859px) {
   .tb-pool-six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--seam); margin-bottom: var(--s5); }
   .tb-pool-six > .pn { height: var(--h-row2); }
-  .tb-pool-six .mon { left: 0; right: 0; height: calc(100% - var(--floor) - var(--s1)); margin-inline: auto; }
+  .tb-pool-six .mon { height: calc(100% - var(--floor) - var(--s1)); }
   .tb-pool-slot { display: grid; place-items: center; color: var(--mute); }
 }
 
@@ -54,10 +54,7 @@
 .tb-team { display: grid; gap: var(--s3); }
 .tb-team-head { display: flex; align-items: baseline; gap: var(--s3); }
 .tb-team-state { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tb-team-count { font-variant-numeric: tabular-nums; }
-.tb-mon { aspect-ratio: auto; height: calc(var(--h-row2) + var(--h-strip)); }
-/* the Pokémon fills its slot; a slot it is in has no floor band, so the picture takes the cell */
-.tb-mon .mon { height: calc(100% - var(--floor) - var(--s1)); }
+.tb-team-count { }
 .tb-mon.unresolved .mon { opacity: var(--opacity-disabled); }
 @media (min-width: 860px) { .tb-mon { height: calc(var(--h-counter) + var(--s13)); } }
 .tb-team-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
@@ -73,14 +70,14 @@
 /* nothing chosen: the editor's own board switched off (OffEditor), every value muted so the head is the one lit line */
 .tb-editor-off { display: grid; gap: var(--s3); }
 .tb-editor-off .cell > span:not(.cell-label), .tb-editor-off .tb-stat-key, .tb-editor-off .tb-off-num, .tb-editor-off .tb-subhead > b { color: var(--mute); }
-.tb-off-num { text-align: right; font-variant-numeric: tabular-nums; }
+.tb-off-num { text-align: right; }
 .tb-editor-head { display: grid; gap: var(--s1); }
 .tb-editor-head h2 { margin: 0; }
 .tb-editor-head .tb-types { margin-top: var(--s1); }
 .tb-editor .tb-field-meta { margin-top: 0; }
 .tb-editor-section { display: grid; gap: var(--s3); margin-top: var(--s5); }
 .tb-subhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
-.tb-subhead > b { font-variant-numeric: tabular-nums; }
+.tb-subhead > b { }
 .tb-locked-item { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); color: var(--dim); font-size: var(--t15); line-height: var(--l15); font-weight: 600; }
 .tb-move-cell { padding-block: var(--s2); }
 .tb-move-meta:empty { display: none; }
@@ -95,7 +92,7 @@
 /* a slider a finger takes keeps a finger's 44 on a phone, as the calculator's does */
 @media (max-width: 859px) { .tb-stat-row { min-height: var(--h-control); } .tb-stat-row .bar > input[type="range"] { height: var(--h-control); } }
 .tb-stat-key { color: var(--dim); white-space: nowrap; }
-.tb-stat-number { min-height: var(--h-strip); padding: 0; background: none; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.tb-stat-number { min-height: var(--h-strip); padding: 0; background: none; text-align: right; font-weight: 700; -moz-appearance: textfield; }
 .tb-stat-number::-webkit-inner-spin-button, .tb-stat-number::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 /* a typed figure in focus draws only its line under it: the ring as well stood over the digits (2026-11-23, the owner: "밑줄과 네모가
    동시에 활성화되어 입력하는 내용이 안 보이는", "밑줄만 활성화되도록") */
@@ -104,7 +101,7 @@
 /* 최종 is said once, over its column at the head's end; the points' total stands beside its label */
 .tb-stat-head > b { margin-right: auto; }
 @media (max-width: 639px) { .tb-final-head { display: none; } .tb-stat-head > b { margin-right: 0; } }
-.tb-final-stat b { color: var(--lit); font-variant-numeric: tabular-nums; }
+.tb-final-stat b { color: var(--lit); }
 @media (max-width: 639px) { .tb-stat-row { grid-template-columns: var(--s8) minmax(0, 1fr) var(--h-control); } .tb-final-stat { display: none; } }
 
 /* the dock: save, the main action, and posting, golden split */
@@ -114,7 +111,6 @@
 .tb-library-top { grid-template-columns: 1.618fr 1fr; }
 .tb-library-text { grid-template-columns: 1fr 1fr; margin-top: var(--seam); }
 .tb-library-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--seam); margin-top: var(--s5); }
-.tb-library-save .cell { --field-bg: transparent; }
 .tb-team-name { min-height: 0; padding: 0; background: none; font-weight: 600; }
 .tb-team-name:focus-visible { box-shadow: none; }
 .tb-library-save .cell:has(input:focus-visible) { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
@@ -131,7 +127,7 @@
 .tb-saved-mark { display: inline-flex; align-items: center; gap: var(--s2); flex: none; }
 .tb-saved-six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--seam); margin-top: var(--s2); }
 .tb-saved-six > span { aspect-ratio: 1; overflow: hidden; }
-.tb-saved-six .mon { left: 0; right: 0; height: calc(100% - var(--floor)); margin-inline: auto; }
+.tb-saved-six .mon { height: calc(100% - var(--floor)); }
 .tb-saved-actions { display: flex; justify-content: flex-end; gap: var(--s5); padding: 0 var(--pad) var(--s2); }
 @media (hover: hover) { .tb-saved.pn:hover { background: var(--tint); } }
 .tb-library-empty { margin-top: var(--s5); }
@@ -190,7 +186,7 @@
 @media (min-width: 860px) { .tb-mx-table thead th:first-child { width: var(--s21); } }
 .tb-mx-table td {
   height: var(--h-strip); padding: 0; color: var(--lit); text-align: center;
-  font-size: var(--t12); line-height: var(--l12); font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: var(--t12); line-height: var(--l12); font-weight: 700;
   transition: color var(--move-tone);
 }
 .tb-mx-table td.lo { color: var(--dim); font-weight: 600; }
@@ -200,7 +196,7 @@
 .tb-mx-table :is(th.tb-mx-corner, th.tb-mx-total) { vertical-align: middle; color: var(--dim); }
 .tb-mx-table th.tb-mx-total { text-align: center; }
 .tb-mx-mon { display: block; height: var(--h-control); }
-.tb-mx-mon .mon { left: 0; right: 0; height: calc(100% - var(--floor)); margin-inline: auto; }
+.tb-mx-mon .mon { height: calc(100% - var(--floor)); }
 /* a phone shows one board under the choice; desktop both side by side, their titles over them */
 @media (max-width: 859px) {
   .tb-mx-side:not(.on) { display: none; }

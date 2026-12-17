@@ -3,9 +3,10 @@
    이 세션은 계정의 트레이너 이름 정하기, 계정으로 하는 신청, 자기 계정 읽기, 연승 도전의 시작과 순위의 내 줄에만 쓰고, 사이트의 다른 읽기와 쓰기는 지금처럼
    익명으로 한다(구글로 들어온 authenticated 역할은 방문자 쓰기 정책을 통과하지 못한다). */
 
-import { setAccountToken, supa } from "../storage.js";
+import { callFunction, setAccountToken, supa } from "../storage.js";
 import { t } from "../i18n/t.js";
 import { buildGoogleOidcUrl, parseOidcCallback, randomToken, safeReturnUrl, sha256Hex } from "./googleOidc.js";
+import { readStorageJson, removeStorageKey, writeStorageJson } from "./localJson.js";
 
 const URL_BASE = String(import.meta.env?.VITE_SUPABASE_URL || "").replace(/\/?$/, "/");
 const KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY || "";
@@ -23,11 +24,11 @@ export const accountsEnabled = enabled;
 // sign-in and sign-out are announced on window so the top bar, the form and the trainer sheet agree without a store
 export const VISITOR_EVENT = "ypl-visitor";
 const announce = () => { if (typeof window !== "undefined") window.dispatchEvent(new Event(VISITOR_EVENT)); };
-const read = key => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
-const write = (key, value) => { try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); } catch { /* the next sign-in asks again */ } };
+const read = key => readStorageJson(key, null);
+const write = (key, value) => (value == null ? removeStorageKey(key) : writeStorageJson(key, value));
 
-const readSession = key => { try { return JSON.parse(sessionStorage.getItem(key) || "null"); } catch { return null; } };
-const writeSession = (key, value) => { try { value == null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* fall back to Supabase OAuth */ } };
+const readSession = key => readStorageJson(key, null, globalThis.sessionStorage);
+const writeSession = (key, value) => (value == null ? removeStorageKey(key, globalThis.sessionStorage) : writeStorageJson(key, value, globalThis.sessionStorage));
 
 // called once as the app starts: a return from Google leaves its tokens after # in the address.
 // returns a Promise only when exchanging a direct Google OIDC id_token with Supabase; null otherwise.
@@ -228,14 +229,7 @@ async function asStreak(body, cupId = null) {
   const bearer = await token();
   if (!bearer && !cupId) throw Object.assign(new Error(t("로그인이 만료되었습니다. 다시 로그인해 주세요.")), { signedOut: true });
   const payload = cupId ? { ...body, cupId, guestToken: cupGuestToken() } : body;
-  const response = await fetch(`${URL_BASE}functions/v1/battle`, {
-    method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${bearer || KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  }).catch(() => null);
-  if (!response) throw Object.assign(new Error(t("연결이 끊겼습니다. 연결을 확인하고 다시 시도해 주세요.")), { status: 0 });
-  const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(json.error || t("잠시 뒤 다시 시도해 주세요.")), { status: response.status, reason: json.reason });
-  return json;
+  return callFunction("battle", payload, { bearer: bearer || null });
 }
 /* a run begins with its draft (2026-11-11, BATTLE_STREAK.md 13장): { run, draft }, the candidates of each tier. daily: 오늘의 탑 */
 export const startStreakRun = (daily = false, cupId = null) => asStreak({ action: "streak", draft: true, daily }, cupId);
@@ -245,20 +239,14 @@ export const pickStreakDraft = (picks, daily = false, cupId = null) => asStreak(
    that still opens it is not taken anew and one another device took is given back */
 export const resumeStreakRun = (daily = false, have = null, token = "", cupId = null) => asStreak({ action: "streakResume", daily, have, token }, cupId);
 /* 오늘의 탑's board (streak_daily_board): today's, read as the account when signed in. Before the SQL has run it stands aside (null) */
+const standAside = error => { if (error.status === 404 || error.code === "PGRST202") return null; throw error; };
+const signedInNow = async () => visitorSignedIn() && Boolean(await token());
 export async function readDailyBoard() {
-  const signedIn = visitorSignedIn() && Boolean(await token());
-  try {
-    return await rest("rpc/streak_daily_board", { method: "POST", body: {}, auth: signedIn });
-  } catch (error) {
-    if (error.status === 404 || error.code === "PGRST202") return null;
-    throw error;
-  }
+  return rest("rpc/streak_daily_board", { method: "POST", body: {}, auth: await signedInNow() }).catch(standAside);
 }
 /* 등반전 (docs/db/tower_cups.sql, BATTLE_STREAK.md 18장): a board with a window of time and its own players, counting their ordinary
    runs. Read as the account when signed in (its own cups and its row are marked); before the SQL has run every read is null and the
    screen leaves 등반전 out. */
-const standAside = error => { if (error.status === 404 || error.code === "PGRST202") return null; throw error; };
-const signedInNow = async () => visitorSignedIn() && Boolean(await token());
 async function readCupRpc(path, body, guestBody, auth) {
   if (!hasCupGuestToken()) return rest(path, { method: "POST", body, auth }).catch(standAside);
   return rest(path, { method: "POST", body: guestBody, auth }).catch(error => {

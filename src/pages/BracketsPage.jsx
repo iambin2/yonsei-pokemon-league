@@ -41,8 +41,10 @@ import { readBracketSchedule, roundKeyOf, roundStartIso, setMatchTable, setRound
 import { VISITOR_EVENT, accountsReady, myPlayerLink, reportMatch, visitorSignedIn } from "../services/visitorAuth.js";
 import BracketWizard from "./brackets/BracketWizard.jsx";
 import BracketApply from "./brackets/BracketApply.jsx";
-
-const uid = () => Math.random().toString(36).slice(2, 9);
+import { SheetWires, computeSheetRects, useSheetGeo } from "../components/common/sheetGeometry.jsx";
+import { useDetailRoute } from "../components/common/useDetailRoute.js";
+import { useCommunityList } from "../components/common/useCommunityList.js";
+import { uid } from "../services/textId.js";
 // a bracket's status and a group row's reason as values to compare, said through t() where they are drawn
 const ONGOING="진행 중"; // i18n-keep: 비교하는 값
 const HEAD_TO_HEAD="승자승"; // i18n-keep: groupBracketCore의 reason 값
@@ -771,43 +773,15 @@ function sheetLayout(cols,strip=0,from=()=>null){
    two lines of a match are joined at the right end by a vertical, half each; the middle of that vertical is the next round's line.
    A hairline is the pixel row [y, y+1) and column [x-1, x); a lit line (the winner's, and its half of the vertical) is [y-1, y+1)
    and [x-2, x), so lit and hairline segments butt on the same edges. */
-function sheetRects(geo,layout,won,champ){
-  const rects=[];
-  const H=(x0,x1,y,lit)=>rects.push(lit?{ x:x0, y:y-1, w:x1-x0, h:2, lit }:{ x:x0, y, w:x1-x0, h:1, lit });
-  const V=(x,y0,y1,lit)=>rects.push(lit?{ x:x-2, y:y0-1, w:2, h:y1-y0+2, lit }:{ x:x-1, y:y0, w:1, h:y1-y0+1, lit });
-  layout.slots.forEach((col,c)=>{ const g=geo[c]; if(!g) return; const xr=g.x+g.w;
-    // a slot fed from elsewhere (a loser dropping in) has no road in: its line starts 12 in, where its name does, so it never touches
-    // the join of the column before and reads as joined to a match it did not come from
-    const x0=fed=>c&&!fed?g.x+BK_INSET:g.x;
-    col.forEach(({ ya, yb, ym, m, fa, fb })=>{ const wa=won(m,"a"), wb=won(m,"b");
-      H(x0(fa),xr,g.y+ya,wa); H(x0(fb),xr,g.y+yb,wb); V(xr,g.y+ya,g.y+ym,wa); V(xr,g.y+ym,g.y+yb,wb); }); });
-  const last=layout.slots.length-1, gc=geo[last+1];
-  if(champ&&gc&&layout.slots[last]?.[0]) H(gc.x,gc.x+gc.w,gc.y+layout.slots[last][0].ym,Boolean(champ.name));
-  rects.sort((a,b)=>a.lit-b.lit);
-  return rects;
-}
+const sheetRects = (geo, layout, won, champ) => computeSheetRects(geo, layout, { won, champ, inset: BK_INSET });
 /* one section of the draw sheet: its rounds as columns and, after them, the 우승 line. Every name stands on its own line; the lines
    are one drawing over the section (sheetRects), laid over the names' rows, and no line passes through a name. */
 function SheetSection({ cols, strip=0, from, card, stripOf, champ=null, n, won, className="" }){
   const layout=sheetLayout(cols.map(c=>c.ms),strip,from);
   layout.slots.forEach((col,c)=>col.forEach((s,j)=>{ s.m=cols[c].ms[j]; }));
   const ref=useRef(null);
-  const [geo,setGeo]=useState(null);
-  useLayoutEffect(()=>{
-    const tree=ref.current;
-    if(!tree) return undefined;
-    const measure=()=>{
-      const next=[...tree.querySelectorAll(":scope > .bk-col2")].map(col=>{ const body=col.querySelector(":scope > .bk-col-body");
-        return col.offsetParent&&body?{ x:col.offsetLeft, w:col.offsetWidth, y:col.offsetTop+body.offsetTop }:null; });
-      next.size={ w:tree.scrollWidth, h:tree.scrollHeight };
-      setGeo(prev=>JSON.stringify(prev)===JSON.stringify(next)&&prev?.size?.w===next.size.w&&prev?.size?.h===next.size.h?prev:next);
-    };
-    measure();
-    const watch=typeof ResizeObserver==="function"?new ResizeObserver(measure):null;
-    watch?.observe(tree);
-    return ()=>watch?.disconnect();
-  },[cols.length,strip,Boolean(champ)]);
-  const rects=geo?sheetRects(geo,layout,won,champ):[];
+  const geo=useSheetGeo(ref,[cols.length,strip,Boolean(champ)]);
+  const rects=geo?computeSheetRects(geo,layout,{won,champ,inset:BK_INSET}):[];
   const lastY=layout.slots[cols.length-1]?.[0]?.ym??BK_ROW_H;
   return <div className={"bk-tree "+className} ref={ref} style={{"--n":n}}>
     {cols.map((col,c)=>(<div className="bk-col2" key={c}>
@@ -828,9 +802,7 @@ function SheetSection({ cols, strip=0, from, card, stripOf, champ=null, n, won, 
         </div>
       </div>
     </div>}
-    {geo&&<svg className="bk-wires" width={geo.size.w} height={geo.size.h} shapeRendering="crispEdges" aria-hidden="true">
-      {rects.map((r,i)=><rect key={i} className={r.lit?"lit":"dim"} x={r.x} y={r.y} width={r.w} height={r.h}/>)}
-    </svg>}
+    <SheetWires geo={geo} rects={rects} />
   </div>;
 }
 function ElimBoard({ g, nameOf, admin, onPick, teamMode, onOpenTeam, qualifier=false, seedOf, battles=[], startable=false, eventId=null, boutsOf=()=>0, schedule=null, me=null, onSchedule=null, reportOn=false, onReported, winsOf=()=>1 }){
@@ -1497,19 +1469,16 @@ function PrivateBracketEdit({ b, onClose, onSave }){
 }
 
 function PrivateBrackets({ admin, flash, tabs }){
-  const [list,setList]=useState(()=>peekRead(PRIVATE_BRACKETS_KEY)||null);
-  const listArrived=useArrival(Boolean(list));
-  const [fresh,setFresh]=useState(false);
-  const [loadError,setLoadError]=useState("");
-  const reload=async()=>{ try{ setList(await freshRead(PRIVATE_BRACKETS_KEY,()=>readCommunity(PRIVATE_BRACKETS_KEY))); setLoadError(""); }catch(error){ setLoadError(readErrorText(error,t("사설 대진표를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요."))); }finally{ setFresh(true); } };
-  useEffect(()=>{ void reload(); },[]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { posts: list, setPosts: setList, loadError, fresh, reload } = useCommunityList(PRIVATE_BRACKETS_KEY, {
+    errorMessage: t("사설 대진표를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요."),
+  });
   const [q,setQ]=useState("");
   const [creating,setCreating]=useState(false);
-  const [openId,setOpenId]=useState(()=>new URLSearchParams(window.location.search).get("pb"));
   const [drawId,setDrawId]=useState(null);
+  const [openId,openRoute,closeRoute]=useDetailRoute({param:"pb",sharedPrefix:"pb-",extraParams:()=>({tab:"private"}),onClose:()=>setDrawId(null)});
   const [unlocked,setUnlocked]=useState(readUnlocked);
   const [busy,setBusy]=useState(false); const [editing,setEditing]=useState(false);
-  useEffect(()=>{ const onPop=()=>{ setOpenId(new URLSearchParams(window.location.search).get("pb")||null); setDrawId(null); }; popHandlers.add(onPop); return ()=>{ popHandlers.delete(onPop); }; },[]);
+  const listArrived=useArrival(Boolean(list));
   const sorted=[...(list||[])].sort((a,b)=>(a.createdAt<b.createdAt?1:-1));
   const kw=q.trim().toLowerCase();
   const shown=kw?sorted.filter(b=>[b.name,b.host,...(b.participants||[]).map(p=>p.name)].some(t=>String(t||"").toLowerCase().includes(kw))):sorted;
@@ -1518,10 +1487,8 @@ function PrivateBrackets({ admin, flash, tabs }){
   const canEdit=Boolean(open&&(admin||unlocked.has(open.id)));
   const nameOf=pid=>open?.participants?.find(p=>p.id===pid)?.name||pid;
 
-  const openBracket=(b,{draw=false}={})=>{ const url=new URL(window.location.href); url.searchParams.set("tab","private"); url.searchParams.set("pb",b.id);
-    pushHistory({...window.history.state,pb:b.id},url); setDrawId(draw?b.id:null); transition(()=>flushSync(()=>setOpenId(b.id)),{shared:"pb-"+b.id}); };
-  const closeBracket=()=>{ setDrawId(null); if(window.history.state?.pb) backWith(open?"pb-"+open.id:null);
-    else { const url=new URL(window.location.href); url.searchParams.delete("pb"); window.history.replaceState(window.history.state,"",url); transition(()=>flushSync(()=>setOpenId(null)),{shared:open?"pb-"+open.id:null,dir:"back"}); } };
+  const openBracket=(b,{draw=false}={})=>{ setDrawId(draw?b.id:null); openRoute(b.id); };
+  const closeBracket=closeRoute;
   const unlock=(id,pin)=>{ const next=new Map(unlocked); next.set(id,pin); setUnlocked(next); writeUnlocked(next); };
   const lock=id=>{ const next=new Map(unlocked); next.delete(id); setUnlocked(next); writeUnlocked(next); };
   // Read the current draw, then let the DB reject a competing save by its token.

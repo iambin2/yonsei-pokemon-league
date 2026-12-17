@@ -9,12 +9,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { ApplicationServer, importVapidKeys, PushMessageError, Urgency } from "jsr:@negrel/webpush@0.5.0";
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-};
-const reply = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+import { createResponder } from "../_shared/http.ts";
+
+const { CORS, reply } = createResponder();
 
 // 내 경기는 기다리는 동안만 쓸모가 있다. 나머지는 하루 안에 닿으면 된다.
 const TTL: Record<string, number> = { match: 900 };

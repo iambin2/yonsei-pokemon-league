@@ -2,18 +2,7 @@
 // 모든 파티는 6v6 내셔널 덱스 실전성과 원작 고증을 동시에 만족하도록 구성되며,
 // 세트별 선택 기믹에 맞춰 불필요한 메가스톤·Z크리스탈을 실전 도구로 자동 교체한다.
 import { toID } from "./battleLog.js";
-
-const mon = (species, item, ability, moves, nature, evs, teraType) => ({
-  species,
-  item,
-  ability,
-  moves,
-  nature,
-  evs,
-  level: 50,
-  dynamaxLevel: 0,
-  teraType,
-});
+import { mon } from "./worldTournamentDraft.js";
 
 // 기믹별 AI 사이드보드 조정: 해당 세트에서 쓰지 않는 메가스톤/Z크리스탈을 실전 도구로 교체한다.
 export function adaptTeamForGimmick(trainer, allowedGimmicks = ["mega", "zmove", "dynamax", "terastallize"], leadIndex = 0) {

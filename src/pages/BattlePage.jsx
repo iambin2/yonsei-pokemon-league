@@ -3,6 +3,9 @@ import { LANGS, setLang, trainerName } from "../i18n/lang.js";
 import { liveRow, sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 import { DUR, desktop, goOut, handOff, light, lineup, place, reduced, tone } from "../components/common/motion.js";
+import { useMediaQuery } from "../components/common/useMediaQuery.js";
+import { attachBattleWorker, spawnCpuWorker as cpuWorker } from "./battle/workerClient.js";
+import { replaceQueryParams } from "../components/common/useQueryState.js";
 import Button from "../components/common/Button.jsx";
 import Icon from "../components/common/Icon.jsx";
 import Fig from "../components/common/Fig.jsx";
@@ -59,15 +62,7 @@ const NAME_KEY = "ypl-battle:name";
 const HINT_KEY = "ypl-battle:hold-hint";
 // a phone (under 860): the battle takes the window and the deck stands at its foot (DESIGN.md "Battle", The play screen)
 const NARROW = "(max-width: 859px)";
-function useNarrow(query = NARROW) {
-  const [on, setOn] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const m = window.matchMedia(query), f = () => setOn(m.matches);
-    m.addEventListener("change", f);
-    return () => m.removeEventListener("change", f);
-  }, []);
-  return on;
-}
+const useNarrow = (query = NARROW) => useMediaQuery(query);
 
 export function useResources() {
   const [res, setRes] = useState(null);
@@ -339,7 +334,7 @@ function keepCpuBattle(next) { cpuHeld = next; try { localStorage.setItem(CPU_KE
 
 /* the computer's worker. The lobby's 배틀 시작 starts one before its going in plays, so the engine loads while the court goes dark and the
    team preview stands as the lamps go down, not after a blank moment; the room takes it once */
-const cpuWorker = () => new Worker(new URL("./battle/cpu.worker.js", import.meta.url), { type: "module" });
+/* cpuWorker imported from ./battle/workerClient.js */
 let earlyWorker = null;
 /* the battle it was started with, asked while the court goes dark: the room takes this answer instead of asking again, and the parties'
    pictures are taken before the team preview lights (2026-11-07, the user: the party's pictures came in a moment after the screen) */
@@ -445,45 +440,36 @@ function CpuRoom({ res, say, go, onLeave, onRestart }) {
   const [state, setState] = useState(() => (earlyWorker && earlyDone ? { row: earlyDone.row, view: earlyDone.view } : null));
   const [error, setError] = useState(null);
   const worker = useRef(null);
-  const calls = useRef(new Map());
   useEffect(() => {
     const kept = readCpuBattle();
     if (!kept?.start && !kept?.inputLog) { setError({ none: true }); return undefined; }
-    const w = earlyWorker || cpuWorker();
     const early = earlyWorker ? earlyStart : null;
-    earlyWorker = null;
-    earlyStart = null;
-    earlyDone = null;
-    worker.current = w;
-    let n = 0;
     const take = data => {
       const now = readCpuBattle() || {};
       const same = now.inputLog === data.inputLog;
       const kept = { teamId: now.teamId, level: now.level ?? now.start?.level, regulation: data.row.regulation, createdAt: data.row.created_at, endedBy: data.row.ended_by === "forfeit" ? "forfeit" : null, status: data.row.status, inputLog: data.inputLog, recorded: same && now.recorded, replayId: same ? now.replayId : undefined };
       keepCpuBattle(kept);
       setState({ row: data.row, view: data.view });
-      // an ended battle goes to the server once; a failure is tried again the next time this battle is opened
       if (kept.status === "ended" && !kept.recorded) {
         recordCpuBattle(kept.inputLog, kept.level).then(({ recorded, id }) => {
           if (recorded && readCpuBattle()?.inputLog === kept.inputLog) keepCpuBattle({ ...readCpuBattle(), recorded: true, replayId: id });
-        }, () => { /* 다음에 이 배틀을 열 때 다시 보낸다 */ });
+        }, () => {});
       }
     };
-    w.onmessage = ({ data }) => {
-      if (data.push) { take(data); return; }
-      const call = calls.current.get(data.id);
-      calls.current.delete(data.id);
-      if (!call) return;
-      if (data.ok) { take(data); call.resolve(data.view); }
-      else call.reject(Object.assign(new Error(data.error), { problems: data.problems }));
-    };
-    w.onerror = () => setError({ message: t("컴퓨터를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.") });
-    const ask = (type, args = {}) => new Promise((resolve, reject) => { const id = ++n; calls.current.set(id, { resolve, reject }); w.postMessage({ id, type, ...args }); });
-    worker.current.ask = ask;
+    const client = attachBattleWorker({
+      worker: earlyWorker,
+      onData: take,
+      onError: () => setError({ message: t("컴퓨터를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.") }),
+    });
+    earlyWorker = null;
+    earlyStart = null;
+    earlyDone = null;
+    worker.current = client;
+    const { ask } = client;
     (kept.inputLog ? ask("resume", { inputLog: kept.inputLog, regulation: kept.regulation, createdAt: kept.createdAt, endedBy: kept.endedBy, level: kept.level })
       : early ? early.then(data => { take(data); return data.view; }) : ask("start", kept.start))
       .catch(e => setError({ message: failText(e, res) }));
-    return () => { w.terminate(); worker.current = null; };
+    return () => { client.terminate(); worker.current = null; };
   }, []);
   const api = useMemo(() => ({
     choose: (_, choice) => worker.current.ask("choose", { choice }),
@@ -638,9 +624,7 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
   const [firstFoe, setFirstFoe] = useState("cpu");
   const changeTab = t => {
     setTab(t);
-    const url = new URL(window.location.href);
-    if (t !== "open") url.searchParams.set("tab", t); else url.searchParams.delete("tab");
-    window.history.replaceState(window.history.state, "", url);
+    replaceQueryParams({ tab: t !== "open" ? t : null });
   };
   const changeChallengeMode = next => {
     if (next === "tournament" && !admin) {
@@ -648,9 +632,7 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
       return;
     }
     setChallengeMode(next);
-    const url = new URL(window.location.href);
-    if (next === "tournament") url.searchParams.set("mode", "tournament"); else url.searchParams.delete("mode");
-    window.history.replaceState(window.history.state, "", url);
+    replaceQueryParams({ mode: next === "tournament" ? "tournament" : null });
   };
   const tabs = <div className="bt-tabs"><TabsLine value={tab} onChange={changeTab} label={t("배틀 화면")} options={[["open", t("배틀 열기")], ["streak", t("도전")], ["rooms", rooms?.length ? `${t("방 목록")} ${rooms.length}` : t("방 목록")], ["live", live?.length ? `${t("관전")} ${live.length}` : t("관전")], ["mine", t("기록")]]} /></div>;
   const challengeSegment = (

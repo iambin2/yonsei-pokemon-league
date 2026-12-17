@@ -2,8 +2,7 @@ import { lang } from "../i18n/lang.js";
 import { t } from "../i18n/t.js";
 import { REGULATIONS } from "../data/index.js";
 import { canonicalBaseName, localizedPokemonName, pokemonPoolForRegulation, resolveCanonicalPokemonId } from "./teamBuilderCore.js";
-
-const clean = (value) => String(value || "").trim();
+import { cleanName as clean } from "./textId.js";
 // PokeAPI spells Farfetch’d/Sirfetch’d with U+2019; Showdown names use ASCII.
 const key = (value) => clean(value).toLowerCase().replace(/’/g, "'");
 

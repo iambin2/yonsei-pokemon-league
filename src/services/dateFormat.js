@@ -56,3 +56,14 @@ export function dotDate(value, lang = siteLang()) {
   const two = n => String(n).padStart(2, "0");
   return { day: `${two(p.m)}.${two(p.d)}`, weekday: weekdayAside(known(lang), WEEKDAYS[known(lang)][new Date(p.y, p.m - 1, p.d).getDay()]), clock: p.h == null ? "" : `${two(p.h)}:${two(p.min)}` };
 }
+
+const DAY_MS = 86400000;
+/* 그날 0시까지 남은 날(D-day). 일까지 없으면 null. */
+export function daysUntil(raw, now = new Date()) {
+  const n = String(raw || "").match(/\d+/g);
+  if (!n || n.length < 3) return null;
+  const day = new Date(+n[0], +n[1] - 1, +n[2]);
+  if (Number.isNaN(day.getTime())) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((day - today) / DAY_MS);
+}

@@ -8,6 +8,9 @@ import { saveTeamSheetImage } from "../components/teamSheetImage.js";
 import { ShowcaseCompose } from "./BoardPage.jsx";
 import { STAGGER, place } from "../components/common/motion.js";
 import { dotDate, formatDate } from "../services/dateFormat.js";
+import { readSavedTeams as readStoredTeams } from "../services/battleTeams.js";
+import { useChampionsData } from "../components/common/useChampionsData.js";
+import { replaceQueryParams } from "../components/common/useQueryState.js";
 import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 import { lang } from "../i18n/lang.js";
@@ -89,28 +92,15 @@ function readInitialRuleState() {
 }
 
 function syncRuleUrl(regulationId, cupRuleId, assignedTypeId) {
-  const url = new URL(window.location.href);
-  url.searchParams.set("reg", regulationId);
-  if (cupRuleId && cupRuleId !== "none") url.searchParams.set("cup", cupRuleId);
-  else url.searchParams.delete("cup");
   const cupRule = CUP_RULES[cupRuleId] || CUP_RULES.none;
-  if (cupRule.kind === "monotype" && assignedTypeId) url.searchParams.set("type", assignedTypeId);
-  else url.searchParams.delete("type");
-  window.history.replaceState(window.history.state, "", url);
+  replaceQueryParams({
+    reg: regulationId || null,
+    cup: cupRuleId && cupRuleId !== "none" ? cupRuleId : null,
+    type: cupRule.kind === "monotype" && assignedTypeId ? assignedTypeId : null,
+  });
 }
 
-function readSavedTeams() {
-  try {
-    const raw = localStorage.getItem(TEAM_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map(normalizeSavedTeam).filter(Boolean).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
-  } catch (error) {
-    console.warn("[YPL] 저장된 팀을 읽지 못했습니다.", error); // i18n-keep: a developer's console line
-    return null;
-  }
-}
+const readSavedTeams = () => readStoredTeams({ includeEmpty: true, onError: "null" });
 
 function writeSavedTeams(teams) {
   try {
@@ -166,10 +156,13 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
   const [sortReversed, setSortReversed] = useState(false);
   const [moveTypeFilter, setMoveTypeFilter] = useState("");
   const [moveCategoryFilter, setMoveCategoryFilter] = useState("");
-  const [detailData, setDetailData] = useState(null);
-  const [detailStatus, setDetailStatus] = useState("loading");
-  const [koreanNames, setKoreanNames] = useState(new Map());
-  const [localizationStatus, setLocalizationStatus] = useState("loading");
+  const { detailData, detailStatus, koreanNames, localizationStatus, language } = useChampionsData({
+    onLoad: data => setTeam(current => current.map(member => {
+      if (member.ability) return member;
+      const abilities = abilitiesFor(data, member.pokemon);
+      return abilities.length ? { ...member, ability: abilities[0] } : member;
+    })),
+  });
   const [savedTeams, setSavedTeams] = useState([]);
   const [activeSavedTeamId, setActiveSavedTeamId] = useState(null);
   const [dirty, setDirty] = useState(false);
@@ -374,39 +367,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
     }));
   }, [detailData, regulation]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setDetailStatus("loading");
-    championsData.load().then(data => {
-      if (cancelled) return;
-      setDetailData(data);
-      setDetailStatus("ready");
-      setTeam(current => current.map(member => {
-        if (member.ability) return member;
-        const abilities = abilitiesFor(data, member.pokemon);
-        return abilities.length ? { ...member, ability: abilities[0] } : member;
-      }));
-    }).catch(error => {
-      console.error("Champions detail data unavailable:", error);
-      if (!cancelled) setDetailStatus("error");
-    });
-    return () => { cancelled = true; };
-  }, []);
-
-  // the species names in the reader's language, again when it changes
-  const language = useLang();
-  useEffect(() => {
-    let cancelled = false;
-    championsData.loadSpeciesNames(language).then(names => {
-      if (cancelled) return;
-      setKoreanNames(names.koreanByEnglish);
-      setLocalizationStatus("ready");
-    }).catch(error => {
-      console.warn("Korean species names unavailable:", error);
-      if (!cancelled) setLocalizationStatus("error");
-    });
-    return () => { cancelled = true; };
-  }, [language]);
+  
 
   const makeDraftSnapshot = useCallback(() => ({
     schemaVersion: DRAFT_SCHEMA_VERSION,

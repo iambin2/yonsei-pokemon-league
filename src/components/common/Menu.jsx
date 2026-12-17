@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./Icon.jsx";
 import Modal, { useExitAnimation } from "./Modal.jsx";
-import { DUR, EASE_IN, EASE_OUT, desktop, reduced } from "./motion.js";
+import { DUR, EASE_OUT, desktop, fadeExit, reduced } from "./motion.js";
+import { portalHost, stepFocus, useDismissLayer } from "./useFloatingLayer.js";
 
 /* Menu rows: icon, label, a check on the current one. href rows open outside the site.
    Up and down arrows move focus between rows (wrapping, skipping disabled ones); Enter is the row's own click. */
@@ -15,11 +16,8 @@ export function MenuItems({ items, onPick, role = "menu" }) {
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       const menu = ref.current;
       if (!menu || !(menu.closest(".sheet, .popover") || menu).contains(document.activeElement)) return;
-      const rows = [...menu.querySelectorAll(".mi:not(:disabled)")];
-      if (!rows.length) return;
       event.preventDefault();
-      const i = rows.indexOf(document.activeElement), d = event.key === "ArrowDown" ? 1 : -1;
-      rows[i < 0 ? (d > 0 ? 0 : rows.length - 1) : (i + d + rows.length) % rows.length].focus();
+      stepFocus(menu, ".mi:not(:disabled)", event.key === "ArrowDown" ? 1 : -1);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -55,9 +53,8 @@ export default function Menu({ anchor, title, items, onClose, role }) {
 
 export function Popover({ anchor, onClose, children }) {
   const ref = useRef(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useExitAnimation(ref, { exit: node => [node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.tone, easing: EASE_IN, fill: "forwards" })] });
+  useExitAnimation(ref, { exit: fadeExit });
+  useDismissLayer(Boolean(anchor), [ref, anchor], onClose, { onResize: true, restoreFocusRef: anchor });
   useLayoutEffect(() => {
     const pop = ref.current, trigger = anchor?.current || anchor;
     if (!pop || !trigger) return undefined;
@@ -66,15 +63,8 @@ export function Popover({ anchor, onClose, children }) {
     Object.assign(pop.style, { left: left + "px", top: r.bottom + 8 + "px", transformOrigin: `${r.left + r.width / 2 - left}px -8px` });
     if (!reduced()) pop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.tone, easing: EASE_OUT });
     pop.querySelector(".mi")?.focus({ preventScroll: true });
-    const outside = e => { if (!pop.contains(e.target) && !trigger.contains(e.target)) closeRef.current?.(); };
-    const key = e => { if (e.key === "Escape") { closeRef.current?.(); trigger.focus?.({ preventScroll: true }); } };
-    const resize = () => closeRef.current?.();
-    document.addEventListener("pointerdown", outside);
-    window.addEventListener("keydown", key);
-    window.addEventListener("resize", resize);
-    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("keydown", key); window.removeEventListener("resize", resize); };
   }, [anchor]);
   const node = <div className="popover plate" ref={ref}>{children}</div>;
-  const host = typeof document !== "undefined" ? (document.querySelector(".ypl") || document.body) : null;
+  const host = portalHost();
   return host ? createPortal(node, host) : node;
 }

@@ -8,7 +8,8 @@ import { isNewNotice, markNoticeSeen } from "../components/common/seenNotices.js
 import { NoticeLead, NoticeRow } from "../components/common/NoticeRows.jsx";
 import { Dropdown, Empty, ErrorNote, FoldOut, Icon, ListSearch, Loader, Modal, Pager, Prose, siteAlert, siteConfirm, transition } from "../components/index.js";
 import { backWith, popHandlers, pushHistory } from "../components/layout/history.js";
-import { dotDate, formatDate } from "../services/dateFormat.js";
+import { daysUntil, dotDate, formatDate } from "../services/dateFormat.js";
+import { downloadText } from "../services/recordsExport.js";
 import { applicationsClosed, partyDeadlines } from "../services/announcementTimes.js";
 import { calendarFile, calendarFileOf, noticeDays } from "../services/calendarFile.js";
 import { shareLink } from "../services/communityStore.js";
@@ -16,6 +17,8 @@ import { GoogleMark } from "../components/layout/SiteHeader.jsx";
 import { VISITOR_EVENT, accountsReady, myPlayerLink, requestPlayerLink, signInWithGoogle, signOutVisitor, takePendingForm, visitorSignedIn } from "../services/visitorAuth.js";
 import { builderRouteSearch, editEventApplication, findApplicantNameRecord, listEventApplications, openEventApplication, playerNameKey, tidyApplicantName, listEventRegistrationSubmissionStatuses, loadPrivateAnswers, resetSubmissionPin, deleteEventRegistration, resolveChampionshipSubmissionEvents } from "../services/index.js";
 import { useItemTitle } from "../components/layout/title.js";
+import { useSearchPagination } from "../components/common/useSearchPagination.js";
+import { useDetailRoute } from "../components/common/useDetailRoute.js";
 import { lang } from "../i18n/lang.js";
 import { sep, t } from "../i18n/t.js";
 
@@ -29,14 +32,7 @@ const fmtDT=iso=>formatDate(iso,{time:true});
 const rowDT=iso=>{ const d=dotDate(iso); return d?`${d.day} ${d.weekday}${d.clock?" "+d.clock:""}`:fmtDT(iso); };
 
 const PAGE_SIZE=8;
-const DAY_MS=86400000;
-/* 그날 0시까지 남은 날. 일까지 없으면 null. */
-function daysTo(raw, now=new Date()){
-  const n=String(raw||"").match(/\d+/g);
-  if(!n||n.length<3) return null;
-  const day=new Date(+n[0],+n[1]-1,+n[2]);
-  return Number.isNaN(day.getTime())?null:Math.round((day-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/DAY_MS);
-}
+const daysTo = daysUntil;
 const BATTLE={singles:()=>t("싱글 배틀"),doubles:()=>t("더블 배틀")};
 
 /* 대회 공지의 판과 표(DESIGN.md "Notices"): 공지의 대회 정보(eventDraft)만 읽는다. */
@@ -72,14 +68,12 @@ function Count({ label, value, unit, live=false }){
 /* 공지: 목록에서 제목을 누르면 본문 화면으로 넘어간다. 신청은 공지 위에 서는 한 장이고, 파티 제출은 팀 빌더로 간다.
    연 공지는 주소(?notice=)와 기록 한 칸에 남는다. */
 export default function NewsPage({ data, siteFailed = false, admin, setModal, save, submitForm, refresh, go, flash }) {
-  const [q,setQ]=useState(""); const [page,setPage]=useState(1);
   const [fill,setFill]=useState(null); const [editing,setEditing]=useState(false); const [respId,setRespId]=useState(null);
   const [eventResponses,setEventResponses]=useState({});
   const [championshipSubmissionEvents,setChampionshipSubmissionEvents]=useState({});
   const [seen,setSeen]=useState({});
   // ?notice=<id>로 들어오면(공유한 링크) 그 공지를 바로 연다. 닫으면 주소에서도 지운다.
-  const [article,setArticle]=useState(()=>new URLSearchParams(window.location.search).get("notice"));
-  const listScroll=useRef(0);
+  const [article,openArticle,closeArticle]=useDetailRoute({param:"notice",sharedPrefix:"n-"});
   const refreshEventApplications=useCallback(async announcement=>{
     if(!announcement?.form?.eventId) return false;
     try{
@@ -126,21 +120,10 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     })).then(rows=>{if(!cancelled)setChampionshipSubmissionEvents(Object.fromEntries(rows));});
     return ()=>{cancelled=true;};
   },[data.announcements]);
-  // 공지를 여는 것은 기록 한 칸: 폰의 뒤로 가기가 목록으로 돌아오고, 공지 탭을 다시 누르면 목록이 된다
-  useEffect(()=>{ const onPop=()=>setArticle(new URLSearchParams(window.location.search).get("notice")||null); popHandlers.add(onPop); return ()=>{ popHandlers.delete(onPop); }; },[]);
   useEffect(()=>{ markNoticeSeen(article); },[article]);
-  const openArticle=id=>{ listScroll.current=window.scrollY; const url=new URL(window.location.href); url.searchParams.set("notice",id);
-    pushHistory({...window.history.state,notice:id},url); transition(()=>flushSync(()=>setArticle(id)),{shared:"n-"+id}); };
-  const closeArticle=()=>{ const id=article; if(window.history.state?.notice) return backWith("n-"+id);
-    const url=new URL(window.location.href); if(url.searchParams.has("notice")){ url.searchParams.delete("notice"); window.history.replaceState(window.history.state,"",url); } transition(()=>flushSync(()=>setArticle(null)),{shared:"n-"+id,dir:"back",scrollY:listScroll.current}); };
   const href=(u)=>/^https?:\/\//.test(u)?u:"https://"+u;
   const all=[...data.announcements].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(a.date<b.date?1:-1));
-  const kw=q.trim().toLowerCase();
-  const list=kw?all.filter(a=>[a.title,a.body,a.date].some(t=>String(t||"").toLowerCase().includes(kw))):all;
-  const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
-  const cur=Math.min(page,pages);
-  const shown=list.slice((cur-1)*PAGE_SIZE,cur*PAGE_SIZE);
-  useEffect(()=>{setPage(1);},[q]);
+  const {q,setQ,kw,page:cur,pages,setPage,filtered:list,shown}=useSearchPagination(all,(a,kw)=>[a.title,a.body,a.date].some(t=>String(t||"").toLowerCase().includes(kw)),PAGE_SIZE);
   const respAnn=respId?data.announcements.find(a=>a.id===respId):null;
   const resetPin=async(row)=>{
     if(!(await siteConfirm({title:"제출 비밀번호 초기화",body:`${row.registrationName}의 제출 비밀번호를 지웁니다. 다음 제출 때 새로 정하며, 제출한 파티는 그대로 남습니다.`,confirmLabel:"초기화"})))return; // i18n-keep: 관리자만 봄
@@ -214,9 +197,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     const addToCalendar=()=>{
       const text=calendarFile({id:a.id,title:a.form?.eventDraft?.name||a.title,days,url:`${window.location.origin}/?view=news&notice=${encodeURIComponent(a.id)}`});
       if(!text) return;
-      const url=URL.createObjectURL(new Blob([text],{type:"text/calendar;charset=utf-8"}));
-      const link=document.createElement("a"); link.href=url; link.download=`${String(a.form?.eventDraft?.name||a.title||"YPL").replace(/[\\/:*?"<>|]/g,"_")}.ics`;
-      document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+      downloadText(`${String(a.form?.eventDraft?.name||a.title||"YPL").replace(/[\\/:*?"<>|]/g,"_")}.ics`,text,"text/calendar;charset=utf-8");
     };
     // 한 단 (2026-11-24, 운영자: 반반 나눈 오른쪽 고정 칸이 답답하다). 데스크톱은 제목, 사실, 행동 한 줄, 본문, 다른 공지 순.
     return (<section className="nw nw-art">
@@ -278,8 +259,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
   const allToCalendar=()=>{
     const ics=calendarFileOf(upcoming.map(({a:x})=>({id:x.id,title:x.form?.eventDraft?.name||x.title,days:noticeDays(x).filter(d=>d.day),url:`${window.location.origin}/?view=news&notice=${encodeURIComponent(x.id)}`})));
     if(!ics) return;
-    const url=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"}));
-    const link=document.createElement("a"); link.href=url; link.download=`${t("YPL 대회 일정")}.ics`; document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+    downloadText(`${t("YPL 대회 일정")}.ics`,ics,"text/calendar;charset=utf-8");
   };
 
   return (<section className="nw">
@@ -602,7 +582,7 @@ function FormResponsesModal({ ann, onClose, onDeleteResp, onDeleteRegistration, 
       {subs&&<><Counter label="파티 제출" value={sentCount}/><Counter label="미제출" value={resp.length-sentCount}/></>}</div> {/* // i18n-keep: 관리자만 봄 */}
     {unified&&<p className="t12 reg dim">마스터 {resp.filter(row=>row.division==="master").length}명, 루키 {resp.filter(row=>row.division==="rookie").length}명</p>} {/* // i18n-keep: 관리자만 봄 */}
     {resp.length>0&&<div className="stack fr-bar">
-      <label className="pn search-in"><Icon n="search" size={20}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="이름 검색" aria-label="이름 검색"/></label> {/* // i18n-keep: 관리자만 봄 */}
+      <ListSearch q={q} setQ={setQ} placeholder="이름 검색" inputProps={{ "aria-label": "이름 검색" }} /> {/* // i18n-keep: 관리자만 봄 */}
       <button type="button" className="pn fr-csv" onClick={csv}><Icon n="download" size={16}/>CSV</button>
     </div>}
     {resp.length>0&&subs&&<div className="fr-chips"><Chips value={filter} onChange={setFilter} label="제출 여부" options={[["all",`전체 ${resp.length}`],["sent",`파티 제출 ${sentCount}`],["unsent",`미제출 ${resp.length-sentCount}`]]}/></div>} {/* // i18n-keep: 관리자만 봄 */}

@@ -1,5 +1,6 @@
 import { lang } from "../i18n/lang.js";
 import MANIFEST from "../data/regulations.json" with { type: "json" };
+import { speciesNameKey, toID } from "./textId.js";
 
 const MB_ONLY_ITEM_IDS = new Set(MANIFEST.regulations["m-b"]?.addedItems || []);
 const MC_ONLY_ITEM_IDS = new Set(MANIFEST.regulations["m-c"]?.addedItems || []);
@@ -28,9 +29,7 @@ try {
   // No storage, nothing to clean.
 }
 
-function toID(text) {
-  return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-}
+/* toID exported at bottom of file */
 
 function topLevelEntries(source) {
   const lines = source.replace(/\r/g, '').split('\n');
@@ -212,8 +211,7 @@ function applyItemOverrides(base, source) {
   return base;
 }
 
-// PokeAPI spells Farfetch’d/Sirfetch’d with U+2019; Showdown names use ASCII.
-const speciesNameKey = name => String(name || '').trim().toLowerCase().replace(/’/g, "'");
+// PokeAPI spells Farfetch’d/Sirfetch’d with U+2019; Showdown names use ASCII (speciesNameKey in textId.js).
 
 // PokeAPI pokemon_species_names.csv: species id, language id (3 Korean, 9 English), name.
 function parseSpeciesNames(csv) {

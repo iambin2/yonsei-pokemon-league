@@ -14,6 +14,9 @@
  */
 
 import { GROUP_TOPOLOGY, groupFixtureKeys, groupStandingState, validateGroupConfig } from "./groupBracketCore.js";
+import { BYE, resolveSlot } from "./bracketGraph.js";
+import { asArray, shuffle } from "./textId.js";
+export { shuffle };
 
 export const SINGLE_BRACKET_PROJECTION_VERSION = 1;
 export const SINGLE_BRACKET_MATCH_SOURCE_NODE_KEY = "single:r{round}:m{match}";
@@ -70,14 +73,10 @@ export const SINGLE_BRACKET_PROJECTION_CONTRACT = Object.freeze({
   nodeKeyPattern: SINGLE_BRACKET_MATCH_SOURCE_NODE_KEY,
 });
 
-const BYE = "\u2205BYE";
+/* BYE imported from ./bracketGraph.js */
 
 function fail(message) {
   throw new Error(`대진을 계산하지 못했습니다. ${message}`); // i18n-keep: 무결성 진단, 운영진이 고침
-}
-
-function asArray(value) {
-  return Array.isArray(value) ? value : [];
 }
 
 function requireText(value, label) {
@@ -95,16 +94,7 @@ function nextPowerOfTwo(value) {
   return result;
 }
 
-// Fisher-Yates. sort(() => Math.random() - 0.5) is not a fair draw: the first registrant
-// lands in slot 1 about twice as often as the others.
-export function shuffle(list, random = Math.random) {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
+/* Fisher-Yates shuffle re-exported from ./textId.js */
 
 /* The first round as pairs of participant keys, a BYE as null in the second place: the keys shuffled, the BYEs on
    random matches, one a match at most. The admin sees this plan and may swap players before the bracket is made
@@ -323,13 +313,7 @@ function normalizeMatches(eventId, generatedNodeKeys, matches, entryIds, topolog
 function graphWinnerState(graph) {
   const winnerByNodeKey = new Map();
   const loserByNodeKey = new Map();
-  const slotValue = slot => {
-    if (!slot) return null;
-    if (slot.bye) return BYE;
-    if (slot.pid) return slot.pid;
-    if (slot.win) return winnerByNodeKey.get(slot.win) ?? null;
-    return null;
-  };
+  const slotValue = slot => resolveSlot(slot, winnerByNodeKey, loserByNodeKey);
 
   for (const round of graph.rounds) {
     for (const match of round) {
@@ -411,13 +395,7 @@ function buildGraph(entries, matchByNodeKey, firstRoundSlots) {
 
   const graph = { kind: "single", rounds, size, byes: byeCount };
   const winnerByNodeKey = new Map();
-  const slotValue = slot => {
-    if (!slot) return null;
-    if (slot.bye) return BYE;
-    if (slot.pid) return slot.pid;
-    if (slot.win) return winnerByNodeKey.get(slot.win) ?? null;
-    return null;
-  };
+  const slotValue = slot => resolveSlot(slot, winnerByNodeKey);
 
   // Overlay Match facts in topology order so a winner immediately becomes the
   // resolved participant of its downstream projection node.
@@ -593,14 +571,7 @@ function applyPersistedGraphMatches(graph, matchByNodeKey, entryIds, { resetActi
   const winnerByNodeKey = new Map();
   const loserByNodeKey = new Map();
   const entryIdSet = new Set(entryIds);
-  const slotValue = slot => {
-    if (!slot) return null;
-    if (slot.bye) return BYE;
-    if (slot.pid) return slot.pid;
-    if (slot.win) return winnerByNodeKey.get(slot.win) ?? null;
-    if (slot.lose) return loserByNodeKey.get(slot.lose) ?? null;
-    return null;
-  };
+  const slotValue = slot => resolveSlot(slot, winnerByNodeKey, loserByNodeKey);
 
   for (const match of graphMatchOrder(graph)) {
     const entryA = slotValue(match.a);

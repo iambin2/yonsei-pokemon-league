@@ -2,7 +2,7 @@
 // - 시야 분리(Fog of War): |split| 비공개 줄을 무시하고 공개 정보(p1 시점)만 수집한다.
 // - 강제 교체(drag 등)가 일어나도 active[0]가 아니라 프로토콜에 명시된 ident 기준으로 기록한다.
 // - [from] item:, [from] ability:, [of] 귀속과 일루전(|replace|) 해제를 정확히 처리한다.
-import { parseIdent, toID } from "./battleLog.js";
+import { parseDetails, parseEffect, parseIdent, splitLine, toID } from "./battleLog.js";
 
 export function createScoutingReport() {
   return {
@@ -36,27 +36,7 @@ function pushUnique(arr, val) {
   if (!arr.includes(val)) arr.push(val);
 }
 
-function parseDetailsSpecies(details = "") {
-  return String(details).split(", ")[0].trim();
-}
-
-function splitProtocolLine(line) {
-  const parts = String(line).split("|").slice(1);
-  const args = [];
-  const kw = {};
-  for (const part of parts) {
-    const m = /^\[(\w+)\]\s?(.*)$/.exec(part);
-    if (m && args.length) kw[m[1]] = m[2] || true;
-    else args.push(part);
-  }
-  return { cmd: args[0] || "", args: args.slice(1), kw };
-}
-
-function parseEffect(raw = "") {
-  const m = /^(move|ability|item):\s*(.*)$/.exec(String(raw || ""));
-  if (!m) return { kind: "", name: String(raw || "") };
-  return { kind: m[1], name: m[2].trim() };
-}
+const parseDetailsSpecies = (details = "") => parseDetails(details).species.trim();
 
 export function ingestScoutingLog(prevReport, logText, foeSide = "p2") {
   const report = cloneReport(prevReport);
@@ -105,7 +85,7 @@ export function ingestScoutingLog(prevReport, logText, foeSide = "p2") {
       continue;
     }
     if (!rawLine.startsWith("|")) continue;
-    const { cmd, args, kw } = splitProtocolLine(rawLine);
+    const { cmd, args, kw } = splitLine(rawLine);
 
     if (cmd === "poke" && args[0] === foeSide) {
       ensureMon(parseDetailsSpecies(args[1]));

@@ -5,7 +5,8 @@ import { THEMES } from "./themes.js";
 import { LANGS, setLang } from "../../i18n/lang.js";
 import { useLang } from "../../i18n/useLang.js";
 import { t } from "../../i18n/t.js";
-import { VISITOR_EVENT, accountsEnabled, accountsReady, myPlayerLink, visitorSignedIn } from "../../services/visitorAuth.js";
+import { accountsEnabled, visitorSignedIn } from "../../services/visitorAuth.js";
+import { useAccount } from "../common/useMe.js";
 import { useSlideLine } from "../common/Board.jsx";
 import { TABS, WIDE_TABS, current, tabOf, useWideNav } from "./Navigation.jsx";
 import { follow } from "../common/Board.jsx";
@@ -54,20 +55,8 @@ export const GoogleMark = () => <svg className="g-mark" viewBox="0 0 48 48" widt
    튕기지 않고 기록의 트레이너 목록에서 내 이름을 찾는 화면(?me=1)으로 간다. 로그인 뒤는 계정의 트레이너 이름, 아직 없으면 "내 기록",
    누르면 그 이름의 기록 시트(로그아웃도 거기 있다). Supabase가 없는 개발 서버에는 서지 않는다. */
 function AccountButton({ onNavigate }) {
-  const [signed, setSigned] = useState(visitorSignedIn);
-  const [link, setLink] = useState(null);
-  useEffect(() => {
-    let on = true;
-    const sync = () => {
-      const now = visitorSignedIn();
-      setSigned(now);
-      if (!now) { setLink(null); return; }
-      accountsReady().then(ok => (ok ? myPlayerLink() : null)).then(row => { if (on) setLink(row); }, () => {});
-    };
-    sync();
-    window.addEventListener(VISITOR_EVENT, sync);
-    return () => { on = false; window.removeEventListener(VISITOR_EVENT, sync); };
-  }, []);
+  const signed = visitorSignedIn();
+  const link = useAccount();
   if (!accountsEnabled()) return null;
   const named = signed && link && link.status !== "rejected" ? link.requested_name : "";
   const pending = Boolean(named && link?.status === "pending");

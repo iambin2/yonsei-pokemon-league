@@ -15,20 +15,11 @@ import { listEventBattles } from "../services/battleService.js";
 import { submissionDue } from "../services/submissionDue.js";
 import { applicationsOpen } from "../services/announcementTimes.js";
 import { readBracketSchedule, roundKeyOf, tableWord } from "../services/bracketSchedule.js";
+import { daysUntil } from "../services/dateFormat.js";
 import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 
-const DAY_MS = 86400000;
-/* "2026-10-04", "2026.10.04", "2026-10-04T15:21" → 그날 0시의 Date. 일까지 없으면 null. */
-function dayOf(s) {
-  const n = String(s || "").match(/\d+/g);
-  if (!n || n.length < 3) return null;
-  const d = new Date(+n[0], +n[1] - 1, +n[2]);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-/* 홈의 다음 행동. 이미 불러온 공지(site_data)의 대회 정보만 읽는다. */
 function nextEvent(announcements, now = new Date()) {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   let best = null;
   for (const a of announcements || []) {
     const draft = a?.form?.enabled ? a.form.eventDraft : null;
@@ -37,10 +28,8 @@ function nextEvent(announcements, now = new Date()) {
     // each day with its start time (HH:MM, announcementTimes.js): the event-day clock reads it
     const dates = champions ? [[draft.qualifierHeldOn ?? draft.heldOn, draft.qualifierStartTime], [draft.finalHeldOn, draft.finalStartTime]] : [[draft.heldOn, draft.startTime]];
     for (const [raw, time] of dates) {
-      const day = dayOf(raw);
-      if (!day) continue;
-      const dday = Math.round((day - today) / DAY_MS);
-      if (dday < 0 || (best && best.dday <= dday)) continue;
+      const dday = daysUntil(raw, now);
+      if (dday == null || dday < 0 || (best && best.dday <= dday)) continue;
       best = { a, draft, champions, raw, time, dday };
     }
   }

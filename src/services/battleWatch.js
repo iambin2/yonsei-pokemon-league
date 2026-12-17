@@ -1,6 +1,7 @@
 import { callFunction, supa } from "../storage.js";
 import { readSeat } from "./battleService.js";
 import { t } from "../i18n/t.js";
+import { readStorageJson, writeStorageJson } from "./localJson.js";
 
 /* 배틀을 다시 찾고 지켜보는 길 (DESIGN.md "Battle", Finding a battle again; The clock).
    계정이 없으므로 이 기기가 치르거나 본 배틀의 id를 localStorage에 남긴다(앉은 자리는 battleService의 좌석 목록에 따로 있다).
@@ -10,13 +11,13 @@ const SEATS_KEY = "ypl-battle:seats:v1";
 const KEEP = 30;
 const COLUMNS = "id, status, regulation, format_id, p1_name, p2_name, turn, winner, ended_by, kind, created_at, updated_at";
 
-const readJSON = (key, empty) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? empty; } catch { return empty; } };
+const readJSON = (key, empty) => readStorageJson(key, empty) ?? empty;
 
 // a battle this device opened, joined or watched, newest first
 export function rememberBattle(id) {
   if (!id) return;
   const list = readJSON(HISTORY_KEY, []).filter(x => x !== id);
-  try { localStorage.setItem(HISTORY_KEY, JSON.stringify([id, ...list].slice(0, KEEP))); } catch { /* 목록 없이도 링크로 열린다 */ }
+  writeStorageJson(HISTORY_KEY, [id, ...list].slice(0, KEEP));
 }
 // every battle this device knows: the ones it remembered, and the seats it holds from before the list was kept
 export function battleHistoryIds() {
@@ -29,11 +30,9 @@ export function battleHistoryIds() {
    themselves stay on the server. */
 export function forgetBattles(ids) {
   const gone = new Set(ids);
-  try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(readJSON(HISTORY_KEY, []).filter(id => !gone.has(id))));
-    const seats = readJSON(SEATS_KEY, {});
-    localStorage.setItem(SEATS_KEY, JSON.stringify(Object.fromEntries(Object.entries(seats).filter(([id]) => !gone.has(id)))));
-  } catch { /* 지우지 못하면 목록이 그대로 남는다 */ }
+  writeStorageJson(HISTORY_KEY, readJSON(HISTORY_KEY, []).filter(id => !gone.has(id)));
+  const seats = readJSON(SEATS_KEY, {});
+  writeStorageJson(SEATS_KEY, Object.fromEntries(Object.entries(seats).filter(([id]) => !gone.has(id))));
 }
 
 // those battles' public rows, newest first; a battle cancelled before it started is simply gone; a failed read throws

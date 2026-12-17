@@ -19,11 +19,10 @@ import { signInAdmin } from "../../storage.js";
 import { freshRead } from "../../services/readCache.js";
 import Button from "../../components/common/Button.jsx";
 import Field, { FormError } from "../../components/common/Field.jsx";
-import { Cell, TabsLine } from "../../components/common/Board.jsx";
+import { Cell, SwitchRow, TabsLine } from "../../components/common/Board.jsx";
 import PickerSheet from "../../components/common/PickerSheet.jsx";
 import { reduced } from "../../components/common/motion.js";
-
-const uid = () => Math.random().toString(36).slice(2, 9);
+import { uid } from "../../services/textId.js";
 
 export function LoginModal({ onClose, onSuccess }) {
   const [id,setId]=useState(""),[pw,setPw]=useState(""),[err,setErr]=useState(""),[busy,setBusy]=useState(false);
@@ -249,10 +248,7 @@ function FormBuilder({ form, setForm, earlier = [] }){
   const nameBase=eventNameBase(nameFields);
   const namePreview=(nameBase&&!roundKnown?"N회 ":"")+formatEventName({...nameFields,round:roundKnown?chosenRound:null,subtitle:subtitleValue});
   return (<div className="fb-wrap">
-    <button type="button" className="pn row switch-row fb-switch" role="switch" aria-checked={enabled} onClick={()=>patchForm({enabled:!enabled})}>
-      <span className="row-main"><b className="t15">대회 신청 받기</b></span>
-      <span className={"sw" + (enabled ? " on" : "")} aria-hidden="true"><i /></span>
-    </button>
+    <SwitchRow className="fb-switch" label="대회 신청 받기" checked={enabled} onChange={()=>patchForm({enabled:!enabled})} />
     {enabled&&<>
       <Field label="신청 버튼 문구" hint="버튼의 말은 짧은 명사로, 마침표 없이 적습니다. 예: 참가 신청"><input value={(form&&form.buttonLabel)||""} onChange={e=>patchForm({buttonLabel:e.target.value})} placeholder="참가 신청"/></Field>
       <Field label="신청 마감 시각"><input type="datetime-local" value={form?.closesAt||""} onChange={e=>patchForm({closesAt:e.target.value})}/></Field>

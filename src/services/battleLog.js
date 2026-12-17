@@ -2,7 +2,8 @@
    문장은 쇼다운의 한국어 텍스트(src/data/battle-text-ko.json, Champions 원문)를 그대로 쓴다. 이 파일은 그 틀을 채울 뿐이다.
    쇼다운 클라이언트의 해석기(AGPL)는 쓰지 않고, 프로토콜 문서(PROTOCOL.md, MIT)만 보고 썼다. */
 
-export const toID = text => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+import { toID } from "./textId.js";
+export { toID };
 
 /* 선수가 답한 요청의 표시(턴과 요청의 FNV-1a). 쇼다운 엔진은 rqid를 주지 않으므로, 서버(engine.mjs의 choose)가 이 값으로
    지난 요청에 대한 선택을 막는다. 같은 요청이 두 턴에 걸쳐 똑같을 수 있어(고정된 기술) 턴을 함께 넣는다.
@@ -50,7 +51,7 @@ export function parseIdent(ident = "") {
   if (!match) return null;
   return { side: match[1], slot: match[2] ? match[2].charCodeAt(0) - 97 : -1, name: match[3] };
 }
-const parseDetails = details => {
+export const parseDetails = details => {
   const [species, ...rest] = String(details).split(", ");
   return { species, level: Number(rest.find(p => /^L\d+$/.test(p))?.slice(1) || 100), gender: rest.find(p => p === "M" || p === "F") || "" };
 };
@@ -62,7 +63,7 @@ export const parseHP = condition => {
   return { hp, maxhp: maxhp || 100, status };
 };
 
-function splitLine(line) {
+export function splitLine(line) {
   const parts = String(line).split("|").slice(1);
   const args = [], kw = {};
   for (const part of parts) {
@@ -73,7 +74,7 @@ function splitLine(line) {
   return { cmd: args[0] || "", args: args.slice(1), kw };
 }
 // "move: Trick Room" → { kind: "move", id: "trickroom", name: "Trick Room" }.
-const parseEffect = effect => {
+export const parseEffect = effect => {
   const match = /^(move|ability|item):\s*(.*)$/.exec(String(effect || ""));
   const name = match ? match[2] : String(effect || "");
   return { kind: match ? match[1] : "", id: toID(name), name };

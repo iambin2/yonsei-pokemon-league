@@ -5,6 +5,11 @@ import { supa } from "../storage.js";
 import { t } from "../i18n/t.js";
 
 const DATA_SCHEMA = import.meta.env?.VITE_YPL_DATA_SCHEMA || "public";
+const db = () => {
+  if (!supa) throw new Error(t("데이터베이스 연결이 설정되지 않았습니다."));
+  return supa.schema(DATA_SCHEMA);
+};
+
 const SOURCE = "normalized_bracket_runtime";
 
 // a round's key is its matches' key without the match number: single:r1:m3 -> single:r1, double:gf:m1 -> double:gf
@@ -32,10 +37,10 @@ export const roundStartIso = (day, time) => (/^\d{4}-\d{2}-\d{2}$/.test(day || "
 
 export async function readBracketSchedule({ eventId, runtimeId } = {}) {
   if (!supa || !eventId || !runtimeId) return null;
-  const db = supa.schema(DATA_SCHEMA);
+  const schemaDb = db();
   const [runtime, matches] = await Promise.all([
-    db.from("bracket_runtimes").select("round_schedule").eq("id", runtimeId).eq("event_id", eventId).maybeSingle(),
-    db.from("matches").select("source_node_key, table_label").eq("event_id", eventId).eq("source", SOURCE),
+    schemaDb.from("bracket_runtimes").select("round_schedule").eq("id", runtimeId).eq("event_id", eventId).maybeSingle(),
+    schemaDb.from("matches").select("source_node_key, table_label").eq("event_id", eventId).eq("source", SOURCE),
   ]);
   if (runtime.error || matches.error || !runtime.data) return null;
   return scheduleFrom(runtime.data.round_schedule, matches.data);
@@ -43,12 +48,12 @@ export async function readBracketSchedule({ eventId, runtimeId } = {}) {
 
 // the whole schedule at once (the RPC replaces it), so 되돌리기 is the earlier schedule sent again
 export async function setRoundSchedule({ eventId, runtimeId, rounds }) {
-  const { data, error } = await supa.schema(DATA_SCHEMA).rpc("set_normalized_round_schedule", { p_runtime_id: runtimeId, p_event_id: eventId, p_schedule: rounds || {} });
+  const { data, error } = await db().rpc("set_normalized_round_schedule", { p_runtime_id: runtimeId, p_event_id: eventId, p_schedule: rounds || {} });
   if (error) throw new Error(error.message || "경기 일정을 저장하지 못했습니다."); // i18n-keep: 관리자만 봄
   return data || {};
 }
 
 export async function setMatchTable({ eventId, sourceNodeKey, label = null }) {
-  const { error } = await supa.schema(DATA_SCHEMA).rpc("set_normalized_match_table", { p_event_id: eventId, p_source_node_key: sourceNodeKey, p_table_label: label || null });
+  const { error } = await db().rpc("set_normalized_match_table", { p_event_id: eventId, p_source_node_key: sourceNodeKey, p_table_label: label || null });
   if (error) throw new Error(error.message || "테이블을 저장하지 못했습니다."); // i18n-keep: 관리자만 봄
 }

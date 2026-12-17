@@ -11,6 +11,7 @@ import { displaySeasonLabel, generationText } from "../services/seasonLabel.js";
 import { REGIONS, TITLE_TYPES, championMedal, generationOfTitle, ownMedal, regionMedal, regionName, regionOfTitle, titleWord, typeMedal, typeOfTitle, typeWord } from "../services/titleLooks.js";
 import { championOfLabel, generationUnit, orderUnit } from "../services/hallOfFamePresentation.js";
 import { useItemTitle } from "../components/layout/title.js";
+import { replaceQueryParams } from "../components/common/useQueryState.js";
 import { sep, t } from "../i18n/t.js";
 
 /* ============================== TITLES ==============================
@@ -19,12 +20,7 @@ import { sep, t } from "../i18n/t.js";
    메달을 누르면 그 칭호의 시트(메달과 주인들)가 열리고, 관리자 모드에서는 편집기가 열린다. */
 const holdersOf = item => item?.holders || [];
 const param = name => new URLSearchParams(window.location.search).get(name);
-// the page's own keys in its address, written over the entry it stands on (the history state kept as it is)
-const setParams = pairs => {
-  const url = new URL(window.location.href);
-  Object.entries(pairs).forEach(([k, v]) => { if (v) url.searchParams.set(k, v); else url.searchParams.delete(k); });
-  if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
-};
+const setParams = pairs => replaceQueryParams(pairs);
 /* each group stands as its kind of title reads (2026-11-24, the owner's pick of draft C: "칭호의 카테고리마다 칭호의 배치도 각각의
    특징을 반영"): the champions as a line newest first, the types as one board to fill (nine across), the regions in their
    generations' order, the partners by trainer, the rest one title a row with its rule and its holders */

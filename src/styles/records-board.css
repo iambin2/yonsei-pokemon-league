@@ -14,7 +14,7 @@
 .rc-tour-tools > .chips { order: -1; flex: 1 1 100%; }
 @media (min-width: 860px) {
   .rc-tour-tools > .chips { order: 0; flex: none; }
-  .rc-season .dd { width: calc(var(--s21) * 2 + var(--s13)); }
+  .rc-season .dd { width: var(--w-dd); }
 }
 .rc-more, .rc-pager { margin-top: var(--s5); }
 /* 내 기록 찾기 (?me=1): a head panel over the search, the account's name at 20 once it has one (inverted once it is approved), one
@@ -47,7 +47,7 @@
 /* the operators' links: underlined words at the line's end, a finger's 44 each (Composing a screen 28) */
 .rc-admin-links { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 var(--s5); }
 .rc-admin-links > .btn { min-height: var(--h-control); }
-.rc-season { grid-template-columns: minmax(0, 1fr); }
+.rc-season { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 @media (min-width: 860px) { .rc-season { grid-template-columns: auto minmax(0, 1fr); align-items: center; } }
 
 /* the trainers (the almanac, 2026-11-24): the podium, three thin rank numerals with the name and its record line under each (stacked on a
@@ -58,7 +58,7 @@
 .rc-pod-rank.fig { grid-area: rank; font-size: calc((var(--s21) - var(--s3)) / .72); line-height: .74; letter-spacing: var(--ls-fig); }
 .rc-pod-name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t32); line-height: var(--l32); font-weight: 700; letter-spacing: var(--ls32); }
 .rc-pod-line { grid-area: line; font-size: var(--t15); line-height: var(--l15); font-weight: 400; color: var(--dim); }
-.rc-pod-line > b { font-family: var(--font-fig); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--lit); }
+.rc-pod-line > b { font-family: var(--font-fig); font-weight: 600; color: var(--lit); }
 .rc-me { margin-left: var(--s2); }
 @media (hover: hover) { :is(.rc-pod, .rc-tr):hover .rc-name { text-decoration: underline; text-decoration-thickness: var(--hair); text-underline-offset: 4px; } }
 .rc-table { display: grid; grid-template-columns: var(--s13) minmax(0, 1fr) repeat(4, var(--s13)); margin-top: var(--s5); }
@@ -74,9 +74,9 @@
 .rc-th > *, .st-head > * { white-space: nowrap; }
 .rc-tr { width: 100%; height: var(--h-row); text-align: left; }
 @media (hover: hover) { .rc-tr.pn:hover:not(:disabled) { background: none; } }
-.rc-tr-place { font-family: var(--font-fig); font-variant-numeric: tabular-nums; font-size: var(--t15); font-weight: 400; color: var(--mute); }
+.rc-tr-place { font-family: var(--font-fig); font-size: var(--t15); font-weight: 400; color: var(--mute); }
 .rc-tr > .rc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.rc-n { font-family: var(--font-fig); font-variant-numeric: tabular-nums; font-size: var(--t20); line-height: var(--l20); font-weight: 400; }
+.rc-n { font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 400; }
 .rc-n.mute { color: var(--mute); }
 @media (min-width: 860px) {
   .rc-podium { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -89,7 +89,6 @@
 }
 
 /* the ranking: one season choice, a head strip, rows of 52 (64 with the record line) */
-.rc-season { display: grid; gap: var(--s3); }
 .rank-tie { margin-top: var(--s2); }
 .rank-more { margin-top: var(--s5); }
 
@@ -129,8 +128,8 @@
 /* Pokémon: three across (six on a desktop), each standing on its hairline over its name; its rank a thin figure at the top left */
 .rc-mons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); margin-top: var(--s5); }
 .rc-mon { --floor: var(--h-row); display: block; height: calc(var(--s21) + var(--s13) * 2); text-align: left; }
-.rc-mon .mon { left: 0; right: 0; height: calc(100% - var(--floor) - var(--s5)); margin-inline: auto; }
-.rc-mon-rank { position: absolute; top: var(--s2); left: 0; z-index: var(--z-raised); font-family: var(--font-fig); font-variant-numeric: tabular-nums; font-size: var(--t20); line-height: var(--l20); font-weight: 300; letter-spacing: var(--ls-fig); color: var(--dim); }
+.rc-mon .mon { height: calc(100% - var(--floor) - var(--s5)); }
+.rc-mon-rank { position: absolute; top: var(--s2); left: 0; z-index: var(--z-raised); font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 300; letter-spacing: var(--ls-fig); color: var(--dim); }
 @media (min-width: 860px) { .rc-mon-rank { font-size: var(--t32); line-height: var(--l32); font-weight: 200; } }
 /* a name as wide as its cell stops short of the next one */
 .rc-mon .rc-band { padding: 0 var(--s2) 0 0; }
@@ -170,7 +169,7 @@
 .rc-place.inv { box-shadow: none; }
 .rc-six { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); }
 .rc-cell { --floor: var(--s13); height: calc(var(--s21) + var(--s13)); text-align: left; }
-.rc-cell .mon { left: 0; right: 0; height: calc(100% - var(--floor) - var(--s2)); margin-inline: auto; }
+.rc-cell .mon { height: calc(100% - var(--floor) - var(--s2)); }
 .rc-lead-note { margin-top: var(--s5); }
 @media (min-width: 860px) {
   .rc-mons, .rc-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -182,7 +181,7 @@
 .rc-party-who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rc-party-six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--seam); }
 .rc-party-mon { height: var(--h-row); }
-.rc-party-mon .mon { left: 0; right: 0; height: calc(100% - var(--floor)); margin-inline: auto; }
+.rc-party-mon .mon { height: calc(100% - var(--floor)); }
 @media (min-width: 860px) {
   .rc-party-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s5); padding-block: var(--s2); }
   .rc-party-six { grid-template-columns: repeat(6, var(--h-row2)); }
@@ -195,7 +194,7 @@
 .rc-pk-top { display: grid; gap: var(--s3); }
 .rc-pk-stage { --floor: 0px; height: 216px; box-shadow: inset 0 -1px 0 var(--rule); }
 .rc-pk-rank { position: absolute; left: 0; bottom: var(--s3); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); }
-.rc-pk-stage .mon { right: 0; height: calc(100% - var(--s3)); }
+.rc-pk-stage .mon { left: auto; right: 0; margin-inline: 0; height: calc(100% - var(--s3)); }
 .rc-pk-counts { display: grid; grid-template-columns: minmax(0, 1fr); }
 .rc-pk-types { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
 
@@ -234,13 +233,13 @@
 .st-row.two { min-height: var(--h-row2); }
 .st-row.st-first { min-height: var(--h-counter); }
 @media (hover: hover) { button.st-row.pn:hover:not(:disabled) { background: none; } button.st-row:hover .st-main > b { text-decoration: underline; text-decoration-thickness: var(--hair); text-underline-offset: 4px; } }
-.st-place { display: flex; align-items: center; gap: var(--s2); font-family: var(--font-fig); font-variant-numeric: tabular-nums; font-size: var(--t15); color: var(--mute); white-space: nowrap; }
+.st-place { display: flex; align-items: center; gap: var(--s2); font-family: var(--font-fig); font-size: var(--t15); color: var(--mute); white-space: nowrap; }
 .st-main { display: grid; gap: var(--s1); min-width: 0; }
 .st-main > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-main > b { font-weight: 700; }
 .st-live { font-weight: 600; }
 .st-pts { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--s1); white-space: nowrap; }
-.st-n { font-family: var(--font-fig); font-variant-numeric: tabular-nums; font-size: var(--t20); line-height: var(--l20); font-weight: 400; }
+.st-n { font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 400; }
 .st-pts.mute .st-n { color: var(--mute); }
 /* the counts on a trainer's or a Pokémon's sheet: a label over a thin figure of 52, closed by a hairline */
 .rc-profile .counter { height: auto; gap: var(--s2); padding: var(--s3) var(--band) var(--s5); }

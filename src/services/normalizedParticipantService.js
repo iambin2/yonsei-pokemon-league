@@ -1,14 +1,7 @@
 import { supa as client } from "../storage.js";
 import { attachConfirmedTeamIdentities, buildTeamMemberCandidates, getConfirmedTeamMemberIdentities } from "./bracketTeamParticipants.js";
 import { findPlayerByName, playerNameKey } from "./teamBuilderCore.js";
-import { db, fail, getEvent, loadPlayerNames } from "./normalizedDb.js";
-
-function newDatabaseId() {
-  if (!globalThis.crypto?.randomUUID) {
-    throw new Error("이 브라우저에서는 저장할 수 없습니다. 최신 Chrome이나 Safari에서 다시 열어 주세요."); // i18n-keep: 관리자만 봄
-  }
-  return globalThis.crypto.randomUUID();
-}
+import { db, fail, getEvent, loadPlayerNames, newDatabaseId } from "./normalizedDb.js";
 
 async function createRecordPlayer(displayName, playerId = newDatabaseId()) {
   const name = String(displayName || "").trim();

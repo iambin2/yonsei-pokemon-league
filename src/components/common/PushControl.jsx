@@ -3,6 +3,7 @@ import { currentPushMode, disablePush, enablePush, isPushOn, readPushKinds, save
 import { PUSH_KINDS, toggleKind } from "../../services/announcementPushPolicy.js";
 import Button from "./Button.jsx";
 import Icon from "./Icon.jsx";
+import { SwitchRow } from "./Board.jsx";
 import Modal from "./Modal.jsx";
 import { siteAlert, siteConfirm } from "./SiteDialog.jsx";
 import { t } from "../../i18n/t.js";
@@ -74,13 +75,7 @@ export function usePush(title, { onGoRecords } = {}) {
   return { mode, on, busy, checked, press, sheet, kinds, pressKind };
 }
 
-/* a switch row: the switch, 52 by 32, at the row's end: a --tint track with a --dim square, on a --lit track with the square at the right */
-const SwitchRow = ({ label, on, disabled, onClick }) => (
-  <button type="button" className="pn row switch-row" role="switch" aria-checked={on} disabled={disabled} onClick={onClick}>
-    <span className="row-main"><b className="t15">{label}</b></span>
-    <span className={"sw" + (on ? " on" : "")} aria-hidden="true"><i /></span>
-  </button>
-);
+/* SwitchRow imported from ./Board.jsx */
 
 /* 알림 화면의 설정(2026-11-24, 다시 짬): 이 기기의 스위치 한 줄, 그 아래 받을 알림의 목록. 한 줄이 한 종류로, 이름이 15/700으로 밝고 묶음
    이름이 회색 줄이며, 줄 끝의 네모가 받는지를 말한다(켜지면 채워지고 표시). 데스크톱은 두 단이다.
@@ -90,7 +85,7 @@ export function PushBoard({ push }) {
   if (mode === "none") return null;
   const board = !on || kinds;
   return <>
-    <div className="stack opens"><SwitchRow label={t("이 기기 알림")} on={on} disabled={busy} onClick={press} /></div>
+    <div className="stack opens"><SwitchRow label={t("이 기기 알림")} checked={on} disabled={busy} onChange={press} /></div>
     {board && <div className="push-group">
       <p className="t12 dim push-label">{t("받을 알림")}</p>
       <div className="stack opens push-board">

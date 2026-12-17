@@ -1,9 +1,7 @@
-import { buildPokemonStats, buildRecordsSnapshot } from "./recordsAnalytics.js";
+import { buildPokemonStats, buildRecordsSnapshot, favoritePokemon } from "./recordsAnalytics.js";
 import { t } from "../i18n/t.js";
 import { resolveRecordsPokemonName, resolveRecordsSpriteName } from "./recordsPokemon.js";
-
-const cleanName = (value) => String(value || "").trim();
-const asArray = (value) => (Array.isArray(value) ? value : []);
+import { asArray, cleanName } from "./textId.js";
 const number = (value) => Number(value || 0);
 
 function seasonSeriesOrder(series) {
@@ -407,17 +405,7 @@ function summarizeMatches(matches, playerId) {
   };
 }
 
-function favoritePokemon(rosters) {
-  const count = new Map();
-  for (const roster of rosters) {
-    for (const pokemon of new Set(roster.pokemon || [])) {
-      count.set(pokemon, (count.get(pokemon) || 0) + 1);
-    }
-  }
-  return [...count.entries()]
-    .map(([name, entries]) => ({ name, entries }))
-    .sort((a, b) => b.entries - a.entries || a.name.localeCompare(b.name, "ko"));
-}
+/* favoritePokemon imported from ./recordsAnalytics.js */
 
 function mergeChampionshipHistory(rows, models) {
   const regular = [];

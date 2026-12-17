@@ -1,10 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Dropdown, Empty, ErrorNote, Icon, Loader, Segmented } from "../components/index.js";
-import { Bar, Cell, Mon, Row, SectionHead, TabsLine } from "../components/common/Board.jsx";
+import { Bar, Cell, Mon, Row, SectionHead, TabsLine, TypeMark, TypeMarks } from "../components/common/Board.jsx";
+import ListSearch from "../components/common/ListSearch.jsx";
 import Fig from "../components/common/Fig.jsx";
 import PickerSheet, { PickField } from "../components/common/PickerSheet.jsx";
 import { DEFAULT_REGULATION_ID, REGULATIONS, TYPE_OPTIONS } from "../data/index.js";
 import { championsData } from "../services/index.js";
+import { readSavedTeams } from "../services/battleTeams.js";
+import { useChampionsData } from "../components/common/useChampionsData.js";
+import { useQueryTab } from "../components/common/useQueryState.js";
 import {
   ALIGNMENTS,
   CATEGORY_KO,
@@ -89,17 +93,9 @@ function readStored() {
   }
 }
 
-function readSavedTeams() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(TEAM_STORAGE_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed.map(normalizeSavedTeam).filter(team => team?.members?.length) : [];
-  } catch {
-    return [];
-  }
-}
 
 function TypeBadges({ types = [] }) {
-  return <div className="tb-types">{types.map(type => <span key={type} className={`tb-type type-${toID(type)}`} title={TYPE_KO[type] || type}>{TYPE_KO[type] || type}</span>)}</div>;
+  return <TypeMarks types={types.map(type => ({ id: toID(type), label: TYPE_KO[type] || type }))} />;
 }
 
 function Toggle({ on, onChange, children }) {
@@ -459,11 +455,7 @@ function SpeedView({ sides, engines, pokemons, pool, detailData, display, field,
       </div>
       </div>
       <div className="calc-tier-wrap">
-        <div className="tb-search-row calc-tier-search">
-          <span className="search-input-icon" aria-hidden="true"><Icon n="search" size={20} /></span>
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder={t("포켓몬 검색")} aria-label={t("포켓몬 검색")} autoComplete="off" />
-          {query && <button type="button" className="tb-clear" onClick={() => setQuery("")} aria-label={t("검색어 지우기")}><Icon n="x" size={16} /></button>}
-        </div>
+        <ListSearch compact className="calc-tier-search" q={query} setQ={setQuery} placeholder={t("포켓몬 검색")} inputProps={{ "aria-label": t("포켓몬 검색"), autoComplete: "off" }} />
         <ol className="calc-tiers">
           {shown.map((row, index) => (
             <React.Fragment key={row.pokemon.name}>
@@ -567,11 +559,7 @@ function DexView({ pokemon, detailData, display, openPicker, onUse }) {
       <div className="calc-dex-block">
         <div className="tb-subhead"><span className="t12 dim">{t("배우는 기술")}</span><b className="t12">{moves.length} / {learnset.length}</b></div>
         <div className="calc-move-tools">
-          <div className="tb-search-row">
-            <span className="search-input-icon" aria-hidden="true"><Icon n="search" size={20} /></span>
-            <input value={query} onChange={event => setQuery(event.target.value)} placeholder={t("기술 검색")} aria-label={t("기술 검색")} autoComplete="off" />
-            {query && <button type="button" className="tb-clear" onClick={() => setQuery("")} aria-label={t("검색어 지우기")}><Icon n="x" size={16} /></button>}
-          </div>
+          <ListSearch compact q={query} setQ={setQuery} placeholder={t("기술 검색")} inputProps={{ "aria-label": t("기술 검색"), autoComplete: "off" }} />
           <Cell label={t("타입")}><Dropdown className="tb-dd" value={typeFilter} onChange={setTypeFilter} ariaLabel={t("기술 타입")} options={[{ value: "", label: t("모든 타입") }, ...TYPE_OPTIONS.map(type => ({ value: type.id, label: typeName(type) }))]} /></Cell>
           <Cell label={t("분류")}><Dropdown className="tb-dd" value={categoryFilter} onChange={setCategoryFilter} ariaLabel={t("기술 분류")} options={[{ value: "", label: t("모든 분류") }, { value: "Physical", label: t("물리") }, { value: "Special", label: t("특수") }, { value: "Status", label: t("변화") }]} /></Cell>
           <Cell label={t("정렬")}><Dropdown className="tb-dd" value={sort} onChange={setSort} ariaLabel={t("정렬")} options={MOVE_SORTS()} /></Cell>
@@ -583,7 +571,7 @@ function DexView({ pokemon, detailData, display, openPicker, onUse }) {
               {moves.map(move => (
                 <tr key={move.id}>
                   <td><strong>{move.korean}</strong>{move.name && move.name !== move.korean && <small>{move.name}</small>}</td>
-                  <td><span className={`tb-type type-${toID(move.type)}`} title={TYPE_KO[move.type] || move.type}>{TYPE_KO[move.type] || move.type}</span></td>
+                  <td><TypeMark id={toID(move.type)} label={TYPE_KO[move.type] || move.type} /></td>
                   <td>{CATEGORY_KO[move.category] || move.category}</td>
                   <td className="num">{move.category === "Status" || !move.basePower ? "" : move.basePower}</td>
                   <td className="num">{move.accuracy === true || move.accuracy == null ? "" : move.accuracy}</td>
@@ -602,43 +590,17 @@ function DexView({ pokemon, detailData, display, openPicker, onUse }) {
 export default function CalculatorPage() {
   const initial = useMemo(readStored, []);
   /* the tab stands in the address as the records' does, so a reload and a shared link open on it; the last one used is the fallback */
-  const [tab, setTabState] = useState(() => {
-    const asked = new URLSearchParams(window.location.search).get("tab");
-    return ["damage", "speed", "dex"].includes(asked) ? asked : initial.tab;
-  });
-  const setTab = next => {
-    setTabState(next);
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", next);
-    window.history.replaceState(window.history.state, "", url);
-  };
-  const [attempt, setAttempt] = useState(0);
-  const [sides, setSides] = useState(initial.sides);
+  const [tab, setTab] = useQueryTab("tab", ["damage", "speed", "dex"], initial.tab);
+    const [sides, setSides] = useState(initial.sides);
   const [field, setField] = useState(initial.field);
   const [dexName, setDexName] = useState(initial.sides[0].name);
-  const [detailData, setDetailData] = useState(null);
-  const [detailStatus, setDetailStatus] = useState("loading");
-  const [koreanNames, setKoreanNames] = useState(new Map());
+  const { detailData, detailStatus, koreanNames, retry } = useChampionsData();
   const [picker, setPicker] = useState(null);
   const language = useLang();
   const forSide = picker === 0 || picker === 1;
   const savedTeams = useMemo(readSavedTeams, [picker]);
 
-  useEffect(() => {
-    let cancelled = false;
-    championsData.load().then(data => { if (!cancelled) { setDetailData(data); setDetailStatus("ready"); } })
-      .catch(error => { console.error("Champions detail data unavailable:", error); if (!cancelled) setDetailStatus("error"); });
-    return () => { cancelled = true; };
-  }, [attempt]);
-  // the species names in the reader's language, again when it changes
-  useEffect(() => {
-    let cancelled = false;
-    championsData.loadSpeciesNames(language)
-      .then(names => { if (!cancelled) setKoreanNames(names.koreanByEnglish); })
-      .catch(error => console.warn("Korean species names unavailable:", error));
-    return () => { cancelled = true; };
-  }, [attempt, language]);
-
+  
   useEffect(() => {
     try { localStorage.setItem(CALC_STORAGE_KEY, JSON.stringify({ tab, sides, field })); } catch { /* 저장소가 없으면 이번 방문에만 기억한다 */ }
   }, [tab, sides, field]);
@@ -718,7 +680,7 @@ export default function CalculatorPage() {
       </div>
 
       {detailStatus === "error" ? (
-        <ErrorNote onRetry={() => { setDetailStatus("loading"); setAttempt(n => n + 1); }}>{t("포켓몬 데이터를 불러오지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.")}</ErrorNote>
+        <ErrorNote onRetry={retry}>{t("포켓몬 데이터를 불러오지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.")}</ErrorNote>
       ) : loading ? <Loader /> : (
         <div className="calc-swap" key={tab}>
           {tab === "damage" && <DamageView sides={sides} setSide={setSide} swapSides={swapSides} field={field} setField={setField} records={records} pokemons={pokemons} engines={engines}

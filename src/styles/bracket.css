@@ -17,20 +17,20 @@
 @media (hover: hover) { .bk-submission-refresh:hover:not(:disabled) { color: var(--lit); } }
 .bk-submission-refresh:active:not(:disabled) { scale: .976; }
 .bk-submission-title { font-size: var(--t15); font-weight: 700; }
-.bk-submission-summary { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--t12); color: var(--mute); font-variant-numeric: tabular-nums; }
+.bk-submission-summary { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--t12); color: var(--mute); }
 .bk-submission-chevron { display: flex; color: var(--mute); transition: transform var(--move-light), color var(--move-tone); }
 .bk-submission-chevron.open { transform: rotate(180deg); }
 .bk-submission-detail { padding-bottom: var(--s8); }
 .bk-submission-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s2); }
 .bk-submission-group { padding: 0; }
 .bk-submission-group-head { display: flex; justify-content: space-between; padding: var(--s2) 0; box-shadow: inset 0 -1px 0 var(--lit); font-size: var(--t15); font-weight: 600; }
-.bk-submission-group-head span { font-weight: 400; color: var(--mute); font-variant-numeric: tabular-nums; }
+.bk-submission-group-head span { font-weight: 400; color: var(--mute); }
 .bk-submission-members { display: grid; column-gap: var(--s5); }
 .bk-submission-individuals { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .bk-submission-member { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--h-control); padding: var(--s2) 0; box-shadow: inset 0 -1px 0 var(--rule); font-size: var(--t15); }
 .bk-submission-member-name { font-weight: 600; }
 .bk-submission-member .bd-del { flex: none; white-space: nowrap; }
-.bk-submission-state { flex: 1; font-size: var(--t12); color: var(--mute); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bk-submission-state { flex: 1; font-size: var(--t12); color: var(--mute); font-weight: 600; }
 .bk-submission-state.submitted { color: var(--lit); font-weight: 700; }
 .bk-submission-empty { padding-bottom: var(--s5); font-size: var(--t15); color: var(--mute); }
 
@@ -58,7 +58,7 @@
 .bk-create { display: grid; gap: var(--s5); max-width: var(--sheet-w); }
 @media (min-width: 860px) { .bk-create { max-width: none; } .bk-create .dock { justify-self: end; width: 439px; } }
 .bk-create > .back { margin-bottom: calc(var(--s3) * -1); }
-.bk-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+.bk-create .bk-head { gap: var(--s3); }
 .bk-head h2 { margin: 0; }
 .form-card { display: grid; gap: var(--s5); }
 .form-card > .field { margin: 0; }
@@ -82,14 +82,14 @@
 }
 @media (hover: hover) { label.bk-pin:hover { background: var(--tint); } }
 @media (max-width: 639px) { .bk-pin.bk-participant-confirm-row { flex-wrap: wrap; } }
-.bk-pin .dd { flex: none; width: min(100%, calc(var(--s21) * 2 + var(--s13))); }
+.bk-pin .dd { flex: none; width: min(100%, var(--w-dd)); }
 .bk-step2-search { max-width: 709px; }
 .bk-step2-search + .bk-fill { box-shadow: none; }
 /* the box stands before the name, so a sibling reads it; a :has() with :not(:checked) restyled the whole app on every node added anywhere */
 .bk-pin > input[type="checkbox"]:not(:checked) ~ .bk-participant-name { color: var(--dim); }
 .bk-pin input:not([type="checkbox"]), .bk-team-card input { min-height: var(--h-control); padding: var(--s2) var(--s3); }
 .bk-pin-no {
-  width: var(--s5); height: var(--h-strip); flex: none; display: grid; place-items: center; font-family: var(--font-fig); font-variant-numeric: tabular-nums; font-size: var(--t12); font-weight: 600; line-height: 1; color: var(--mute);
+  width: var(--s5); height: var(--h-strip); flex: none; display: grid; place-items: center; font-family: var(--font-fig); font-size: var(--t12); font-weight: 600; line-height: 1; color: var(--mute);
 }
 .bk-pin-no.gold { color: var(--lit); }
 .bk-participant-name { flex: 1; min-width: 0; font-weight: 600; }
@@ -115,7 +115,7 @@
   transition: scale var(--move-press), background-color var(--move-tone);
 }
 @media (hover: hover) { .bk-count button:hover { background: var(--tint); } }
-.bk-count input { width: 84px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bk-count input { width: 84px; text-align: center; font-weight: 600; }
 
 /* ---------- apply (record): the places as rows with the winner lit, the points as rows, the action and later ---------- */
 .bk-apply-meta { margin: 0 0 var(--s3); }
@@ -133,8 +133,8 @@
 .bk-chg-row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; min-height: var(--h-control); padding: var(--s3) 0; box-shadow: inset 0 -1px 0 var(--rule); font-size: var(--t15); }
 .bk-exist { flex: none; color: var(--dim); }
 .bk-exist.new { color: var(--lit); }
-.bk-chg-pts { display: inline-flex; align-items: center; gap: var(--s1); margin-left: auto; font-variant-numeric: tabular-nums; color: var(--dim); }
-.bk-chg-d { font-weight: 600; color: var(--lit); font-variant-numeric: tabular-nums; }
+.bk-chg-pts { display: inline-flex; align-items: center; gap: var(--s1); margin-left: auto; color: var(--dim); }
+.bk-chg-d { font-weight: 600; color: var(--lit); }
 .bk-chg-cnt { font-size: var(--t12); color: var(--mute); }
 .bk-award { gap: var(--s3); cursor: pointer; }
 .bk-award > :not(input) { transition: opacity var(--move-tone); }
@@ -144,10 +144,10 @@
 @media (max-width: 639px) { .bk-award > .bk-chg-cnt { flex-basis: 100%; margin-left: calc(var(--s5) + var(--s3)); } }
 .bk-pts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
 .bk-pt { display: flex; flex-direction: column; gap: var(--s2); font-size: var(--t12); font-weight: 600; color: var(--mute); }
-.bk-pt input { text-align: center; font-family: var(--font-fig); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bk-pt input { text-align: center; font-family: var(--font-fig); font-weight: 600; }
 .bk-alloc { display: flex; flex-direction: column; gap: var(--s2); }
 .bk-alloc-row { display: flex; align-items: center; gap: var(--s3); }
-.bk-alloc-row input { max-width: calc(var(--s21) + var(--s13)); text-align: center; }
+.bk-alloc-row input { max-width: var(--w-col-sm); text-align: center; }
 .bk-alloc-tag { flex: none; min-width: 52px; color: var(--dim); }
 /* the winner's tag: lit and bold on a 2px lit rule, as every decided thing */
 .bk-alloc-tag.w { background: transparent; color: var(--lit); font-weight: 700; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }

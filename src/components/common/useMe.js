@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { VISITOR_EVENT, accountsReady, myPlayerLink, visitorSignedIn } from "../../services/visitorAuth.js";
+import { readStorageJson, removeStorageKey, writeStorageJson } from "../../services/localJson.js";
 
 /* 로그인한 방문자의 트레이너: 계정이 운영진 승인으로 기록에 연결되었을 때만 { name, playerId }, 아니면 null.
    로그인과 로그아웃(VISITOR_EVENT)에 따라 다시 읽는다. 홈의 내 다음과 기록의 나 태그가 같은 답을 읽는다.
    지난 방문의 답을 첫 그림부터 쓴다: 내 다음이 한 번 오간 뒤에 서서 그 아래를 밀지 않는다(accountsKnown과 같은 까닭). */
 const KEY = "ypl-me";
-const saved = () => { try { return visitorSignedIn() ? JSON.parse(localStorage.getItem(KEY) || "null") : null; } catch { return null; } };
-const keep = me => { try { me ? localStorage.setItem(KEY, JSON.stringify(me)) : localStorage.removeItem(KEY); } catch { /* 다음에 다시 읽는다 */ } };
+const saved = () => (visitorSignedIn() ? readStorageJson(KEY, null) : null);
+const keep = me => (me ? writeStorageJson(KEY, me) : removeStorageKey(KEY));
 
 export function useMe() {
   const [me, setMe] = useState(saved);
@@ -32,10 +33,16 @@ export function useMe() {
 export function useAccount() {
   const [account, setAccount] = useState(undefined);
   useEffect(() => {
-    const read = () => (visitorSignedIn() ? myPlayerLink().then(a => setAccount(a || { status: "none" }), () => setAccount(null)) : setAccount(null));
+    let on = true;
+    const read = () => {
+      if (!visitorSignedIn()) { setAccount(null); return; }
+      accountsReady()
+        .then(ok => (ok ? myPlayerLink() : null))
+        .then(a => { if (on) setAccount(a || { status: "none" }); }, () => { if (on) setAccount(null); });
+    };
     read();
     window.addEventListener(VISITOR_EVENT, read);
-    return () => window.removeEventListener(VISITOR_EVENT, read);
+    return () => { on = false; window.removeEventListener(VISITOR_EVENT, read); };
   }, []);
   return account;
 }

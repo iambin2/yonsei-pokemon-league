@@ -50,32 +50,11 @@
 }
 
 .wt-track-step > i {
-  position: relative;
   display: block;
-  height: var(--line);
-}
-
-.wt-track-step > i::before,
-.wt-track-step > i::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
-
-.wt-track-step > i::before {
-  height: var(--hair);
-  background: var(--rule);
 }
 
 .wt-track-step.won {
   color: var(--lit);
-}
-
-.wt-track-step.won > i::after {
-  top: 0;
-  background: var(--lit);
 }
 
 .wt-track-step.now {
@@ -83,17 +62,11 @@
   font-weight: 700;
 }
 
-.wt-track-step.now > i::after {
-  top: 0;
-  background: var(--signal);
-}
-
 .wt-track-step.lost {
   color: var(--mute);
 }
 
 .wt-track-step.lost > i::after {
-  top: 0;
   background: var(--mute);
 }
 

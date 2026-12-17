@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon.jsx";
+import ListSearch from "./ListSearch.jsx";
 import Modal from "./Modal.jsx";
 import { t } from "../../i18n/t.js";
 
@@ -48,15 +49,26 @@ export default function PickerSheet({ title, placeholder, items, selected, onPic
     }
   };
   const fine = typeof window !== "undefined" && window.matchMedia?.("(pointer: fine)").matches;
+  const updateQuery = next => { setQuery(next); setCursor(next ? 0 : -1); };
   return (
     <Modal title={title} onClose={onClose}>
-      <div className="tb-search-row pick-search">
-        <span className="search-input-icon" aria-hidden="true"><Icon n="search" size={20} /></span>
-        <input value={query} onChange={event => { setQuery(event.target.value); setCursor(event.target.value ? 0 : -1); }} onKeyDown={onKeyDown}
-          placeholder={placeholder} aria-label={placeholder} autoComplete="off" autoFocus={fine}
-          role="combobox" aria-expanded="true" aria-controls="pick-list" aria-activedescendant={cursor >= 0 ? `pick-opt-${cursor}` : undefined} />
-        {query && <button type="button" className="tb-clear" onClick={() => { setQuery(""); setCursor(-1); }} aria-label={t("검색어 지우기")}><Icon n="x" size={16} /></button>}
-      </div>
+      <ListSearch
+        compact
+        className="pick-search"
+        q={query}
+        setQ={updateQuery}
+        placeholder={placeholder}
+        inputProps={{
+          onKeyDown,
+          "aria-label": placeholder,
+          autoComplete: "off",
+          autoFocus: fine,
+          role: "combobox",
+          "aria-expanded": "true",
+          "aria-controls": "pick-list",
+          "aria-activedescendant": cursor >= 0 ? `pick-opt-${cursor}` : undefined,
+        }}
+      />
       {!query && recent.length > 0 && <div className="pick-recent">
         <p className="t12 dim">{recentLabel}</p>
         <div className="stack pick-recent-row">{recent.map(item => (

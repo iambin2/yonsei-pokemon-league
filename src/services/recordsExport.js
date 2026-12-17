@@ -78,7 +78,7 @@ export function buildExportCsvs(tables) {
 
 const resolution = key => ({ played: t("경기"), forfeit: t("불참"), admin: t("운영 판정"), draw: t("무승부"), cancelled: t("취소"), unknown: t("결과 전") })[key];
 
-export function downloadText(filename, text, type) {
+export function downloadText(filename, text, type = "text/plain;charset=utf-8") {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = Object.assign(document.createElement("a"), { href: url, download: filename });
   document.body.appendChild(a); a.click(); a.remove();

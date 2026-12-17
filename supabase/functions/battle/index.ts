@@ -14,15 +14,9 @@ import {
   sideTeam, swapParty, streakMaster, streakReach, streakRelights, streakDoors, shownDoors, seenWith, draftOffer, draftParty, seeded, STREAK_BAN, STREAK_DRAFT,
 } from "./engine.bundle.mjs";
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-  // every choice is a JSON POST, so the browser asks first; it may keep the answer (Chrome up to 2 hours, Safari 10 minutes)
-  // instead of paying that extra round trip (100 to 500 ms measured) before each one
-  "Access-Control-Max-Age": "86400",
-};
-const reply = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+import { createResponder } from "../_shared/http.ts";
+
+const { CORS, reply } = createResponder({ "Access-Control-Max-Age": "86400" });
 class Refusal extends Error { constructor(public status: number, message: string, public extra: object = {}) { super(message); } }
 const refuse = (status: number, message: string, extra = {}) => { throw new Refusal(status, message, extra); };
 
@@ -550,6 +544,27 @@ async function officialSeat({ eventId, nodeKey, side, pin, player }: Record<stri
   });
 }
 
+async function resolveStreakActor(req: Request | undefined, { daily, cupId, guestToken }: { daily?: unknown; cupId?: unknown; guestToken?: unknown }) {
+  const user = await userIdOf((req!.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
+  const name = user ? await rpc("streak_trainer_name", { p_user: user }) : null;
+  const isGuest = !name && !daily && Boolean(cupId && guestToken);
+  if (!name && !isGuest) {
+    if (!user) refuse(401, "Google 계정으로 로그인해 주세요.");
+    refuse(403, "이름이 승인된 Google 계정만 도전의 탑에 오를 수 있습니다.");
+  }
+  return { user, name, isGuest };
+}
+
+async function rpcOrRefuse(fn: string, args: Record<string, unknown>, codeToStatus: Record<string, number>) {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) {
+    const status = error.code ? codeToStatus[error.code] : undefined;
+    if (status) refuse(status, error.message);
+    throw error;
+  }
+  return data;
+}
+
 const actions: Record<string, (body: Record<string, any>, again?: boolean, req?: Request) => Promise<unknown>> = {
   async create({ regulation, battleFormat, inverse, name, team, room }, _again, req) {
     let formatid = "";
@@ -675,38 +690,23 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
   /* 연승 도전을 시작한다: 이름이 승인된 Google 계정, 또는 등반전 게스트(cupId + guestToken). 진행 중인 도전이 있으면 그때까지의 연승으로 끝나고 새로 시작한다.
      첫 판은 컴퓨터가 선출을 고른 채로 열리고, 이 기기가 그 판의 p1 자리다. */
   async streak({ draft, daily, cupId, guestToken }, _again, req) {
-    const user = await userIdOf((req!.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
-    const name = user ? await rpc("streak_trainer_name", { p_user: user }) : null;
-    if (!name && draft && !daily && cupId && guestToken) {
+    const { user, name, isGuest } = await resolveStreakActor(req, { daily: draft ? daily : true, cupId, guestToken });
+    if (isGuest && draft) {
       const offer = draftOffer(drawFor(null, "draft"), { ban: STREAK_BAN, count: STREAK_DRAFT });
-      const { data, error } = await db.rpc("streak_begin_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken), p_format_id: STREAK_FORMAT, p_offer: { draft: offer } });
-      if (error) {
-        if (error.code === "P0001" || error.code === "42501") refuse(error.code === "P0001" ? 429 : 403, error.message);
-        throw error;
-      }
+      const data = await rpcOrRefuse("streak_begin_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken), p_format_id: STREAK_FORMAT, p_offer: { draft: offer } }, { P0001: 429, "42501": 403 });
       return { run: data, draft: shownDraft(offer) };
     }
-    if (!user) refuse(401, "Google 계정으로 로그인해 주세요.");
-    if (!name) refuse(403, "이름이 승인된 Google 계정만 도전의 탑에 오를 수 있습니다.");
     /* the opening draft (2026-11-11, 13장): the run begins with no game, its candidates kept by the run; the screen picks one of each
        row (streakDraft). daily: 오늘의 탑, the same candidates for everyone that day. A screen from before the draft sends no draft and
        is answered as it was, with the first game and a party drawn here */
     if (draft) {
       const day = daily ? kstDay() : null;
       const offer = draftOffer(drawFor(day, "draft"), { ban: STREAK_BAN, count: STREAK_DRAFT });
-      const { data, error } = await db.rpc("streak_begin", { p_user: user, p_format_id: STREAK_FORMAT, p_offer: { draft: offer }, p_daily: Boolean(daily) });
-      if (error) {
-        if (error.code === "P0001" || error.code === "42501") refuse(error.code === "P0001" ? 429 : 403, error.message);
-        throw error;
-      }
+      const data = await rpcOrRefuse("streak_begin", { p_user: user, p_format_id: STREAK_FORMAT, p_offer: { draft: offer }, p_daily: Boolean(daily) }, { P0001: 429, "42501": 403 });
       return { run: data, draft: shownDraft(offer) };
     }
     const game = await nextGame(name, 0);
-    const { data, error } = await db.rpc("streak_start", { p_user: user, ...game.args });
-    if (error) {
-      if (error.code === "P0001" || error.code === "42501") refuse(error.code === "P0001" ? 429 : 403, error.message);
-      throw error;
-    }
+    const data = await rpcOrRefuse("streak_start", { p_user: user, ...game.args }, { P0001: 429, "42501": 403 });
     await keepMemory(game.id, game.memory);
     seatAccount(req, game.id, "p1", user);
     return { id: game.id, token: game.token, side: "p1", run: data };
@@ -721,15 +721,10 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
      the game is known now. A 오늘의 탑 run of an earlier day (KST) is over for the tab: today's is once a day, and the old one stood in its
      way with no 새로 도전 key until all its lamps went out (streak_begin closes it when today's starts) */
   async streakResume({ daily, have, token: held, cupId, guestToken }, _again, req) {
-    const user = await userIdOf((req!.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
-    const name = user ? await rpc("streak_trainer_name", { p_user: user }) : null;
-    let run = name ? await rpc("streak_active_run", { p_user: user, p_daily: Boolean(daily) }) : null;
-    if (!run && !name && !daily && cupId && guestToken) {
-      run = await rpc("streak_active_run_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken) });
-    } else if (!name) {
-      if (!user) refuse(401, "Google 계정으로 로그인해 주세요.");
-      refuse(403, "이름이 승인된 Google 계정만 도전의 탑에 오를 수 있습니다.");
-    }
+    const { user, name } = await resolveStreakActor(req, { daily, cupId, guestToken });
+    const run = name
+      ? await rpc("streak_active_run", { p_user: user, p_daily: Boolean(daily) })
+      : await rpc("streak_active_run_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken) });
     if (!run || (run.daily && String(run.daily) < kstDay())) return { run: null };
     const shown = { run_id: run.run_id, wins: run.wins, lives: run.lives, daily: run.daily };
     if (!run.battle_id) return run.offer?.draft ? { run: shown, draft: shownDraft(run.offer.draft) } : { run: null };
@@ -746,25 +741,16 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
   /* the draft picked (2026-11-11): one species from each row of the run's candidates. Asked as the account (the run has no seat yet);
      the party is settled (an item taken twice goes to the set's next one) and checked, then the run's first game opens with it. */
   async streakDraft({ picks, daily, cupId, guestToken }, _again, req) {
-    const user = await userIdOf((req!.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
-    const name = user ? await rpc("streak_trainer_name", { p_user: user }) : null;
-    let run = name ? await rpc("streak_active_run", { p_user: user, p_daily: Boolean(daily) }) : null;
-    if (!run && !name && !daily && cupId && guestToken) {
-      run = await rpc("streak_active_run_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken) });
-    } else if (!name) {
-      if (!user) refuse(401, "Google 계정으로 로그인해 주세요.");
-      refuse(403, "이름이 승인된 Google 계정만 도전의 탑에 오를 수 있습니다.");
-    }
+    const { user, name } = await resolveStreakActor(req, { daily, cupId, guestToken });
+    const run = name
+      ? await rpc("streak_active_run", { p_user: user, p_daily: Boolean(daily) })
+      : await rpc("streak_active_run_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken) });
     if (!run?.offer?.draft || run.battle_id) refuse(409, "고를 파티가 없습니다. 도전을 다시 시작해 주세요.", { reason: "gone" });
     const party = draftParty(STREAK_FORMAT, run.offer.draft, Array.isArray(picks) ? picks.map(String) : []);
     if (party === "pick") refuse(409, "급마다 후보 가운데 하나씩 골라 주세요.");
     if (party === "item" || party === "illegal") refuse(409, "이 조합은 규정에 맞지 않습니다. 다른 후보를 골라 주세요.", { reason: party });
     const game = await nextGame(run.trainer_name, 0, party as unknown[], { random: drawFor(run.daily, "game:0:0"), seen: run.daily ? null : [] });
-    const { data, error } = await db.rpc("streak_first", { p_run: run.run_id, ...game.args });
-    if (error) {
-      if (error.code === "P0001") refuse(409, error.message);
-      throw error;
-    }
+    const data = await rpcOrRefuse("streak_first", { p_run: run.run_id, ...game.args }, { P0001: 409 });
     await keepMemory(game.id, game.memory);
     seatAccount(req, game.id, "p1", user);
     return { id: game.id, token: game.token, side: "p1", wins: 0, lives: data?.lives ?? run.lives, daily: run.daily, party: (party as Record<string, any>[]).map(m => m.species) };

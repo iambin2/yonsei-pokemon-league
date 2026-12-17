@@ -1,7 +1,6 @@
 import { deterministicDoubleGraph, shuffle } from "./bracketProjection.js";
-import { PIN_DENIED } from "./communityItems.js";
+import { PIN_DENIED, newCommunityId } from "./communityItems.js";
 import { t } from "../i18n/t.js";
-const newCommunityId = () => Math.random().toString(36).slice(2, 10);
 
 /* 사설 대진표: 누구나 만드는 연습용 토너먼트. 공식 대진표와 같은 그래프 모양(rounds, lb, gf, reset)이라
    같은 보드로 그리지만, 저장은 communityStore 의 별도 행에만 하고 기록, 랭킹, 대회(Event)와 이어지지 않는다. */

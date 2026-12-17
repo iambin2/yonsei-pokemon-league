@@ -12,6 +12,7 @@ import { mergeBattles, readMyBattles } from "../../services/accountTeams.js";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
 import { createBattleReader } from "../../services/battleLog.js";
 import { formatDate } from "../../services/dateFormat.js";
+import { downloadText } from "../../services/recordsExport.js";
 import { stopIndex } from "../../services/battleReplay.js";
 import { trainerName } from "../../i18n/lang.js";
 import { rich, sep, t } from "../../i18n/t.js";
@@ -91,10 +92,7 @@ export function downloadReplay({ row, log, res, perspective, names }) {
     out.push(...lines);
   }
   out.push("", t("쇼다운 기록"), String(log));
-  const url = URL.createObjectURL(new Blob([out.join("\n")], { type: "text/plain;charset=utf-8" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: `ypl-battle-${row.id}.txt` });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadText(`ypl-battle-${row.id}.txt`, out.join("\n"), "text/plain;charset=utf-8");
 }
 
 /* ---------- finding a battle again: the ones being played now, and the ones this device played or watched ---------- */

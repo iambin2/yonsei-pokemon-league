@@ -73,6 +73,7 @@
 .floor { position: absolute; left: 0; right: 0; bottom: 0; height: var(--floor); }
 .stand:has(> .floor:empty) { --floor: var(--s1); }
 .mon { position: absolute; bottom: var(--floor); aspect-ratio: 1; object-fit: contain; object-position: 50% 100%; }
+.stand > .mon { left: 0; right: 0; margin-inline: auto; }
 /* a picture that arrived before the others of its group waits unseen for them (Board.jsx Mon) */
 .mon[data-late] { opacity: 0; }
 
@@ -214,13 +215,13 @@
 .ctl-row > .chips { flex: none; flex-wrap: nowrap; overflow-x: auto; align-items: stretch; gap: 0; margin: 0; padding: 0; }
 .ctl-row > .chips > * { height: auto; min-height: var(--h-row); box-shadow: none; }
 .ctl-row > .chips > ::after { inset: 0; }
-.ctl-row > .dd, .ctl-row > .ctl-grow { flex: 1 1 calc(var(--s21) + var(--s13)); width: auto; }
+.ctl-row > .dd, .ctl-row > .ctl-grow { flex: 1 1 var(--w-col-sm); width: auto; }
 .ctl-row .dd-btn { height: 100%; box-shadow: none; }
 .ctl-row > .btn { flex: none; width: auto; align-self: center; }
 .ctl-row > .btn--main { box-shadow: none; }
 @media (min-width: 860px) {
   .ctl-row > .search { flex: 1 1 0; }
-  .ctl-row > .dd { flex: none; width: calc(var(--s21) * 2 + var(--s13)); }
+  .ctl-row > .dd { flex: none; width: var(--w-dd); }
 }
 
 /* ---------- a control that a list follows straight under it opens that list (2026-11-24, the owner: the search's line and the list's

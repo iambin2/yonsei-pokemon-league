@@ -39,5 +39,5 @@
 .alerts-row .row-main > b { font-weight: 600; color: var(--dim); }
 .alerts-row.fresh .row-main > b { font-weight: 700; color: var(--lit); }
 .alerts-new { font-weight: 700; color: var(--lit); }
-.alerts-time { padding-left: var(--s3); font-weight: 400; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.alerts-time { padding-left: var(--s3); font-weight: 400; color: var(--dim); white-space: nowrap; }
 .alerts-row.fresh .alerts-time { color: var(--lit); }

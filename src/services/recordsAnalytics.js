@@ -1,10 +1,10 @@
 import { displaySeasonLabel } from "./seasonLabel.js";
 import { parseBoutKey } from "./teamBouts.js";
 import { sep, t } from "../i18n/t.js";
+import { BYE, collectGraphEntries, evalGraph as evalBracketGraph, resolveSlot } from "./bracketGraph.js";
+import { cleanName } from "./textId.js";
 
-const BYE = "\u2205BYE";
-
-const cleanName = (value) => String(value || "").trim();
+/* BYE and cleanName imported from bracketGraph / textId */
 const splitNames = (value) =>
   String(value || "")
     .split("/")
@@ -49,59 +49,10 @@ export function parseParty(value) {
     .filter(Boolean);
 }
 
-function collectGraphMatches(graph) {
-  const all = [];
-  if (!graph) return all;
-  (graph.rounds || []).forEach((round, ri) =>
-    round.forEach((match) => all.push({ match, stage: graph.kind === "double" ? `WB R${ri + 1}` : `R${ri + 1}` }))
-  );
-  (graph.lb || []).forEach((round, ri) =>
-    round.forEach((match) => all.push({ match, stage: `LB R${ri + 1}` }))
-  );
-  if (graph.gf) all.push({ match: graph.gf, stage: "Grand Final" });
-  if (graph.reset) all.push({ match: graph.reset, stage: "Reset Final", reset: true });
-  if (graph.third) all.push({ match: graph.third, stage: "Third Place" });
-  return all;
-}
-
+const collectGraphMatches = collectGraphEntries;
 function evalGraph(graph) {
-  const win = {};
-  const lose = {};
-  const ordered = collectGraphMatches(graph);
-  const slotPlayer = (slot) => {
-    if (!slot) return null;
-    if (slot.bye) return BYE;
-    if (slot.pid) return slot.pid;
-    if (slot.win) return win[slot.win] ?? null;
-    if (slot.lose) return lose[slot.lose] ?? null;
-    return null;
-  };
-
-  for (const { match } of ordered) {
-    const a = slotPlayer(match.a);
-    const b = slotPlayer(match.b);
-    let winner = null;
-    let loser = null;
-
-    if (match.winner === "a") {
-      winner = a;
-      loser = b;
-    } else if (match.winner === "b") {
-      winner = b;
-      loser = a;
-    } else if (a === BYE && b && b !== BYE) {
-      winner = b;
-      loser = BYE;
-    } else if (b === BYE && a && a !== BYE) {
-      winner = a;
-      loser = BYE;
-    }
-
-    win[match.id] = winner;
-    lose[match.id] = loser;
-  }
-
-  return { win, lose, slotPlayer };
+  const { win, lose, sp } = evalBracketGraph(graph);
+  return { win, lose, slotPlayer: sp };
 }
 
 /* 지금 경기 (홈의 대회 당일): 두 선수가 정해졌고 아직 승자가 없는 경기를 대진 순서대로,
@@ -401,8 +352,7 @@ function buildMatchRecords(data) {
     if (bracket.format === "group") {
       for (const group of bracket.groups || []) {
         for (const match of group.matches || []) {
-          const slotPlayer = (slot) => slot?.pid || null;
-          pushMatch(match, `Group ${group.name}`, slotPlayer);
+          pushMatch(match, `Group ${group.name}`, (slot) => resolveSlot(slot));
         }
       }
       handleGraph(bracket.knockout, "KO");
@@ -949,7 +899,7 @@ function summarizeMatches(matches) {
   };
 }
 
-function favoritePokemon(rosters) {
+export function favoritePokemon(rosters) {
   const count = new Map();
   for (const roster of rosters) {
     for (const pokemon of new Set(roster.pokemon || [])) {

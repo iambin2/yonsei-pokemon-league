@@ -26,9 +26,6 @@
   .prose-grid { column-gap: var(--s8); }
   .prose-grid p { padding-block: var(--s5); }
 }
-.pr-n {
-  min-width: 20px; height: 20px; padding: 0 var(--s2); display: inline-grid; place-items: center; color: var(--lit); font-size: var(--t12); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1;
-}
 
 /* public responses (e.g. live ban list): a fold tile */
 .pr-wrap.fold { margin: var(--s5) 0 0; }
@@ -36,7 +33,7 @@
 .pr-body { padding: 0 var(--s5) var(--s5); }
 .pr-list { display: grid; gap: var(--seam); }
 .pr-row { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--s3); align-items: baseline; padding-block: var(--s3); box-shadow: inset 0 -1px 0 var(--rule); }
-.pr-name { font-family: var(--font-fig); font-size: var(--t15); font-weight: 400; color: var(--mute); font-variant-numeric: tabular-nums; }
+.pr-name { font-family: var(--font-fig); font-size: var(--t15); font-weight: 400; color: var(--mute); }
 .pr-vals { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 .pr-val { display: flex; gap: var(--s3); font-size: var(--t15); }
 .pr-flabel { flex: none; min-width: 84px; font-size: var(--t12); color: var(--mute); }

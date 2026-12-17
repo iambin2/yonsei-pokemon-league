@@ -6,6 +6,7 @@
    2026-11-19 (19장, 사용자: "포켓몬 단위로 구분하지 말고, 샘플 단위로 티어를 측정"): 싱글 m-c는 샘플 세트마다 몫을 쟀다(표의 sets,
    열쇠는 setKey). 급도 세트로 나누고, 종의 몫(rating)은 그 종 세트들의 평균이다. 더블은 아직 종마다다 */
 import POWER from "../data/species-power.json" with { type: "json" };
+import { toID as id } from "./textId.js";
 
 export const TIERS = 6;
 /* 보통 파티는 여섯 급에서 하나씩. 층의 주인은 가장 약한 급 대신 가운데 급을 하나 더 가진다: 몫의 합이 약 0.3 높아, 같은 실력이면
@@ -46,8 +47,7 @@ function table(formatid) {
   tables.set(formatid, out);
   return out;
 }
-// names as Showdown ids, so a form spelled "Squawkabilly Blue" (an input log) and "Squawkabilly-Blue" (the sample sets) is one species
-const id = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+// names as Showdown ids (toID imported from ./textId.js)
 /* a sample set's key (2026-11-19, BATTLE_STREAK.md 19장): its species, its own item and its moves, as ids. A set is whole since
    2026-11-18, so a party's member ({ item, moves }) and a sample set ({ items, moves }, the first item its own) read alike. No two
    m-c sets share one */

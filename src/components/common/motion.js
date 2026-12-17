@@ -13,6 +13,8 @@ export const desktop = () => mq("(min-width: 860px)");
 
 /* one length for each verb of the motion law, the --t-* of tokens.css: press, tone, leave, light. */
 export const DUR = { press: 100, tone: 160, leave: 260, light: 420 };
+export const fadeExit = node =>
+  reduced() ? [] : [node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.tone, easing: EASE_IN, fill: "forwards" })];
 /* things that arrive together arrive one step apart: row is the page's reading order (38); display is the battle's and the tower's
    slower beat for a line-up or the marks of a floor (62) */
 export const STAGGER = { row: 38, display: 62 };

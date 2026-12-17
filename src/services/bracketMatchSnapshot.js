@@ -1,4 +1,5 @@
 import { getConfirmedTeamMemberIdentities } from "./bracketTeamParticipants.js";
+import { BYE } from "./bracketGraph.js";
 
 // Active Event-linked brackets are persisted exclusively through the
 // normalized runtime tables.  This value is intentionally shared by Match,
@@ -6,7 +7,7 @@ import { getConfirmedTeamMemberIdentities } from "./bracketTeamParticipants.js";
 // second legacy runtime ledger.
 export const NORMALIZED_BRACKET_RUNTIME_SOURCE = "normalized_bracket_runtime";
 
-const BYE = "\u2205BYE";
+/* BYE imported from ./bracketGraph.js */
 const MATCH_FIELDS = [
   "match_kind",
   "parent_match_id",

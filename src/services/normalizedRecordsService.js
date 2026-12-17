@@ -1,43 +1,19 @@
-import { supa as client } from "../storage.js";
 import { t } from "../i18n/t.js";
-import { NORMALIZED_DATA_SCHEMA } from "./normalizedCompetitionService.js";
+import { NORMALIZED_DATA_SCHEMA, db as baseDb, isNormalizedSchemaEnabled, readRows, readRowsIn } from "./normalizedDb.js";
 import { readAll } from "./pagedRead.js";
 
-const CONFIGURED_SCHEMA = import.meta.env.VITE_YPL_DATA_SCHEMA || "";
-
-function db() {
-  if (!client) throw new Error(t("데이터베이스 연결이 설정되지 않았습니다."));
-  if (!normalizedRecordsReadEnabled()) {
-    throw new Error(t("기록 조회 설정이 없습니다."));
-  }
-  return client.schema(NORMALIZED_DATA_SCHEMA);
-}
-
-function fail(error, fallback) {
-  const next = new Error(error?.message || fallback);
-  next.code = error?.code || "YPL_RECORDS_READ_ERROR";
-  next.details = error?.details || null;
-  throw next;
-}
-
-async function rows(query, fallback) {
-  const { data, error } = await readAll(query);
-  if (error) fail(error, fallback);
-  return data || [];
-}
-
-function inEventIds(table, select, eventIds) {
-  if (!eventIds.length) return Promise.resolve([]);
-  return rows(
-    () => db().from(table).select(select).in("event_id", eventIds),
-    t("{0} 기록 데이터를 읽지 못했습니다.", [table])
-  );
-}
+const db = () => baseDb({ requireValidation: true });
+const rows = (query, fallback) => readRows(readAll(query), fallback, "YPL_RECORDS_READ_ERROR");
+const inEventIds = (table, select, eventIds) =>
+  readRowsIn(table, select, "event_id", eventIds, t("{0} 기록 데이터를 읽지 못했습니다.", [table]), {
+    requireValidation: true,
+    code: "YPL_RECORDS_READ_ERROR",
+  });
 
 export function normalizedRecordsReadEnabled() {
   // Production은 아직 public/legacy가 기준 원본이다. P0-8 read는 Test처럼
   // custom schema가 명시된 환경에서만 활성화한다.
-  return Boolean(client && CONFIGURED_SCHEMA === "ypl_schema_validation");
+  return isNormalizedSchemaEnabled();
 }
 
 export async function fetchNormalizedRecordsSnapshot() {

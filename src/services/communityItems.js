@@ -1,6 +1,10 @@
 /* 게시판 행을 화면이 쓰는 모양으로 묶는다. 저장소를 모르는 순수 함수만 둔다. */
 import { t } from "../i18n/t.js";
 
+export const newCommunityId = () => (globalThis.crypto?.randomUUID
+  ? globalThis.crypto.randomUUID().replaceAll("-", "").slice(0, 12)
+  : Math.random().toString(36).slice(2, 14));
+
 const toItem = row => ({ ...row.payload, id: row.id, createdAt: row.created_at, secret: row.secret, hasPin: row.has_pin, byAccount: Boolean(row.by_account) });
 
 export function assembleCommunityItems(rows = []) {

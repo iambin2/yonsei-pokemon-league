@@ -1,6 +1,7 @@
 import { getData, setData, supa } from "../storage.js";
 import { readAll } from "./pagedRead.js";
-import { PIN_DENIED, applyLocalWrite, assembleCommunityItems } from "./communityItems.js";
+import { PIN_DENIED, applyLocalWrite, assembleCommunityItems, newCommunityId } from "./communityItems.js";
+export { newCommunityId };
 import { visitorToken } from "./visitorAuth.js";
 import { t } from "../i18n/t.js";
 
@@ -40,9 +41,11 @@ export async function readCommunity(key) {
 
 /* 익명으로 쓴 관리자 전용 글은 이 브라우저가 글과 비밀번호를 기억했다가 community_secret_read 로 다시 읽는다
    (docs/db/community_secret_read.sql; 실행 전이면 조용히 빠진다). 지워졌거나 비밀번호가 안 맞으면 잊는다. */
+import { readStorageJson, writeStorageJson } from "./localJson.js";
+
 const MY_SECRETS_KEY = "ypl-board-secrets";
-const mySecrets = () => { try { return JSON.parse(localStorage.getItem(MY_SECRETS_KEY) || "{}") || {}; } catch { return {}; } };
-const keepMySecrets = map => { try { localStorage.setItem(MY_SECRETS_KEY, JSON.stringify(map)); } catch { /* 기억 못 해도 된다 */ } };
+const mySecrets = () => readStorageJson(MY_SECRETS_KEY, {}) || {};
+const keepMySecrets = map => writeStorageJson(MY_SECRETS_KEY, map);
 export const rememberSecret = (id, pin) => keepMySecrets({ ...mySecrets(), [id]: pin });
 async function withMySecrets(rows) {
   const mine = mySecrets();
@@ -86,7 +89,7 @@ export const patchCommunityItem = (key, id, payload, { secret, pin, expectedUpda
 });
 export const deleteCommunityItem = (key, id, pin) => write(key, "delete", { id, pin });
 
-export const newCommunityId = () => crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+/* newCommunityId re-exported from ./communityItems.js */
 
 /* 글이나 대진표를 바로 여는 주소. 폰은 공유 시트, 그 밖에는 클립보드에 복사한다. */
 export function communityUrl(params) {

@@ -1,13 +1,13 @@
 import { TYPE_OPTIONS } from "../data/teamBuilderCupRules.js";
 import { normalizedChampionLabel } from "./hallOfFamePresentation.js";
+import { cleanName as clean, toID } from "./textId.js";
 
 /* ============================== 칭호 자동 판정 ==============================
    기록 반영이 끝난 대회의 성적과 고정된 공식 파티로 칭호 조건을 확인한다.
    칭호는 site_data 의 titleGroups 에 사는 이름 기반 기록이라, 여기서는 후보만 만들고
    부여 여부는 운영자가 확인한다.                                                     */
 
-const toID = (text) => String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-const clean = (value) => String(value || "").trim();
+/* toID and cleanName imported from ./textId.js */
 
 const GENERATION_REGIONS = [
   [151, "관동"], [251, "성도"], [386, "호연"], [493, "신오"], [649, "하나"], // i18n-keep: 칭호 이름과 사유는 저장되는 데이터(운영자가 확인)

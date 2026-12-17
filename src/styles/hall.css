@@ -23,7 +23,7 @@
 /* the six stand on one line, their names under it */
 .hof-crown-six { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s3); row-gap: var(--s5); width: 100%; text-align: left; }
 .hof-crown-mon { --floor: var(--h-strip); aspect-ratio: 1; }
-.hof-crown-mon .mon { left: 0; right: 0; height: calc(100% - var(--floor) - var(--s2)); margin-inline: auto; }
+.hof-crown-mon .mon { height: calc(100% - var(--floor) - var(--s2)); }
 .hof-band { display: grid; place-items: center; box-shadow: inset 0 1px 0 var(--rule); font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* 계보: opened by the thick rule, one entry a reign, newest first; on a phone the generation and the name over the six in one row of six */
 .hof-past { margin-top: var(--s13); }
@@ -36,11 +36,11 @@
 .hof-row-who > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hof-row-six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .hof-row-mon { aspect-ratio: 1; }
-.hof-row-mon .mon { left: 0; right: 0; height: calc(100% - var(--floor)); margin-inline: auto; }
+.hof-row-mon .mon { height: calc(100% - var(--floor)); }
 /* the champion sheet: the six with their names on one line; on desktop as wide as the content, all six in one row */
 .hof-six { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s3); row-gap: var(--s5); }
 .hof-cell { --floor: var(--h-control); aspect-ratio: 1; }
-.hof-cell .mon { left: 0; right: 0; height: calc(100% - var(--floor) - var(--s2)); margin-inline: auto; }
+.hof-cell .mon { height: calc(100% - var(--floor) - var(--s2)); }
 /* the seal on top of the sheet: the generation as a thin figure, closed by the thick rule */
 .hof-seal { display: grid; justify-items: start; gap: var(--s3); margin-bottom: var(--s5); padding-bottom: var(--s5); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 .hof-sheet-note { margin-top: var(--s3); }
@@ -49,7 +49,7 @@
 .hof-plaques { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--s8); }
 .hof-plaque { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); gap: var(--s3); padding: var(--s5) 0; }
 .hof-plaque-pic { aspect-ratio: 1; box-shadow: inset 0 -1px 0 var(--rule); align-self: start; }
-.hof-plaque-pic .mon { left: 0; right: 0; height: calc(100% - var(--floor)); margin-inline: auto; }
+.hof-plaque-pic .mon { height: calc(100% - var(--floor)); }
 .hof-plaque-who { display: grid; align-content: start; gap: var(--s2); min-width: 0; }
 .hof-plaque-who > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .hof-types { display: flex; flex-wrap: wrap; gap: var(--s1); }

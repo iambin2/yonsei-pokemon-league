@@ -6,6 +6,7 @@ import MANIFEST from "../data/regulations.json" with { type: "json" };
 import TOWER_TIERS from "../data/tower-tiers.json" with { type: "json" };
 import { keyRating, ratingOf, setKey } from "./partyBalance.js";
 import { t } from "../i18n/t.js";
+import { toID as id } from "./textId.js";
 
 // 싱글 랜덤 배틀 하나(4장의 측정이 모두 싱글). 규정이 바뀌면 regulations.json의 defaultId를 따른다
 export const STREAK_REGULATION = MANIFEST.defaultId;
@@ -110,9 +111,7 @@ export function seeded(key) {
 
 /* 화면이 아는 이름이 이 포켓몬인가. 선출 화면은 몇몇 폼을 숨겨 Gourgeist-*, Greninja-* 처럼 보이고(쇼다운 규칙), 화면은 그 이름으로
    고른다. 한 파티에 같은 종은 하나뿐이라 종으로 맞춰도 하나다 */
-/* names compared as Showdown ids: the beaten party read back from the input log spells a form "Squawkabilly Blue" where the team
-   preview and the sample sets say "Squawkabilly-Blue" (2026-11-09: a swap the screen offered was refused as missing) */
-const id = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+/* names compared as Showdown ids (toID imported from ./textId.js) */
 const base = s => String(s).split("-")[0];
 const named = (species, shown) => id(species) === id(shown) || (String(shown).endsWith("-*") && id(base(species)) === id(String(shown).slice(0, -2)));
 

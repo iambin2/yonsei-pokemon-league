@@ -4,7 +4,6 @@ import React from "react";
    corner will do. Sizes 16, 20, 24. An icon only says what words cannot. An unknown name draws nothing. */
 const P = {
   arrow: "M4.5 12h15M13.5 6l6 6-6 6",
-  back: "M14.5 6l-6 6 6 6",
   chevl: "M14.5 6l-6 6 6 6",
   chevr: "M9.5 6l6 6-6 6",
   chev: "M6 9.5l6 6 6-6",
@@ -26,7 +25,7 @@ const P = {
   logout: "M11 5.5H4.5v13H11M9.5 12h10M16 8.5l3.5 3.5-3.5 3.5",
   lock: "M5.5 10.5h13v9h-13zM8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3",
   link: "M10.5 7.5l2-2h6v6l-2 2M13.5 16.5l-2 2h-6v-6l2-2M9.5 14.5l5-5",
-  form: "M5.5 3.5h13v17h-13zM9 8.5h6M9 12h6M9 15.5h3.5",
+  /* form aliases news */
   edit: "M14.5 5.5l4 4L9 19H5v-4zM12.5 7.5l4 4",
   image: "M4 5h16v14H4zM4 15.5l4.5-4.5 4 4 2.5-2.5 5 5",
   bell: "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5zM4.5 16.5h15M10 19.5h4",
@@ -45,10 +44,11 @@ const P = {
   /* three filled squares, like lamps */
   more: "M4.5 10.5h3v3h-3zM10.5 10.5h3v3h-3zM16.5 10.5h3v3h-3z",
 };
+const P_ALIAS = { back: "chevl", form: "news" };
 const FILLED = new Set(["more", "contrast"]);
 
 export default function Icon({ n, size = 16, className = "", style }) {
-  const d = P[n];
+  const d = P[P_ALIAS[n] || n];
   if (!d) return null;
   const fill = FILLED.has(n);
   return (

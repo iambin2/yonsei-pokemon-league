@@ -10,7 +10,8 @@ import { freshRead, peekRead } from "../services/readCache.js";
 import { REPORT_REASONS, reportCommunityItem } from "../services/communityReports.js";
 import { FREE_BOARD_KEY, SHOWCASE_KEY, accountWriting, uploadBoardImage, createCommunityItem, deleteCommunityItem, newCommunityId, rememberSecret, patchCommunityItem, readCommunity, readErrorText, shareLink, verifyCommunityPin } from "../services/communityStore.js";
 import { PIN_DENIED, threadComments } from "../services/communityItems.js";
-import { DRAFT_STORAGE_KEY, INCOMING_TEAM_KEY, TEAM_STORAGE_KEY, normalizeDraft, normalizeSavedTeam, onSpriteError, spriteUrl, typeName } from "../services/teamBuilderCore.js";
+import { DRAFT_STORAGE_KEY, INCOMING_TEAM_KEY, normalizeDraft, onSpriteError, spriteUrl, typeName } from "../services/teamBuilderCore.js";
+import { readSavedTeams } from "../services/battleTeams.js";
 import { handoverReady, takeBoardDraft } from "../services/battleService.js";
 import Button from "../components/common/Button.jsx";
 import { BackLink, Chips, Choice, Dock, Mon, Row, SectionHead, TabsLine } from "../components/common/Board.jsx";
@@ -23,6 +24,10 @@ import { useItemTitle } from "../components/layout/title.js";
 import { viewHref } from "../services/appRouting.js";
 import { visitorSignedIn } from "../services/visitorAuth.js";
 import { useAccount } from "../components/common/useMe.js";
+import { useSearchPagination } from "../components/common/useSearchPagination.js";
+import { useDetailRoute } from "../components/common/useDetailRoute.js";
+import { useCommunityList } from "../components/common/useCommunityList.js";
+import { replaceQueryParams } from "../components/common/useQueryState.js";
 import { liveRow, sep, t } from "../i18n/t.js";
 
 const PAGE_SIZE = 8;
@@ -164,16 +169,26 @@ async function authorize(key,record,what,verb,admin){
   return null;
 }
 
-/* 게시판 한 칸의 읽기와 쓰기. 쓰기가 끝나면 서버의 목록을 다시 읽어, 화면이 저장되지 않은 내용을 보여 주지 않는다. */
-function useCommunityList(key,admin,flash){
-  const [posts,setPosts]=useState(()=>peekRead(key)||null);
-  const [loadError,setLoadError]=useState("");
-  const [fresh,setFresh]=useState(false);
-  const reload=async()=>{ try{ setPosts(await freshRead(key,()=>readCommunity(key))); setLoadError(""); }catch(error){ setLoadError(readErrorText(error,t("글을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요."))); }finally{ setFresh(true); } };
-  // 관리자 전용 글은 로그인한 뒤에야 내려온다.
-  useEffect(()=>{ void reload(); },[admin]); // eslint-disable-line react-hooks/exhaustive-deps
-  const run=async(write,done)=>{ try{ await write(); await reload(); if(done)flash(done); return true; }catch(error){ siteAlert(t("저장하지 못했습니다."),error?.message||t("잠시 뒤 다시 시도해 주세요.")); return false; } };
-  return {posts,loadError,fresh,reload,run};
+function useCommunityActions(key, { admin, flash, run, closePost, cap = false }) {
+  const [editing, setEditing] = useState(null);
+  const [reporting, setReporting] = useState(null);
+  const [reportOn, setReportOn] = useState(false);
+  useEffect(() => { let on = true; if (!admin) handoverReady().then(ok => on && setReportOn(ok)); return () => { on = false; }; }, [admin]);
+  const delPost = async (p) => { const pin = await authorize(key, p, t("글"), "delete", admin); if (pin === null) return; if (await run(() => deleteCommunityItem(key, p.id, pin), t("삭제했습니다."))) closePost(); };
+  const addComment = async (p, { pin, byAccount, ...c }) => { const cid = newCommunityId(); return run(async () => { await createCommunityItem(key, cid, c, { parentId: p.id, pin, byAccount }); rememberMine(cid); }, t("댓글을 등록했습니다.")); };
+  const delComment = async (p, c) => { const pin = await authorize(key, c, t("댓글"), "delete", admin); if (pin === null) return; await run(() => deleteCommunityItem(key, c.id, pin), t("댓글을 삭제했습니다.")); };
+  const editPost = async (p) => {
+    const pin = await authorize(key, p, t("글"), "edit", admin);
+    if (pin !== null) setEditing({ heading: t("글 수정"), id: p.id, pin, initial: cap ? { title: p.title || "", body: p.body || "" } : { title: p.title || "", body: p.body || "", link: p.link || "", secret: Boolean(p.secret) } });
+  };
+  const editComment = async (p, c) => { const pin = await authorize(key, c, t("댓글"), "edit", admin); if (pin !== null) setEditing({ heading: t("댓글 수정"), id: c.id, pin, initial: { body: c.body || "", link: c.link || "" } }); };
+  const saveEdit = async ({ secret, ...v }) => {
+    const next = cap ? { ...v, body: v.body.slice(0, BODY_MAX) } : v;
+    if (await run(() => patchCommunityItem(key, editing.id, { ...next, editedAt: new Date().toISOString() }, cap ? { pin: editing.pin } : { secret, pin: editing.pin }), t("수정했습니다."))) setEditing(null);
+  };
+  const editSheet = editing && <EditSheet {...editing} onClose={() => setEditing(null)} onSave={saveEdit} />;
+  const reportSheet = reporting && <ReportSheet onClose={() => setReporting(null)} onSend={async reason => { await reportCommunityItem(reporting.id, reason); flash(t("신고했습니다. 운영진이 확인합니다.")); setReporting(null); }} />;
+  return { reportOn, setReporting, delPost, addComment, delComment, editPost, editComment, editSheet, reportSheet };
 }
 
 /* 글과 댓글 수정 시트. initial 에 있는 칸만 보여 준다(title, body, link, secret). */
@@ -259,41 +274,17 @@ function Comments({ comments=[], onAdd, onEdit, onDel, second=false, admin=false
 /* 게시판: 공지와 같은 문법. 목록에서 글을 누르면 본문 화면으로 넘어가고, 누른 제목이 본문 제목 자리로 이어진다(I2).
    연 글은 주소(?post=)와 기록 한 칸에 남는다. 댓글과 삭제는 본문 화면에 모은다. */
 function FreeBoard({ admin, flash, tabs }){
-  const [q,setQ]=useState(""); const [page,setPage]=useState(1);
-  const {posts,loadError,fresh,reload,run}=useCommunityList(FREE_BOARD_KEY,admin,flash);
+  const {posts,loadError,fresh,reload,run}=useCommunityList(FREE_BOARD_KEY,{deps:[admin],flash});
   const accountName=accountNameOf(useAccount());
   const all=[...(posts||[])].sort((a,b)=>(a.createdAt<b.createdAt?1:-1));
-  const kw=q.trim().toLowerCase();
-  const list=kw?all.filter(p=>[p.title,p.body,p.nick].some(t=>String(t||"").toLowerCase().includes(kw))):all;
-  const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
-  const cur=Math.min(page,pages);
-  const shown=list.slice((cur-1)*PAGE_SIZE,cur*PAGE_SIZE);
-  useEffect(()=>{setPage(1);},[q]);
-  const [article,setArticle]=useState(()=>new URLSearchParams(window.location.search).get("post"));
-  const listScroll=useRef(0);
+  const {q,setQ,kw,page:cur,pages,setPage,filtered:list,shown}=useSearchPagination(all,(p,kw)=>[p.title,p.body,p.nick].some(t=>String(t||"").toLowerCase().includes(kw)),PAGE_SIZE);
+  const [article,openPost,closePost]=useDetailRoute({param:"post",sharedPrefix:"b-"});
   // 끝난 배틀의 게시판에 공유가 넘긴 초안이 있으면 글쓰기를 그 초안으로 연다(battleService.js)
   // (an effect, not the state initializer: StrictMode calls an initializer twice and the second would find it already taken)
   const [compose,setCompose]=useState(false);
   useEffect(()=>{ const draft=takeBoardDraft(); if(draft) setCompose(draft); },[]);
-  // 글을 여는 것은 기록 한 칸: 폰의 뒤로 가기가 목록으로 돌아온다
-  useEffect(()=>{ const onPop=()=>setArticle(new URLSearchParams(window.location.search).get("post")||null); popHandlers.add(onPop); return ()=>{ popHandlers.delete(onPop); }; },[]);
-  const openPost=id=>{ listScroll.current=window.scrollY; const url=new URL(window.location.href); url.searchParams.set("post",id);
-    pushHistory({...window.history.state,post:id},url); transition(()=>flushSync(()=>setArticle(id)),{shared:"b-"+id}); };
-  const closePost=()=>{ const id=article; if(window.history.state?.post) return backWith("b-"+id);
-    const url=new URL(window.location.href); url.searchParams.delete("post"); window.history.replaceState(window.history.state,"",url); transition(()=>flushSync(()=>setArticle(null)),{shared:"b-"+id,dir:"back",scrollY:listScroll.current}); };
-  const [editing,setEditing]=useState(null);
-  // 신고 (the owner's draft 10 A): a post's own line gets 신고 beside 수정 and 삭제 once handover_features.sql has run
-  const [reporting,setReporting]=useState(null);
-  const [reportOn,setReportOn]=useState(false);
-  useEffect(()=>{ let on=true; if(!admin) handoverReady().then(ok=>on&&setReportOn(ok)); return ()=>{ on=false; }; },[admin]);
+  const { reportOn, setReporting, delPost, addComment, delComment, editPost, editComment, editSheet, reportSheet } = useCommunityActions(FREE_BOARD_KEY, { admin, flash, run, closePost });
   const addPost=async({pin,secret,byAccount,...post})=>{ const id=newCommunityId(); if(await run(async()=>{ await createCommunityItem(FREE_BOARD_KEY,id,post,{pin,secret,byAccount}); rememberMine(id); if(secret&&!byAccount&&pin) rememberSecret(id,pin); },t("글을 등록했습니다."))) setCompose(false); };
-  const delPost=async(p)=>{ const pin=await authorize(FREE_BOARD_KEY,p,t("글"),"delete",admin); if(pin===null)return; if(await run(()=>deleteCommunityItem(FREE_BOARD_KEY,p.id,pin),t("삭제했습니다."))) closePost(); };
-  const addComment=({pin,byAccount,...c},p)=>{ const cid=newCommunityId(); return run(async()=>{ await createCommunityItem(FREE_BOARD_KEY,cid,c,{parentId:p.id,pin,byAccount}); rememberMine(cid); },t("댓글을 등록했습니다.")); };
-  const delComment=async(p,c)=>{ const pin=await authorize(FREE_BOARD_KEY,c,t("댓글"),"delete",admin); if(pin===null)return; await run(()=>deleteCommunityItem(FREE_BOARD_KEY,c.id,pin),t("댓글을 삭제했습니다.")); };
-  const editPost=async(p)=>{ const pin=await authorize(FREE_BOARD_KEY,p,t("글"),"edit",admin); if(pin!==null) setEditing({heading:t("글 수정"),id:p.id,pin,initial:{title:p.title||"",body:p.body||"",link:p.link||"",secret:Boolean(p.secret)}}); };
-  const editComment=async(p,c)=>{ const pin=await authorize(FREE_BOARD_KEY,c,t("댓글"),"edit",admin); if(pin!==null) setEditing({heading:t("댓글 수정"),id:c.id,pin,initial:{body:c.body||"",link:c.link||""}}); };
-  const saveEdit=async({secret,...v})=>{ if(await run(()=>patchCommunityItem(FREE_BOARD_KEY,editing.id,{...v,editedAt:new Date().toISOString()},{secret,pin:editing.pin}),t("수정했습니다."))) setEditing(null); };
-  const editSheet=editing&&<EditSheet {...editing} onClose={()=>setEditing(null)} onSave={saveEdit}/>;
 
   const p=article?all.find(x=>x.id===article):null;
   useItemTitle(p?(p.title||p.body||"").slice(0,40):null);
@@ -316,11 +307,11 @@ function FreeBoard({ admin, flash, tabs }){
         </div>}
         <div className="bd-cmts">
           <SectionHead title={cc>0?t("댓글 {0}",[cc]):t("댓글")}/>
-          <Comments comments={p.comments} admin={admin} accountName={accountName} onAdd={c=>addComment(c,p)} onEdit={c=>editComment(p,c)} onDel={c=>delComment(p,c)}/>
+          <Comments comments={p.comments} admin={admin} accountName={accountName} onAdd={c=>addComment(p,c)} onEdit={c=>editComment(p,c)} onDel={c=>delComment(p,c)}/>
         </div>
       </article>
       {editSheet}
-      {reporting&&<ReportSheet onClose={()=>setReporting(null)} onSend={async reason=>{ await reportCommunityItem(reporting.id,reason); flash(t("신고했습니다. 운영진이 확인합니다.")); setReporting(null); }}/>}
+      {reportSheet}
     </section>);
   }
 
@@ -373,10 +364,7 @@ function readLocalTeams(){
     const draft=normalizeDraft(JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY)||"null"),REGULATIONS);
     if(draft?.members?.length) out.push({...draft,id:"draft",name:t("작업 중인 팀"),working:true});
   }catch{ /* 없음 */ }
-  try{
-    const saved=JSON.parse(localStorage.getItem(TEAM_STORAGE_KEY)||"[]");
-    if(Array.isArray(saved)) saved.map(normalizeSavedTeam).filter(t=>t?.members?.length).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).forEach(t=>out.push(t));
-  }catch{ /* 없음 */ }
+  readSavedTeams().forEach(t=>out.push(t));
   return out;
 }
 
@@ -463,40 +451,17 @@ function openInBuilder(post,go){
 
 function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
   const label=KIND_LABEL[kind];
-  const {posts,loadError,fresh,reload,run}=useCommunityList(SHOWCASE_KEY,admin,flash);
+  const {posts,loadError,fresh,reload,run}=useCommunityList(SHOWCASE_KEY,{deps:[admin],flash});
   const accountName=accountNameOf(useAccount());
-  const [q,setQ]=useState(""); const [page,setPage]=useState(1);
-  useEffect(()=>{setPage(1);},[q]);
-  const [picking,setPicking]=useState(false); const [composeTeam,setComposeTeam]=useState(null);
-  const [article,setArticle]=useState(()=>new URLSearchParams(window.location.search).get("post"));
-  const listScroll=useRef(0);
   const all=(posts||[]).filter(p=>p.kind===kind&&formatOf(p)===format).sort((a,b)=>(a.createdAt<b.createdAt?1:-1));
-  const kw=q.trim().toLowerCase();
-  const list=kw?all.filter(p=>[p.title,p.body,p.nick,...(p.names||[]),...(p.team?.members||[]).map(m=>m.pokemonName)].some(t=>String(t||"").toLowerCase().includes(kw))):all;
-  const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE)); const cur=Math.min(page,pages);
-  const shown=list.slice((cur-1)*PAGE_SIZE,cur*PAGE_SIZE);
+  const {q,setQ,kw,page:cur,pages,setPage,filtered:list,shown}=useSearchPagination(all,(p,kw)=>[p.title,p.body,p.nick,...(p.names||[]),...(p.team?.members||[]).map(m=>m.pokemonName)].some(t=>String(t||"").toLowerCase().includes(kw)),PAGE_SIZE);
+  const [picking,setPicking]=useState(false); const [composeTeam,setComposeTeam]=useState(null);
+  const [article,openPost,closePost]=useDetailRoute({param:"post",sharedPrefix:"s-",extraParams:()=>({tab:kind})});
   const p=article?(posts||[]).find(x=>x.id===article):null;
   useItemTitle(p?(p.title||nickOf(p)||"").slice(0,40):null);
   const display=useTeamDisplay(Boolean(p));
 
-  // 글을 여는 것은 기록 한 칸: 폰의 뒤로 가기가 목록으로 돌아온다
-  useEffect(()=>{ const onPop=()=>setArticle(new URLSearchParams(window.location.search).get("post")||null); popHandlers.add(onPop); return ()=>{ popHandlers.delete(onPop); }; },[]);
-  const openPost=id=>{ listScroll.current=window.scrollY; const url=new URL(window.location.href); url.searchParams.set("tab",kind); url.searchParams.set("post",id);
-    pushHistory({...window.history.state,post:id},url); transition(()=>flushSync(()=>setArticle(id)),{shared:"s-"+id}); };
-  const closePost=()=>{ const id=article; if(window.history.state?.post) backWith("s-"+id);
-    else { const url=new URL(window.location.href); url.searchParams.delete("post"); window.history.replaceState(window.history.state,"",url); transition(()=>flushSync(()=>setArticle(null)),{shared:"s-"+id,dir:"back",scrollY:listScroll.current}); } };
-
-  const [editing,setEditing]=useState(null);
-  // 신고: the free board's, under the same SQL (report_community_item takes free and showcase posts)
-  const [reporting,setReporting]=useState(null);
-  const [reportOn,setReportOn]=useState(false);
-  useEffect(()=>{ let on=true; if(!admin) handoverReady().then(ok=>on&&setReportOn(ok)); return ()=>{ on=false; }; },[admin]);
-  const delPost=async(post)=>{ const pin=await authorize(SHOWCASE_KEY,post,t("글"),"delete",admin); if(pin===null)return; if(await run(()=>deleteCommunityItem(SHOWCASE_KEY,post.id,pin),t("삭제했습니다."))) closePost(); };
-  const addComment=async(post,{pin,byAccount,...c})=>{ const cid=newCommunityId(); await run(async()=>{ await createCommunityItem(SHOWCASE_KEY,cid,c,{parentId:post.id,pin,byAccount}); rememberMine(cid); },t("댓글을 등록했습니다.")); };
-  const delComment=async(post,c)=>{ const pin=await authorize(SHOWCASE_KEY,c,t("댓글"),"delete",admin); if(pin===null)return; await run(()=>deleteCommunityItem(SHOWCASE_KEY,c.id,pin),t("댓글을 삭제했습니다.")); };
-  const editPost=async(post)=>{ const pin=await authorize(SHOWCASE_KEY,post,t("글"),"edit",admin); if(pin!==null) setEditing({heading:t("글 수정"),id:post.id,pin,cap:true,initial:{title:post.title||"",body:post.body||""}}); };
-  const editComment=async(post,c)=>{ const pin=await authorize(SHOWCASE_KEY,c,t("댓글"),"edit",admin); if(pin!==null) setEditing({heading:t("댓글 수정"),id:c.id,pin,initial:{body:c.body||"",link:c.link||""}}); };
-  const saveEdit=async v=>{ const next=editing.cap?{...v,body:v.body.slice(0,BODY_MAX)}:v; if(await run(()=>patchCommunityItem(SHOWCASE_KEY,editing.id,{...next,editedAt:new Date().toISOString()},{pin:editing.pin}),t("수정했습니다."))) setEditing(null); };
+  const { reportOn, setReporting, delPost, addComment, delComment, editPost, editComment, editSheet, reportSheet } = useCommunityActions(SHOWCASE_KEY, { admin, flash, run, closePost, cap: true });
   const [imageBusy,setImageBusy]=useState(false);
   const saveImage=async(post,sheet)=>{ if(imageBusy)return; setImageBusy(true);
     try{ const r=await saveTeamSheetImage(sheet,{title:post.title,meta:[FORMAT_LABEL[formatOf(post)],ruleSummary(post.team),t("{0}마리",[sheet.length])].join(sep()),author:nickOf(post),date:new Date(post.createdAt)}); if(r==="downloaded")flash(t("이미지를 저장했습니다.")); }
@@ -540,8 +505,8 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
           <Comments second comments={p.comments} admin={admin} accountName={accountName} onAdd={c=>addComment(p,c)} onEdit={c=>editComment(p,c)} onDel={c=>delComment(p,c)}/>
         </section>
       </article>
-      {editing&&<EditSheet {...editing} onClose={()=>setEditing(null)} onSave={saveEdit}/>}
-      {reporting&&<ReportSheet onClose={()=>setReporting(null)} onSend={async reason=>{ await reportCommunityItem(reporting.id,reason); flash(t("신고했습니다. 운영진이 확인합니다.")); setReporting(null); }}/>}
+      {editSheet}
+      {reportSheet}
     </section>);
   }
 
@@ -572,7 +537,7 @@ function ShowcaseBoard({ kind, format, setFormat, admin, flash, go, tabs }){
 export default function BoardPage(props){
   const [tab,setTab]=useState(()=>{ const asked=new URLSearchParams(window.location.search).get("tab"); return BOARD_TABS.some(([k])=>k===asked)?asked:"free"; });
   const [format,setFormat]=useState(()=>formatOf({format:new URLSearchParams(window.location.search).get("format")}));
-  const replaceUrl=(key,value)=>{ const url=new URL(window.location.href); if(value)url.searchParams.set(key,value); else url.searchParams.delete(key); url.searchParams.delete("post"); window.history.replaceState(window.history.state,"",url); };
+  const replaceUrl=(key,value)=>replaceQueryParams({[key]:value||null,post:null});
   const changeTab=next=>{ setTab(next); replaceUrl("tab",next==="free"?"":next); };
   const changeFormat=f=>{ setFormat(f); replaceUrl("format",f==="double"?f:""); };
   const tabs=<div className="bd-tabs"><TabsLine value={tab} onChange={changeTab} label={t("게시판 종류")} options={BOARD_TABS}/>

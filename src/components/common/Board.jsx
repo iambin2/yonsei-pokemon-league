@@ -1,8 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import Icon from "./Icon.jsx";
 import Fig from "./Fig.jsx";
+import Field, { Bang } from "./Field.jsx";
+export { Bang };
 import { standInk } from "./inkCentre.js";
-import { drawRule, forgetLine, light, lightAfter, place, slideLine } from "./motion.js";
+import { drawRule, forgetLine, light, lightAfter, place, reduced, slideLine } from "./motion.js";
 import { lang } from "../../i18n/lang.js";
 import { t } from "../../i18n/t.js";
 
@@ -13,9 +15,18 @@ export const koNumber = n => (NUMBER[lang()] ||= new Intl.NumberFormat(lang())).
 
 /* the chosen word's line slides from the word before it (motion.js slideLine); the line itself is the word's own ::before.
    lights: a change of word also lights what the row swaps, even when the page drew the row afresh for the new word. */
-export function useSlideLine(key, lights = false) {
+export function useSlideLine(key, lights = false, { center = false } = {}) {
   const ref = useRef(null);
-  useLayoutEffect(() => { if (slideLine(ref.current) && lights) lightAfter(ref.current); }, [key]);
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (slideLine(row) && lights) lightAfter(row);
+    if (center && row) {
+      const on = row.querySelector('[aria-selected="true"]');
+      if (on && row.scrollWidth > row.clientWidth) {
+        row.scrollTo({ left: on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2, behavior: reduced() ? "auto" : "smooth" });
+      }
+    }
+  }, [key]);
   useLayoutEffect(() => { const row = ref.current; return () => forgetLine(row); }, []);
   return ref;
 }
@@ -175,9 +186,6 @@ export function Mon({ src, small = false, className = "", ...rest }) {
 
 /* ---------- controls (DESIGN.md "Controls") ---------- */
 
-/* the ! square an error starts with: the error reads by it and a sentence, never by a colour */
-export const Bang = () => <span className="bang" aria-hidden="true">!</span>;
-
 /* A back link: 12 dim with a chevron, naming where it goes. */
 export function BackLink({ to, onClick }) {
   return <button type="button" className="back t12 dim" onClick={onClick}><Icon n="back" size={16} />{to}</button>;
@@ -186,36 +194,41 @@ export function BackLink({ to, onClick }) {
 /* A field: its label 12 dim, 8 above the control; an error keeps the 2px line and adds the ! square and a sentence under it.
    group is true for a row of choices, which a label cannot point at. */
 export function Question({ id, label, required = false, error, group = false, children }) {
-  const Label = group ? "span" : "label";
-  return (
-    <div className={"q" + (error ? " has-error" : "")} role={group ? "group" : undefined} aria-labelledby={group ? `${id}-label` : undefined}>
-      <Label className="q-label t12 dim" id={`${id}-label`} htmlFor={group ? undefined : id}>{label}{required && " *"}</Label>
-      {children}
-      {error && <p className="q-error t12" id={`${id}-error`} role="alert"><Bang />{error}</p>}
-    </div>
-  );
+  return <Field id={id} label={label} required={required} error={error} group={group} className="q">{children}</Field>;
 }
 
 /* Choice: a few options as 44 entries in a row, the chosen one lit over the 2px rule. multiple turns it into checks: 20 squares beside their words. */
-export function Choice({ name, options, value, onChange, multiple = false }) {
+export function Choice({ name, options, value, onChange, multiple = false, ariaLabel }) {
   const chosen = useDrawChosen(multiple ? null : value);
+  const norm = op => (Array.isArray(op) ? op : [op, op]);
   if (multiple) {
     const list = Array.isArray(value) ? value : [];
     return (
-      <div className="checks">
-        {options.map((op, i) => <label className="check-row" key={i}>
-          <input type="checkbox" className="sr-only" checked={list.includes(op)} onChange={() => onChange(list.includes(op) ? list.filter(x => x !== op) : [...list, op])} />
-          <span className={"box" + (list.includes(op) ? " on" : "")} aria-hidden="true">{list.includes(op) && <Icon n="check" size={16} />}</span>
-          <span className="t15 reg">{op}</span>
-        </label>)}
+      <div className="checks" role={ariaLabel ? "group" : undefined} aria-label={ariaLabel}>
+        {options.map((raw, i) => {
+          const [key, label] = norm(raw);
+          const on = list.includes(key);
+          return (
+            <label className="check-row" key={i}>
+              <input type="checkbox" className="sr-only" checked={on} onChange={() => onChange(on ? list.filter(x => x !== key) : [...list, key])} />
+              <span className={"box" + (on ? " on" : "")} aria-hidden="true">{on && <Icon n="check" size={16} />}</span>
+              <span className="t15 reg">{label}</span>
+            </label>
+          );
+        })}
       </div>
     );
   }
   return (
-    <div className="choice stack" role="radiogroup" ref={chosen}>
-      {options.map((op, i) => <label className={"choice-opt " + (value === op ? "inv" : "pn")} key={i}>
-        <input type="radio" className="sr-only" name={name} checked={value === op} onChange={() => onChange(op)} />{op}
-      </label>)}
+    <div className="choice stack" role="radiogroup" aria-label={ariaLabel} ref={chosen}>
+      {options.map((raw, i) => {
+        const [key, label] = norm(raw);
+        return (
+          <label className={"choice-opt " + (value === key ? "inv" : "pn")} key={i}>
+            <input type="radio" className="sr-only" name={name} checked={value === key} onChange={() => onChange(key)} />{label}
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -242,11 +255,18 @@ export function OptionRows({ name, options, value, onChange, disabled = false })
 export function Dock({ toast, children }) {
   return <div className="dock" data-still>{toast}{children}</div>;
 }
+export function ToastContent({ error = false, action, onAction, children }) {
+  return (
+    <>
+      <span className="toast-say">{error && <Bang />}{children}</span>
+      {action && <button type="button" className="toast-act" onClick={onAction}>{action}</button>}
+    </>
+  );
+}
 export function Toast({ error = false, action, onAction, children }) {
   return (
     <div className="toast-panel inv" role={error ? "alert" : "status"}>
-      <span className="toast-say">{error && <Bang />}{children}</span>
-      {action && <button type="button" className="toast-act" onClick={onAction}>{action}</button>}
+      <ToastContent error={error} action={action} onAction={onAction}>{children}</ToastContent>
     </div>
   );
 }
@@ -296,6 +316,41 @@ export function Chips({ value, onChange, options, label }) {
 
 /* A type picker: the 18 types as cells of one size joined by the seam, each with its colour square; the chosen one decided. all, when
    given, is the "every type" cell (key ""), two cells wide so the board stays a full rectangle (DESIGN.md "Composing a screen" 12). */
+export function TypeMark({ id, label, className = "tb-type" }) {
+  if (!id && !label) return null;
+  return <span className={`${className} type-${id || ""}`} title={label || undefined}>{label}</span>;
+}
+
+export function TypeMarks({ types = [], className = "tb-types", markClass = "tb-type" }) {
+  return (
+    <div className={className}>
+      {types.map((item, i) => {
+        const id = typeof item === "string" ? item : item?.id;
+        const label = typeof item === "string" ? item : item?.label;
+        return <TypeMark key={`${id || "type"}-${i}`} id={id} label={label} className={markClass} />;
+      })}
+    </div>
+  );
+}
+
+export function SwitchRow({ label, hint, checked, onChange, disabled = false, className = "" }) {
+  return (
+    <button type="button" className={"pn row switch-row" + (className ? " " + className : "")} role="switch" aria-checked={checked} disabled={disabled} onClick={onChange}>
+      <span className="row-main"><b className="t15">{label}</b>{hint && <span className="t12 dim reg">{hint}</span>}</span>
+      <span className={"sw" + (checked ? " on" : "")} aria-hidden="true"><i /></span>
+    </button>
+  );
+}
+
+export function SpecRow({ label, value, className = "" }) {
+  return (
+    <div className={"pn spec-row" + (className ? " " + className : "")}>
+      <span className="t12 dim">{label}</span>
+      <span className="t15">{value}</span>
+    </div>
+  );
+}
+
 export function TypeGrid({ value, onChange, types, label, all, disabled = false }) {
   const ref = useRef(null);
   useLightOnChange(ref, value);
@@ -306,7 +361,7 @@ export function TypeGrid({ value, onChange, types, label, all, disabled = false 
   return (
     <div className={"stack tb-type-grid" + (all ? " has-all" : "")} role="radiogroup" aria-label={label} ref={ref}>
       {all && cell("", all, " all")}
-      {types.map(type => cell(type.id, <span className={`tb-type type-${type.id}`} title={type.korean}>{type.korean}</span>))}
+      {types.map(type => cell(type.id, <TypeMark id={type.id} label={type.korean} />))}
     </div>
   );
 }

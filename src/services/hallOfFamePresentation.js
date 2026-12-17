@@ -3,8 +3,7 @@ import { loadRecordsPokemonDirectory, resolveRecordsPokemonName } from "./record
 import { spriteUrlForSlug } from "./teamBuilderCore.js";
 import { lang } from "../i18n/lang.js";
 import { t } from "../i18n/t.js";
-
-const clean = (value) => String(value || "").trim();
+import { cleanName as clean, toID as showdownId } from "./textId.js";
 // Spacing varies between stored names (오거폰(우물의가면), 오거폰 (우물의 가면)); match without it.
 const key = (value) => clean(value).toLowerCase().replace(/\s+/g, "");
 
@@ -80,7 +79,7 @@ export function mergeHallOfFame(legacyRows, normalizedRows) {
     || String(a.format || "").localeCompare(String(b.format || "")));
 }
 
-const showdownId = (value) => clean(value).toLowerCase().replace(/[^a-z0-9]/g, "");
+/* showdownId imported from ./textId.js */
 
 // Form names no directory entry spells: the official Pokédex names (pokemonkorea.co.kr)
 // and the older legacy spellings.

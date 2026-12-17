@@ -6,6 +6,9 @@
    ========================================================================== */
 
 .bk-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s5); }
+.bk-q-gap { margin-top: var(--s3); }
+.bk-q-note { color: var(--lit); margin-top: var(--s3); }
+.bk-q-actions { justify-content: flex-end; margin-top: var(--s3); }
 .bk-tabs { margin-top: var(--s5); }
 .bk-list { margin-top: var(--s5); }
 .bk-rows, .bk-private-note { margin-top: var(--s5); }
@@ -85,7 +88,7 @@
 .bk-rounds { display: grid; gap: var(--s5); }
 
 /* ---------- the tree: a section's rounds as columns, heads 12 dim 12 above their matches ---------- */
-.bk-scroll { --bk-gap: 0px; --bk-w: calc(var(--s21) + var(--s13)); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter) var(--s5); }
+.bk-scroll { --bk-gap: 0px; --bk-w: var(--w-col-sm); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter) var(--s5); }
 .bk-scroll::-webkit-scrollbar { display: none; }
 .bk-tree { position: relative; display: flex; align-items: flex-start; gap: var(--bk-gap); width: max-content; }
 .bk-col2 { position: relative; width: var(--bk-w); display: flex; flex-direction: column; }
@@ -138,7 +141,7 @@
 .mb-list { grid-template-rows: none; row-gap: 0; }
 .mb-list > .mb-row { align-items: center; padding: 0 var(--s1) 0 0; box-shadow: inset 0 -1px 0 var(--rule); }
 .mb-row.lost, .mb-row.wait { color: var(--mute); font-weight: 400; }
-.mb-seed { flex: none; width: var(--s5); color: var(--mute); white-space: nowrap; font-style: normal; font-family: var(--font-fig); font-variant-numeric: tabular-nums; }
+.mb-seed { flex: none; width: var(--s5); color: var(--mute); white-space: nowrap; font-style: normal; font-family: var(--font-fig); }
 .mb-row.inv .mb-seed { color: var(--lit); }
 /* a bye's winner cannot be pressed in the operators' tree, and the site's grey for a disabled button outranked the lit row: the winner
    keeps the lit ink (2026-11-23 audit, Q-04) */
@@ -146,7 +149,7 @@
 .mb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mb-score { flex: none; font-size: var(--t15); font-weight: 700; }
 /* a score is a figure: Albert Sans, tabular, light, in the row's own ink, on the name's line */
-.mb-score.num { font-family: var(--font-fig); font-size: var(--t15); line-height: var(--l15); font-weight: 400; letter-spacing: var(--ls-fig); font-variant-numeric: tabular-nums; }
+.mb-score.num { font-family: var(--font-fig); font-size: var(--t15); line-height: var(--l15); font-weight: 400; letter-spacing: var(--ls-fig); }
 .mb-row:disabled { cursor: default; opacity: 1; }
 .can-pick .mb-row:not(:disabled) { cursor: pointer; }
 @media (hover: hover) { .can-pick .mb-row:not(:disabled):not(.inv):hover, .mb:is(.team-click, .can-open):hover .mb-row:not(.inv) { background: var(--tint); } }

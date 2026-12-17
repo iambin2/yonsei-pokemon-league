@@ -3,8 +3,9 @@
 // - 슬롯 1: Z기술 돌파 요원 (기술 타입과 일치하는 Z크리스탈 보유)
 // - 슬롯 2~5: 전술 코어 4슬롯 (해저드/피벗/스위퍼/브레이커 균형, 테라스탈/다이맥스 즉시 활용 가능)
 import { toID } from "./battleLog.js";
+import { shuffle } from "./textId.js";
 
-const mon = (species, item, ability, moves, nature, evs, teraType, role, gimmickTag) => ({
+export const mon = (species, item, ability, moves, nature, evs, teraType, role, gimmickTag) => ({
   species,
   item,
   ability,
@@ -14,8 +15,8 @@ const mon = (species, item, ability, moves, nature, evs, teraType, role, gimmick
   level: 50,
   dynamaxLevel: 0,
   teraType,
-  role,
-  gimmickTag,
+  ...(role !== undefined ? { role } : {}),
+  ...(gimmickTag !== undefined ? { gimmickTag } : {}),
 });
 
 export const MEGA_POOL = [
@@ -136,14 +137,7 @@ export function normalizeCustomMember(member) {
   };
 }
 
-function shuffle(list, rng = Math.random) {
-  const arr = [...list];
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
+/* shuffle imported from ./textId.js */
 
 function pickUnique(pool, count, usedSpecies, rng) {
   const out = [];

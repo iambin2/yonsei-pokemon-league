@@ -14,8 +14,7 @@ import { buildNormalizedRecordsProjection } from "../../services/normalizedRecor
 import { GROUP_TOPOLOGY, groupDraw, validateGroupConfig } from "../../services/groupBracketCore.js";
 import { listSameRoundRookieChampions } from "../../services/normalizedCompetitionService.js";
 import { leagueIntakeId, leagueIntakeOptions } from "../../services/leagueIntake.js";
-
-const uid = () => Math.random().toString(36).slice(2, 9);
+import { uid } from "../../services/textId.js";
 const nextPow2 = n => { let p = 1; while (p < n) p *= 2; return p; };
 const WINS_OPTIONS = [{ value: "1", label: "단판" }, { value: "2", label: "2선승" }, { value: "3", label: "3선승" }];
 

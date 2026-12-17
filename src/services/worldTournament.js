@@ -6,6 +6,8 @@ import { createScoutingReport, ingestScoutingLog } from "./battleScouting.js";
 import { WORLD_TRAINERS, adaptTeamForGimmick } from "./worldTournamentRoster.js";
 import { CORE_POOL, ZMOVE_POOL, assembleDraftTeam, buildTournamentDraft } from "./worldTournamentDraft.js";
 import { toID } from "./battleLog.js";
+import { shuffle } from "./textId.js";
+import { readStorageJson, removeStorageKey, writeStorageJson } from "./localJson.js";
 
 export const ALL_GIMMICKS = ["mega", "zmove", "dynamax", "terastallize"];
 
@@ -23,14 +25,7 @@ export const TOURNAMENT_ROUNDS = [
   { id: "final", labelKey: "결승", winsNeeded: 1, fearless: false, tier: 3 }, // i18n-keep: t()에 넘기는 번역 키
 ];
 
-function shuffle(list, rng = Math.random) {
-  const arr = [...list];
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
+/* shuffle imported from ./textId.js */
 
 export function trainerById(id) {
   return WORLD_TRAINERS.find(t => t.id === id) || WORLD_TRAINERS[0];
@@ -371,19 +366,13 @@ export function readTournamentRun(storage = globalThis.localStorage) {
 }
 
 export function saveTournamentRun(run, storage = globalThis.localStorage) {
-  try {
-    if (run) storage?.setItem(TOURNAMENT_RUN_KEY, JSON.stringify(run));
-    else storage?.removeItem(TOURNAMENT_RUN_KEY);
-  } catch { /* private mode */ }
+  if (run) writeStorageJson(TOURNAMENT_RUN_KEY, run, storage);
+  else removeStorageKey(TOURNAMENT_RUN_KEY, storage);
 }
 
 export function readTournamentBoard(storage = globalThis.localStorage) {
-  try {
-    const raw = JSON.parse(storage?.getItem(TOURNAMENT_BOARD_KEY) || "[]");
-    return Array.isArray(raw) ? raw : [];
-  } catch {
-    return [];
-  }
+  const raw = readStorageJson(TOURNAMENT_BOARD_KEY, [], storage);
+  return Array.isArray(raw) ? raw : [];
 }
 
 export function recordTournamentChampion(run, storage = globalThis.localStorage) {

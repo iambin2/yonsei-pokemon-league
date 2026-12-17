@@ -3,12 +3,14 @@ import { projectNormalizedDoubleEliminationBracket, projectNormalizedGroupBracke
 import { GROUP_TOPOLOGY } from "./groupBracketCore.js";
 import { buildTeamMatchSeries } from "./bracketTeamParticipants.js";
 import { deriveQualifierSurvivorState, isChampionshipQualifier } from "./championsCore.js";
+import { BYE, collectGraphMatches, evalGraph } from "./bracketGraph.js";
+export { BYE, collectGraphMatches, evalGraph };
 
 /* 대진표에 승자를 반영하는 계산. 데이터베이스도 화면도 모르는 순수 함수만 둔다.
    운영진 화면(BracketsPage)과 결과 동기화(normalizedCompetitionService), 그리고 배틀 서버(supabase/functions/battle)가
    같은 계산을 쓴다. 그래서 사이트 배틀이 끝나 서버가 넣는 승자와 운영진이 손으로 넣는 승자가 언제나 같은 대진을 만든다. */
 
-export const BYE = "∅BYE";
+/* BYE, evalGraph, collectGraphMatches re-exported from ./bracketGraph.js */
 
 function fail(error, fallback) {
   const next = new Error(error?.message || fallback);
@@ -17,26 +19,7 @@ function fail(error, fallback) {
   throw next;
 }
 
-// 대진 그래프의 각 경기에서 이긴 쪽과 진 쪽. sp(slot)는 그 자리에 선 출전(entry) id다.
-export function evalGraph(g) {
-  const win = {}, lose = {}, all = [];
-  g.rounds.forEach(r => r.forEach(m => all.push(m)));
-  if (g.lb) g.lb.forEach(r => r.forEach(m => all.push(m)));
-  if (g.gf) all.push(g.gf);
-  if (g.reset) all.push(g.reset);
-  if (g.third) all.push(g.third);
-  const sp = s => { if (!s) return null; if (s.bye) return BYE; if (s.pid) return s.pid; if (s.win) return win[s.win] ?? null; if (s.lose) return lose[s.lose] ?? null; return null; };
-  for (const m of all) {
-    const pa = sp(m.a), pb = sp(m.b); let w = null, l = null;
-    if (m.winner === "a") { w = pa; l = pb; } else if (m.winner === "b") { w = pb; l = pa; }
-    else if (pa === BYE && pb && pb !== BYE) { w = pb; l = BYE; } else if (pb === BYE && pa && pa !== BYE) { w = pa; l = BYE; }
-    else if (pa === BYE && pb === BYE) { w = BYE; l = BYE; }
-    win[m.id] = w; lose[m.id] = l;
-  }
-  return { win, lose, sp };
-}
-
-export function collectGraphMatches(g) { const a = []; if (!g) return a; g.rounds.forEach(r => r.forEach(m => a.push(m))); if (g.lb) g.lb.forEach(r => r.forEach(m => a.push(m))); if (g.gf) a.push(g.gf); if (g.reset) a.push(g.reset); if (g.third) a.push(g.third); return a; }
+/* evalGraph and collectGraphMatches imported from ./bracketGraph.js */
 
 /* 대진 규칙 (docs/db/third_place_best_of.sql): 3위 결정전과 N선승. 그 SQL 전의 런타임 행에는 열이 없어 단판, 3위전 없음이다. */
 export function bracketRules(runtime) {

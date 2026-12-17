@@ -1,7 +1,8 @@
+import { cleanName as clean } from "./textId.js";
+
 const EPS = 1e-9;
 
 const num = (value) => Number(value || 0);
-const clean = (value) => String(value || "").trim();
 
 function cloneData(data) {
   return {

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Bang } from "./Board.jsx";
+import { ToastContent } from "./Board.jsx";
 import { DUR, EASE_OUT, reduced } from "./motion.js";
 
 /* A toast is an inverted 52 panel above the tab bar (DESIGN.md "Sheets, dialogs, toasts"). It arrives as everything does, rising the
@@ -20,9 +20,7 @@ function Toast({ item, index, onGone, onAct }) {
   }, [item.out, item.id, onGone]);
   return (
     <div ref={ref} className={"toast inv" + (item.out ? " out" : "") + (index > 0 ? " behind" : "")} style={{ zIndex: 10 - index }}>
-      {failed(item.text) && <Bang />}
-      <span>{item.text}</span>
-      {item.action && !item.out && <button type="button" className="toast-act" onClick={() => onAct(item)}>{item.action.label}</button>}
+      <ToastContent error={failed(item.text)} action={!item.out ? item.action?.label : undefined} onAction={() => onAct(item)}>{item.text}</ToastContent>
     </div>
   );
 }

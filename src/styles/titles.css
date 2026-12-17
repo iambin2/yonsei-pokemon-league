@@ -67,7 +67,7 @@
 .tl-trow > .tl-medal { flex: none; width: 84px; }
 @media (min-width: 860px) {
   .tl-crow { gap: var(--s5); }
-  .tl-crow > .tl-gen, .tl-crow.now > .tl-gen { min-width: calc(var(--s21) + var(--s13)); }
+  .tl-crow > .tl-gen, .tl-crow.now > .tl-gen { min-width: var(--w-col-sm); }
   .tl-crow > .tl-medal { width: 120px; }
   .tl-crow.now > .tl-medal { width: 204px; }
   .tl-regions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
