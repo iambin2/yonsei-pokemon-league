@@ -380,6 +380,9 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
   const [setupFrom, setSetupFrom] = useState("draft");
   const [error, setError] = useState("");
   const workerRef = useRef(null);
+  const runRef = useRef(run);
+  runRef.current = run;
+  const committedRunRef = useRef(null);
 
   const destroyWorker = () => {
     workerRef.current?.terminate({ sendDestroy: true });
@@ -415,14 +418,31 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
     setError("");
     try {
       const nextRun = startTournamentSet(run, { playerTeam: run.playerTeam, leadIndex });
+      committedRunRef.current = null;
       updateRun(nextRun);
       destroyWorker();
       const client = attachBattleWorker({
-        onData: data => setBattleState({ row: data.row, view: data.view, gimmicks: data.gimmicks }),
+        onData: data => {
+          setBattleState({ row: data.row, view: data.view, gimmicks: data.gimmicks });
+          if (data?.row?.status === "ended" && !committedRunRef.current) {
+            const cur = runRef.current;
+            if (cur?.currentSet) {
+              const committed = finishTournamentSet(cur, {
+                winner: data.row.winner || "p2",
+                turns: data.row.turn || 0,
+                p1Log: data.view?.log || "",
+              });
+              committedRunRef.current = committed;
+              saveTournamentRun(committed);
+              if (committed.status === "won") submitTournamentChampion(committed);
+            }
+          }
+        },
         onError: e => {
           console.error("wt-worker", e);
           setError(t("배틀 워커를 불러오지 못했습니다."));
-          updateRun({ ...run, phase: "bracket", currentSet: null });
+          const cur = runRef.current;
+          if (cur) updateRun({ ...cur, phase: "bracket", currentSet: null });
         },
       });
       workerRef.current = client;
@@ -436,7 +456,7 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
         trainerMeta: { id: foe.id, signatureGimmick: foe.signatureGimmick, ace: foe.ace },
       }).catch(e => {
         setError(e.message || t("배틀을 시작하지 못했습니다."));
-        updateRun({ ...run, phase: "bracket", currentSet: null });
+        updateRun({ ...nextRun, phase: "bracket", currentSet: null });
       });
     } catch (e) {
       setError(e.message || t("배틀을 시작하지 못했습니다."));
@@ -447,12 +467,13 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
     const row = battleState?.row;
     const view = battleState?.view;
     destroyWorker();
-    const updated = finishTournamentSet(run, {
+    const updated = committedRunRef.current || finishTournamentSet(runRef.current, {
       winner: row?.winner || "p2",
       turns: row?.turn || 0,
       p1Log: view?.log || "",
     });
-    if (updated.status === "won") submitTournamentChampion(updated);
+    if (!committedRunRef.current && updated.status === "won") submitTournamentChampion(updated);
+    committedRunRef.current = null;
     setBattleState(null);
     updateRun(updated);
   };
@@ -1018,7 +1039,15 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
     try {
       const { problems } = await callWtWorker("wtValidate", { team });
       if (problems && problems.length) {
-        setErr(problems[0]);
+        const msg = String(problems[0] || "");
+        const localized = /Species Clause/i.test(msg)
+          ? t("종족 중복 금지 규정으로 같은 포켓몬은 한 마리만 넣을 수 있습니다.")
+          : /Item Clause/i.test(msg)
+          ? t("도구 중복 금지 규정으로 같은 도구는 하나만 지닐 수 있습니다.")
+          : /is banned/i.test(msg)
+          ? t("규정에서 금지된 항목이 포함되어 있습니다.")
+          : t("파티가 4대 기믹 규정에 맞지 않습니다.");
+        setErr(localized);
         return;
       }
       onConfirm(team);
@@ -1596,6 +1625,7 @@ export function VsFaceoff({ res, run, spec, foe, foeName, foeSub, onDone }) {
     return () => clearTimeout(timer);
   }, []);
 
+  const curLang = useLang();
   const ourLead = run.playerTeam?.[0]?.species || "Metagross";
   const sigKind = foe.signatureGimmick || "mega";
 
@@ -1663,9 +1693,9 @@ export function VsFaceoff({ res, run, spec, foe, foeName, foeSub, onDone }) {
             <GimmickEmblem kind={sigKind} size={18} />
             <span className="t12 dim">{gimmickLabels[sigKind]}</span>
           </div>
-          {trainerLine(foe, "intro", useLang()) && (
+          {trainerLine(foe, "intro", curLang) && (
             <p className="t12 dim wtp-vs-quote" style={{ margin: "var(--s1) 0 0" }}>
-              "{trainerLine(foe, "intro", useLang())}"
+              "{trainerLine(foe, "intro", curLang)}"
             </p>
           )}
         </div>
@@ -1801,7 +1831,7 @@ export function ChampionCoronation({ res, run, lang, onDone, onRestart }) {
   const wide = useWide();
   const won = run.status === "won";
   const board = readTournamentBoard();
-  const myTitles = board.find(r => r.mine)?.titles || (won ? 1 : 0);
+  const myTitles = (board.find(r => r.mine && r.trainer_name === run.playerName) || board.find(r => r.mine))?.titles || (won ? 1 : 0);
   const spec = currentRoundSpec(run);
   const lostRoundNum = ROUND_NUM[spec.id];
   const gimmickLabels = GIMMICK_LABEL();

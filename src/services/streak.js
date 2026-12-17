@@ -113,7 +113,7 @@ export function seeded(key) {
    고른다. 한 파티에 같은 종은 하나뿐이라 종으로 맞춰도 하나다 */
 /* names compared as Showdown ids (toID imported from ./textId.js) */
 const base = s => String(s).split("-")[0];
-const named = (species, shown) => id(species) === id(shown) || (String(shown).endsWith("-*") && id(base(species)) === id(String(shown).slice(0, -2)));
+export const named = (species, shown) => id(species) === id(shown) || (String(shown).endsWith("-*") && id(base(species)) === id(String(shown).slice(0, -2)));
 
 /* 이긴 뒤 내 파티의 하나와 이긴 상대의 하나를 바꾼다. give, take: 화면이 보인 종 이름으로 고른다. 엔진의 요청은 선출한
    순서로 파티를 다시 늘어놓으므로 자리로는 고를 수 없다. 같은 급끼리만 바꾼다(2026-11-09): 파티의 힘이 이겨도 오르지 않아, 층의

@@ -239,6 +239,7 @@ function Bench({ res, seen, doubles, inject, turn }) {
     const self = ["self", "allySide", "allies", "allyTeam", "adjacentAllyOrSelf"].includes(data.target) && data.target !== "adjacentAlly";
     const spread = ["allAdjacentFoes", "allAdjacent"].includes(data.target) && doubles;
     const targets = self ? [from] : spread ? foes(from) : [data.target === "adjacentAlly" ? slots.find(k => k !== from && side(k) === side(from)) || to : to];
+    if (!targets.length) return;
     const hurt = data.category !== "Status" ? targets.flatMap(k => hpLines(k, -damage)) : [];
     inject([`|move|${ident(from)}|${name}|${ident(targets[0])}${spread ? `|[spread] ${targets.join(",")}` : ""}`, ...hurt]);
   };
@@ -399,7 +400,7 @@ function MoveBench({ res }) {
     const layers = { spikes: Number(spikeLayers), toxicspikes: Number(toxicLayers) };
     fx.field(st, { weather, fields, foe: { conditions: sides.foe, layers }, own: { conditions: sides.own, layers } });
   }, [weather, fields.join(), sides.foe.join(), sides.own.join(), format, spikeLayers, toxicLayers]);
-  useEffect(() => { const e = engine(); if (!e) return; e.scale = RATES.find(([l]) => l === rate)[1]; e.paused = paused; e.camFixed = !follow; if (!follow) e.wide(.3); });
+  useEffect(() => { const e = engine(); if (!e) return; e.scale = RATES.find(([l]) => l === rate)[1]; e.paused = paused; e.camFixed = !follow; if (!follow) e.wide(.3); }, [rate, paused, follow]);
 
   // the move played as the tape plays it: the camera on the user, the move, and each target's reaction at its impact
   const play = async (id = move) => {

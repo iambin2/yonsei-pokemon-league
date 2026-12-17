@@ -78,7 +78,7 @@ declare
 begin
   if old.kind <> 'streak' or old.run_id is null or old.status <> 'ended' then return old; end if;
   select * into v_run from public.streak_runs r where r.id = old.run_id;
-  if not found or v_run.daily is not null then return old; end if;
+  if not found or v_run.daily is not null or v_run.wins <= 0 then return old; end if;
   -- 그 달의 1위 도전인가(streak_month_tops와 같은 셈)
   if exists (
     select 1 from public.streak_runs r

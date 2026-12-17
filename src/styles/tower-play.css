@@ -253,7 +253,7 @@
   padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   grid-template-columns: minmax(0, 1fr) clamp(320px, 40vw, 460px); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; background: var(--ground);
 }
-.bt-page:has(.streak-draft[data-layout="short"]) > :is(.page-title, .bt-tabs) { display: none; }
+.bt-page:has(.streak-draft[data-layout="short"]) > :is(.page-title, .bt-tabs, .wt-seg, .back-link) { display: none; }
 .bt-page:has(.streak-draft[data-layout="short"]) :is(.bt-lobby, .bt-lobby-main, .streak-scene, .streak-draft) { display: contents; }
 .bt-page:has(.streak-draft[data-layout="short"]) :is(.streak-cups, .bt-lobby-set) { display: none; }
 /* three cards side by side are narrow here: the moves one to a line (draft E4); the types already stand one to a row (battle.css) */

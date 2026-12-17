@@ -87,9 +87,11 @@ export function downloadReplay({ row, log, res, perspective, names }) {
     row.kind === "cpu" ? "" : new URL(battleHref(row.id), window.location.href).href,
   ];
   for (const line of String(log).split("\n")) {
-    const { lines, event } = reader.read(line);
-    if (event?.verb === "turn") out.push("", t("{0}턴", [event.turn]));
-    out.push(...lines);
+    try {
+      const { lines, event } = reader.read(line);
+      if (event?.verb === "turn") out.push("", t("{0}턴", [event.turn]));
+      out.push(...lines);
+    } catch { /* 잘못된 프로토콜 줄은 건너뛴다 */ }
   }
   out.push("", t("쇼다운 기록"), String(log));
   downloadText(`ypl-battle-${row.id}.txt`, out.join("\n"), "text/plain;charset=utf-8");

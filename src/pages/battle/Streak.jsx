@@ -24,7 +24,7 @@ import { GoogleMark } from "../../components/layout/SiteHeader.jsx";
 import { currentStreakGame, keepStreakDraft, keepStreakResume, keepStreakStart, readBattleRow, readSeat, readStreakDraft, runLastGame, streakNextGame, viewBattle, warmBattle } from "../../services/battleService.js";
 import { pickStreakDraft, readDailyBoard, readMyStreakRuns, resumeStreakRun, readStreakBoard, readTowerMonthTops, signInWithGoogle, startStreakRun } from "../../services/visitorAuth.js";
 import { formatDate } from "../../services/dateFormat.js";
-import { STREAK_LIVES, STREAK_STEP, floorGame, gameWords, streakFloor, streakMaster, swapParty, swapTier } from "../../services/streak.js";
+import { STREAK_LIVES, STREAK_STEP, floorGame, gameWords, named, streakFloor, streakMaster, swapParty, swapTier } from "../../services/streak.js";
 import { nameOf } from "./Stage.jsx";
 import { DUR, EASE_IN, EASE_OUT, STAGGER, climb, forgetLine, place, reduced, slideLine, tone } from "../../components/common/motion.js";
 import { ALIGNMENTS, STAT_KEYS, calculatedStat, onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
@@ -505,6 +505,13 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
   }, [back, daily, account?.status, boardAsked]);
   const approved = account?.status === "approved";
   useEffect(() => { if (approved && guestCup) { keepGuestCup(null); setGuestCup(null); } }, [approved]);
+  useEffect(() => {
+    if (!approved && guestCup && Array.isArray(cups)) {
+      const live = cups.find(c => c.id === guestCup.id);
+      if (!live || live.ended_at) { keepGuestCup(null); setGuestCup(null); }
+    }
+  }, [approved, guestCup, cups]);
+  useEffect(() => () => towerDrop(true), []);
   const activeCupId = !approved ? guestCup?.id ?? null : null;
   const canClimb = approved || Boolean(activeCupId);
   useWarm(canClimb);
@@ -556,7 +563,10 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
       keepStreakDraft(made, daily);
       // the draft took the place of the run this device held (keepStreakDraft), so the tab reads its run again
       setDraft(made); setPicks([]); setSeen(n => n + 1);
-    } catch (e) { setError(e.message); }
+    } catch (e) {
+      if (e.status === 403 && activeCupId) { keepGuestCup(null); setGuestCup(null); }
+      setError(e.message);
+    }
     setBusy(false);
   };
   // the draft picked: the tower stands again with the party on its balcony, and the first game is gone into on it
@@ -656,7 +666,7 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
               : !rows.length ? <Row title={t("아직 기록이 없습니다.")} />
               : <StandTable rows={placed} placed open unit={t("연승")} />}
           </section>
-          <MyRuns approved={approved} asked={round} />
+          <MyRuns approved={approved} asked={`${round}|${seen}`} />
         </div>
       </div>
     </div>
@@ -723,7 +733,7 @@ export function tradeRows(res, ours, theirs, party, foes, reach = 0, blocked = [
       const made = refused ? null : swapParty(party, foes, o.species, them.species, reach);
       if (Array.isArray(made)) can.push(them);
       else if (refused || made === "item") {
-        const item = foes.find(f => f.species === them.species)?.item;
+        const item = foes.find(f => named(f.species, them.species))?.item;
         held.push({ ...them, why: refused?.why || t("파티에 {0:subject} 있어 바꿀 수 없습니다.", [itemWord(item)]) });
       }
     }
@@ -886,7 +896,7 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
   };
   /* ours in tier order, strongest first, each its row; theirs in tier order within a row (SwapTable). A tier is a sample set's (19장),
      read off the whole sets the function sends (seat.own, seat.beaten) where it sends them, else off the species */
-  const setOf = (list, m) => list?.find(s => s.species === m.species) || m;
+  const setOf = (list, m) => list?.find(s => named(s.species, m.species)) || m;
   const byTier = (list, sets) => [...list].sort((a, b) => (swapTier(setOf(sets, a)) ?? 9) - (swapTier(setOf(sets, b)) ?? 9));
   const ours = byTier(ourSix, seat?.own), theirs = byTier(theirSix, seat?.beaten);
   // every won game offers its trade, a gatekeeper's too: the party a run started with goes all the way up (2026-11-10)

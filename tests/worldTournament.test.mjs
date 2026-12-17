@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Dex } from "@pkmn/sim";
-import { FOUR_GIMMICKS_FORMAT_ID, choose, readout, startBattle, validateTeam } from "../supabase/functions/battle/engine.mjs";
+import { FOUR_GIMMICKS_FORMAT_ID, choose, readout, replay, startBattle, validateTeam } from "../supabase/functions/battle/engine.mjs";
 import { calcMaxMovePower, calcZMovePower, checkItemGimmickCompatibility, normalizeEvsForNatDex } from "../supabase/functions/battle/fourGimmicks.mjs";
 import { createBattleReader } from "../src/services/battleLog.js";
 import { createScoutingReport, ingestScoutingLog } from "../src/services/battleScouting.js";
@@ -10,6 +10,7 @@ import { chooseAiLeadOrder, chooseWorldTournamentAction, shouldAiTerastallize } 
 import {
   TOURNAMENT_ROUNDS,
   applyReinforcement,
+  buildReinforceChoices,
   confirmTournamentDraft,
   confirmTournamentSetup,
   createTournamentRun,
@@ -18,7 +19,7 @@ import {
   pickDraftSlot,
   startTournamentSet,
 } from "../src/services/worldTournament.js";
-import { DRAFT_POOL, buildTournamentDraft } from "../src/services/worldTournamentDraft.js";
+import { CORE_POOL, DRAFT_POOL, buildTournamentDraft } from "../src/services/worldTournamentDraft.js";
 import {
   buildDefaultTeamFromPicks,
   buildNatDexDraft,
@@ -340,5 +341,83 @@ test("all 18 WORLD_TRAINERS carry signatureGimmick and ko/en/ja battle lines", (
         assert.ok(typeof line === "string" && line.length > 0, `${tr.id} missing ${kind}.${lang}`);
       }
     }
+  }
+});
+
+test("replay() attaches 4-gimmicks rules so Dynamax logs replay cleanly", () => {
+  const team = WORLD_TRAINERS[0].team;
+  const battle = startBattle({
+    formatid: FOUR_GIMMICKS_FORMAT_ID,
+    seed: [1, 2, 3, 4],
+    p1: { name: "도전자", team },
+    p2: { name: "상대", team: WORLD_TRAINERS[1].team },
+  });
+  assert.equal(choose(battle, {}, "p1", "team 123456").ok, true);
+  assert.equal(choose(battle, {}, "p2", "team 123456").ok, true);
+  assert.equal(choose(battle, {}, "p1", "move 1 dynamax").ok, true);
+  assert.equal(choose(battle, {}, "p2", "move 1").ok, true);
+  const out = readout(battle);
+  const replayed = replay(out.inputLog);
+  assert.equal(replayed.turn, battle.turn);
+  replayed.destroy();
+  battle.destroy();
+});
+
+test("Illusion Terastallize does not lock disguised ally out of Mega Evolution", () => {
+  const p1Team = [
+    { species: "Zoroark", ability: "Illusion", item: "Focus Sash", moves: ["Dark Pulse", "Flamethrower", "U-turn", "Protect"], evs: { spa: 252, spe: 252, hp: 4 }, nature: "Timid", teraType: "Dark", level: 50, dynamaxLevel: 0 },
+    { species: "Lopunny", ability: "Limber", item: "Lopunnite", moves: ["Return", "Close Combat", "Fake Out", "Protect"], evs: { atk: 252, spe: 252, hp: 4 }, nature: "Jolly", teraType: "Normal", level: 50, dynamaxLevel: 0 },
+  ];
+  const p2Team = [
+    { species: "Garchomp", ability: "Rough Skin", item: "Leftovers", moves: ["Protect", "Earthquake", "Dragon Claw", "Swords Dance"], evs: { atk: 252, spe: 252, hp: 4 }, nature: "Jolly", teraType: "Ground", level: 50, dynamaxLevel: 0 },
+    { species: "Rotom-Wash", ability: "Levitate", item: "Leftovers", moves: ["Protect", "Hydro Pump", "Volt Switch", "Will-O-Wisp"], evs: { hp: 252, def: 252, spd: 4 }, nature: "Bold", teraType: "Steel", level: 50, dynamaxLevel: 0 },
+  ];
+  const battle = startBattle({ formatid: FOUR_GIMMICKS_FORMAT_ID, seed: [7, 8, 9, 10], p1: { name: "도전자", team: p1Team }, p2: { name: "상대", team: p2Team } });
+  choose(battle, {}, "p1", "team 12");
+  choose(battle, {}, "p2", "team 12");
+  choose(battle, {}, "p1", "move 4 terastallize");
+  choose(battle, {}, "p2", "move 1");
+  choose(battle, {}, "p1", "switch 2");
+  choose(battle, {}, "p2", "move 1");
+  const out = readout(battle);
+  assert.equal(Boolean(out.request.p1.active[0].canMegaEvo), true, "Real Lopunny must still be able to Mega Evolve");
+  battle.destroy();
+});
+
+test("World Tournament AI picks KO move even when p1 already submitted a choice, and handles Revival Blessing", () => {
+  const chomp = [{ species: "Garchomp", ability: "Rough Skin", item: "Leftovers", moves: ["Earthquake", "Dragon Claw", "Swords Dance", "Protect"], evs: { atk: 252, spe: 252, hp: 4 }, nature: "Jolly", teraType: "Ground", level: 50, dynamaxLevel: 0 }];
+  const pika = [{ species: "Pikachu", ability: "Static", item: "Light Ball", moves: ["Thunderbolt", "Quick Attack", "Protect", "Surf"], evs: { spa: 252, spe: 252, hp: 4 }, nature: "Timid", teraType: "Electric", level: 50, dynamaxLevel: 0 }];
+  const battle = startBattle({ formatid: FOUR_GIMMICKS_FORMAT_ID, seed: [1, 2, 3, 4], p1: { name: "P1", team: pika }, p2: { name: "P2", team: chomp } });
+  choose(battle, {}, "p1", "team 1");
+  choose(battle, {}, "p2", "team 1");
+  choose(battle, {}, "p1", "move 4");
+  const aiMove = chooseWorldTournamentAction(battle, "p2", { roundIndex: 5 });
+  assert.match(aiMove, /^move 1(\s|$)/, `Expected Earthquake KO (move 1), got ${aiMove}`);
+  battle.destroy();
+});
+
+test("8강 reinforce blocks Species Clause alternate formes and built-in sets have no dead Z-Move or Assault Vest conflict", () => {
+  const rotomHeat = { species: "Rotom-Heat", ability: "Levitate", item: "Heavy-Duty Boots", moves: ["Overheat", "Volt Switch", "Pain Split", "Will-O-Wisp"], evs: { hp: 252, def: 252, spd: 4 }, nature: "Bold", level: 50 };
+  const team = [
+    rotomHeat,
+    ...WORLD_TRAINERS[0].team.slice(1, 6),
+  ];
+  for (let i = 0; i < 20; i += 1) {
+    const choices = buildReinforceChoices(team, () => ((i * 37) % 100) / 100);
+    assert.equal(choices.some(c => /^Rotom/i.test(c.species)), false, "Must not offer Rotom-Wash when Rotom-Heat is owned");
+  }
+  const rotomWash = CORE_POOL.find(m => m.species === "Rotom-Wash");
+  const baseRun = { status: "active", phase: "reinforce", playerTeam: team };
+  const blocked = applyReinforcement(baseRun, rotomWash, 1);
+  assert.equal(blocked.playerTeam[1].species, team[1].species, "Must reject alternate forme on different slot");
+
+  const giovanni = WORLD_TRAINERS.find(t => t.id === "giovanni");
+  const lando = giovanni.team.find(m => m.species === "Landorus-Therian");
+  const zAdapted = adaptTeamForGimmick(giovanni, ["zmove"]).find(m => m.species === "Landorus-Therian");
+  assert.equal(checkItemGimmickCompatibility(zAdapted.species, zAdapted.item, zAdapted.moves, Dex).ok, true);
+
+  const slowking = CORE_POOL.find(m => m.species === "Slowking-Galar");
+  if (slowking?.item === "Assault Vest") {
+    for (const mv of slowking.moves) assert.notEqual(Dex.moves.get(mv).category, "Status");
   }
 });

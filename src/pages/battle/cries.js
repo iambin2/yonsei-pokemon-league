@@ -132,8 +132,8 @@ export function loadCry(num) {
     buffers.set(num, fetch(`${import.meta.env?.BASE_URL ?? "/"}cries/${num}.m4a`)
       .then(res => (res.ok ? res.arrayBuffer() : null))
       .then(data => data && new Promise(resolve => decoder().decodeAudioData(data, resolve, () => resolve(null))))
-      .then(buffer => buffer && { buffer, gain: CRY_DB[num] != null ? 10 ** (CRY_DB[num] / 20) : levelOf(buffer) })
-      .catch(() => null));
+      .then(buffer => buffer ? { buffer, gain: CRY_DB[num] != null ? 10 ** (CRY_DB[num] / 20) : levelOf(buffer) } : (buffers.delete(num), null))
+      .catch(() => { buffers.delete(num); return null; }));
   }
   return buffers.get(num);
 }

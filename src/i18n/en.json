@@ -503,7 +503,6 @@
   "난수 {0}타": "Possible {0}HKO",
   " 위력 {0}, 기본 {1}": ", Power {0}, base {1}",
   " 위력 {0}": ", Power {0}",
-  "{0}(메가진화)의 {1}": "{0} (Mega Evolution)'s {1}",
   "{0}의 {1}": "{0}'s {1}",
   "{0}, 쓰러짐 교체": "Switch to {0}, fainted",
   "{0}, HP {1} / {2} 교체": "Switch to {0}, HP {1} / {2}",
@@ -2131,5 +2130,9 @@
   "연출 속도 {0}": "Animation Speed: {0}",
   "{0} 돌파, 다음 상대 {1}의 주력 기믹은 {2}입니다.": "{0} cleared. Next opponent {1} specializes in {2}.",
   "현재 곡": "Now playing",
-  "다른 곡": "Next track"
+  "다른 곡": "Next track",
+  "종족 중복 금지 규정으로 같은 포켓몬은 한 마리만 넣을 수 있습니다.": "Species Clause allows only one of each Pokémon.",
+  "도구 중복 금지 규정으로 같은 도구는 하나만 지닐 수 있습니다.": "Item Clause allows only one of each item.",
+  "규정에서 금지된 항목이 포함되어 있습니다.": "Your team contains a banned item, move, ability, or Pokémon.",
+  "파티가 4대 기믹 규정에 맞지 않습니다.": "Your team does not meet the 4-Gimmicks rules."
 }

@@ -138,7 +138,7 @@ function findMonByIdent(battle, ident) {
   const slot = m[2] ? m[2].charCodeAt(0) - 97 : -1;
   const name = m[3];
   const atSlot = slot >= 0 ? side.active[slot] : null;
-  if (atSlot && atSlot.name === name) return { sideId: m[1], mon: atSlot };
+  if (atSlot && (atSlot.name === name || atSlot.illusion?.name === name)) return { sideId: m[1], mon: atSlot };
   const found = side.pokemon.find(p => p.name === name);
   return found ? { sideId: m[1], mon: found } : null;
 }
@@ -268,9 +268,7 @@ export function attachFourGimmicksRules(battle, { allowedGimmicks = null } = {})
     side.dynamaxUsed = !battle.yplGimmicks.allowed[sideId].has("dynamax");
     side.canDynamaxNow = function () {
       if (this.dynamaxUsed) return false;
-      const mon = this.active?.[0];
-      if (!mon || mon.fainted) return false;
-      return canMonUseGimmick(this.battle, sideId, mon, "dynamax");
+      return (this.active || []).some(mon => mon && !mon.fainted && canMonUseGimmick(this.battle, sideId, mon, "dynamax"));
     };
   }
 
@@ -368,7 +366,8 @@ export function validateFourGimmicksChoice(battle, sideId, choice) {
     }
     for (const g of requestedGimmicks) {
       if (!canMonUseGimmick(battle, sideId, mon, g)) {
-        return { ok: false, error: `[Invalid choice] 현재 ${g} 기믹을 사용할 수 없습니다.` };
+        const label = { mega: "메가진화", zmove: "Z기술", dynamax: "다이맥스", terastallize: "테라스탈" }[g] || g;
+        return { ok: false, error: `[Invalid choice] 현재 ${label} 기믹을 사용할 수 없습니다.` };
       }
     }
   }

@@ -20,7 +20,12 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
     if (side === "foe") return why ? <div className="bt-tip"><p className="bt-tip-say">{why}</p></div> : null;
     /* a Pokémon that changed its form in the game (a Mega) stands in the cards under its new name: it is still the one the row names
        (2026-11-10: its i opened a sheet with nothing in it) */
-    const same = c => c.species === species || toID(c.species).startsWith(toID(species)) || toID(species).startsWith(toID(c.species));
+    const same = c => {
+      if (c.species === species || toID(c.species) === toID(species)) return true;
+      const baseA = res?.detail?.pokedex?.[toID(c.species)]?.baseSpecies;
+      const baseB = res?.detail?.pokedex?.[toID(species)]?.baseSpecies;
+      return Boolean((baseA && toID(baseA) === toID(species)) || (baseB && toID(baseB) === toID(c.species)));
+    };
     const card = (side === "own" ? own() : [...beaten(), ...foeCards()]).find(same);
     return card ? <div className="bt-tip">{why && <p className="bt-tip-say">{why}</p>}<MonCard res={res} {...card} key={card.key} explain /></div> : null;
   }
@@ -97,6 +102,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   // 4대 기믹 통합 토글 상태: "mega" | "zmove" | "dynamax" | "terastallize" | ""
   const [gimmick, setGimmick] = useState("");
   const [sending, setSending] = useState(false);
+  const aimGen = useRef(0);
   const [aiming, setAiming] = useState(null);
   // Escape lets a move waiting for its target go, as tapping it again does
   useEffect(() => {
@@ -145,6 +151,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   if (request.teamPreview) return null;
 
   const add = (text, said) => {
+    aimGen.current += 1;
     const next = [...picks];
     while (next.length < at) next.push("pass");
     next[at] = text;
@@ -155,9 +162,9 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     let i = next.length; while (i < slots.length && passes(i)) i += 1;
     if (i >= slots.length) send(slots.map((_, k) => next[k] || "pass").join(", "), next.said.filter(Boolean).join(sep()));
   };
-  const reset = () => { setPicks([]); setMega(false); setGimmick(""); setAiming(null); };
+  const reset = () => { aimGen.current += 1; setPicks([]); setMega(false); setGimmick(""); setAiming(null); };
   // the picker gives the moves' place back as it took it: it dims to the locked light, the moves come up from there
-  function back() { handOff(root.current?.querySelector(".bt-targets")).then(() => setAiming(null)); }
+  function back() { const g = aimGen.current; handOff(root.current?.querySelector(".bt-targets")).then(() => { if (aimGen.current === g) setAiming(null); }); }
   const switchedIn = new Set(picks.filter(p => p?.startsWith?.("switch")).map(p => Number(p.split(" ")[1]) - 1));
 
   /* sent (or on its way) or locked: the same keys stay where they stood, every one off, and the message box says what was chosen
@@ -174,6 +181,9 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   const holder = side.pokemon.find(p => stones.get(toID(p.item)) && toID(species(p.details)).startsWith(stones.get(toID(p.item))) && !String(p.condition).endsWith(" fnt"));
   const megaSpent = side.pokemon.some(p => /-Mega\b/.test(p.details));
   const megaTaken = picks.some(p => / mega$/.test(p || ""));
+  const zTaken = picks.some(p => / zmove$/.test(p || ""));
+  const dmaxTaken = picks.some(p => / dynamax$/.test(p || ""));
+  const teraTaken = picks.some(p => / terastallize$/.test(p || ""));
   const megaRow = active?.canMegaEvo || (holder && !megaSpent);
   const megaOpen = active?.canMegaEvo && !megaTaken && !frozen;
   const hasZ = Boolean(active?.canZMove?.some(Boolean));
@@ -213,13 +223,14 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
         const moveCat = (maxInfo || zInfo) && data.category && data.category !== "Status"
           ? data.category
           : (displayData.category || data.category);
-        const type = typeOf(move);
+        const type = displayMoveId === "maxguard" ? "Normal" : typeOf(move);
         // every foe now out, in the order they stand; shown only when one of them is not ×1
-        const marks = data.category && data.category !== "Status" ? foes.filter(Boolean).map(f => ({ f, m: effectiveness(type, f.types, move.id, inverse) })) : [];
+        const marks = moveCat && moveCat !== "Status" ? foes.filter(Boolean).map(f => ({ f, m: effectiveness(type, f.types, move.id, inverse) })) : [];
         const shown = marks.some(x => x.m !== 1) ? marks : [];
         /* how many hits it takes (battleDamage.js), one mark at the line's right end: the lower of the two foes in doubles; the range
            itself waits in the held card */
-        const hits = data.category && data.category !== "Status" ? foes.filter(Boolean).map(f => ({ slot: f.slot, e: hitsOn(move, foeSide, f.slot) })).filter(x => x.e) : [];
+        const calcMove = res.detail.moves[displayMoveId] ? { ...move, id: displayMoveId } : move;
+        const hits = moveCat && moveCat !== "Status" ? foes.filter(Boolean).map(f => ({ slot: f.slot, e: hitsOn(calcMove, foeSide, f.slot) })).filter(x => x.e) : [];
         const ko = hits.reduce((m, x) => weaker(m, x.e.mark), null);
         /* the gauge on the key's foot (2026-11-18, the owner's KO draft A without its word; the user: "\"난수 1타\" 와 같은 배틀 도우미가
            너무 붕 떠 보여"): the foe's HP left now is the key's width, lit what the lowest roll takes, dim what the highest adds, for the
@@ -231,10 +242,11 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
         const basePow = powerOf(move);
         const power = zInfo ? (zInfo.basePower || basePow) : maxInfo ? (maxInfo.basePower || basePow) : basePow;
         const moved = Boolean(zInfo || maxInfo) || power !== (data.basePower || 0);
-        const foot = [data.category !== "Status" && data.accuracy !== true && data.accuracy < 100 && !zInfo && !maxInfo && t("명중 {0}", [data.accuracy]),
+        const foot = [moveCat !== "Status" && data.accuracy !== true && data.accuracy < 100 && !zInfo && !maxInfo && t("명중 {0}", [data.accuracy]),
           data.priority ? t("우선도 {0}{1}", [data.priority > 0 ? "+" : "", data.priority]) : null, SPEED_POWER.has(move.id) && t("스피드에 따라")].filter(Boolean).join(" ");
-        const info = `move:${move.id}:${type}:${power > 0 ? power : ""}:${move.pp != null ? `${move.pp}/${move.maxpp}` : ""}:${range}`;
-        const shownName = zInfo ? (res.text.moves[displayMoveId]?.name || zInfo.move) : maxInfo ? (res.text.moves[displayMoveId]?.name || maxInfo.move) : moveName(move.id);
+        const infoMoveId = res.detail.moves[displayMoveId] ? displayMoveId : move.id;
+        const info = `move:${infoMoveId}:${type}:${power > 0 ? power : ""}:${move.pp != null ? `${move.pp}/${move.maxpp}` : ""}:${range}`;
+        const shownName = zInfo ? (res.text.moves[displayMoveId]?.name || (zInfo.move?.startsWith("Z-") ? `Z-${moveName(move.id)}` : zInfo.move)) : maxInfo ? (res.text.moves[displayMoveId]?.name || maxInfo.move) : moveName(move.id);
         return <button key={move.id} type="button" className={`bt-move type-${toID(type)}${aiming === i ? " on" : ""}${move.disabled || zDisabled ? " off" : ""}${(zInfo || maxInfo) ? " wtp-powered" : ""}`} disabled={off || move.disabled || zDisabled || sending} data-was={move.disabled ? undefined : ""} onClick={() => choose(move, i)} aria-pressed={aiming === i}
           data-info={info} data-key={n + 1} title={narrow ? undefined : t("단축키 {0}", [n + 1])}
           aria-label={`${shownName}, ${res.text.types[type] || type}, ${CATEGORY()[moveCat] || ""}${power > 0 ? (moved && data.basePower > 0 ? t(" 위력 {0}, 기본 {1}", [power, data.basePower]) : t(" 위력 {0}", [power])) : ""}, ${zInfo || maxInfo || data.accuracy === true ? t("필중") : t("명중 {0}", [data.accuracy])}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko ? `, ${ko.word}` : ""}`}>
@@ -278,10 +290,14 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   /* who a move can be aimed at (doubles): the places it reaches with someone standing there; an empty place is offered only when
      there is no one at all (Showdown's rule). null when it needs no target */
   const reach = (move, index) => {
-    const want = doubles ? NEEDS_TARGET[move.target] : null;
+    const zInfo = activeGimmick === "zmove" ? active?.canZMove?.[index] : null;
+    const maxInfo = (activeGimmick === "dynamax" || isDynamaxed) ? active?.maxMoves?.maxMoves?.[index] : null;
+    const effectiveTarget = maxInfo?.target || zInfo?.target || move.target;
+    const want = doubles ? NEEDS_TARGET[effectiveTarget] : null;
     if (!want) return null;
-    const data = res.detail.moves[move.id] || {}, type = typeOf(move), tail = mega ? " mega" : "";
-    const label = (mega ? t("{0}(메가진화)의 {1}", [who, moveName(move.id)]) : t("{0}의 {1}", [who, moveName(move.id)]));
+    const data = res.detail.moves[move.id] || {}, type = typeOf(move), tail = activeGimmick ? ` ${activeGimmick}` : "";
+    const gimmickWord = activeGimmick === "mega" ? t("메가진화") : activeGimmick === "zmove" ? t("Z기술") : activeGimmick === "dynamax" ? t("다이맥스") : activeGimmick === "terastallize" ? t("테라스탈") : "";
+    const label = (gimmickWord ? t("{0}({1})의 {2}", [who, gimmickWord, moveName(move.id)]) : t("{0}의 {1}", [who, moveName(move.id)]));
     const fits = (fieldSide, slot) => {
       const own = fieldSide === side.id;
       return want === "any" ? !(own && slot === at) : want === "foe" ? !own : want === "ally" ? own && slot !== at : own;
@@ -317,7 +333,8 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     }
     // otherwise the moves give way to the targets, as Showdown and Champions ask: the field as it stands, foes over us
     // the moves hand their place to the picker: they dim to the locked light, then it comes up from there
-    handOff(root.current?.querySelector(".bt-moves")).then(() => setAiming(index));
+    const g = aimGen.current;
+    handOff(root.current?.querySelector(".bt-moves")).then(() => { if (aimGen.current === g) setAiming(index); });
     onAim?.();
   };
   /* Mega Evolution: a key the moves' width above them, set before a move is chosen, as the game asks for it first. Its emblem is
@@ -344,9 +361,9 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   const lockedClass = locked ? (fresh ? " locked fresh" : " locked") : "";
   const gimmickBar = (tournamentMode || (extraGimmicks && !forced)) && <div className="wt-gimmick-bar" role="group" aria-label={t("배틀 기믹")}>
     {(tournamentMode || active?.canMegaEvo) && <button type="button" className={"wt-gkey wt-gkey-mega" + (activeGimmick === "mega" ? " on" : "")} disabled={frozen || forced || !active?.canMegaEvo || megaTaken} title={!active?.canMegaEvo || megaTaken ? t("현재 포켓몬은 메가진화를 쓸 수 없습니다") : t("메가진화 전환")} aria-pressed={activeGimmick === "mega"} onClick={() => toggleGimmick("mega")}><img className="wt-gkey-ico" src="/brand/mega-evolution.png" alt="" width={18} height={18} draggable="false" /><span>{t("메가진화")}</span></button>}
-    {(tournamentMode || hasZ) && <button type="button" className={"wt-gkey wt-gkey-zmove" + (activeGimmick === "zmove" ? " on" : "")} disabled={frozen || forced || !hasZ} title={!hasZ ? t("현재 포켓몬은 Z기술을 쓸 수 없습니다") : t("Z기술 전환")} aria-pressed={activeGimmick === "zmove"} onClick={() => toggleGimmick("zmove")}><img className="wt-gkey-ico" src="/brand/z-move.png" alt="" width={18} height={18} draggable="false" /><span>{t("Z기술")}</span></button>}
-    {(tournamentMode || hasDmax) && <button type="button" className={"wt-gkey wt-gkey-dynamax" + (activeGimmick === "dynamax" ? " on" : "")} disabled={frozen || forced || !hasDmax} title={!hasDmax ? t("현재 포켓몬은 다이맥스를 쓸 수 없습니다") : t("다이맥스 전환")} aria-pressed={activeGimmick === "dynamax"} onClick={() => toggleGimmick("dynamax")}><img className="wt-gkey-ico" src="/brand/dynamax.png" alt="" width={18} height={18} draggable="false" /><span>{t("다이맥스")}</span></button>}
-    {(tournamentMode || hasTera) && <button type="button" className={"wt-gkey wt-gkey-terastallize" + (activeGimmick === "terastallize" ? " on" : "")} disabled={frozen || forced || !hasTera} title={!hasTera ? t("현재 포켓몬은 테라스탈을 쓸 수 없습니다") : t("테라스탈 전환")} aria-pressed={activeGimmick === "terastallize"} onClick={() => toggleGimmick("terastallize")}><img className="wt-gkey-ico" src="/brand/terastallize.png" alt="" width={18} height={18} draggable="false" /><span>{teraType ? `${t("테라스탈")} ${res.text.types[teraType] || teraType}` : t("테라스탈")}</span></button>}
+    {(tournamentMode || hasZ) && <button type="button" className={"wt-gkey wt-gkey-zmove" + (activeGimmick === "zmove" ? " on" : "")} disabled={frozen || forced || !hasZ || zTaken} title={!hasZ || zTaken ? t("현재 포켓몬은 Z기술을 쓸 수 없습니다") : t("Z기술 전환")} aria-pressed={activeGimmick === "zmove"} onClick={() => toggleGimmick("zmove")}><img className="wt-gkey-ico" src="/brand/z-move.png" alt="" width={18} height={18} draggable="false" /><span>{t("Z기술")}</span></button>}
+    {(tournamentMode || hasDmax) && <button type="button" className={"wt-gkey wt-gkey-dynamax" + (activeGimmick === "dynamax" ? " on" : "")} disabled={frozen || forced || !hasDmax || dmaxTaken} title={!hasDmax || dmaxTaken ? t("현재 포켓몬은 다이맥스를 쓸 수 없습니다") : t("다이맥스 전환")} aria-pressed={activeGimmick === "dynamax"} onClick={() => toggleGimmick("dynamax")}><img className="wt-gkey-ico" src="/brand/dynamax.png" alt="" width={18} height={18} draggable="false" /><span>{t("다이맥스")}</span></button>}
+    {(tournamentMode || hasTera) && <button type="button" className={"wt-gkey wt-gkey-terastallize" + (activeGimmick === "terastallize" ? " on" : "")} disabled={frozen || forced || !hasTera || teraTaken} title={!hasTera || teraTaken ? t("현재 포켓몬은 테라스탈을 쓸 수 없습니다") : t("테라스탈 전환")} aria-pressed={activeGimmick === "terastallize"} onClick={() => toggleGimmick("terastallize")}><img className="wt-gkey-ico" src="/brand/terastallize.png" alt="" width={18} height={18} draggable="false" /><span>{teraType ? `${t("테라스탈")} ${res.text.types[teraType] || teraType}` : t("테라스탈")}</span></button>}
   </div>;
   // a forced switch: the bench, under the last moves (and the Mega key) standing off where they were
   if (forced) return <div className={"bt-choices forced" + lockedClass} ref={root}>
@@ -408,7 +425,7 @@ export function Bench({ pokemon, res, pick, narrow = false, extra = [], lit = fa
         return <button key={mon.ident + i} type="button" className="bt-sw" disabled={!go} onClick={go || undefined} data-was={was ? "" : undefined} data-info={`own:${i}`}
           data-key={n < 2 ? String(5 + n) : undefined} title={narrow || n >= 2 ? undefined : t("단축키 {0}", [5 + n])}
           aria-label={(fainted ? t("{0}, 쓰러짐 교체", [nameOf(res, species)]) : t("{0}, HP {1} / {2} 교체", [nameOf(res, species), hp, maxhp]))}>
-          <img src={spriteUrl(species)} alt="" draggable="false" />
+          <img src={spriteUrl(species)} alt="" draggable="false" onError={onSpriteError()} />
           <span className="bt-sw-say">
             <b className="t15">{nameOf(res, species)}</b>
             <span className="t12 dim">{fainted ? t("쓰러짐") : `${hp}/${maxhp}`}{status && !fainted ? `, ${STATUS[status] || status}` : ""}</span>

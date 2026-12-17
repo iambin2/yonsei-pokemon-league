@@ -70,7 +70,7 @@ export const CORE_POOL = [
   mon("Gliscor", "Toxic Orb", "Poison Heal", ["Earthquake", "Protect", "Toxic", "U-turn"], "Impish", { hp: 244, def: 200, spe: 64 }, "Water", "pivot", "tera"),
   mon("Rotom-Wash", "Leftovers", "Levitate", ["Volt Switch", "Hydro Pump", "Will-O-Wisp", "Pain Split"], "Bold", { hp: 252, def: 252, spd: 4 }, "Steel", "pivot", "tera"),
   mon("Incineroar", "Heavy-Duty Boots", "Intimidate", ["Flare Blitz", "Knock Off", "Parting Shot", "Will-O-Wisp"], "Careful", { hp: 252, def: 100, spd: 156 }, "Grass", "pivot", "tera"),
-  mon("Slowking-Galar", "Assault Vest", "Regenerator", ["Sludge Bomb", "Psychic", "Flamethrower", "Chilly Reception"], "Calm", { hp: 252, def: 4, spd: 252 }, "Water", "pivot", "tera"),
+  mon("Slowking-Galar", "Assault Vest", "Regenerator", ["Sludge Bomb", "Psychic", "Flamethrower", "Ice Beam"], "Calm", { hp: 252, def: 4, spd: 252 }, "Water", "pivot", "tera"),
   mon("Pelipper", "Damp Rock", "Drizzle", ["Surf", "Hurricane", "U-turn", "Roost"], "Bold", { hp: 248, def: 252, spd: 8 }, "Ground", "pivot", "tera"),
   mon("Rillaboom", "Choice Band", "Grassy Surge", ["Grassy Glide", "Wood Hammer", "Knock Off", "U-turn"], "Adamant", { hp: 100, atk: 252, spe: 156 }, "Grass", "pivot", "tera"),
   mon("Tapu Koko", "Heavy-Duty Boots", "Electric Surge", ["Thunderbolt", "Dazzling Gleam", "U-turn", "Roost"], "Timid", { spa: 252, spe: 252, hp: 4 }, "Electric", "pivot", "tera"),

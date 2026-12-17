@@ -43,10 +43,17 @@ const monSnap = (mon, standing = false, falling = false) => mon && {
   types: mon.types ? [...mon.types] : undefined, addedType: mon.addedType, roost: mon.roost,
   teraType: mon.teraType || "", dynamaxed: Boolean(mon.dynamaxed),
 };
+function sameSpecies(a, b) {
+  const ia = toID(a), ib = toID(b);
+  if (!ia || !ib) return false;
+  if (ia === ib) return true;
+  const sa = String(a || "").replace(/-\*$/, ""), sb = String(b || "").replace(/-\*$/, "");
+  return sa.startsWith(sb + "-") || sb.startsWith(sa + "-");
+}
 function roster(side) {
   // the team in its preview order; those not yet seen stand as they were shown
   const seen = Object.values(side.team);
-  const list = side.preview.length ? side.preview.map(species => seen.find(m => m.name === species || toID(m.species).startsWith(toID(species))) || { species, hp: 1, maxhp: 1 }) : seen;
+  const list = side.preview.length ? side.preview.map(species => seen.find(m => m.name === species || sameSpecies(m.species, species)) || { species, hp: 1, maxhp: 1 }) : seen;
   return list.map(m => ({ species: m.species, name: m.name || "", fainted: Boolean(m.fainted), status: m.status && m.status !== "fnt" ? m.status : "", out: side.active.includes(m), seen: Boolean(m.name),
     hp: m.hp, maxhp: m.maxhp, item: m.item || "", ability: m.ability || "", moves: [...(m.moves || [])], ppUsed: { ...(m.ppUsed || {}) } }));
 }
@@ -669,7 +676,7 @@ export const rosterSaid = (res, list) => list.map(m => `${nameOf(res, m.species)
    phone), so the strip has one shape on both sides and on every screen */
 function Strip({ side, scene, name, res, known, onParty }) {
   const s = scene?.[side];
-  const knows = species => known?.some(k => toID(k).startsWith(toID(species)) || toID(species).startsWith(toID(k)));
+  const knows = species => known?.some(k => sameSpecies(k, species));
   const own = Boolean(known);
   const list = (s?.roster || []).filter(m => !own || !known.length || m.seen || knows(m.species)).map(m => ({
     species: m.species, status: m.status,
@@ -780,7 +787,7 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
 
   useEffect(() => () => clearTimeout(calloutTimer.current), []);
 
-  const foeGimmickCount = tournament?.gimmicks?.[foe]?.used?.length || 0;
+  const foeGimmickCount = scene?.[foe]?.gimmicksUsed?.length || 0;
   const aliveFoe = (scene?.[foe]?.roster || []).filter(m => !m.fainted).length;
   const rosterReady = (scene?.[perspective]?.roster?.length || 0) >= 2 && (scene?.[foe]?.roster?.length || 0) >= 2;
 

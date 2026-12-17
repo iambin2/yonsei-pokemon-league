@@ -136,11 +136,14 @@ test("a swap is tier for tier, never brings two of a species, and the one coming
   assert.equal(swapParty(party, foes, "Mew", b), "missing");
 });
 
-test("a swap finds a form the team preview hides (Gourgeist-*) by its species", () => {
+test("a swap finds a form the team preview hides (Gourgeist-*) by its species", async () => {
   const party = [{ species: "Gourgeist-Small", item: "Sitrus Berry" }];
   const foes = [{ species: "Mew", item: "Life Orb" }];
   assert.notEqual(swapParty(party, foes, "Gourgeist-*", "Mew"), "missing", "found by the hidden form's species");
   assert.equal(swapParty(party, foes, "Pumpkaboo-*", "Mew"), "missing", "the species must match, not only the mark");
+  const { named } = await import("../src/services/streak.js");
+  assert.equal(named("Gourgeist-Super", "Gourgeist-*"), true);
+  assert.equal(named("Pumpkaboo-Super", "Gourgeist-*"), false);
 });
 
 test("a form is one species however it is spelled: the input log's 'Squawkabilly Blue' is the sample sets' 'Squawkabilly-Blue'", () => {

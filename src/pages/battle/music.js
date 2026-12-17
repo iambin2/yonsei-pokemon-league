@@ -193,8 +193,14 @@ function getVisGain(c) {
 
 function stopSource(src, gain, fade) {
   if (!src || !gain) return;
-  const t = gain.context.currentTime;
+  const ctx = gain.context;
+  const t = ctx.currentTime;
   gain.gain.cancelScheduledValues(t);
+  if (ctx.state !== "running") {
+    gain.gain.value = 0;
+    try { src.stop(); } catch { /* already stopped */ }
+    return;
+  }
   gain.gain.setValueAtTime(gain.gain.value, t);
   gain.gain.linearRampToValueAtTime(0, t + fade);
   try { src.stop(t + fade + 0.06); } catch { /* already stopped */ }

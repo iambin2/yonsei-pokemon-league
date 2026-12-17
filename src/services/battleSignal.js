@@ -13,28 +13,34 @@ export function watchBattleSignal(id, onSignal, { watcher = false, onWatchers = 
   if (!SUPA_URL || !SUPA_KEY || typeof WebSocket === "undefined") return { stop: () => {}, live: () => false };
   const topic = `realtime:battle:${id}`;
   const url = `${SUPA_URL.replace(/^http/, "ws").replace(/\/?$/, "")}/realtime/v1/websocket?apikey=${encodeURIComponent(SUPA_KEY)}&vsn=1.0.0`;
-  let ws = null, beat = null, retry = null, closed = false, ref = 0, joined = false, heard = 0;
+  let ws = null, beat = null, retry = null, closed = false, ref = 0, joinRef = null, joined = false, heard = 0;
   // who is on the channel now, as presence tells it: key -> metas
   let here = {};
   const count = () => onWatchers?.(Object.values(here).reduce((n, metas) => n + metas.filter(m => m?.w === 1).length, 0));
   const send = (t, event, payload, join) => {
-    if (ws?.readyState !== 1) return;
+    if (ws?.readyState !== 1) return null;
     ref += 1;
-    ws.send(JSON.stringify({ topic: t, event, payload, ref: String(ref), ...(join ? { join_ref: String(ref) } : {}) }));
+    const r = String(ref);
+    ws.send(JSON.stringify({ topic: t, event, payload, ref: r, ...(join === true ? { join_ref: r } : join ? { join_ref: join } : {}) }));
+    return r;
   };
   const open = () => {
     try { ws = new WebSocket(url); } catch { return; }
     ws.onopen = () => {
-      send(topic, "phx_join", { config: { broadcast: { self: false }, presence: { key: "" }, postgres_changes: [], private: false } }, true);
+      joinRef = send(topic, "phx_join", { config: { broadcast: { self: false }, presence: { key: "" }, postgres_changes: [], private: false } }, true);
       here = {};
-      send(topic, "presence", { type: "presence", event: "track", payload: { w: watcher ? 1 : 0 } });
       beat = setInterval(() => send("phoenix", "heartbeat", {}), 25_000);
     };
     ws.onmessage = event => {
       let m;
       try { m = JSON.parse(event.data); } catch { return; }
       if (m?.event === "phx_reply" && m.payload?.status === "ok") {
-        if (m.topic === topic) joined = true;
+        if (m.topic === topic) {
+          if (!joined && joinRef && m.ref === joinRef) {
+            send(topic, "presence", { type: "presence", event: "track", payload: { w: watcher ? 1 : 0 } }, joinRef);
+          }
+          joined = true;
+        }
         if (m.topic === topic || m.topic === "phoenix") heard = Date.now();
       }
       if (m?.topic !== topic) return;

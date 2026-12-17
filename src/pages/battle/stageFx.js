@@ -995,7 +995,7 @@ const megaTex = e => {
     cocoonCanvas ||= paintCocoon();
     e.megaTex = { cocoon: upload(e.gl, cocoonCanvas), emblem: null };
     if (!emblemImg) { emblemImg = new Image(); emblemImg.src = `${import.meta.env?.BASE_URL ?? "/"}brand/mega-evolution.png`; }
-    const take = () => { if (e.megaTex && !e.megaTex.emblem && emblemImg.naturalWidth) e.megaTex.emblem = upload(e.gl, emblemImg); };
+    const take = () => { if (!e.disposed && e.megaTex && !e.megaTex.emblem && emblemImg.naturalWidth) e.megaTex.emblem = upload(e.gl, emblemImg); };
     if (emblemImg.complete) take(); else emblemImg.addEventListener("load", take, { once: true });
   }
   return e.megaTex;
@@ -1340,6 +1340,7 @@ export async function zMoveStart(stage, key) {
   a.lit = true;
   sfx("zMoveStart", { pan: panOf(e, at) });
   e.anim(e.grade, { dim: [1, .16] }, { dur: DUR.light, fill: true }).then(() => {});
+  e.megaDim = true;
   e.shot(at[0], at[1], 1.28, { smooth: .44 });
 
   // Phase 1: 트레이너 측 Z-링에서 황금빛 3겹 공명 리본 수렴
@@ -1391,6 +1392,7 @@ export async function zMoveStart(stage, key) {
   e.shake(.52);
 
   // Phase 4: 전신 황금 Z파워 오라
+  if (e.megaDim) { e.cancel(e.grade); e.megaDim = false; }
   await Promise.all([
     e.anim(a, { flash: [.55, .12, 0], rimR: [1, 1], rimG: [.88, .78], rimB: [.22, .12], rimA: [1, .85, 0], sx: [1.14, 1], sy: [1.14, 1] }, { dur: 760, at: [0, .28, 1] }),
     e.anim(e.grade, { dim: [.16, 1] }, { dur: 760 }),
@@ -1408,6 +1410,7 @@ export async function dynamaxStart(stage, key) {
   a.lit = true;
   sfx("dynamaxStart", { pan: panOf(e, at) });
   e.anim(e.grade, { dim: [1, .14] }, { dur: DUR.light, fill: true }).then(() => {});
+  e.megaDim = true;
   e.shot(at[0], at[1], .86, { smooth: .55 });
 
   // Phase 1: 트레이너 다이맥스 밴드에서 진홍빛 에너지 빔 투사 + 바닥 파워스팟 균열
@@ -1455,15 +1458,16 @@ export async function dynamaxStart(stage, key) {
   e.sprites.push({
     tex: tex.dmaxClouds,
     at: T => {
-      if (!cloudHandle.alive || !e.actors.has(key) || a.alpha < .05) return null;
+      if (!cloudHandle.alive || !e.actors.has(key) || a.st.alpha < .05) return null;
       const top = centre(stage, key, 1.02);
       const cs = sizeOf(stage, key);
       const bob = Math.sin(T * .0032) * cs * .04;
       const sway = Math.cos(T * .0021) * cs * .06;
-      return { x: top[0] + sway, y: top[1] - cs * .14 + bob, w: cs * 1.42, h: cs * .52, alpha: .92 * a.alpha };
+      return { x: top[0] + sway, y: top[1] - cs * .14 + bob, w: cs * 1.42, h: cs * .52, alpha: .92 * a.st.alpha };
     },
   });
 
+  if (e.megaDim) { e.cancel(e.grade); e.megaDim = false; }
   await Promise.all([
     e.anim(a, { sx: [1, 1.22, 1.44], sy: [1, 1.22, 1.44], flash: [.45, .08, 0], rimR: [1, .98], rimG: [.18, .24], rimB: [.48, .58], rimA: [1, .58] }, { dur: 820, at: [0, .35, 1], fill: true }),
     e.anim(e.grade, { dim: [.14, 1] }, { dur: 820 }),
@@ -1479,7 +1483,8 @@ export async function dynamaxEnd(stage, key) {
   const at = centre(stage, key), s = sizeOf(stage, key);
   sfx("swoosh", { pan: panOf(e, at) });
   ring(e, at, s * 2.1, "psychic", { dur: 420, flat: .38, alpha: .58, ramp: "magenta.h" });
-  await e.anim(a, { sx: [1.44, 1], sy: [1.44, 1], rimA: [.58, 0] }, { dur: 520, fill: true });
+  e.cancel(a);
+  await e.anim(a, { sx: [1.44, 1], sy: [1.44, 1], rimA: [.58, 0] }, { dur: 520 });
 }
 
 // 테라스탈 연출: 테라스탈 오브 공명 → 다면체 다이아몬드 프리즘 결계 형성 → 결정 산산조각 폭발 → 머리 위 테라 주얼 왕관 지속
@@ -1496,6 +1501,7 @@ export async function teraStart(stage, key, type = "Normal") {
   a.lit = true;
   sfx("teraStart", { pan: panOf(e, at) });
   e.anim(e.grade, { dim: [1, .16] }, { dur: DUR.light, fill: true }).then(() => {});
+  e.megaDim = true;
   e.shot(at[0], at[1], 1.28, { smooth: .42 });
 
   // Phase 1: 트레이너 테라스탈 오브에서 프리즘 광선 수렴
@@ -1546,15 +1552,16 @@ export async function teraStart(stage, key, type = "Normal") {
   e.sprites.push({
     tex: tex.teraCrown,
     at: T => {
-      if (!crownHandle.alive || !e.actors.has(key) || a.alpha < .05) return null;
+      if (!crownHandle.alive || !e.actors.has(key) || a.st.alpha < .05) return null;
       const top = centre(stage, key, 1.0);
       const cs = sizeOf(stage, key);
       const bob = Math.sin(T * .004) * cs * .04;
       const pulse = 1 + .05 * Math.sin(T * .0065);
-      return { x: top[0], y: top[1] - cs * .22 + bob, w: cs * .62 * pulse, h: cs * .62 * pulse, alpha: .92 * a.alpha };
+      return { x: top[0], y: top[1] - cs * .22 + bob, w: cs * .62 * pulse, h: cs * .62 * pulse, alpha: .92 * a.st.alpha };
     },
   });
 
+  if (e.megaDim) { e.cancel(e.grade); e.megaDim = false; }
   await Promise.all([
     e.anim(a, { flash: [.62, .12, 0], rimR: [r, r], rimG: [g, g], rimB: [b, b], rimA: [1, .56], sx: [1.12, 1], sy: [1.12, 1] }, { dur: 820, at: [0, .28, 1], fill: true }),
     e.anim(e.grade, { dim: [.16, 1] }, { dur: 820 }),

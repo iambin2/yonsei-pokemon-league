@@ -396,6 +396,19 @@ class Engine {
       if (l !== this.light || hc !== this.hc) { this.light = l; this.hc = hc; this.paint?.(); }
     });
     this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-contrast"] });
+    this.onLost = e => { e.preventDefault(); cancelAnimationFrame(this.frame); this.frame = 0; };
+    this.onRestored = () => {
+      if (this.disposed) return;
+      this.setup();
+      this.warmed.clear();
+      this.actors.forEach(a => { a.tex = null; if (a.src) this.load(a, a.src); });
+      this.paint?.();
+      this.measure(true);
+      this.last = performance.now();
+      this.frame = requestAnimationFrame(t => this.tick(t));
+    };
+    canvas.addEventListener("webglcontextlost", this.onLost);
+    canvas.addEventListener("webglcontextrestored", this.onRestored);
     this.last = performance.now();
     this.frame = requestAnimationFrame(t => this.tick(t));
   }
@@ -501,6 +514,7 @@ class Engine {
 
   tick(now) {
     if (!this.stage.isConnected) { this.dispose(); return; }
+    if (this.gl.isContextLost()) return;
     this.frame = requestAnimationFrame(t => this.tick(t));
     if (this.sizeLater) { this.sizeLater = false; this.measure(); }
     const dt = Math.min(50, now - this.last);
@@ -714,8 +728,9 @@ class Engine {
       img.onload = async () => {
         if (a.src !== src) return resolve();
         const bitmap = await bitmapOf(img, src);
-        if (a.src !== src || this.disposed) return resolve();
+        if (a.src !== src || this.disposed) { bitmap?.close?.(); return resolve(); }
         const pic = this.upload(bitmap || img, src);
+        bitmap?.close?.();
         if (!pic) return resolve();
         if (a.tex) this.gl.deleteTexture(a.tex);
         Object.assign(a, pic);
@@ -753,8 +768,10 @@ class Engine {
         const img = await decoded;
         if (!img) continue;
         await frame();
+        if (this.disposed) { img?.close?.(); return; }
         const entry = this.warmed.get(src);
         if (entry && !entry.done) entry.done = this.upload(img, src);
+        img?.close?.();
       }
     })();
     return Promise.race([run, new Promise(resolve => setTimeout(resolve, 1600))]);
@@ -987,6 +1004,8 @@ class Engine {
   dispose() {
     cancelAnimationFrame(this.frame);
     this.disposed = true;
+    this.canvas?.removeEventListener("webglcontextlost", this.onLost);
+    this.canvas?.removeEventListener("webglcontextrestored", this.onRestored);
     this.ro?.disconnect(); this.mo?.disconnect();
     this.tweens.forEach(t => { if (!t.done) { t.done = true; t.resolve(); } });
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();

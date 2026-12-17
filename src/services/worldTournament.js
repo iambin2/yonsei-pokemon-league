@@ -9,6 +9,14 @@ import { toID } from "./battleLog.js";
 import { shuffle } from "./textId.js";
 import { readStorageJson, removeStorageKey, writeStorageJson } from "./localJson.js";
 
+const COMPOUND_BASE_SPECIES = new Set(["hooh", "porygonz", "jangmoo", "hakamoo", "kommoo", "tapukoko", "tapulele", "tapubulu", "tapufini", "chienpao", "tinglu", "chiyu", "wochien", "mrmime", "mrrime", "typenull"]);
+export function baseSpeciesId(species) {
+  const full = toID(species);
+  if (!full) return "";
+  if (COMPOUND_BASE_SPECIES.has(full)) return full;
+  return toID(String(species || "").split("-")[0]);
+}
+
 export const ALL_GIMMICKS = ["mega", "zmove", "dynamax", "terastallize"];
 
 export const TOURNAMENT_RUN_KEY = "ypl-battle:world-tournament:run:v4";
@@ -255,15 +263,27 @@ export function startTournamentSet(run, { playerTeam, leadIndex = 0 } = {}) {
 }
 
 export function buildReinforceChoices(playerTeam = [], rng = Math.random) {
-  const owned = new Set((playerTeam || []).map(m => toID(m.species)));
-  const pool = [...CORE_POOL, ...ZMOVE_POOL].filter(m => !owned.has(toID(m.species)));
-  return shuffle(pool, rng).slice(0, 3).map(m => ({ ...m, moves: [...m.moves], evs: { ...m.evs }, level: 50, dynamaxLevel: 0 }));
+  const owned = new Set((playerTeam || []).map(m => baseSpeciesId(m.species)));
+  const pool = [...CORE_POOL, ...ZMOVE_POOL].filter(m => !owned.has(baseSpeciesId(m.species)));
+  const picked = [];
+  const seenBase = new Set();
+  for (const m of shuffle(pool, rng)) {
+    const base = baseSpeciesId(m.species);
+    if (seenBase.has(base)) continue;
+    seenBase.add(base);
+    picked.push({ ...m, moves: [...m.moves], evs: { ...m.evs }, level: 50, dynamaxLevel: 0 });
+    if (picked.length >= 3) break;
+  }
+  return picked;
 }
 
 export function applyReinforcement(run, chosenMember = null, replaceIndex = -1) {
   if (!run || run.status !== "active") return run;
   let playerTeam = run.playerTeam || [];
   if (chosenMember && replaceIndex >= 0 && replaceIndex < playerTeam.length) {
+    const chosenBase = baseSpeciesId(chosenMember.species);
+    const conflict = playerTeam.some((m, i) => i !== replaceIndex && baseSpeciesId(m.species) === chosenBase);
+    if (conflict) return run;
     playerTeam = playerTeam.map((m, i) => (i === replaceIndex ? { ...chosenMember, level: 50, dynamaxLevel: 0 } : m));
   }
   return {
@@ -436,9 +456,12 @@ export async function submitTournamentChampion(run, storage = globalThis.localSt
   const env = supabaseEnv();
   if (!env || !run || run.status !== "won") return local;
   try {
-    await fetch(new URL("rest/v1/rpc/wt_record_champion", env.url), {
+    const { token: visitorAccessToken } = await import("./visitorAuth.js");
+    const accessToken = await visitorAccessToken().catch(() => null);
+    if (!accessToken) return local;
+    const res = await fetch(new URL("rest/v1/rpc/wt_record_champion", env.url), {
       method: "POST",
-      headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, "Content-Type": "application/json" },
+      headers: { apikey: env.key, Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         p_trainer_name: String(run.playerName || "P1").slice(0, 24),
         p_total_turns: Math.max(1, Number(run.totalTurns) || 1),
@@ -446,6 +469,7 @@ export async function submitTournamentChampion(run, storage = globalThis.localSt
       }),
       signal: AbortSignal.timeout?.(5000),
     });
+    if (!res.ok) return local;
   } catch { /* SQL 미적용 또는 오프라인 시 로컬 기록으로 폴백 */ }
   return local;
 }

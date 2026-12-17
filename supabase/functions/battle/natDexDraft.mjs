@@ -186,7 +186,8 @@ export function getSpeciesCatalog(speciesName, dex = Dex) {
 
   const megaMap = getMegaMap(dex);
   const megaStones = megaMap.get(sp.id) || [];
-  const abilities = Object.values(sp.abilities || {}).filter(Boolean);
+  const BANNED_ABILITIES = new Set(["Moody", "Shadow Tag", "Arena Trap", "Power Construct"]);
+  const abilities = Object.values(sp.abilities || {}).filter(a => a && !BANNED_ABILITIES.has(a));
   const rawLearnset = collectRawLearnset(sp, dex);
 
   const BANNED_MOVES = new Set(["batonpass", "lastrespects", "shedtail", "assist"]);

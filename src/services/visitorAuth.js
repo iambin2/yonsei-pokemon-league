@@ -114,7 +114,7 @@ export const visitorSignedIn = () => Boolean(read(STORE));
 export const takePendingLink = () => { const p = read(PENDING); write(PENDING, null); return p?.name || ""; };
 export const takePendingForm = () => { const id = read(PENDING_FORM); write(PENDING_FORM, null); return id || ""; };
 
-async function token() {
+export async function token() {
   const s = read(STORE);
   if (!s) return null;
   if (Date.now() < s.until) return s.access;
@@ -298,7 +298,7 @@ export const closeTowerCup = id => rest("rpc/tower_cup_close", { method: "POST",
 export async function readMyStreakRuns() {
   if (!visitorSignedIn() || !(await token())) return null;
   try {
-    return await rest("rpc/streak_my_runs", { method: "POST", body: { p_limit: 30 } });
+    return await rest("rpc/streak_my_runs", { method: "POST", body: { p_limit: 100 } });
   } catch (error) {
     if (error.status === 404 || error.code === "PGRST202") return null;
     throw error;

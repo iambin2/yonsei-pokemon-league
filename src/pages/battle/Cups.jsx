@@ -139,6 +139,7 @@ function CupGuestJoin({ room, initialName = "", onClose, onJoin }) {
   const [error, setError] = useState("");
   const noName = t("닉네임을 입력해 주세요."), noCode = t("코드 4자리를 입력해 주세요.");
   const go = async () => {
+    if (busy) return;
     const trimmed = name.trim();
     if (!trimmed) { setError(noName); document.getElementById("cup-guest-name")?.focus(); return; }
     if (room === "code" && code.length !== 4) { setError(noCode); document.getElementById("cup-guest-code")?.focus(); return; }
@@ -177,14 +178,15 @@ export function CupBoard({ id, approved, defaultName = "", onOpen, onBack, onCli
   const [note, setNote] = useState(null);
   useEffect(() => {
     let on = true;
+    setGot(undefined);
     readTowerCup(id).then(b => on && setGot(b), () => on && setGot(false));
     return () => { on = false; };
   }, [id, asked, approved]);
   const cup = got?.cup;
   const phase = cup ? phaseOf(cup, now) : null;
   useEffect(() => {
-    if (!approved && (got === null || phase === "over")) onClearGuest?.(id);
-  }, [got, phase, approved, id]);
+    if (!approved && (got === null || (cup?.id === id && phase === "over"))) onClearGuest?.(id);
+  }, [got, cup?.id, phase, approved, id]);
   useEffect(() => {
     if (!cup || phase === "over") return undefined;
     const tick = setInterval(() => setNow(Date.now()), 20_000);

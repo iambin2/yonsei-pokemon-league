@@ -303,3 +303,11 @@ test("the computer facing a Shadow Tag the request only marks maybeTrapped never
     }
   }
 });
+
+test("drawChoice normalizes equilibrium weights when wide subset sums to less than 1", () => {
+  const valued = [
+    { choice: "move 1", value: 1.0, mix: 0.2 },
+    { choice: "switch 2", value: 0.95, mix: 0 },
+  ];
+  assert.equal(drawChoice(valued, 0.03, () => 0.5), "move 1");
+});

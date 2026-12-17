@@ -168,6 +168,11 @@
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: var(--seam);
 }
+@media (max-width: 639px) {
+  .wt-gimmick-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 .wt-gkey {
   display: inline-flex;

@@ -32,10 +32,12 @@ export function useLiveBoards(wanted = true) {
   useEffect(() => {
     if (!wanted) return undefined;
     let on = true;
-    const read = () => { if (document.visibilityState === "visible") listLiveBoards().then(r => on && setRows(r), () => on && setRows(r => (Array.isArray(r) ? r : false))); };
+    const read = () => listLiveBoards().then(r => on && setRows(r), () => on && setRows(r => (Array.isArray(r) ? r : false)));
     read();
-    const t = setInterval(read, 15000);
-    return () => { on = false; clearInterval(t); };
+    const onVis = () => { if (document.visibilityState === "visible") read(); };
+    document.addEventListener("visibilitychange", onVis);
+    const t = setInterval(() => { if (document.visibilityState === "visible") read(); }, 15000);
+    return () => { on = false; document.removeEventListener("visibilitychange", onVis); clearInterval(t); };
   }, [wanted, asked]);
   return [rows, () => { setRows(null); setAsked(n => n + 1); }];
 }

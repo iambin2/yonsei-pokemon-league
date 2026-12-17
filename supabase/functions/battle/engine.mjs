@@ -441,12 +441,21 @@ export function replay(inputLog) {
   const lines = String(inputLog).split("\n");
   const start = JSON.parse(lines[0].replace(/^>start /, ""));
   const battle = new Battle(start, DEX_OF_FORMAT[start.formatid]);
+  let playersSet = 0;
+  let fourAttached = false;
   for (const line of lines.slice(1)) {
     const [command, ...rest] = line.slice(1).split(" ");
     const arg = rest.join(" ");
-    if (command === "player") battle.setPlayer(rest[0], JSON.parse(rest.slice(1).join(" ")));
-    else if (command === "p1" || command === "p2") { if (!battle.choose(command, arg)) throw new Error(`replay refused ${line}`); }
-    else if (command === "forcelose") forfeit(battle, arg);
+    if (command === "player") {
+      battle.setPlayer(rest[0], JSON.parse(rest.slice(1).join(" ")));
+      playersSet += 1;
+      if (playersSet >= 2 && !fourAttached && start.formatid === FOUR_GIMMICKS_FORMAT_ID) {
+        attachFourGimmicksRules(battle);
+        fourAttached = true;
+      }
+    } else if (command === "p1" || command === "p2") {
+      if (!battle.choose(command, arg)) throw new Error(`replay refused ${line}`);
+    } else if (command === "forcelose") forfeit(battle, arg);
     else if (!command.startsWith("version")) throw new Error(`replay cannot read ${line}`);
   }
   return battle;
@@ -474,14 +483,18 @@ export function readCpuRecord(inputLog) {
     return `>player p1 ${JSON.stringify({ ...player, name: PLAYER_NAME })}`;
   }).join("\n");
   const battle = replay(text);
-  if (!battle.ended) throw new Error("the battle has not ended");
-  if (battle.p2.name !== CPU_NAME) throw new Error("p2 is not the computer");
-  const formatid = battle.format.id;
-  for (const line of text.split("\n").filter(l => l.startsWith(">player "))) {
-    const { team } = JSON.parse(line.replace(/^>player p[12] /, ""));
-    const problems = validateTeam(formatid, Teams.unpack(team));
-    if (problems) throw new Error(`illegal party: ${problems[0]}`);
+  try {
+    if (!battle.ended) throw new Error("the battle has not ended");
+    if (battle.p2.name !== CPU_NAME) throw new Error("p2 is not the computer");
+    const formatid = battle.format.id;
+    for (const line of text.split("\n").filter(l => l.startsWith(">player "))) {
+      const { team } = JSON.parse(line.replace(/^>player p[12] /, ""));
+      const problems = validateTeam(formatid, Teams.unpack(team));
+      if (problems) throw new Error(`illegal party: ${problems[0]}`);
+    }
+    const out = readout(battle);
+    return { inputLog: text, formatid, winner: out.winner, endedBy: /^>forcelose /m.test(text) ? "forfeit" : "battle", turns: battle.turn };
+  } finally {
+    try { battle?.destroy?.(); } catch {}
   }
-  const out = readout(battle);
-  return { inputLog: text, formatid, winner: out.winner, endedBy: /^>forcelose /m.test(text) ? "forfeit" : "battle", turns: battle.turn };
 }

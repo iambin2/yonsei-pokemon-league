@@ -8,6 +8,7 @@ import { buildDefaultTeamFromPicks, buildNatDexDraft, getSpeciesCatalog } from "
 import { createCpu, quickChoice } from "../../services/battleCpu.js";
 import { levelOf } from "../../services/cpuLevels.js";
 import { chooseWorldTournamentAction } from "../../services/worldTournamentAi.js";
+import { revives } from "../../services/battleLog.js";
 
 const CPU = "p2";
 let mode = "cpu";
@@ -64,12 +65,13 @@ function snapshot() {
 function wtFallbackChoice(b, sideId) {
   const req = b[sideId]?.activeRequest;
   if (!req) return "pass";
-  if (req.teamPreview) return "team 123456";
+  if (req.teamPreview) return `team ${b[sideId].pokemon.map((_, i) => i + 1).join("")}`;
   if (req.forceSwitch?.[0]) {
-    const idx = b[sideId].pokemon.findIndex(p => !p.active && !p.fainted);
+    const needRevive = revives(req, 0);
+    const idx = b[sideId].pokemon.findIndex(p => !p.active && (needRevive ? !p.fainted : p.fainted));
     return idx >= 0 ? `switch ${idx + 1}` : "pass";
   }
-  const idx = (req.active?.[0]?.moves || []).findIndex(m => !m.disabled);
+  const idx = (req.active?.[0]?.moves || []).findIndex(m => !m.disabled && m.pp !== 0);
   return idx >= 0 ? `move ${idx + 1}` : "move 1";
 }
 
@@ -84,7 +86,11 @@ function think() {
     let picked = null;
     if (mode === "tournament") {
       try { picked = chooseWorldTournamentAction(battle, CPU, { roundIndex: meta?.roundIndex ?? 3, trainer: meta?.trainerMeta || null }); } catch (e) { console.error("wt-ai", e); }
-      if (!picked || !choose(battle, null, CPU, picked).ok) choose(battle, null, CPU, wtFallbackChoice(battle, CPU));
+      if (!picked || !choose(battle, null, CPU, picked).ok) {
+        if (!choose(battle, null, CPU, wtFallbackChoice(battle, CPU)).ok) {
+          choose(battle, null, CPU, quickChoice(battle, CPU));
+        }
+      }
     } else {
       try { picked = cpu.decide(battle, CPU); } catch (e) { console.error("cpu", e); }
       if (!picked || !choose(battle, null, CPU, picked).ok) choose(battle, null, CPU, quickChoice(battle, CPU));
@@ -151,7 +157,10 @@ const handlers = {
   choose({ choice }) {
     if (!battle) throw new Error("진행 중인 배틀이 없습니다."); // i18n-keep: the worker has no catalogs
     const done = choose(battle, null, "p1", String(choice));
-    if (!done.ok) throw new Error(done.error?.replace(/^\[[^\]]+\]\s*/, "") || "고를 수 없는 선택입니다."); // i18n-keep: the worker has no catalogs
+    if (!done.ok) {
+      const stripped = done.error?.replace(/^\[[^\]]+\]\s*/, "") || "";
+      throw new Error(/[가-힣]/.test(stripped) ? stripped : "고를 수 없는 선택입니다."); // i18n-keep: the worker has no catalogs
+    }
     return snapshot();
   },
   forfeit() {
@@ -176,9 +185,14 @@ self.onmessage = ({ data }) => {
   }
   // the reply goes first; then the computer thinks, and a turn its choice completes is sent on its own
   if (type !== "destroy" && battle && !battle.ended) {
+    if (aiTimer != null) clearTimeout(aiTimer);
     aiTimer = setTimeout(() => {
       aiTimer = null;
-      if (battle && !battle.ended && think()) self.postMessage({ push: true, ok: true, ...snapshot() });
+      try {
+        if (battle && !battle.ended && think()) self.postMessage({ push: true, ok: true, ...snapshot() });
+      } catch (e) {
+        self.postMessage({ push: true, ok: false, error: e?.message || "상대 선택을 처리하지 못했습니다." }); // i18n-keep: the worker has no catalogs
+      }
     }, 0);
   }
 };

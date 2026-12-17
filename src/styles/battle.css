@@ -228,6 +228,9 @@
 .bt-sound { min-height: var(--h-row); }
 /* the sound sheet: each channel a panel, its name, level and switch on one line and its slider under them */
 .bt-mix { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--s3) var(--s5); padding: var(--s3) var(--pad) var(--s5); }
+.bt-mix-track { grid-template-columns: auto minmax(0, 1fr) auto; }
+.bt-mix-track > .dim { white-space: nowrap; }
+.bt-mix-track > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bt-mix > .bar { grid-column: 1 / -1; }
 .bt-mix-n { min-width: var(--s8); text-align: right; }
 .bt-mix.off > :not(.bt-mix-sw) { opacity: .382; }
@@ -660,6 +663,8 @@
 .bt-eff { display: inline-flex; align-items: center; height: 20px; padding: 0 var(--s1); background: var(--bt-ink-deep); color: var(--bt-eff-fg); font-size: var(--t12); line-height: var(--l12); font-weight: 700; white-space: nowrap; }
 .bt-eff.hard { background: none; color: var(--white); }
 .bt-eff.none { color: var(--bt-white-dim); font-weight: 400; }
+.bt-target .bt-eff.hard, .bt-target .bt-ko.sure, .bt-target .bt-ko.far { color: var(--lit); }
+.bt-target .bt-eff.none { color: var(--mute); }
 /* the bench under the moves: the brought Pokémon not out, one tap to switch; one that cannot come in is greyed */
 .bt-bench { display: grid; gap: var(--s2); }
 /* one row on every width, each Pokémon a cell: two to a row on a phone put a forced switch's third (the one that fell) on a second row,

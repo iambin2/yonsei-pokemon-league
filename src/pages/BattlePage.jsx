@@ -17,7 +17,7 @@ import ListSearch from "../components/common/ListSearch.jsx";
 import Pager from "../components/common/Pager.jsx";
 import { siteConfirm } from "../components/common/SiteDialog.jsx";
 import Modal from "../components/common/Modal.jsx";
-import { checkBuild, pushHistory } from "../components/layout/history.js";
+import { checkBuild, popHandlers, pushHistory } from "../components/layout/history.js";
 import { titled } from "../components/layout/title.js";
 import { championsData } from "../services/index.js";
 import { onSpriteError, spriteUrl } from "../services/teamBuilderCore.js";
@@ -126,6 +126,18 @@ export default function BattlePage({ flash: say, go, admin = false }) {
     return () => signs.forEach(el => el.remove());
   }, [id, replay, cpu]);
   const res = useResources();
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const p = new URLSearchParams(window.location.search);
+      setId(p.get("id"));
+      setReplay(p.get("replay"));
+      const wantCpu = p.get("cpu") === "1";
+      setCpu(wantCpu ? Boolean(readCpuBattle()?.start || readCpuBattle()?.inputLog) : false);
+      setWt(p.get("wt") === "1");
+    };
+    popHandlers.add(syncFromUrl);
+    return () => { popHandlers.delete(syncFromUrl); };
+  }, []);
   // next: a battle's id, CPU_ROOM for the battle with the computer, null for the battle page; code: a code room's four digits
   // tab: the battle page's tab to come back to (연승 순위 from a game of a run opens 연승 도전)
   const open = useCallback((next, code, tab) => {
@@ -140,16 +152,16 @@ export default function BattlePage({ flash: say, go, admin = false }) {
   /* the new screen starts at its top, as a page does, before its first paint (on a phone 배틀 시작 stands low, and the room opened
      scrolled down to the footer) */
   const moved = useRef(false);
-  useLayoutEffect(() => { if (moved.current) { moved.current = false; window.scrollTo(0, 0); } }, [cpu, id, replay, cpuRound]);
+  useLayoutEffect(() => { if (moved.current) { moved.current = false; window.scrollTo(0, 0); } }, [cpu, id, replay, wt, cpuRound]);
   // the stage's first paintings are made in idle moments while the page waits for its data (stageFx prewarm), not as a battle opens
   useEffect(() => { prewarm(); }, []);
   /* the battle's frame (page--battle, which Arena sets) stays from one game to the next while a battle stands open, and goes when the
      page goes back to its tabs or is left (2026-11-23 audit, P-03: between a run's games the site's bars stepped in for a moment) */
-  const inBattle = Boolean(id || cpu || wt || replay);
+  const inBattle = Boolean(id || cpu || (wt && admin) || replay);
   useEffect(() => { if (!inBattle) document.getElementById("ypl-main")?.classList.remove("page--battle"); }, [inBattle]);
-  useEffect(() => () => document.getElementById("ypl-main")?.classList.remove("page--battle"), []);
+  useEffect(() => () => { document.getElementById("ypl-main")?.classList.remove("page--battle"); towerDrop(true); }, []);
   // a battle's own address waits on its frame with the court dark, not on the site's loader alone (T8)
-  if (!res) return cpu || wt || replay || id ? <MatchWait /> : <Loader />;
+  if (!res) return cpu || (wt && admin) || replay || id ? <MatchWait /> : <Loader />;
   if (res.error) return <ErrorNote onRetry={res.retry}>{t("배틀을 준비하지 못했습니다.")}</ErrorNote>;
   // a replay's link may open it at a turn and from a side (?turn=5&side=p2)
   if (wt && admin) return <RoomGuard key="wt"><WorldTournamentRoom res={res} say={say} go={go} onLeave={() => open(null, null, "streak&mode=tournament")} ArenaComponent={Arena} /></RoomGuard>;
@@ -345,12 +357,15 @@ let earlyDone = null;
 function startEarly(w, start) {
   earlyDone = null;
   return new Promise((resolve, reject) => {
+    const clean = () => { w.removeEventListener("message", take); w.removeEventListener("error", fail); };
     const take = ({ data }) => {
       if (data.id !== 0) return;
-      w.removeEventListener("message", take);
+      clean();
       if (data.ok) { earlyDone = data; resolve(data); } else reject(Object.assign(new Error(data.error), { problems: data.problems }));
     };
+    const fail = err => { clean(); reject(err instanceof Error ? err : new Error(err?.message || "worker error")); };
     w.addEventListener("message", take);
+    w.addEventListener("error", fail);
     w.postMessage({ id: 0, type: "start", ...start });
   });
 }
@@ -488,7 +503,14 @@ function CpuRoom({ res, say, go, onLeave, onRestart }) {
     earlyWorker?.terminate();
     earlyWorker = cpuWorker();
     earlyStart = startEarly(earlyWorker, next);
-    await Promise.all([goingIn(".bt-main"), earlyStart.then(d => preloadSprites(partySpecies(d.row, d.view)), () => {})]);
+    try {
+      await Promise.all([goingIn(".bt-main"), earlyStart.then(d => preloadSprites(partySpecies(d.row, d.view)))]);
+    } catch (e) {
+      earlyWorker?.terminate(); earlyWorker = null; earlyStart = null; earlyDone = null;
+      await standUp();
+      say?.(failText(e, res));
+      return;
+    }
     keepCpuBattle({ start: next, teamId: team.id });
     await leaveNow();
     onRestart();
@@ -514,7 +536,11 @@ function CpuRoom({ res, say, go, onLeave, onRestart }) {
 function CpuReplay({ id, res, say, go, onLeave, start }) {
   const [row, setRow] = useState(null);
   const [error, setError] = useState("");
-  useEffect(() => { readCpuReplay(id).then(setRow, e => setError(failText(e, res))); }, [id]);
+  useEffect(() => {
+    let on = true;
+    readCpuReplay(id).then(r => on && setRow(r), e => on && setError(failText(e, res)));
+    return () => { on = false; };
+  }, [id]);
   if (error) return <ErrorNote action={t("배틀 화면으로")} onRetry={onLeave}>{error}</ErrorNote>;
   if (!row) return <MatchWait />;
   return <Arena row={row} seat={null} res={res} go={go} say={say} start={start} onLeave={onLeave} />;
@@ -617,7 +643,18 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
   const [challengeMode, setChallengeMode] = useState(() => (admin && new URLSearchParams(window.location.search).get("mode") === "tournament" ? "tournament" : "tower"));
   useEffect(() => {
     if (!admin && challengeMode === "tournament") setChallengeMode("tower");
+    else if (admin && new URLSearchParams(window.location.search).get("mode") === "tournament") setChallengeMode("tournament");
   }, [admin, challengeMode]);
+  useEffect(() => {
+    const syncOpen = () => {
+      const p = new URLSearchParams(window.location.search);
+      const asked = p.get("tab");
+      setTab(BATTLE_TABS.includes(asked) ? asked : "open");
+      setChallengeMode(admin && p.get("mode") === "tournament" ? "tournament" : "tower");
+    };
+    popHandlers.add(syncOpen);
+    return () => { popHandlers.delete(syncOpen); };
+  }, [admin]);
   const [rooms, rereadRooms] = useRooms();
   const [live, rereadLive] = useLiveBoards();
   // 방 만들기 on the list opens the lobby with 방 만들기 chosen as the opponent
@@ -690,10 +727,17 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
       earlyStart = startEarly(earlyWorker, start);
       // going in (DESIGN.md "Battle", Going in): the court's Pokémon are called back and its lamps go down while the battle is drawn
       // and its pictures are taken, then the battle's screen lights
-      await Promise.all([goingIn(".bt-lobby-main"), earlyStart.then(d => preloadSprites(partySpecies(d.row, d.view)), () => {})]);
-      keepCpuBattle({ start, teamId: team.id });
-      await leaveNow();
-      onOpen(CPU_ROOM);
+      try {
+        await Promise.all([goingIn(".bt-lobby-main"), earlyStart.then(d => preloadSprites(partySpecies(d.row, d.view)))]);
+        keepCpuBattle({ start, teamId: team.id });
+        await leaveNow();
+        onOpen(CPU_ROOM);
+      } catch (e) {
+        earlyWorker?.terminate(); earlyWorker = null; earlyStart = null; earlyDone = null;
+        await standUp();
+        setError(failText(e, res));
+        setBusy(false);
+      }
       return;
     }
     setBusy(true); setError("");
@@ -776,17 +820,27 @@ function BattleRoom({ id, res, say, go, onLeave, onOpen, start, code }) {
     const next = await readBattleRow(id);
     // the clock of the decision it waits on (docs/db/battle_timer.sql), read with the row; none before that SQL runs, and none unless active
     if (next) { if (next.status === "active") next.deadline_at ??= null; else { delete next.deadline_at; delete next.paused_left; } }
-    rowRef.current = next;
-    setRow(next);
+    const needStreakSettle = next?.kind === "streak" && next.status === "ended" && readSeat(id) && typeof readSeat(id)?.won !== "boolean";
+    if (!needStreakSettle) {
+      rowRef.current = next;
+      setRow(next);
+    }
     if (next && readSeat(id) && next.status !== "waiting") {
-      if (!playerViewIsCurrent(viewRef.current, viewRow.current, next)) {
+      if (!playerViewIsCurrent(viewRef.current, viewRow.current, next) || needStreakSettle) {
         const n = early ? early.n : ++order.current.n;
         try {
           let fresh = early ? await early.view : null;
           if (!fresh || fresh.version < next.version) fresh = await viewBattle(id);
-          if (n !== order.current.n || order.current.busy) return;
-          show(fresh);
+          if (needStreakSettle) {
+            rowRef.current = next;
+            setRow(next);
+            show(fresh);
+          } else {
+            if (n !== order.current.n || order.current.busy) return;
+            show(fresh);
+          }
         } catch (e) {
+          if (needStreakSettle) { rowRef.current = next; setRow(next); }
           if (e.status !== 403) throw e;
           // the seat moved to another device (the same player came in again there): this one watches
           forgetSeat(id); setSeat(null); show(null);
@@ -808,7 +862,7 @@ function BattleRoom({ id, res, say, go, onLeave, onOpen, start, code }) {
     const catchUp = run => async (...args) => {
       try { return await run(...args); }
       catch (e) {
-        if (e.status === 409 || e.status === 0) { viewBattle(id).then(show, () => {}); refresh().catch(() => {}); }
+        if (e.status === 409 || e.status === 0) refresh().catch(() => {});
         throw e;
       }
     };
@@ -860,6 +914,9 @@ function BattleRoom({ id, res, say, go, onLeave, onOpen, start, code }) {
     return () => clearInterval(timer);
   }, [owes, id, view]);
 
+  useEffect(() => {
+    if ((row === undefined && lost) || row === null || row?.status === "waiting") towerDrop(true);
+  }, [row, lost]);
   if (row === undefined) return lost ? <ErrorNote onRetry={() => window.location.reload()}>{t("연결이 끊겼습니다. 연결을 확인하고 다시 시도해 주세요.")}</ErrorNote> : <MatchWait />;
   if (row === null) return <Empty title={t("배틀을 찾을 수 없습니다.")} desc={t("링크가 맞는지 확인해 주세요.")}><Button variant="second" onClick={onLeave}>{t("배틀로 돌아가기")}</Button></Empty>;
   // a code room's link carries its code, so the one who opens it comes straight in
@@ -1111,7 +1168,7 @@ function SoundSheet() {
         onChange={e => setMix(k, { v: Number(e.target.value) / 100, mute: false })} /></Bar>
     </div>;
   })}
-  {trackTitle && <div className="pn bt-mix">
+  {trackTitle && <div className="pn bt-mix bt-mix-track">
     <span className="t12 dim">{t("현재 곡")}</span>
     <b className="t15">{trackTitle}</b>
     <Button size="sm" onClick={nextTrack}>{t("다른 곡")}</Button>
@@ -1303,14 +1360,16 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   };
   /* playing: the next turn goes on once the stage has played this one and it has stood a beat (longer when slow). The team preview
      is not held: the leads come out at once, so a replay opens on the battle starting, not on a waiting screen */
+  const stepOnRef = useRef(stepOn);
+  stepOnRef.current = stepOn;
   useEffect(() => {
     if (!autoplay || !bar || tape.playing || tape.read < Math.min(at, bar.total)) return undefined;
     if (at >= bar.total) { setAutoplay(false); return undefined; }
     // at the start the opening goes as soon as the stage has its pictures ready (Stage.jsx warming), not on a beat
-    if (at <= bar.stops[0].at) { let on = true; tape.ready().then(() => { if (on) stepOn(); }); return () => { on = false; }; }
-    const t = setTimeout(stepOn, TURN_BEAT * Math.max(1, speed));
+    if (at <= bar.stops[0].at) { let on = true; tape.ready().then(() => { if (on) stepOnRef.current(); }); return () => { on = false; }; }
+    const t = setTimeout(() => stepOnRef.current(), TURN_BEAT * Math.max(1, speed));
     return () => clearTimeout(t);
-  });
+  }, [autoplay, bar, tape.playing, tape.read, at, speed]);
   /* a battle that was already over when the page opened (a shared replay, a battle looked up again) plays from its start by itself,
      as Showdown's replays do; a link's turn (?turn=5) opens it there instead. Its result waits for the replay to reach the end, as a
      battle watched live does, and then stays. A battle that ends in front of its players stands on its end, as before */
@@ -1713,20 +1772,24 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     let on = true, timer = null;
     const from = Date.now();
     const look = async () => {
-      const games = document.visibilityState === "visible" ? runTrack(await runGames(row.run_id)) : null;
-      if (!on) return;
-      const at = games ? games.findIndex(g => g.id === row.id) : -1, next = at >= 0 ? games[at + 1] : null;
-      // whether the run is over: its own state when the SQL gives it (a strong door's lamp is not in the public rows), else the rows'
-      const state = !next && games && row.winner !== "p1" ? await readRunState(row.id) : null;
-      if (!on) return;
-      if (state) games.over = state.status !== "active";
-      if (next) {
-        await settle();
-        const ride = floorCall(goingIn(".bt-main", false), ".bt-main", next.at, leaveNow);
-        const read = await enterBattle(next.id, ride.shown).then(() => true, () => false);
-        if (read && on) { await ride.leave(); onOpen(next.id); } else towerDrop();
-      } else if (games?.over || Date.now() - from >= 600_000) setFollowed(true);
-      else timer = setTimeout(look, 3000);
+      try {
+        const games = document.visibilityState === "visible" ? runTrack(await runGames(row.run_id)) : null;
+        if (!on) return;
+        const at = games ? games.findIndex(g => g.id === row.id) : -1, next = at >= 0 ? games[at + 1] : null;
+        // whether the run is over: its own state when the SQL gives it (a strong door's lamp is not in the public rows), else the rows'
+        const state = !next && games && row.winner !== "p1" ? await readRunState(row.id) : null;
+        if (!on) return;
+        if (state) games.over = state.status !== "active";
+        if (next) {
+          await settle();
+          const ride = floorCall(goingIn(".bt-main", false), ".bt-main", next.at, leaveNow);
+          const read = await enterBattle(next.id, ride.shown).then(() => true, () => false);
+          if (read && on) { await ride.leave(); onOpen(next.id); } else towerDrop();
+        } else if (games?.over || Date.now() - from >= 600_000) setFollowed(true);
+        else timer = setTimeout(look, 3000);
+      } catch {
+        if (on) timer = setTimeout(look, 3000);
+      }
     };
     void look();
     return () => { on = false; clearTimeout(timer); };
@@ -1793,9 +1856,13 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     </Question>
     <Row className="bt-sound" title={t("소리")} value={<span className="t15 dim">{sound ? t("켬") : t("끔")}</span>} label={(sound ? t("소리 켬, 음량 조절") : t("소리 끔, 음량 조절"))}
       onClick={() => { setInfoOpen(false); setSoundOpen(true); }} />
-    {(!seat || ended) && <Question id="bt-pov" label={t("시점")} group>
-      <Choice name="bt-pov" options={[names.p1, names.p2]} value={names[perspective]} onChange={who => turnTo(who === names.p1 ? "p1" : "p2")} />
-    </Question>}
+    {(!seat || ended) && (() => {
+      const sameName = names.p1 === names.p2;
+      const povOpts = sameName ? [`${names.p1} (1P)`, `${names.p2} (2P)`] : [names.p1, names.p2];
+      return <Question id="bt-pov" label={t("시점")} group>
+        <Choice name="bt-pov" options={povOpts} value={povOpts[perspective === "p1" ? 0 : 1]} onChange={who => turnTo(who === povOpts[0] ? "p1" : "p2")} />
+      </Question>;
+    })()}
     <LangQuestion id="bt-lang" />
     {/* on a desktop's team preview the stake band stands over the menu already (bt-side), so the menu does not say it twice */}
     {row.kind === "streak" && seat && !ended && (compact || started) && <StreakStake wins={seat.wins ?? 0} lives={seat.lives} line={!compact} />}
@@ -1827,7 +1894,11 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   // the team preview on a short window: the foe's six fill the column beside the court, over the pick's key
   const previewing = !started && !ended && Boolean(seat && previewParty.current);
   // the information bay (desktop) and the sheet a long press opens (phone): what the key, the card or the bench cell is
-  const tipView = key => tipFor(key, { res, own: () => ownList(), picks: () => (previewParty.current ? ownCards(res, previewParty.current) : []),
+  const tipView = key => tipFor(key, { res, own: () => {
+      const list = ownList();
+      const seatOwn = (readSeat(row.id)?.own || []).map((m, i) => ({ key: `${m.species}${i}`, species: m.species, ability: m.ability, item: m.item, moves: (m.moves || []).map(id => ({ id: toID(id), pp: "" })) }));
+      return list.length ? [...list, ...seatOwn.filter(s => !list.some(l => toID(l.species) === toID(s.species)))] : seatOwn;
+    }, picks: () => (previewParty.current ? ownCards(res, previewParty.current) : []),
     foeCards: () => (scene ? seenCards(res, scene[foe].roster, moveField) : []), foeAt: slot => nameAt(foe, slot),
     // a won 도전의 탑 game's beaten six are known whole (2026-11-18), so a trade's foe opens its whole set
     beaten: () => (readSeat(row.id)?.beaten || []).map((m, i) => ({ key: m.species + i, species: m.species, ability: m.ability, item: m.item, moves: (m.moves || []).map(id => ({ id: toID(id), pp: "" })) })) });
@@ -1883,7 +1954,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
             </div>}
             {streak ? <StreakEnd id={row.id} won={row.winner === seat?.side} res={res} {...streak} settle={settle} onInfo={setSheetTip}
               stage={stageBox} away={autoplay || cue != null}
-              ours={(preview[perspective]?.preview || []).map(mon)} theirs={(preview[foe]?.preview || []).map(mon)} /> : tournament ? <Dock><div className={"bt-end-keys" + (revealed ? "" : " wait")}><Button variant="main" onClick={tournament.onContinue}>{!row.winner ? t("대진표로 돌아가기") : row.winner === seat?.side ? (tournament.isFinal ? t("우승 대관식으로") : t("다음 라운드로")) : t("결과 보기")}</Button></div></Dock> : (rematch || official || leave) && <Dock>
+              ours={(preview[perspective]?.preview || []).map(mon)} theirs={(preview[foe]?.preview || []).map(mon)} /> : tournament ? <Dock><div className={"bt-end-keys" + (revealed ? "" : " wait")}><Button variant="main" onClick={tournament.onContinue}>{!row.winner || row.winner === "tie" ? t("대진표로 돌아가기") : row.winner === seat?.side ? (tournament.isFinal ? t("우승 대관식으로") : t("다음 라운드로")) : t("결과 보기")}</Button></div></Dock> : (rematch || official || leave) && <Dock>
               <div className={"bt-end-keys" + (revealed ? "" : " wait")}>
                 {rematch ? <Button variant="main" icon="refresh" loading={again} onClick={rematch}>{offered ? t("다시하기 수락") : t("다시하기")}</Button>
                   : official ? <Button variant="main" onClick={() => go?.("bracket", { eventId: row.event_id })}>{t("대진표")}</Button> : null}

@@ -807,8 +807,8 @@ export function warmTower() {
   begun = begin();
   if (!begun) return;
   const wait = () => {
-    if (ctx) return;
-    if (begun && !compiled(begun)) { requestAnimationFrame(wait); return; }
+    if (ctx || !begun || begun.gl.isContextLost()) { if (begun?.gl?.isContextLost()) begun = null; return; }
+    if (!compiled(begun)) { requestAnimationFrame(wait); return; }
     const c = context();
     if (!c) return;
     const { gl } = c;

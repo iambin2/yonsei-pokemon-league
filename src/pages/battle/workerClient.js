@@ -39,7 +39,12 @@ export function attachBattleWorker({ worker = null, onData, onError } = {}) {
       call.reject(Object.assign(new Error(data.error || "worker error"), { problems: data.problems }));
     }
   };
-  w.onerror = error => onError?.(error);
+  w.onerror = error => {
+    const err = error instanceof Error ? error : new Error(error?.message || "worker error");
+    for (const call of calls.values()) call.reject(err);
+    calls.clear();
+    onError?.(error);
+  };
 
   const ask = (type, args = {}) =>
     new Promise((resolve, reject) => {
@@ -60,6 +65,8 @@ export function attachBattleWorker({ worker = null, onData, onError } = {}) {
       if (sendDestroy) {
         try { w.postMessage({ id: ++seq, type: "destroy" }); } catch { /* ignore */ }
       }
+      const err = new Error("worker terminated");
+      for (const call of calls.values()) call.reject(err);
       calls.clear();
       w.terminate();
     },

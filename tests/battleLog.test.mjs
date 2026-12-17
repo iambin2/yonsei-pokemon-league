@@ -356,3 +356,13 @@ test("English inflects a word by its value and names a form the way the team bui
   const ja = JSON.parse(readFileSync(new URL("../src/data/battle-text-ja.json", import.meta.url), "utf8"));
   assert.equal(ja.pokedex.raichualola, "ライチュウ（アローラのすがた）");
 });
+
+test("win attribution matches when trainerName translates default 나/컴퓨터 in EN/JA locales", () => {
+  const en = JSON.parse(readFileSync(new URL("../src/data/battle-text-en.json", import.meta.url), "utf8"));
+  const tName = n => (n === "나" ? "You" : n === "컴퓨터" ? "Computer" : n);
+  const reader = createBattleReader({ text: en, trainerName: tName, perspective: "p1" });
+  reader.read("|player|p1|나|");
+  reader.read("|player|p2|컴퓨터|");
+  reader.read("|win|나");
+  assert.equal(reader.state.winner, "p1");
+});

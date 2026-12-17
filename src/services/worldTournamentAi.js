@@ -7,7 +7,7 @@
 import { PRNG } from "@pkmn/sim";
 import { loadBattle } from "../../supabase/functions/battle/engine.mjs";
 import { attachFourGimmicksRules, calcMaxMovePower, calcZMovePower, canMonUseGimmick, validateFourGimmicksChoice } from "../../supabase/functions/battle/fourGimmicks.mjs";
-import { toID } from "./battleLog.js";
+import { revives, toID } from "./battleLog.js";
 
 const RECOVERY_MOVES = new Set(["recover", "roost", "softboiled", "slackoff", "synthesis", "morningsun", "moonlight", "shoreup", "milkdrink", "painsplit", "wish", "rest"]);
 const SETUP_MOVES = new Set(["swordsdance", "nastyplot", "dragondance", "calmmind", "quiverdance", "shellsmash", "bellydrum", "curse", "agility", "bulkup", "irondefense"]);
@@ -317,6 +317,8 @@ function reviveSim(snap, seed) {
   const sim = loadBattle(JSON.parse(snap.serialized));
   sim.send = () => {};
   sim.prng = new PRNG(seed);
+  sim.p1?.clearChoice?.();
+  sim.p2?.clearChoice?.();
   if (snap.allowed) {
     attachFourGimmicksRules(sim, { allowedGimmicks: snap.allowed });
     for (const g of snap.used.p1) sim.yplGimmicks.usedBySide.p1.add(g);
@@ -338,9 +340,10 @@ function collectCandidates(battle, sideId, { maxMoves = 5, maxSwitches = 2, trai
   if (!req || !me) return [];
 
   if (req.forceSwitch?.[0]) {
+    const needRevive = revives(req, 0);
     const opts = [];
     side.pokemon.forEach((p, i) => {
-      if (p.active || p.fainted) return;
+      if (p.active || (needRevive ? !p.fainted : p.fainted)) return;
       const hazardLoss = estimateHazardDamage(battle, side, p);
       const hpAfter = p.hp / Math.max(1, p.maxhp) - hazardLoss;
       const threat = bestThreatFromFoe(battle, foe, p);
@@ -567,8 +570,8 @@ export function chooseWorldTournamentAction(battle, sideId = "p2", { roundIndex 
   const validScored = scored.filter(s => validateFourGimmicksChoice(battle, sideId, s.choice).ok);
   const pool = validScored.length ? validScored : scored;
   const topScore = pool[0].score;
-  // 64강/32강(Tier 1)은 상위 6점, 16강/8강(Tier 2)은 상위 2.5점 밴드, 4강/결승(Tier 3)은 무조건 최선 수 선택
-  const band = roundIndex <= 1 ? 6 : roundIndex <= 3 ? 2.5 : 0;
+  // 64강/32강(Tier 1)은 상위 0.6점, 16강/8강(Tier 2)은 상위 0.25점 밴드, 4강/결승(Tier 3)은 무조건 최선 수 선택
+  const band = roundIndex <= 1 ? 0.6 : roundIndex <= 3 ? 0.25 : 0;
   if (band > 0) {
     const topBand = pool.filter(s => s.score >= topScore - band);
     if (topBand.length > 1) return topBand[Math.floor(Math.random() * topBand.length)].choice;

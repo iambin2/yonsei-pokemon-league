@@ -271,7 +271,7 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
       // upkept: the turn's end has passed, so what begins now (a lead's or a replacement's ability) first counts down at the next turn's end
       case "upkeep": state.upkept = true; for (const side of ["p1", "p2"]) for (const m of state.sides[side].active) if (m) delete m.roost; break;
       case "turn": state.turn = Number(args[0]); state.upkept = false; for (const side of ["p1", "p2"]) for (const m of state.sides[side].active) if (m) delete m.roost; event = { verb: "turn", turn: state.turn }; break;
-      case "win": state.ended = true; state.winner = state.players.p1 === args[0] ? "p1" : "p2"; event = { verb: "end", winner: state.winner }; break;
+      case "win": state.ended = true; state.winner = state.players.p1 === trainerName(args[0]) ? "p1" : "p2"; event = { verb: "end", winner: state.winner }; break;
       case "tie": state.ended = true; state.winner = "tie"; event = { verb: "end", winner: "tie" }; break;
 
       // the true form is drawn where the disguise stood, as a change of form is (|replace| carries no HP)

@@ -107,9 +107,11 @@ function loadSprite() {
         sprite = buffer;
         lead = Math.max(0, buffer.length - SPRITE.length);
         warmWire();
+      } else {
+        loading = null;
       }
     })
-    .catch(() => {});
+    .catch(() => { loading = null; });
 
   for (const id of ["win", "lose", "draw"]) {
     fetch(`${base}sfx/${id}.m4a`)

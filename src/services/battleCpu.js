@@ -708,7 +708,12 @@ function teamPreview(state, side, req, random) {
   const order = [...lead, ...pick.filter(i => !lead.includes(i))];
   return `team ${order.map(i => i + 1).join(", ")}`;
 }
-const pickIndex = (weights, random) => { let roll = random(); for (let i = 0; i < weights.length; i++) if ((roll -= weights[i]) < 0) return i; return weights.length - 1; };
+const pickIndex = (weights, random) => {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let roll = random() * total;
+  for (let i = 0; i < weights.length; i++) if ((roll -= weights[i]) < 0) return i;
+  return weights.length - 1;
+};
 
 /* ---------- the computer ---------- */
 /* slack: how close to the best a choice must be to be played (a hair, so the computer is not read by habit); mistake: how often a

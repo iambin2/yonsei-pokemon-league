@@ -79,7 +79,7 @@ export const WORLD_TRAINERS = [
     ],
     gimmickItems: {
       kangaskhan: { mega: "Kangaskhanite", zmove: "Normalium Z", fallback: "Silk Scarf" },
-      landorustherian: { zmove: "Flyinium Z", fallback: "Choice Scarf" },
+      landorustherian: { zmove: "Groundium Z", fallback: "Choice Scarf" },
     },
   },
   {

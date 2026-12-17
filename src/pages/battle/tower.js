@@ -266,8 +266,8 @@ function hand(el) {
   };
   const lookAt = (tw, dy, yaw) => {
     tw.look = clampLook(tw, dy, yaw);
-    paint(el);
-    mark(el, false);
+    if (tw.st.climbers?.length) mark(el, false);
+    else paint(el);
   };
   const glide = (tw, vy, vyaw) => {
     let last = performance.now(), still = null, home = null;
@@ -283,10 +283,10 @@ function hand(el) {
       else {
         home ??= { t0: now, from: { ...tw.look } };
         const e = out3(Math.min(1, (now - home.t0) / HOME));
-        if (e >= 1) { tw.look = null; paint(el); raf = 0; mark(el, false); return; }
+        if (e >= 1) { tw.look = null; raf = 0; if (tw.st.climbers?.length) mark(el, false); else paint(el); return; }
         tw.look = { dy: home.from.dy * (1 - e), yaw: home.from.yaw * (1 - e) };
-        paint(el);
-        mark(el, false);
+        if (tw.st.climbers?.length) mark(el, false);
+        else paint(el);
       }
       raf = requestAnimationFrame(frame);
     };
@@ -431,12 +431,12 @@ if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") 
 /* 0. coming to the tab (900ms, 3-beat coverOpen grammar) */
 async function entrance(el) {
   const tw = el.tower;
-  if (!tw || reduced()) return;
-  if (tw.waiting) { await tw.waiting; if (el.tower !== tw) return; }
+  if (!tw || el.twIn || reduced()) return;
+  if (tw.waiting) { await tw.waiting; if (el.tower !== tw || el.twIn) return; }
   const top = topOf(tw.st.floor), target = doorsOf(tw.st), k = doorOf(tw.st);
   marksOf(el).forEach(x => { x.style.opacity = "0"; });
   await new Promise(resolve => requestAnimationFrame(resolve));
-  if (el.tower !== tw) return;
+  if (el.tower !== tw || el.twIn) return;
   tw.doors.fill(0);
   tw.reveal = 0;
   tw.leadAlpha = 0;
@@ -523,7 +523,7 @@ export async function towerShow(target, { floor, at: game, climbing = false, aga
     finish(el);
     if (el.tower) el.tower.look = null;
     const was = el.tower?.st;
-    if (was && was.floor === floor && was.at === game) { if (!was.live) void tweenTo(el, { ...was, live: true }, DUR.tone); }
+    if (was && was.floor === floor && was.at === game && !el.tower?.coming) { if (!was.live) void tweenTo(el, { ...was, live: true }, DUR.tone); }
     else drawTower(el, now);
     sfx("turn");
   } else {
