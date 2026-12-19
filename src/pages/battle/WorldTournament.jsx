@@ -54,14 +54,14 @@ import {
 import { STAT_LETTERS, TypeBadges } from "../builder/BuilderPanels.jsx";
 import { GimmickEmblem, TournamentStage, TournamentTrack } from "./TournamentEmblems.jsx";
 import { LobbyStage, nameOf } from "./Stage.jsx";
+import { readBattleName } from "../../services/battleIdentity.js";
+import { useBattleName } from "../../components/common/useBattleName.js";
 import { useLang } from "../../i18n/useLang.js";
 import { lang } from "../../i18n/lang.js";
 import { sep, t } from "../../i18n/t.js";
 
 const MEGA_EMBLEM = "/brand/mega-evolution.png";
 const WIDE_QUERY = "(min-width: 860px)";
-const WT_NAME_KEY = "ypl-battle:wt:name";
-const readSavedWtName = () => { try { return localStorage.getItem(WT_NAME_KEY) || ""; } catch { return ""; } };
 const isMegaStoneItem = item => Boolean(
   item && (/^(Red|Blue) Orb$/i.test(item) || (/ite( [XY])?$/i.test(item) && !/^Eviolite$/i.test(item)))
 );
@@ -204,13 +204,8 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
   const [run, setRun] = useState(() => readTournamentRun());
   const [board, setBoard] = useState(() => readTournamentBoard());
   const [boardMode, setBoardMode] = useState("titles");
-  const [playerName, setPlayerName] = useState(readSavedWtName);
+  const [playerName, setPlayerName] = useBattleName();
   const [starting, setStarting] = useState(false);
-
-  const onNameChange = val => {
-    setPlayerName(val);
-    try { localStorage.setItem(WT_NAME_KEY, val); } catch { /* ignore */ }
-  };
 
   const startNew = async () => {
     if (run?.status === "active") {
@@ -222,7 +217,7 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
       });
       if (!ok) return;
     }
-    const cleanName = playerName.trim().slice(0, 16) || t("나");
+    const cleanName = playerName.trim().slice(0, 20) || t("나");
     setStarting(true);
     try {
       const { draft } = await callWtWorker("wtDraft");
@@ -285,9 +280,9 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
             <input
               id="wt-player-name"
               className="in"
-              maxLength={16}
+              maxLength={20}
               value={playerName}
-              onChange={e => onNameChange(e.target.value)}
+              onChange={e => setPlayerName(e.target.value)}
               placeholder={t("나")}
             />
           </div>
@@ -525,7 +520,7 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
 
   const restartNew = async () => {
     destroyWorker();
-    const cleanName = readSavedWtName().trim().slice(0, 16) || t("나");
+    const cleanName = readBattleName().trim().slice(0, 20) || t("나");
     try {
       const { draft } = await callWtWorker("wtDraft");
       updateRun(createTournamentRun({ playerName: cleanName, draft }));

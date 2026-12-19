@@ -57,7 +57,8 @@ import { BATTLE_REGULATIONS as REGULATIONS } from "../data/teamBuilderRegulation
 const FORMATS = [liveRow("singles", () => t("싱글")), liveRow("doubles", () => t("더블"))];
 // 거꾸로 배틀 (2026-11-30, 시안 a): the type chart turned over, a friendly battle's own choice beside its format
 const RULES = [liveRow(false, () => t("일반")), liveRow(true, () => t("거꾸로"))];
-const NAME_KEY = "ypl-battle:name";
+import { saveBattleName } from "../services/battleIdentity.js";
+import { useBattleName } from "../components/common/useBattleName.js";
 // the hold's one-time hint (DESIGN.md "Battle", Information at hand)
 const HINT_KEY = "ypl-battle:hold-hint";
 // a phone (under 860): the battle takes the window and the deck stands at its foot (DESIGN.md "Battle", The play screen)
@@ -79,8 +80,8 @@ export function useResources() {
   }, [tries, lang]);
   return res;
 }
-const rememberedName = () => { try { return localStorage.getItem(NAME_KEY) || ""; } catch { return ""; } };
-const rememberName = name => { try { localStorage.setItem(NAME_KEY, name); } catch { /* 이름은 다음에 다시 쓰면 된다 */ } };
+
+
 // the saved team a battle was opened with, so its waiting screen can stand that team on the court (this device only)
 const OPEN_TEAM_KEY = "ypl-battle:open-team:v1";
 const openTeams = () => { try { return JSON.parse(localStorage.getItem(OPEN_TEAM_KEY) || "{}"); } catch { return {}; } };
@@ -696,7 +697,7 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
 }
 function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
   const teams = useMemo(() => [...readSavedTeams().filter(team => REGULATIONS[team.regulationId]), ...randomTeams(Object.keys(REGULATIONS))], []);
-  const [name, setName] = useState(rememberedName);
+  const [name, setName] = useBattleName();
   const [nameError, setNameError] = useState("");
   // the name starts filled: the account's trainer name when this device has none of its own yet
   const account = useAccount();
@@ -719,7 +720,7 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
     const me = name.trim() || "나"; // i18n-keep: 기록에 남는 이름이고, 보일 때는 trainerName이 말한다
     if (foe === "cpu") {
       if (saved?.status === "active" && !(await siteConfirm({ title: t("새 배틀을 시작할까요?"), body: t("진행 중인 컴퓨터와의 배틀은 남지 않습니다."), confirmLabel: t("새로 시작"), danger: true }))) return;
-      if (name.trim()) rememberName(me);
+      if (name.trim()) saveBattleName(me);
       setBusy(true);
       earlyWorker?.terminate();
       earlyWorker = cpuWorker();
@@ -742,7 +743,7 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
     }
     setBusy(true); setError("");
     try {
-      rememberName(me);
+      saveBattleName(me);
       // the key turns busy while the room is made; the waiting screen opens on it
       const made = await createBattle({ regulation: team.regulationId, battleFormat: format, inverse, name: me, team: sendTeam(team, res), room });
       keepOpenTeam(made.id, team.id);
@@ -1091,7 +1092,7 @@ function OfficialSeat({ eventId, nodeKey, res, onOpen }) {
 
 function Join({ row, res, code: linkCode, onJoined, onRefresh }) {
   const teams = useMemo(() => [...readSavedTeams().filter(team => team.regulationId === row.regulation), ...randomTeams([row.regulation])], [row.regulation]);
-  const [name, setName] = useState(rememberedName);
+  const [name, setName] = useBattleName();
   // a code room asks for its four digits, unless the link brought them
   const [code, setCode] = useState(() => (/^[0-9]{4}$/.test(linkCode || "") ? linkCode : ""));
   const askCode = row.room === "code" && !/^[0-9]{4}$/.test(linkCode || "");
@@ -1106,7 +1107,7 @@ function Join({ row, res, code: linkCode, onJoined, onRefresh }) {
     if (askCode && code.length !== 4) { setError(t("방 코드 4자리를 입력해 주세요.")); document.getElementById("bt-code")?.focus(); return; }
     setBusy(true); setError("");
     try {
-      rememberName(name.trim());
+      saveBattleName(name.trim());
       const joined = await joinBattle(row.id, { name: name.trim(), team: sendTeam(team, res), ...(row.room === "code" ? { code } : {}) });
       // kept, so 다시하기 brings the same team
       keepOpenTeam(row.id, team.id);

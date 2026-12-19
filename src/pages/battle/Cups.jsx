@@ -11,7 +11,8 @@ import Fig from "../../components/common/Fig.jsx";
 import { BackLink, Choice, Counter, Dock, Question, Row, SectionHead, SpecRow, Toast } from "../../components/common/Board.jsx";
 import StandTable from "../../components/common/StandTable.jsx";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
-import { closeTowerCup, createTowerCup, deleteTowerCup, joinTowerCup, joinTowerCupGuest, readCupGuestName, readTowerCup, readTowerCups, updateTowerCup } from "../../services/visitorAuth.js";
+import { closeTowerCup, createTowerCup, deleteTowerCup, joinTowerCup, joinTowerCupGuest, readTowerCup, readTowerCups, updateTowerCup } from "../../services/visitorAuth.js";
+import { readBattleName, saveBattleName } from "../../services/battleIdentity.js";
 import { formatDate } from "../../services/dateFormat.js";
 import { rich, t } from "../../i18n/t.js";
 
@@ -89,7 +90,7 @@ export function CupMake({ cup = null, defaultName = "", onClose, onMade }) {
   const editing = Boolean(cup);
   const started = editing && Date.parse(cup.starts_at) <= Date.now();
   const [title, setTitle] = useState(cup?.title || "");
-  const [nickname, setNickname] = useState(cup?.host_name || defaultName || "");
+  const [nickname, setNickname] = useState(() => cup?.host_name || defaultName || readBattleName());
   // it starts now by default (the server takes a start already past as now), so a meet opens it and climbs at once
   const [start, setStart] = useState(() => fieldTime(cup ? Date.parse(cup.starts_at) : Date.now()));
   const [end, setEnd] = useState(() => fieldTime(cup ? Date.parse(cup.ends_at) : Math.ceil(Date.now() / 600000) * 600000 + 2 * 3600e3));
@@ -104,7 +105,9 @@ export function CupMake({ cup = null, defaultName = "", onClose, onMade }) {
     if (!(Date.parse(end) > Date.parse(start))) { setError(END_FIRST()); document.getElementById("cup-end")?.focus(); return; }
     setBusy(true); setError("");
     try {
-      const payload = { title: title.trim(), nickname: nickname.trim(), startsAt: new Date(start).toISOString(), endsAt: new Date(end).toISOString(), room: ROOMS[room], limit: LIMITS[limit] };
+      const cleanNick = nickname.trim();
+      saveBattleName(cleanNick);
+      const payload = { title: title.trim(), nickname: cleanNick, startsAt: new Date(start).toISOString(), endsAt: new Date(end).toISOString(), room: ROOMS[room], limit: LIMITS[limit] };
       const made = editing ? await updateTowerCup({ id: cup.id, ...payload }) : await createTowerCup(payload);
       onMade(made.id);
     } catch (e) { setError(e.message); setBusy(false); }
@@ -133,7 +136,7 @@ export function CupMake({ cup = null, defaultName = "", onClose, onMade }) {
 
 /* join with a nickname (pre-filled for Google-linked players) and 4 digits if it is a code cup */
 function CupGuestJoin({ room, initialName = "", onClose, onJoin }) {
-  const [name, setName] = useState(() => initialName || readCupGuestName());
+  const [name, setName] = useState(() => initialName || readBattleName());
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -195,6 +198,7 @@ export function CupBoard({ id, approved, defaultName = "", onOpen, onBack, onCli
   }, [cup?.id, phase]);
   const say = (text, error = false) => setNote({ text, error });
   const join = async (nickname, code) => {
+    saveBattleName(nickname);
     if (approved) await joinTowerCup(id, code, nickname);
     else await joinTowerCupGuest(id, nickname, code);
     setJoining(false); setAsked(n => n + 1);
@@ -225,12 +229,11 @@ export function CupBoard({ id, approved, defaultName = "", onOpen, onBack, onCli
   const [left, unit] = cup && !over ? leftOf(Date.parse(phase === "soon" ? cup.starts_at : cup.ends_at) - now) : [null, ""];
   const keys = !cup || over ? null
     : !cup.joined ? <Button variant="main" onClick={enter}>{t("참가")}</Button>
-    : !approved && phase === "soon" ? <Button variant="main" disabled>{t("시작 전")}</Button>
     : left_runs === 0 && !mine?.live ? <Button variant="main" disabled>{t("도전 완료")}</Button>
     : <Button variant="main" onClick={() => onClimb({ id: cup.id, title: cup.title })}>{t("도전하기")}</Button>;
   return <div className="cup-page">
     <BackLink to={t("도전의 탑")} onClick={onBack} />
-    {joining && <CupGuestJoin room={cup.room} initialName={approved ? defaultName : ""} onClose={() => setJoining(false)} onJoin={join} />}
+    {joining && <CupGuestJoin room={cup.room} initialName={defaultName} onClose={() => setJoining(false)} onJoin={join} />}
     {editing && <CupMake cup={cup} onClose={() => setEditing(false)} onMade={() => { setEditing(false); setAsked(n => n + 1); }} />}
     {/* two rows of the lobby's columns, so their top lines meet: the name beside the counters, then the ranking beside the facts,
         held in view on a desktop as a notice's 439 is. On a phone the counters come right under the name */}

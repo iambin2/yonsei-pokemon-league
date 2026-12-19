@@ -54,5 +54,6 @@ export { default as TeamSheet, SampleCase, useTeamDisplay } from "./common/TeamS
 export { default as ChampionSheet } from "./common/ChampionSheet.jsx";
 export { usePush, PushBoard } from "./common/PushControl.jsx";
 export { useMe, useAccount } from "./common/useMe.js";
+export { useBattleName } from "./common/useBattleName.js";
 export { default as LazyContent } from "./common/LazyContent.jsx";
 export { default as Toaster } from "./common/Toaster.jsx";

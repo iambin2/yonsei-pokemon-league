@@ -17,12 +17,13 @@ import Modal from "../../components/common/Modal.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
 import Pager from "../../components/common/Pager.jsx";
 import Fig from "../../components/common/Fig.jsx";
-import { BackLink, Bar, Counter, Dock, Row, SectionHead, SpecRow, Toast } from "../../components/common/Board.jsx";
+import { BackLink, Bar, Counter, Dock, Question, Row, SectionHead, SpecRow, Toast } from "../../components/common/Board.jsx";
 import StandTable from "../../components/common/StandTable.jsx";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
-import { GoogleMark } from "../../components/layout/SiteHeader.jsx";
+import { useBattleName } from "../../components/common/useBattleName.js";
 import { currentStreakGame, keepStreakDraft, keepStreakResume, keepStreakStart, readBattleRow, readSeat, readStreakDraft, runLastGame, streakNextGame, viewBattle, warmBattle } from "../../services/battleService.js";
-import { pickStreakDraft, readDailyBoard, readMyStreakRuns, resumeStreakRun, readStreakBoard, readTowerMonthTops, signInWithGoogle, startStreakRun } from "../../services/visitorAuth.js";
+import { readBattleName } from "../../services/battleIdentity.js";
+import { hasGuestToken, pickStreakDraft, readDailyBoard, readMyStreakRuns, readStreakBoard, readTowerMonthTops, resumeStreakRun, startStreakRun } from "../../services/visitorAuth.js";
 import { formatDate } from "../../services/dateFormat.js";
 import { STREAK_LIVES, STREAK_STEP, floorGame, gameWords, named, streakFloor, streakMaster, swapParty, swapTier } from "../../services/streak.js";
 import { nameOf } from "./Stage.jsx";
@@ -55,9 +56,6 @@ const monthsKept = () => {
 };
 // today in KST as the database writes a 오늘의 탑 run's day: "2026-11-13"
 const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const GUEST_CUP_KEY = "ypl-battle:guest-cup";
-const readGuestCup = () => { try { return JSON.parse(localStorage.getItem(GUEST_CUP_KEY) || "null"); } catch { return null; } };
-const keepGuestCup = cup => { try { cup ? localStorage.setItem(GUEST_CUP_KEY, JSON.stringify(cup)) : localStorage.removeItem(GUEST_CUP_KEY); } catch {} };
 // the month's board, read once at a game's end to know whether the run is the account's best this month (null while read or when it cannot be)
 function useBoard(daily = false) {
   const [board, setBoard] = useState(null);
@@ -446,8 +444,8 @@ export const floorCall = (dark, scope, wins, leaveNow = async () => {}, again = 
    explains the rule; the tower beside it shows it. With nothing of one's own it is not drawn (2026-11-18, the owner: "의미 없이
    낭비되는 공간을 최소화"): the month's first place stood here and was read twice, here and on the podium under it, and before that a
    dark cell stood for a number never played */
-function RunBoard({ run, best, approved, daily = false }) {
-  const value = run ? run.wins : approved && best ? best : null;
+function RunBoard({ run, best, daily = false }) {
+  const value = run ? run.wins : best ? best : null;
   if (value == null) return null;
   const label = run ? gameWords(run.wins) : daily ? t("오늘 내 기록") : t("이번 달 내 최고 기록");
   return <div className="pn streak-hero">
@@ -475,12 +473,13 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
   // 다시 불러오기 under a board that failed to read asks for it again
   const [boardAsked, setBoardAsked] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [gate, setGate] = useState(false);
   const [error, setError] = useState("");
   // a refusal after the court went dark stands it up again, lit
   const [round, setRound] = useState(0);
   const [cup, setCup] = useState(askedCup);
-  const [guestCup, setGuestCup] = useState(readGuestCup);
+  const approved = account?.status === "approved";
+  const [nickname, setNickname] = useBattleName(approved ? account?.requested_name || "" : "");
+  const [nameError, setNameError] = useState("");
   const [making, setMaking] = useState(false);
   const [cupsAsked, setCupsAsked] = useState(0);
   const cups = useCups(`${cupsAsked}|${account?.status}`);
@@ -503,25 +502,21 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
     (daily ? readDailyBoard() : readStreakBoard(back ? month.key : undefined)).then(rows => on && setBoard(rows), () => on && setBoard(false));
     return () => { on = false; };
   }, [back, daily, account?.status, boardAsked]);
-  const approved = account?.status === "approved";
-  useEffect(() => { if (approved && guestCup) { keepGuestCup(null); setGuestCup(null); } }, [approved]);
-  useEffect(() => {
-    if (!approved && guestCup && Array.isArray(cups)) {
-      const live = cups.find(c => c.id === guestCup.id);
-      if (!live || live.ended_at) { keepGuestCup(null); setGuestCup(null); }
-    }
-  }, [approved, guestCup, cups]);
   useEffect(() => () => towerDrop(true), []);
-  const activeCupId = !approved ? guestCup?.id ?? null : null;
-  const canClimb = approved || Boolean(activeCupId);
+  const canClimb = true;
   useWarm(canClimb);
   // the run as the server holds it, so a run started or picked elsewhere is shown here (and 새로 도전 asks before ending it)
   // the seat's token goes with the game it names, so a seat another device has taken since is given back (2026-11-13)
   /* synced (2026-11-16): the keys wait for the server's answer, so a run this device only remembers (ended, or moved on elsewhere)
      is never offered; with no answer (offline) the device's own stands */
   const [synced, setSynced] = useState(false);
-  const sync = () => resumeStreakRun(daily, currentStreakGame(daily), readSeat(currentStreakGame(daily))?.token ?? "", activeCupId).then(made => { if (keepStreakResume(made, daily)) setSeen(n => n + 1); }, () => {}).then(() => setSynced(true));
-  useEffect(() => { setSynced(false); if (canClimb) sync(); }, [approved, activeCupId, daily]);
+  const sync = () => resumeStreakRun(daily, currentStreakGame(daily), readSeat(currentStreakGame(daily))?.token ?? "").then(made => { if (keepStreakResume(made, daily)) setSeen(n => n + 1); }, () => {}).then(() => setSynced(true));
+  useEffect(() => {
+    if (account === undefined) return;
+    if (!approved && !hasGuestToken()) { setSynced(true); return; }
+    setSynced(false);
+    sync();
+  }, [approved, daily, account === undefined]);
   const wins = run?.wins ?? 0;
   const rows = Array.isArray(board) ? board : null;
   /* a past month's top three (tower_history.sql streak_month_tops) open their run's last game as a replay: in battles for two months,
@@ -556,15 +551,21 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
   // a run begins with its draft (no game yet, so nothing goes dark): the candidates stand in the tower's place
   const start = async () => {
     if (busy) return;
+    const trimmed = nickname.trim();
+    if (!trimmed) {
+      setNameError(t("닉네임을 입력해 주세요."));
+      document.getElementById("streak-name")?.focus();
+      return;
+    }
     if (run && !(await siteConfirm({ title: t("새로 도전할까요?"), body: t("진행 중인 도전은 {0}연승으로 끝납니다.", [run.wins]), confirmLabel: t("새로 도전"), danger: true }))) return;
-    setBusy(true); setError("");
+    setNickname(trimmed);
+    setBusy(true); setError(""); setNameError("");
     try {
-      const made = await startStreakRun(daily, activeCupId);
+      const made = await startStreakRun(daily, { nickname: trimmed });
       keepStreakDraft(made, daily);
       // the draft took the place of the run this device held (keepStreakDraft), so the tab reads its run again
       setDraft(made); setPicks([]); setSeen(n => n + 1);
     } catch (e) {
-      if (e.status === 403 && activeCupId) { keepGuestCup(null); setGuestCup(null); }
       setError(e.message);
     }
     setBusy(false);
@@ -573,7 +574,7 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
   const depart = () => {
     flushSync(() => setEntering(true));
     goInto(async () => {
-      try { return keepStreakStart(await pickStreakDraft(picks, daily, activeCupId)); } catch (e) {
+      try { return keepStreakStart(await pickStreakDraft(picks, daily)); } catch (e) {
         if (e.reason !== "gone") throw e;
         // the run left its draft (picked in another tab or on another device): drop it and show the run as it stands
         keepStreakDraft(null, daily); setSeen(n => n + 1); sync();
@@ -582,30 +583,12 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
     }, 0);
   };
   const resume = () => goInto(run.playing ? async () => ({ id: run.id }) : () => streakNextGame(run.id, null, door), run.playing ? null : run.wins, Boolean(run?.again));
-  /* until the account can play, a battle with the computer stands beside the key, so a first visitor plays at once instead of waiting
-     on a sign-in and an operator (DESIGN.md 연승 도전, 2026-11-09) */
-  const practice = onPractice && <Button onClick={onPractice}>{t("컴퓨터와 연습")}</Button>;
   const left = drafting ? drafting.length - picks.filter(Boolean).length : 0;
-  const keys = account === undefined || (canClimb && !synced) ?<Button variant="main" loading>{t("도전 시작")}</Button>
-    : !canClimb ? <><Button variant="main" onClick={() => setGate(true)}>{t("도전 시작")}</Button>{practice}</>
+  const keys = account === undefined || !synced ? <Button variant="main" loading>{t("도전 시작")}</Button>
     : drafting ? <Button variant="main" icon={left ? "check" : undefined} disabled={left > 0} onClick={depart} loading={busy}>{left ? t("{0}마리 더 고르기", [left]) : t("출발")}</Button>
     : run ? <><Button variant="main" onClick={resume} loading={busy}>{t("이어서 하기")}</Button>{!daily && <Button onClick={start} disabled={busy}>{t("새로 도전")}</Button>}</>
     : doneToday ? <Button variant="main" disabled>{t("오늘 도전 완료")}</Button>
     : <Button variant="main" onClick={start} loading={busy}>{t("도전 시작")}</Button>;
-  /* what the key cannot say by itself: why it waits. Signed out it says nothing: the key is 구글 로그인 and the month's board beside it
-     shows the names it keeps (2026-11-10, the user: no sentence where the form already says it). Only a name waiting on the operators
-     needs the sentence, as a grey line in the dock over the key that waits, never as a slab */
-  /* the key is always the challenge (2026-11-18): what the account still needs is asked once it is pressed, in a sheet: the Google
-     sign-in, the trainer's name, or the name the operators are still checking */
-  const gateSheet = gate && <Modal title={account === null ? t("구글 로그인") : account?.status === "pending" ? t("이름 확인 중") : t("트레이너 이름 정하기")}
-    hint={account === null ? t("도전의 탑 기록을 저장하고 월간 순위에 올리려면 구글 계정으로 로그인해 주세요.") : account?.status === "pending" ? t("운영진이 트레이너 이름을 확인하면 도전이 열립니다.") : account?.status === "rejected" ? t("연결 요청이 거절되었습니다.") : t("도전의 탑 순위에 올릴 트레이너 이름을 먼저 연결해 주세요.")} onClose={() => setGate(false)}>
-    <div className="modal-actions">
-      {account?.status !== "pending" && <Button variant="second" onClick={() => setGate(false)}>{t("닫기")}</Button>}
-      {account === null ? <Button variant="main" onClick={() => signInWithGoogle("", window.location.href.split("#")[0])}><GoogleMark />{t("구글 로그인")}</Button>
-        : account?.status === "pending" ? <Button variant="main" onClick={() => setGate(false)}>{t("닫기")}</Button>
-        : <Button variant="main" onClick={() => go?.("records", { tab: "trainer", me: "1" })}>{t("내 기록 찾기")}</Button>}
-    </div>
-  </Modal>;
   // the board as the home's and the records' ranking reads it; a live run opens its game to watch
   const placed = rows?.map(r => ({ rank: r.place, name: r.trainer_name, points: r.wins, live: r.live, mine: r.mine,
     open: r.live && r.battle_id ? () => onOpen(r.battle_id) : topRun(r) ? () => openRun(topRun(r)) : null }));
@@ -625,10 +608,8 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
       <h1 className="page-title">{t("배틀")}</h1>
       {tabs}
       {segment}
-      {gateSheet}
-      <CupBoard id={cup} res={res} approved={approved} defaultName={approved ? account?.requested_name || "" : ""} onOpen={onOpen} onBack={() => { openCup(null); setCupsAsked(n => n + 1); }}
-        onClimb={c => { if (!approved && c) { keepGuestCup(c); setGuestCup(c); } openCup(null); }}
-        onClearGuest={cupId => { if (guestCup?.id === cupId) { keepGuestCup(null); setGuestCup(null); } }} />
+      <CupBoard id={cup} res={res} approved={approved} defaultName={nickname || account?.requested_name || ""} onOpen={onOpen} onBack={() => { openCup(null); setCupsAsked(n => n + 1); }}
+        onClimb={() => openCup(null)} />
     </div>
   );
   return (
@@ -636,8 +617,6 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
       <h1 className="page-title">{t("배틀")}</h1>
       {tabs}
       {segment}
-      {gateSheet}
-      {!approved && guestCup && <BackLink to={guestCup.title} onClick={() => openCup(guestCup.id)} />}
       <div className="bt-lobby">
         <div className="bt-lobby-main">
           <div className="streak-scene">
@@ -646,19 +625,26 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
               : <TowerHall key={round} wins={wins} live={Boolean(run?.playing)} climbers={climbers} ready={ready} />}
           </div>
           {run && !run.playing && run.doors && <DoorPick res={res} doors={run.doors} value={door} onChange={setDoor} at={DUR.tone} />}
+          {!drafting && !run && <div className="streak-name">
+            <Question id="streak-name" label={t("닉네임")} error={nameError}>
+              <input id="streak-name" className="in" maxLength={20} autoComplete="nickname" enterKeyHint="go" value={nickname} placeholder={t("트레이너 이름")}
+                onChange={e => { setNickname(e.target.value); if (nameError) setNameError(""); }}
+                onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); start(); } }} />
+            </Question>
+          </div>}
           <Dock toast={error ? <Toast error>{error}</Toast> : null}>
             <div ref={keysRef} className="bt-end-keys" style={keysOn ? undefined : { opacity: 0 }}>{keys}</div>
           </Dock>
           {/* 등반전 under the tower's key: the side holds the run and the month (2026-11-19: beside them the side outgrew the tower) */}
-          <CupList boxRef={cupsRef} style={keysOn ? undefined : { opacity: 0 }} cups={cups} onCup={openCup} onMake={() => (approved ? setMaking(true) : setGate(true))} onRetry={() => setCupsAsked(n => n + 1)} />
+          <CupList boxRef={cupsRef} style={keysOn ? undefined : { opacity: 0 }} cups={cups} onCup={openCup} onMake={() => setMaking(true)} onRetry={() => setCupsAsked(n => n + 1)} />
         </div>
         <div className="bt-lobby-set streak-side">
           {/* the run's board heads the side, on the scene's top line, so the scene starts where 배틀 열기's court does (2026-11-09,
               the user: "연승도전과 배틀열기의 위 여백이 다른데") */}
           <div className="streak-run">
-            <RunBoard run={run} best={rows ? mine?.wins ?? 0 : null} approved={approved} daily={daily} />
+            <RunBoard run={run} best={rows ? mine?.wins ?? 0 : null} daily={daily} />
           </div>
-          {making && <CupMake defaultName={account?.requested_name || ""} onClose={() => setMaking(false)} onMade={id => { setMaking(false); openCup(id); }} />}
+          {making && <CupMake defaultName={nickname || account?.requested_name || ""} onClose={() => setMaking(false)} onMade={id => { setMaking(false); openCup(id); }} />}
           <section aria-labelledby="streak-board">
             <SectionHead id="streak-board" title={t("{0} 순위", [month.label])} link={nextBack ? t("{0} 보기", [other.label]) : t("이번 달 보기")} onLink={() => setBack(nextBack)} />
             {board === undefined ? <StandTable rows={null} />
@@ -666,7 +652,7 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
               : !rows.length ? <Row title={t("아직 기록이 없습니다.")} />
               : <StandTable rows={placed} placed open unit={t("연승")} />}
           </section>
-          <MyRuns approved={approved} asked={`${round}|${seen}`} />
+          <MyRuns canRead={approved || hasGuestToken()} asked={`${round}|${seen}`} />
         </div>
       </div>
     </div>
@@ -678,16 +664,16 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
    (최고 연승, 이번 달 최고, 도전) say the whole at a glance, then five runs a page with the pager, newest first. Not drawn for a
    signed-out viewer, an account with no run yet, or before that SQL has run. */
 const RUNS_PAGE = 5;
-function MyRuns({ approved, asked }) {
+function MyRuns({ canRead, asked }) {
   const [runs, setRuns] = useState(null);
   const [page, setPage] = useState(1);
   useEffect(() => {
-    if (!approved) { setRuns(null); return undefined; }
+    if (!canRead) { setRuns(null); return undefined; }
     let on = true;
     // ponytail: the server gives at most 100 runs, so the counters read the last 100; a count past that would need its own read
     readMyStreakRuns().then(rows => { if (on) { setRuns(rows); setPage(1); } }, () => on && setRuns(null));
     return () => { on = false; };
-  }, [approved, asked]);
+  }, [canRead, asked]);
   if (!runs?.length) return null;
   const pages = Math.ceil(runs.length / RUNS_PAGE);
   const cur = Math.min(page, pages);
@@ -991,7 +977,7 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
              would end the run unasked (2026-11-13), so it waits for the run's answer */
           : !seat?.daily && typeof seat?.won === "boolean" && <Button variant="main" icon="refresh" loading={busy} onClick={async () => {
             setBusy(true);
-            try { keepStreakDraft(await startStreakRun(false, readGuestCup()?.id ?? null), false); onOut(); } catch (e) { setError(e.message); setBusy(false); }
+            try { keepStreakDraft(await startStreakRun(false, { nickname: readBattleName() }), false); onOut(); } catch (e) { setError(e.message); setBusy(false); }
           }}>{t("다시 도전")}</Button>}
         <Button onClick={onOut} disabled={busy}>{t("나가기")}</Button>
       </div>

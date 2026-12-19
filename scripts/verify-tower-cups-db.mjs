@@ -94,6 +94,9 @@ await pg.exec(readFileSync("docs/db/tower_cups_host_and_code.sql", "utf8"));
 await pg.exec(readFileSync("docs/db/tower_cups_host_and_code.sql", "utf8"));
 await pg.exec(readFileSync("docs/db/tower_cups_leader.sql", "utf8"));
 await pg.exec(readFileSync("docs/db/tower_cups_leader.sql", "utf8"));
+await pg.exec(readFileSync("docs/db/tower_history.sql", "utf8"));
+await pg.exec(readFileSync("docs/db/tower_open_guest.sql", "utf8"));
+await pg.exec(readFileSync("docs/db/tower_open_guest.sql", "utf8"));
 
 const users = {};
 for (const [key, name, status] of [["a", "이제빈", "approved"], ["b", "김선수", "approved"], ["c", "대기중", "pending"], ["d", "박도전", "approved"]]) {
@@ -112,9 +115,10 @@ const pause = () => new Promise(r => setTimeout(r, 5));
 
 try {
   let open, code;
-  await check("only an approved account opens a cup, one at a time, and is its first player", async () => {
-    await assert.rejects(create(users.c), /승인된 Google 계정/);
-    await assert.rejects(create(null), /permission denied/);
+  await check("an approved account or a guest with token+nickname opens a cup, one at a time, and is its first player", async () => {
+    await assert.rejects(create(users.c), /참가 정보/);
+    await assert.rejects(create(null), /참가 정보/);
+    await assert.rejects(call(null, "select public.tower_cup_create('손님컵', now(), now() + interval '1 hour', 'open', null, ' ', 'guest-host-0000000000000000') as r"), /1자에서 20자/);
     await assert.rejects(call(users.a, "select public.tower_cup_create('', now(), now() + interval '1 hour', 'open') as r"), /1자에서 24자/);
     await assert.rejects(call(users.a, "select public.tower_cup_create('x', now(), now() - interval '1 hour', 'open') as r"), /마감은 시작보다/);
     await assert.rejects(call(users.a, "select public.tower_cup_create('x', now(), now() + interval '40 days', 'open') as r"), /31일/);
@@ -288,6 +292,83 @@ try {
     assert.equal(pb.cup.joined, true);
     assert.equal(pb.rows.find(r => r.mine).trainer_name, "대기닉");
     await call(users.a, "select public.tower_cup_delete($1) as r", [nCup.id]);
+  });
+
+  await check("an open guest climbs the monthly Tower with a nickname, ranks on streak_board, reads streak_my_runs, and auto-enters joined cups", async () => {
+    const openGuest1 = "open-guest-1111111111111111";
+    const openGuest2 = "open-guest-2222222222222222";
+    await pg.exec("reset role");
+    await assert.rejects(one("select public.streak_begin_open_guest($1, ' ', 'gen9championsbssregmc', '{}'::jsonb) as r", [openGuest1]), /1자에서 20자/);
+    await assert.rejects(one("select public.streak_begin_open_guest('short', '손님1', 'gen9championsbssregmc', '{}'::jsonb) as r"), /참가 정보/);
+
+    const oCup = await create(users.a, "open", 1);
+    await call(null, "select public.tower_cup_join_guest($1, '열린손님', null, $2) as r", [oCup.id, openGuest1]);
+
+    await pg.exec("reset role");
+    const r1 = (await one("select public.streak_begin_open_guest($1, '열린손님', 'gen9championsbssregmc', '{\"draft\":[]}'::jsonb) as r", [openGuest1])).r;
+    assert.equal(r1.trainer_name, "열린손님");
+    const act = (await one("select public.streak_active_run_open_guest($1) as r", [openGuest1])).r;
+    assert.equal(act.run_id, r1.run_id);
+    await win(r1.run_id);
+    await win(r1.run_id);
+    await win(r1.run_id);
+
+    // streak_board shows openGuest1 with mine=true when token matches, mine=false for others, and never exposes guest_token_hash
+    const bMine = await call(null, "select jsonb_agg(row_to_json(x)) as r from public.streak_board(null, $1) x", [openGuest1]);
+    const rowMine = bMine.r.find(x => x.trainer_name === "열린손님");
+    assert.equal(rowMine.wins, 3);
+    assert.equal(rowMine.mine, true);
+    assert.ok(!JSON.stringify(bMine.r).includes(openGuest1));
+    const bOther = await call(null, "select jsonb_agg(row_to_json(x)) as r from public.streak_board(null, $1) x", [openGuest2]);
+    assert.equal(bOther.r.find(x => x.trainer_name === "열린손님").mine, false);
+
+    // streak_my_runs returns only this guest's runs as anon
+    const myRuns = (await call(null, "select coalesce(jsonb_agg(row_to_json(x)), '[]') as r from public.streak_my_runs(30, 0, $1) x", [openGuest1])).r;
+    assert.equal(myRuns.length, 1);
+    assert.equal(myRuns[0].wins, 3);
+    const otherRuns = (await call(null, "select coalesce(jsonb_agg(row_to_json(x)), '[]') as r from public.streak_my_runs(30, 0, $1) x", [openGuest2])).r;
+    assert.equal(otherRuns.length, 0);
+
+    // open guest run auto-entered the joined cup and respected run_limit = 1
+    const cb = (await call(null, "select public.tower_cup_board($1, $2) as r", [oCup.id, openGuest1])).r;
+    assert.equal(cb.rows.find(r => r.trainer_name === "열린손님").wins, 3);
+    await pg.exec("reset role");
+    const r2 = (await one("select public.streak_begin_open_guest($1, '열린손님2', 'gen9championsbssregmc', '{}'::jsonb) as r", [openGuest1])).r;
+    await win(r2.run_id); await win(r2.run_id); await win(r2.run_id); await win(r2.run_id);
+    const cb2 = (await call(null, "select public.tower_cup_board($1, $2) as r", [oCup.id, openGuest1])).r;
+    assert.equal(cb2.rows.find(r => r.trainer_name === "열린손님").wins, 3, "run_limit = 1 ignores second open guest run");
+
+    // approved Google user can also pass a custom nickname to streak_begin
+    await pg.exec("reset role");
+    const gRun = (await one("select public.streak_begin($1, 'gen9championsbssregmc', '{}'::jsonb, false, '별명고수') as r", [users.b])).r;
+    assert.equal(gRun.trainer_name, "별명고수");
+    await call(users.a, "select public.tower_cup_delete($1) as r", [oCup.id]);
+  });
+
+  await check("a guest hosts, edits, closes, and deletes a cup, and records World Tournament titles", async () => {
+    const hostTok = "guest-host-1111111111111111";
+    const otherTok = "guest-host-2222222222222222";
+    const gc = (await call(null, "select public.tower_cup_create('게스트등반전', now() + interval '1 hour', now() + interval '3 hours', 'code', 2, '주최손님', $1) as r", [hostTok])).r;
+    assert.match(gc.code, /^[1-9][0-9]{3}$/);
+    await assert.rejects(call(null, "select public.tower_cup_create('두번째컵', now(), now() + interval '1 hour', 'open', null, '주최손님', $1) as r", [hostTok]), /이미 연 등반전/);
+    await assert.rejects(call(null, "select public.tower_cup_update($1, '남의수정', now(), now() + interval '2 hours', 'open', null, '남', $2) as r", [gc.id, otherTok]), /연 사람만 수정/);
+    const gBoard = (await call(null, "select public.tower_cup_board($1, $2) as r", [gc.id, hostTok])).r;
+    assert.equal(gBoard.cup.hosting, true);
+    assert.equal(gBoard.cup.host_name, "주최손님");
+    assert.equal((await call(null, "select public.tower_cup_board($1, $2) as r", [gc.id, otherTok])).r.cup.hosting, false);
+    await call(null, "select public.tower_cup_update($1, '수정된게스트컵', now() + interval '1 hour', now() + interval '4 hours', 'open', null, '바뀐주최', $2) as r", [gc.id, hostTok]);
+    assert.equal((await call(null, "select public.tower_cup_board($1, $2) as r", [gc.id, hostTok])).r.cup.host_name, "바뀐주최");
+    await call(null, "select public.tower_cup_delete($1, $2) as r", [gc.id, hostTok]);
+    assert.equal(await board(gc.id), null);
+
+    // World Tournament guest recording & board
+    await assert.rejects(call(null, "select public.wt_record_champion('월챔손님', 42, '[]'::jsonb, 'short') as r"), /참가 정보/);
+    await call(null, "select public.wt_record_champion('월챔손님', 42, '[\"Pikachu\"]'::jsonb, $1) as r", [hostTok]);
+    const wtMine = (await call(null, "select jsonb_agg(row_to_json(x)) as r from public.wt_board($1) x", [hostTok])).r;
+    assert.equal(wtMine.find(x => x.trainer_name === "월챔손님").mine, true);
+    assert.equal(wtMine.find(x => x.trainer_name === "월챔손님").best_turns, 42);
+    const wtOther = (await call(null, "select jsonb_agg(row_to_json(x)) as r from public.wt_board($1) x", [otherTok])).r;
+    assert.equal(wtOther.find(x => x.trainer_name === "월챔손님").mine, false);
   });
 
   console.log(`\n${checks} checks passed`);

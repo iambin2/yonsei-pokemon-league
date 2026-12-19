@@ -102,9 +102,12 @@ test("docs/db never grants anon an admin RPC or a table write", () => {
     // The 연승 도전 board: a stable read of names and counts that shows no account id (streak_runs.sql); the runs table stays closed.
     // The day's board and a run's lamps for whoever watches its game (2026-11-11): the same kind of read, names, counts and states only.
     // Each past month's top three (tower_history.sql, 2026-11-22): the same names and counts the month's board already showed.
-    if (/^grant execute on function public\.(streak_board|streak_daily_board|streak_run_public|streak_month_tops|wt_board)\(/.test(statement)) continue;
-    // 등반전's list, board, and guest nickname join (tower_cups.sql, tower_cups_guest.sql): visitor-space only; a code shown only to the cup's own players.
-    if (/^grant execute on function public\.(tower_cups|tower_cup_board|tower_cup_join_guest)\(/.test(statement)) continue;
+    // A visitor's own Tower runs (tower_open_guest.sql): returns rows matching auth.uid() or the caller's hashed p_guest_token only.
+    if (/^grant execute on function public\.(streak_board|streak_daily_board|streak_run_public|streak_month_tops|streak_my_runs|wt_board)\(/.test(statement)) continue;
+    // 등반전's list, board, guest nickname join, and guest host management (tower_cups.sql, tower_cups_guest.sql, tower_open_guest.sql): visitor-space only; a code shown only to the cup's own players.
+    if (/^grant execute on function public\.(tower_cups|tower_cup_board|tower_cup_join_guest|tower_cup_create|tower_cup_update|tower_cup_close|tower_cup_delete)\(/.test(statement)) continue;
+    // 월드 토너먼트 champion record (tower_open_guest.sql): rate-limited visitor-space leaderboard write with guest token or auth.uid().
+    if (/^grant execute on function public\.wt_record_champion\(/.test(statement)) continue;
     // A visitor's screen error (handover_features.sql): an insert-only report, capped per hour and trimmed, that nobody but an operator
     // reads back; and the yes the site asks before showing that file's features.
     // A visitor's report of a post (handover_features.sql): insert-only, capped per post and per hour, read back by operators alone.

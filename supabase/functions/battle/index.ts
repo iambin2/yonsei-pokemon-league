@@ -571,12 +571,11 @@ async function officialSeat({ eventId, nodeKey, side, pin, player }: Record<stri
 async function resolveStreakActor(req: Request | undefined, { daily, cupId, guestToken }: { daily?: unknown; cupId?: unknown; guestToken?: unknown }) {
   const user = await userIdOf((req!.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
   const name = user ? await rpc("streak_trainer_name", { p_user: user }) : null;
-  const isGuest = !name && !daily && Boolean(cupId && guestToken);
-  if (!name && !isGuest) {
-    if (!user) refuse(401, "Google 계정으로 로그인해 주세요.");
-    refuse(403, "이름이 승인된 Google 계정만 도전의 탑에 오를 수 있습니다.");
-  }
-  return { user, name, isGuest };
+  if (name) return { user, name, mode: "account" as const };
+  if (!daily && cupId && guestToken) return { user: null, name: null, mode: "cup_guest" as const };
+  if (!daily && guestToken) return { user: null, name: null, mode: "open_guest" as const };
+  if (!user) refuse(401, "Google 계정으로 로그인해 주세요.");
+  refuse(403, "이름이 승인된 Google 계정만 도전의 탑에 오를 수 있습니다.");
 }
 
 async function rpcOrRefuse(fn: string, args: Record<string, unknown>, codeToStatus: Record<string, number>) {
@@ -711,13 +710,19 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
     });
   },
 
-  /* 연승 도전을 시작한다: 이름이 승인된 Google 계정, 또는 등반전 게스트(cupId + guestToken). 진행 중인 도전이 있으면 그때까지의 연승으로 끝나고 새로 시작한다.
+  /* 연승 도전을 시작한다: 승인된 Google 계정, 비로그인 닉네임(guestToken), 또는 등반전 게스트(cupId + guestToken). 진행 중인 도전이 있으면 그때까지의 연승으로 끝나고 새로 시작한다.
      첫 판은 컴퓨터가 선출을 고른 채로 열리고, 이 기기가 그 판의 p1 자리다. */
-  async streak({ draft, daily, cupId, guestToken }, _again, req) {
-    const { user, name, isGuest } = await resolveStreakActor(req, { daily: draft ? daily : true, cupId, guestToken });
-    if (isGuest && draft) {
+  async streak({ draft, daily, cupId, guestToken, nickname }, _again, req) {
+    const { user, name, mode } = await resolveStreakActor(req, { daily: draft ? daily : true, cupId, guestToken });
+    if (mode === "cup_guest" && draft) {
       const offer = draftOffer(drawFor(null, "draft"), { ban: STREAK_BAN, count: STREAK_DRAFT });
       const data = await rpcOrRefuse("streak_begin_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken), p_format_id: STREAK_FORMAT, p_offer: { draft: offer } }, { P0001: 429, "42501": 403 });
+      return { run: data, draft: shownDraft(offer) };
+    }
+    if (mode === "open_guest" && draft) {
+      const clean = cleanName(nickname);
+      const offer = draftOffer(drawFor(null, "draft"), { ban: STREAK_BAN, count: STREAK_DRAFT });
+      const data = await rpcOrRefuse("streak_begin_open_guest", { p_guest_token: String(guestToken), p_nickname: clean, p_format_id: STREAK_FORMAT, p_offer: { draft: offer } }, { P0001: 429, "42501": 403, "22023": 400 });
       return { run: data, draft: shownDraft(offer) };
     }
     /* the opening draft (2026-11-11, 13장): the run begins with no game, its candidates kept by the run; the screen picks one of each
@@ -726,10 +731,19 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
     if (draft) {
       const day = daily ? kstDay() : null;
       const offer = draftOffer(drawFor(day, "draft"), { ban: STREAK_BAN, count: STREAK_DRAFT });
-      const data = await rpcOrRefuse("streak_begin", { p_user: user, p_format_id: STREAK_FORMAT, p_offer: { draft: offer }, p_daily: Boolean(daily) }, { P0001: 429, "42501": 403 });
+      const baseArgs = { p_user: user, p_format_id: STREAK_FORMAT, p_offer: { draft: offer }, p_daily: Boolean(daily) };
+      const nick = nickname ? cleanName(nickname) : null;
+      let data;
+      try {
+        data = await rpcOrRefuse("streak_begin", nick ? { ...baseArgs, p_nickname: nick } : baseArgs, { P0001: 429, "42501": 403, "22023": 400 });
+      } catch (e) {
+        if (nick && (e as any)?.code === "PGRST202") {
+          data = await rpcOrRefuse("streak_begin", baseArgs, { P0001: 429, "42501": 403 });
+        } else throw e;
+      }
       return { run: data, draft: shownDraft(offer) };
     }
-    const game = await nextGame(name, 0);
+    const game = await nextGame(name!, 0);
     const data = await rpcOrRefuse("streak_start", { p_user: user, ...game.args }, { P0001: 429, "42501": 403 });
     await keepMemory(game.id, game.memory);
     seatAccount(req, game.id, "p1", user);
@@ -745,10 +759,12 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
      the game is known now. A 오늘의 탑 run of an earlier day (KST) is over for the tab: today's is once a day, and the old one stood in its
      way with no 새로 도전 key until all its lamps went out (streak_begin closes it when today's starts) */
   async streakResume({ daily, have, token: held, cupId, guestToken }, _again, req) {
-    const { user, name } = await resolveStreakActor(req, { daily, cupId, guestToken });
-    const run = name
+    const { user, mode } = await resolveStreakActor(req, { daily, cupId, guestToken });
+    const run = mode === "account"
       ? await rpc("streak_active_run", { p_user: user, p_daily: Boolean(daily) })
-      : await rpc("streak_active_run_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken) });
+      : mode === "cup_guest"
+        ? await rpc("streak_active_run_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken) })
+        : await rpc("streak_active_run_open_guest", { p_guest_token: String(guestToken) });
     if (!run || (run.daily && String(run.daily) < kstDay())) return { run: null };
     const shown = { run_id: run.run_id, wins: run.wins, lives: run.lives, daily: run.daily };
     if (!run.battle_id) return run.offer?.draft ? { run: shown, draft: shownDraft(run.offer.draft) } : { run: null };
@@ -765,10 +781,12 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
   /* the draft picked (2026-11-11): one species from each row of the run's candidates. Asked as the account (the run has no seat yet);
      the party is settled (an item taken twice goes to the set's next one) and checked, then the run's first game opens with it. */
   async streakDraft({ picks, daily, cupId, guestToken }, _again, req) {
-    const { user, name } = await resolveStreakActor(req, { daily, cupId, guestToken });
-    const run = name
+    const { user, mode } = await resolveStreakActor(req, { daily, cupId, guestToken });
+    const run = mode === "account"
       ? await rpc("streak_active_run", { p_user: user, p_daily: Boolean(daily) })
-      : await rpc("streak_active_run_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken) });
+      : mode === "cup_guest"
+        ? await rpc("streak_active_run_guest", { p_cup_id: String(cupId), p_guest_token: String(guestToken) })
+        : await rpc("streak_active_run_open_guest", { p_guest_token: String(guestToken) });
     if (!run?.offer?.draft || run.battle_id) refuse(409, "고를 파티가 없습니다. 도전을 다시 시작해 주세요.", { reason: "gone" });
     const party = draftParty(STREAK_FORMAT, run.offer.draft, Array.isArray(picks) ? picks.map(String) : []);
     if (party === "pick") refuse(409, "급마다 후보 가운데 하나씩 골라 주세요.");

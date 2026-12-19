@@ -7,6 +7,7 @@ import { callFunction, setAccountToken, supa } from "../storage.js";
 import { t } from "../i18n/t.js";
 import { buildGoogleOidcUrl, parseOidcCallback, randomToken, safeReturnUrl, sha256Hex } from "./googleOidc.js";
 import { readStorageJson, removeStorageKey, writeStorageJson } from "./localJson.js";
+import { getGuestToken, hasGuestToken, readBattleName, saveBattleName } from "./battleIdentity.js";
 
 const URL_BASE = String(import.meta.env?.VITE_SUPABASE_URL || "").replace(/\/?$/, "/");
 const KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY || "";
@@ -209,35 +210,32 @@ export async function decideLinkRequest(user, approve) {
   if (error) throw new Error(error.message || "결정을 저장하지 못했습니다."); // i18n-keep: 관리자만 봄
 }
 
-const CUP_GUEST_TOKEN = "ypl-cup-guest-token";
-const CUP_GUEST_NAME = "ypl-cup-guest-name";
-const hasCupGuestToken = () => Boolean(read(CUP_GUEST_TOKEN));
-export function cupGuestToken() {
-  const held = read(CUP_GUEST_TOKEN);
-  if (held && String(held).length >= 16) return held;
-  const next = typeof crypto !== "undefined" && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
-  write(CUP_GUEST_TOKEN, next);
-  return next;
-}
-export const readCupGuestName = () => read(CUP_GUEST_NAME) || "";
+export { hasGuestToken };
+export const cupGuestToken = () => getGuestToken();
+export const readCupGuestName = () => readBattleName();
+export const readTowerNickname = () => readBattleName();
+export const saveTowerNickname = name => saveBattleName(name);
 
-/* 연승 도전 (docs/BATTLE_STREAK.md): the start and the draft are the battle requests made as the signed-in account, or as a
-   등반전 guest (cupId + guestToken); the battle function checks the token itself. A refusal keeps the function's own sentence. */
-async function asStreak(body, cupId = null) {
+/* 연승 도전 (docs/BATTLE_STREAK.md): the start and the draft are the battle requests made as the signed-in account, or with a
+   device guest token (open_guest / cup_guest); the battle function checks the token itself. A refusal keeps the function's own sentence. */
+async function asStreak(body, opts = {}) {
+  const { cupId = null, nickname = null } = typeof opts === "string" ? { cupId: opts } : (opts || {});
   const bearer = await token();
-  if (!bearer && !cupId) throw Object.assign(new Error(t("로그인이 만료되었습니다. 다시 로그인해 주세요.")), { signedOut: true });
-  const payload = cupId ? { ...body, cupId, guestToken: cupGuestToken() } : body;
+  const payload = {
+    ...body,
+    guestToken: cupGuestToken(),
+    ...(cupId ? { cupId } : {}),
+    ...(nickname ? { nickname } : {}),
+  };
   return callFunction("battle", payload, { bearer: bearer || null });
 }
 /* a run begins with its draft (2026-11-11, BATTLE_STREAK.md 13장): { run, draft }, the candidates of each tier. daily: 오늘의 탑 */
-export const startStreakRun = (daily = false, cupId = null) => asStreak({ action: "streak", draft: true, daily }, cupId);
+export const startStreakRun = (daily = false, opts = {}) => asStreak({ action: "streak", draft: true, daily }, opts);
 // the draft picked, one species from each row: the run's first game, as streakNextGame answers a next one
-export const pickStreakDraft = (picks, daily = false, cupId = null) => asStreak({ action: "streakDraft", picks, daily }, cupId);
+export const pickStreakDraft = (picks, daily = false, opts = {}) => asStreak({ action: "streakDraft", picks, daily }, opts);
 /* the account's run as the server holds it (battle streakResume): have, the game this device holds, and token, its seat there, so a seat
    that still opens it is not taken anew and one another device took is given back */
-export const resumeStreakRun = (daily = false, have = null, token = "", cupId = null) => asStreak({ action: "streakResume", daily, have, token }, cupId);
+export const resumeStreakRun = (daily = false, have = null, token = "", opts = {}) => asStreak({ action: "streakResume", daily, have, token }, opts);
 /* 오늘의 탑's board (streak_daily_board): today's, read as the account when signed in. Before the SQL has run it stands aside (null) */
 const standAside = error => { if (error.status === 404 || error.code === "PGRST202") return null; throw error; };
 const signedInNow = async () => visitorSignedIn() && Boolean(await token());
@@ -248,7 +246,7 @@ export async function readDailyBoard() {
    runs. Read as the account when signed in (its own cups and its row are marked); before the SQL has run every read is null and the
    screen leaves 등반전 out. */
 async function readCupRpc(path, body, guestBody, auth) {
-  if (!hasCupGuestToken()) return rest(path, { method: "POST", body, auth }).catch(standAside);
+  if (!hasGuestToken()) return rest(path, { method: "POST", body, auth }).catch(standAside);
   return rest(path, { method: "POST", body: guestBody, auth }).catch(error => {
     if (error.status === 404 || error.code === "PGRST202") return rest(path, { method: "POST", body, auth }).catch(standAside);
     throw error;
@@ -263,23 +261,33 @@ export const readTowerCup = async id => {
   const auth = await signedInNow();
   return readCupRpc("rpc/tower_cup_board", { p_id: id }, { p_id: id, p_guest_token: cupGuestToken() }, auth);
 };
+async function callCupManage(path, body, fallbackBody) {
+  const auth = await signedInNow();
+  const guestBody = { ...body, p_guest_token: cupGuestToken() };
+  return rest(path, { method: "POST", body: guestBody, auth }).catch(error => {
+    if ((error.status === 404 || error.code === "PGRST202") && auth) {
+      return rest(path, { method: "POST", body: fallbackBody || body, auth: true });
+    }
+    throw error;
+  });
+}
 export const createTowerCup = ({ title, startsAt, endsAt, room, limit, nickname = null }) => {
   const base = { p_title: title, p_starts_at: startsAt, p_ends_at: endsAt, p_room: room, p_limit: limit ?? null };
-  return rest("rpc/tower_cup_create", { method: "POST", body: { ...base, p_nickname: nickname ? String(nickname).trim() : null } })
-    .catch(error => {
-      if (error.status === 404 || error.code === "PGRST202") return rest("rpc/tower_cup_create", { method: "POST", body: base });
-      throw error;
-    });
+  const withNick = { ...base, p_nickname: nickname ? String(nickname).trim() : null };
+  return callCupManage("rpc/tower_cup_create", withNick, withNick).catch(error => {
+    if (error.status === 404 || error.code === "PGRST202") return rest("rpc/tower_cup_create", { method: "POST", body: base });
+    throw error;
+  });
 };
 export const updateTowerCup = ({ id, title, startsAt, endsAt, room, limit, nickname = null }) => {
   const base = { p_id: id, p_title: title, p_starts_at: startsAt, p_ends_at: endsAt, p_room: room, p_limit: limit ?? null };
-  return rest("rpc/tower_cup_update", { method: "POST", body: { ...base, p_nickname: nickname ? String(nickname).trim() : null } })
-    .catch(error => {
-      if (error.status === 404 || error.code === "PGRST202") return rest("rpc/tower_cup_update", { method: "POST", body: base });
-      throw error;
-    });
+  const withNick = { ...base, p_nickname: nickname ? String(nickname).trim() : null };
+  return callCupManage("rpc/tower_cup_update", withNick, withNick).catch(error => {
+    if (error.status === 404 || error.code === "PGRST202") return rest("rpc/tower_cup_update", { method: "POST", body: base });
+    throw error;
+  });
 };
-export const deleteTowerCup = id => rest("rpc/tower_cup_delete", { method: "POST", body: { p_id: id } });
+export const deleteTowerCup = id => callCupManage("rpc/tower_cup_delete", { p_id: id });
 export const joinTowerCup = (id, code = null, nickname = null) =>
   rest("rpc/tower_cup_join", { method: "POST", body: { p_id: id, p_code: code || null, p_nickname: nickname ? String(nickname).trim() : null } })
     .catch(error => {
@@ -288,19 +296,26 @@ export const joinTowerCup = (id, code = null, nickname = null) =>
     });
 export const joinTowerCupGuest = (id, nickname, code = null) => {
   const name = String(nickname || "").trim();
-  if (name) write(CUP_GUEST_NAME, name);
+  if (name) saveBattleName(name);
   return rest("rpc/tower_cup_join_guest", { method: "POST", body: { p_id: id, p_nickname: name, p_code: code || null, p_guest_token: cupGuestToken() }, auth: false });
 };
-export const closeTowerCup = id => rest("rpc/tower_cup_close", { method: "POST", body: { p_id: id } });
+export const closeTowerCup = id => callCupManage("rpc/tower_cup_close", { p_id: id });
 
-/* 내 도전 (docs/db/tower_history.sql, 2026-11-22): the signed-in account's own runs, newest first. null when not signed in or before that
-   SQL has run (no such function), and the list stands aside. */
+/* 내 도전 (docs/db/tower_history.sql, tower_open_guest.sql): the signed-in account's or device guest's own runs, newest first.
+   null when neither signed in nor holding a guest token, or before that SQL has run. */
 export async function readMyStreakRuns() {
-  if (!visitorSignedIn() || !(await token())) return null;
+  const signedIn = await signedInNow();
+  const hasGuest = hasGuestToken();
+  if (!signedIn && !hasGuest) return null;
+  const base = { p_limit: 100 };
+  const guestBody = hasGuest ? { ...base, p_guest_token: cupGuestToken() } : base;
   try {
-    return await rest("rpc/streak_my_runs", { method: "POST", body: { p_limit: 100 } });
+    return await rest("rpc/streak_my_runs", { method: "POST", body: guestBody, auth: signedIn });
   } catch (error) {
-    if (error.status === 404 || error.code === "PGRST202") return null;
+    if (error.status === 404 || error.code === "PGRST202") {
+      if (!signedIn) return null;
+      return rest("rpc/streak_my_runs", { method: "POST", body: base, auth: true }).catch(standAside);
+    }
     throw error;
   }
 }
@@ -311,14 +326,11 @@ export async function readTowerMonthTops() {
   catch (error) { if (error.status === 404 || error.code === "PGRST202") return null; throw error; }
 }
 
-/* a month's board (streak_board): read as the account when signed in, so the viewer's own row is marked. month: "2026-11-01", or
+/* a month's board (streak_board): read as the account when signed in or with guest token, so the viewer's own row is marked. month: "2026-11-01", or
    none for this month. Before docs/db/streak_runs.sql has run there is no such function, and the feature stands aside (null). */
 export async function readStreakBoard(month) {
-  const signedIn = visitorSignedIn() && Boolean(await token());
-  try {
-    return await rest("rpc/streak_board", { method: "POST", body: month ? { p_month: month } : {}, auth: signedIn });
-  } catch (error) {
-    if (error.status === 404 || error.code === "PGRST202") return null;
-    throw error;
-  }
+  const signedIn = await signedInNow();
+  const base = month ? { p_month: month } : {};
+  const guestBody = hasGuestToken() ? { ...base, p_guest_token: cupGuestToken() } : base;
+  return readCupRpc("rpc/streak_board", base, guestBody, signedIn);
 }

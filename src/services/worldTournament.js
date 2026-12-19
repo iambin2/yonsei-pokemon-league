@@ -8,6 +8,7 @@ import { CORE_POOL, ZMOVE_POOL, assembleDraftTeam, buildTournamentDraft } from "
 import { toID } from "./battleLog.js";
 import { shuffle } from "./textId.js";
 import { readStorageJson, removeStorageKey, writeStorageJson } from "./localJson.js";
+import { getGuestToken, hasGuestToken } from "./battleIdentity.js";
 
 const COMPOUND_BASE_SPECIES = new Set(["hooh", "porygonz", "jangmoo", "hakamoo", "kommoo", "tapukoko", "tapulele", "tapubulu", "tapufini", "chienpao", "tinglu", "chiyu", "wochien", "mrmime", "mrrime", "typenull"]);
 export function baseSpeciesId(species) {
@@ -429,12 +430,17 @@ export async function fetchTournamentBoard(storage = globalThis.localStorage) {
   const env = supabaseEnv();
   if (!env) return local;
   try {
-    const res = await fetch(new URL("rest/v1/rpc/wt_board", env.url), {
+    const { token: visitorAccessToken } = await import("./visitorAuth.js").catch(() => ({ token: async () => null }));
+    const accessToken = await visitorAccessToken().catch(() => null);
+    const hasGuest = hasGuestToken(storage);
+    const call = body => fetch(new URL("rest/v1/rpc/wt_board", env.url), {
       method: "POST",
-      headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, "Content-Type": "application/json" },
-      body: "{}",
+      headers: { apikey: env.key, Authorization: `Bearer ${accessToken || env.key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout?.(5000),
     });
+    let res = await call(hasGuest ? { p_guest_token: getGuestToken(storage) } : {});
+    if (!res.ok && hasGuest && res.status === 404) res = await call({});
     if (!res.ok) return local;
     const rows = await res.json();
     if (!Array.isArray(rows) || !rows.length) return local;
@@ -444,7 +450,7 @@ export async function fetchTournamentBoard(storage = globalThis.localStorage) {
       titles: Number(r.titles || 0),
       best_turns: Number(r.best_turns || 0),
       updated_at: r.updated_at,
-      mine: myNames.has(r.trainer_name),
+      mine: Boolean(r.mine) || myNames.has(r.trainer_name),
     }));
   } catch {
     return local;
@@ -456,16 +462,16 @@ export async function submitTournamentChampion(run, storage = globalThis.localSt
   const env = supabaseEnv();
   if (!env || !run || run.status !== "won") return local;
   try {
-    const { token: visitorAccessToken } = await import("./visitorAuth.js");
+    const { token: visitorAccessToken } = await import("./visitorAuth.js").catch(() => ({ token: async () => null }));
     const accessToken = await visitorAccessToken().catch(() => null);
-    if (!accessToken) return local;
     const res = await fetch(new URL("rest/v1/rpc/wt_record_champion", env.url), {
       method: "POST",
-      headers: { apikey: env.key, Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      headers: { apikey: env.key, Authorization: `Bearer ${accessToken || env.key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         p_trainer_name: String(run.playerName || "P1").slice(0, 24),
         p_total_turns: Math.max(1, Number(run.totalTurns) || 1),
         p_team_species: (run.playerTeam || []).map(m => m.species),
+        p_guest_token: getGuestToken(storage),
       }),
       signal: AbortSignal.timeout?.(5000),
     });
