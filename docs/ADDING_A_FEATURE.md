@@ -17,11 +17,12 @@
 
 새 스타일을 만들기 전에 `src/components/index.js`가 내보내는 공용 연감 부품을 먼저 씁니다. `npm run dev`를 띄운 뒤 `/?view=dev-kit`을 열면 개발 서버 전용 연감 부품 카탈로그에서 모든 공용 부품의 실제 모양을 다크, 라이트, 고대비 모드로 바로 확인할 수 있습니다.
 
-- 레이아웃과 목록: `SectionHead`, `Row`, `Lead`, `Counter`, `Bar`, `TabsLine`, `Steps`, `Chips`, `TypeGrid`, `LiveStrip`, `BackLink`
-- 입력과 시트: `Button`(`main`, `second`, `link` 세 가지만 허용), `Field`, `FormError`, `Choice`, `OptionRows`, `Cell`, `Dropdown`, `Segmented`, `Modal`, `Dock`
+- 레이아웃과 목록: `SectionHead`, `Row`, `Lead`, `Counter`, `Bar`, `TabsLine`, `Steps`, `Chips`, `TypeGrid`, `TypeMark`, `TypeMarks`, `SpecRow`, `LiveStrip`, `BackLink`, `TeamSheet`, `sheetGeometry`
+- 입력과 시트: `Button`(`main`, `second`, `link` 세 가지만 허용), `Field`, `Bang`, `FormError`, `Choice`, `OptionRows`, `SwitchRow`, `Cell`, `Dropdown`, `Segmented`, `Modal`, `Dock`, `AdminSection`(`src/admin/adminRpc.jsx`)
 - 숫자와 상태: `Fig`(32px 이상의 큰 정수), `Empty`, `Loader`, `Toast`, `Prose`, `Icon`
+- 공용 훅과 유틸리티: `useMediaQuery`/`useWide`, `useQueryTab`/`replaceQueryParams`, `useSearchPagination`, `useDetailRoute`, `useCommunityList`, `useChampionsData`, `useAccount`, `useFloatingLayer` / `src/services/`의 `textId.js`, `localJson.js`, `dateFormat.js`, `recordsExport.js`, `normalizedDb.js`, `bracketGraph.js` / Edge Function 공용 `supabase/functions/_shared/http.ts`
 
-CSS 값은 모두 `src/styles/tokens.css`의 시맨틱 토큰(`--ground`, `--lit`, `--dim`, `--mute`, `--rule`, `--tint`, `--on-lit`, `--s1`~`--s21`, `--t12`~`--t32`, `--move-*`)만 사용합니다. 색상 리터럴, `border-radius`, `box-shadow`(inset hairline 제외), `backdrop-filter`, `gradient`는 `tests/designLaw.test.mjs`에서 즉시 실패합니다.
+CSS 값은 모두 `src/styles/tokens.css`의 시맨틱 토큰(`--ground`, `--lit`, `--dim`, `--mute`, `--rule`, `--tint`, `--on-lit`, `--s1`~`--s21`, `--w-col-sm`, `--w-dd`, `--t12`~`--t32`, `--move-*`)만 사용합니다. 색상 리터럴, `border-radius`, `box-shadow`(inset hairline 제외), `backdrop-filter`, `gradient`, 그리고 이미 `tokens.css`/`board.css`가 전역으로 제공하는 `tabular-nums`, 기본 `:focus-visible`, `.stand > .mon` 수평 중앙 정렬의 중복 선언은 `tests/designLaw.test.mjs` 및 리뷰 기준에서 금지됩니다.
 
 한국어 문구는 `DESIGN.md`의 Voice and tone을 따릅니다. 합니다체로 쓰고, 느낌표, 줄표, 가운데 점(`·`)을 쓰지 않습니다.
 

@@ -469,3 +469,21 @@ test("no word in the battle or a run is under 12 (Type)", () => {
   const small = STAGE.flatMap(f => cssDecls(join(STYLES, f))).filter(d => d.prop === "font-size" && pxs(d.value).some(px => px < 12)).map(keyOf);
   assert.deepEqual(small, [], `type under 12 in the battle's files:\n  ${small.join("\n  ")}`);
 });
+
+test("no redundant tabular-nums outside tokens.css (Typesetting)", () => {
+  const dup = readdirSync(STYLES)
+    .filter(f => f.endsWith(".css") && f !== "tokens.css")
+    .flatMap(f => cssDecls(join(STYLES, f)))
+    .filter(d => d.prop === "font-variant-numeric" && d.value === "tabular-nums")
+    .map(keyOf);
+  assert.deepEqual(dup, [], `redundant font-variant-numeric: tabular-nums (inherited from body in tokens.css):\n  ${dup.join("\n  ")}`);
+});
+
+test("no redundant .mon horizontal centering outside board.css (Where a Pokémon stands)", () => {
+  const dup = readdirSync(STYLES)
+    .filter(f => f.endsWith(".css") && f !== "board.css")
+    .flatMap(f => cssDecls(join(STYLES, f)))
+    .filter(d => /\.mon\b/.test(d.sel) && d.prop === "margin-inline" && d.value === "auto")
+    .map(keyOf);
+  assert.deepEqual(dup, [], `redundant .mon margin-inline: auto (default on .stand > .mon in board.css):\n  ${dup.join("\n  ")}`);
+});

@@ -71,13 +71,13 @@ On 2026-11-24 the owner said the home, the league's cover, is the site at its be
 
 - Read Philosophy, this chapter, Composing a screen and the chapter for the screen you change, in that order, before writing code.
 - Put the feature on the page that already holds its kind: records on 기록, an event's facts on its notice, battle things in 배틀, tools under 더보기. The home gets one key at most, and only for something a visitor does now.
-- Build it from the shared parts (`Board.jsx`, `board.css`, `Button.jsx`, `Fig`, `Empty`, `Loader`) and the tokens. If nothing fits, write the new value or form into this file with its reason first, then into the code (When the law is silent).
+- Build it from the shared parts (`src/components/index.js`: `Board.jsx`, `Field.jsx`, `TeamSheet.jsx`, `sheetGeometry.jsx`, `Button.jsx`, `Fig`, `Empty`, `Loader`, and shared hooks `src/components/common/use*.js`) and the tokens (`board.css`, `tokens.css`). If nothing fits, write the new value or form into this file with its reason first, then into the code (When the law is silent).
 - A new screen or a redesign starts with lettered drafts on the real site and a recommendation. The person who holds the league's design picks one before it is built.
 - It is done when `npm test` passes (the design law included) and the screen has been used at 390 and 1440, in dark and light, and looked at next to the cover. If it looks busier, boxier or more explained than the cover, take things away.
 
 ## Where the law lives
 
-This file is the law. `src/styles/tokens.css` holds its numbers, `src/components/common/Board.jsx` and `src/styles/board.css` its shared parts (rows, counters, a Pokémon on its floor, fields, choices, tabs, chips, the dock, toasts), and `tests/designLaw.test.mjs` checks every measurable rule on every stylesheet and inline style. A new screen is built from those parts. A change to the law goes here first, then into the code; history is in git, not here.
+This file is the law. `src/styles/tokens.css` holds its numbers (including composite width tokens `--w-col-sm` and `--w-dd`, inherited `tabular-nums`, and the single `:focus-visible` ring), `src/components/common/Board.jsx`, `Field.jsx`, `TeamSheet.jsx`, `sheetGeometry.jsx`, and `src/styles/board.css` hold its shared parts (rows, counters, a Pokémon on its floor, fields, choices, tabs, chips, the dock, toasts, type marks, spec/switch rows), and `tests/designLaw.test.mjs` checks every measurable rule on every stylesheet and inline style. A new screen is built from those parts. A change to the law goes here first, then into the code; history is in git, not here.
 
 ## Principles
 
@@ -164,7 +164,7 @@ See [docs/design/COMPOSING.md](docs/design/COMPOSING.md#made-by-people) (anti-AI
 | 52 | between sections; the desktop column gap |
 | 84 | between chapters on desktop |
 
-Outside beats inside by one step. An entry has no side padding: its words start on the column's own edge, where the rule over it starts. Desktop content is 1200 wide. A page with two kinds of thing splits it in two columns, 709 and 439, with 52 between them (the home; the team builder's list 439 and editor 709, with its rules on the same lines); both columns share their heading lines and their last line. A page of one list or one kind of entry (공지, 기록, 칭호, 명예의 전당, 게시판, 소개) uses the whole 1200, so its head's right end and every row end on the bar's right edge, a short bracket tree included. Its controls do not: a search, a select and a key follow Composing a screen 27. No page leaves a column empty; a form that is a whole page (making a bracket) uses the 1200 like a list page, its actions in the 439 at the right end.
+Outside beats inside by one step. Composite width tokens `--w-col-sm` (`s21 + s13` = 136) and `--w-dd` (`s21 * 2 + s13` = 220) in `tokens.css` stand for repeated small column and dropdown widths rather than repeating raw `calc(...)` expressions. An entry has no side padding: its words start on the column's own edge, where the rule over it starts. Desktop content is 1200 wide. A page with two kinds of thing splits it in two columns, 709 and 439, with 52 between them (the home; the team builder's list 439 and editor 709, with its rules on the same lines); both columns share their heading lines and their last line. A page of one list or one kind of entry (공지, 기록, 칭호, 명예의 전당, 게시판, 소개) uses the whole 1200, so its head's right end and every row end on the bar's right edge, a short bracket tree included. Its controls do not: a search, a select and a key follow Composing a screen 27. No page leaves a column empty; a form that is a whole page (making a bracket) uses the 1200 like a list page, its actions in the 439 at the right end.
 
 Between a phone and the desktop (640 to 859: a tablet, a phone on its side) the phone's page stands as one 576 column on the ground, and the bars' contents, the docked action, its toast and the sheets stand on the same two lines; the tab bar still spans the window.
 
@@ -257,7 +257,7 @@ An 8px amber square (`--signal`) beside a word, for what is live now and nothing
 
 **A Pokémon always stands with its feet on a line.** The line is the entry's hairline (or the 2px rule for the chosen one); nothing is painted under it and it never gets a box.
 
-- The picture's feet touch the line, measured on the picture's ink (`inkCentre.js` reads each sprite's alpha once), not on its box. Where a name stands under the picture, the name's line is the floor; where none does, the floor shrinks to 4 and the picture takes the cell.
+- The picture's feet touch the line, measured on the picture's ink (`inkCentre.js` reads each sprite's alpha once), not on its box. Where a name stands under the picture, the name's line is the floor; where none does, the floor shrinks to 4 and the picture takes the cell. `.stand > .mon` in `board.css` centers horizontally by default (`left: 0; right: 0; margin-inline: auto;`); screens never repeat centering rules on `.mon`, and only named directional exceptions (such as `.rc-pk-stage .mon` or `.bt-info-hero > .mon.bt-info-mon`) override `left`/`right`/`margin-inline`.
 - A party of six is six pictures on one line; a chosen member's name is decided.
 - Sprites are transparent; no plate, glow, outline or shadow is added behind them. The battle stage's floor reflection is the one picture under a sprite, and only there.
 

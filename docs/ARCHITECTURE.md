@@ -33,7 +33,7 @@ The normalized architecture verified in Test has been migrated and cut over to `
 
 Official editions are tracked under three families in `competition_editions`: `regular`, `champions`, and `light`. Each new Event carries a `competition_edition_id`. Master, Rookie, and Team divisions of the regular PokéCup share the `regular` sequence. Champions Singles and Doubles, along with each Qualifier and Final, link explicitly to the same edition. The server reserves edition numbers under per-family locks. Historical records only register entries in the edition catalog without altering matches, parties, or points. See [COMPETITION_EDITIONS.md](COMPETITION_EDITIONS.md) for the full rules.
 
-Canonical facts for new active Event-linked runtimes live in the normalized schema.
+Canonical facts for new active Event-linked runtimes live in the normalized schema. Shared client DB access (`normalizedDb.js`), pure bracket graph projection (`bracketGraph.js`), submission eligibility (`submissionEligibility.js`), community IDs (`communityItems.js`), and Edge Function HTTP responders (`supabase/functions/_shared/http.ts`) are each implemented once as single-source modules rather than duplicated across services or functions.
 
 ```text
 Season
