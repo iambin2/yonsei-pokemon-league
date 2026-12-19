@@ -164,7 +164,7 @@
   /* a row (rebuilt 2026-11-23, the owner: rows of 64 with no padding were "빡빡", the type tags touching the row's top edge): the picture's
      64 with 12 over and under the words, the name at 15 and its type tags on the first line, the six stats on the second as one line of
      letter and figure in equal columns under the whole width, 8 between the lines; the total at the first line's end, + at the right */
-  .tb-pokemon-row { grid-template-columns: var(--h-row2) auto minmax(0, 1fr) auto var(--h-strip); align-content: center; column-gap: var(--s3); row-gap: var(--s2); min-height: var(--h-counter); padding: var(--s3) var(--s3) var(--s3) 0; contain-intrinsic-size: auto 84px; }
+  .tb-pokemon-row { grid-template-columns: var(--h-row2) auto minmax(0, 1fr) auto var(--h-strip); align-content: center; column-gap: var(--s3); row-gap: var(--s2); min-height: var(--h-counter); padding: var(--s3) var(--band); contain-intrinsic-size: auto 84px; }
   .tb-pokemon-row > .tb-pic { grid-row: 1 / span 2; }
   .tb-pokemon-row .tb-pokemon-copy { grid-column: 2; grid-row: 1; align-self: center; }
   .tb-pokemon-row .tb-pokemon-copy strong { font-weight: 700; }
@@ -222,7 +222,6 @@
 .tb-suggest-head { padding: var(--s2) var(--s3) var(--s1); font-size: var(--t12); font-weight: 600; color: var(--mute); }
 .tb-suggest .dd-opt { justify-content: flex-start; }
 .tb-suggest .dd-opt small { margin-left: auto; font-size: var(--t12); font-weight: 400; color: var(--mute); }
-.tb-suggest .dd-opt.sel { background: var(--tint); }
 .tb-chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
 /* an active condition is chosen: bold on its thick lit rule, its x after it */
 .tb-chip { padding: 0 var(--s1) 0 0; border: 0; background: none; color: var(--lit); font-weight: 700; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }

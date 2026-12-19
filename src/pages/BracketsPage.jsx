@@ -6,7 +6,7 @@ import { backWith, popHandlers, pushHistory } from "../components/layout/history
 import { formatDate } from "../services/dateFormat.js";
 import { sep, t } from "../i18n/t.js";
 import { Button, Dropdown, Empty, ErrorNote, Field, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Prose, STAGGER, Segmented, siteAlert, siteConfirm, sitePrompt, transition } from "../components/index.js";
-import { BackLink, Counter, Dock, Lead, Mon, Row, SectionHead, Status, Steps, TabsLine, Toast, useArrival } from "../components/common/Board.jsx";
+import { BackLink, Bang, Counter, Dock, Lead, Mon, Row, SectionHead, Status, Steps, TabsLine, Toast, useArrival } from "../components/common/Board.jsx";
 import { reduced } from "../components/common/motion.js";
 import { Busy } from "../components/common/Loader.jsx";
 import { dotDate } from "../services/dateFormat.js";
@@ -307,7 +307,7 @@ function myMatchIn(b,me){
 function MyMatchKey({ b, main=false, className="" }){
   const id=myMatchIn(b,useMyEntry(b.participants));
   if(!id) return null;
-  return <Button variant={main?"main":"second"} icon="arrow" className={className} onClick={()=>document.querySelector(`[data-match="${CSS.escape(id)}"]`)?.scrollIntoView({block:"center"})}>{t("내 경기로")}</Button>;
+  return <Button variant={main?"main":"second"} className={className} onClick={()=>document.querySelector(`[data-match="${CSS.escape(id)}"]`)?.scrollIntoView({block:"center"})}>{t("내 경기로")}</Button>;
 }
 function useMyEntry(participants){
   const [playerId,setPlayerId]=useState(null);
@@ -365,7 +365,7 @@ function MatchBattle({ m, ev, battle, startable, eventId, admin=false, onChanged
   /* the operators' clock (docs/db/handover_features.sql): stop it for a dispute or a dropped phone, give a minute more */
   const [clockOn,setClockOn]=useState(false);
   useEffect(()=>{ let on=true; if(admin&&battle?.status==="active") handoverReady().then(ok=>on&&setClockOn(ok)); return ()=>{ on=false; }; },[admin,battle?.status]);
-  const error=note&&<p className="t12 reg bk-entry-error"><span className="bang" aria-hidden="true">!</span>{note}</p>;
+  const error=note&&<p className="t12 reg bk-entry-error"><Bang/>{note}</p>;
   if(battle&&battle.status!=="ended") return <div className="stack mb-battle">
     <Row title={t("사이트 배틀")} line={battle.status==="waiting"?t("한 선수가 들어와 상대를 기다리는 중입니다."):t("지금 배틀로 치르는 중입니다.")} lamp={battle.status==="waiting"?t("대기"):t("진행 중")} sig={battle.status!=="waiting"}/>
     <Button variant="second" href={battleHref(battle.id)}>{battle.status==="waiting"?t("경기 들어가기"):t("관전")}</Button>
@@ -676,8 +676,8 @@ function ResultEntry({ g, nameOf, seedOf=()=>null, onPick, teamMode, onOpenTeam,
         </FoldOut>}
       </div>;
     })()}
-    {scoreError&&<p className="t12 reg bk-entry-error"><span className="bang" aria-hidden="true">!</span>{scoreError}</p>}
-    {(next||dirty)&&<Button variant={dirty?"main":"second"} icon={dirty&&!next?"check":"arrow"} disabled={busy||Boolean(scoreError)} onClick={goNext}>
+    {scoreError&&<p className="t12 reg bk-entry-error"><Bang/>{scoreError}</p>}
+    {(next||dirty)&&<Button variant={dirty?"main":"second"} icon={dirty&&!next?"check":undefined} disabled={busy||Boolean(scoreError)} onClick={goNext}>
       {dirty?(next?`저장하고 다음 경기 M${rows.indexOf(next)+1}`:"점수 저장"):`다음 경기 M${rows.indexOf(next)+1}`}</Button>}{/* // i18n-keep: 관리자만 봄 */}
   </section>);
 }
@@ -1377,7 +1377,7 @@ function BracketDraw({ b, onDone }){
         <SheetSection cols={rounds.map((r,ri)=>({ head:<div className="bk-col-h t12 dim">{roundLabel(b.graph,ri)}</div>, ms:r }))} card={card} n={rounds.length} won={()=>false}/>
       </div>);
     })()}
-    <Dock><Button variant="main" icon={done?"check":"arrow"} onClick={onDone}>{done?t("대진 확정"):t("건너뛰기")}</Button></Dock>
+    <Dock><Button variant="main" icon={done?"check":undefined} onClick={onDone}>{done?t("대진 확정"):t("건너뛰기")}</Button></Dock>
   </div>);
 }
 
@@ -1848,7 +1848,7 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
   };
   const del=async(b)=>{
     if(b.readOnly){ flash("이미 끝난 과거 대진표는 볼 수만 있습니다."); return; } // i18n-keep: 관리자만 봄
-    if(b.applied){siteAlert("기록 반영을 먼저 취소해 주세요.","기록 반영 취소 후 대진표를 삭제할 수 있습니다.");return;} // i18n-keep: 관리자만 봄
+    if(b.applied){siteAlert("기록 반영을 먼저 취소해 주세요.","기록 반영을 취소한 뒤 대진표를 삭제합니다.");return;} // i18n-keep: 관리자만 봄
     if(deletingRef.current)return;
     /* a bracket with results in it loses them all, and the draw: its name is typed to delete it (2026-11-22), one with none asks once */
     const decided=(b.graph?collectGraphMatches(b.graph):[]).concat((b.groups||[]).flatMap(pool=>[...(pool.matches||[]),...(pool.playoffs||[])])).filter(m=>m?.winner).length;

@@ -40,5 +40,5 @@
   /* the fact stands in the word's own cell, at the end of its line, on its rule */
   .ho-entry > * { grid-area: 1 / 1; }
   .ho-fact { align-self: end; justify-self: end; max-width: 50%; }
-  .ho-champ b { font-size: var(--t20); line-height: var(--l32); }
+  .ho-champ b { font-size: var(--t20); line-height: var(--l20); }
 }

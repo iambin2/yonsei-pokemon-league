@@ -383,6 +383,7 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
   const runRef = useRef(run);
   runRef.current = run;
   const committedRunRef = useRef(null);
+  const phaseBusyRef = useRef(false);
 
   const destroyWorker = () => {
     workerRef.current?.terminate({ sendDestroy: true });
@@ -406,6 +407,20 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
   const updateRun = next => {
     saveTournamentRun(next);
     setRun(next);
+  };
+
+  const transitionPhase = async next => {
+    if (phaseBusyRef.current) return;
+    if (next && next.phase !== runRef.current?.phase && !reduced()) {
+      phaseBusyRef.current = true;
+      try {
+        const scene = document.querySelector(".wtp-scene");
+        if (scene) await leaveGroup([scene]);
+      } finally {
+        phaseBusyRef.current = false;
+      }
+    }
+    updateRun(next);
   };
 
   const spec = currentRoundSpec(run);
@@ -530,9 +545,9 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
           setSetupFrom("draft");
           try {
             const { team } = await callWtWorker("wtBuildDefaults", { speciesList: run.draftPicks });
-            updateRun(confirmTournamentDraft(run, team));
+            await transitionPhase(confirmTournamentDraft(run, team));
           } catch {
-            updateRun(confirmTournamentDraft(run));
+            await transitionPhase(confirmTournamentDraft(run));
           }
         }}
         onBack={onLeave}
@@ -548,8 +563,8 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
         res={res}
         run={run}
         backLabel={setupFrom === "bracket" ? t("대진표") : t("로비")}
-        onConfirm={team => updateRun(confirmTournamentSetup(run, team))}
-        onBack={setupFrom === "bracket" ? () => updateRun({ ...run, phase: "bracket" }) : onLeave}
+        onConfirm={team => transitionPhase(confirmTournamentSetup(run, team))}
+        onBack={setupFrom === "bracket" ? () => transitionPhase({ ...run, phase: "bracket" }) : onLeave}
         onAbort={abortTournament}
       />
     );
@@ -620,8 +635,8 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
       <TournamentReinforce
         res={res}
         run={run}
-        onApply={(chosen, replaceIdx) => updateRun(applyReinforcement(run, chosen, replaceIdx))}
-        onSkip={() => updateRun(applyReinforcement(run))}
+        onApply={(chosen, replaceIdx) => transitionPhase(applyReinforcement(run, chosen, replaceIdx))}
+        onSkip={() => transitionPhase(applyReinforcement(run))}
         onAbort={abortTournament}
       />
     );
@@ -638,8 +653,8 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
       foeSub={foeSub}
       lang={lang}
       error={error}
-      onEditSetup={() => { setSetupFrom("bracket"); updateRun(openTournamentSetup(run)); }}
-      onStartBattle={() => updateRun(enterVsFaceoff(run))}
+      onEditSetup={() => { setSetupFrom("bracket"); transitionPhase(openTournamentSetup(run)); }}
+      onStartBattle={() => transitionPhase(enterVsFaceoff(run))}
       onBack={onLeave}
       onAbort={abortTournament}
     />
@@ -830,11 +845,11 @@ export function TournamentDraft({ res, run, onPick, onConfirm, onBack, onAbort }
 
       <div className="wtp-head">
         <div>
+          <h1 className="page-title">{t("파티 드래프트")}</h1>
           <span className="wtp-head-meta t12">
             {slotMeta.gimmick && <GimmickEmblem kind={slotMeta.gimmick} size={16} />}
             <span>{t(slotMeta.labelKey)}</span>
           </span>
-          <h1 className="page-title">{t("파티 드래프트")}</h1>
           {slotMeta.hintKey && <p className="t12 dim" style={{ margin: "var(--s1) 0 0" }}>{t(slotMeta.hintKey)}</p>}
         </div>
         <Counter label={t("선발 진행")} value={`${doneCount} / ${draft.length}`} h={52} />
@@ -870,8 +885,9 @@ export function TournamentDraft({ res, run, onPick, onConfirm, onBack, onAbort }
           <span className="t12 dim">{t("파티 타입")}</span>
           <span className="tb-types">
             {pickedTypes.map(([tp, n]) => (
-              <span key={tp} className={`tb-type type-${toID(tp)}`}>
-                {res.text.types?.[tp] || tp}{n > 1 ? ` ×${n}` : ""}
+              <span key={tp} className="wtp-type-item">
+                <TypeMark id={toID(tp)} label={res.text.types?.[tp] || tp} />
+                {n > 1 && <span className="t12 dim">×{n}</span>}
               </span>
             ))}
           </span>
@@ -1064,8 +1080,8 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
 
       <div className="wtp-head">
         <div>
-          <span className="t12 dim">{t("월드 토너먼트")}</span>
           <h1 className="page-title">{t("엔트리 세팅")}</h1>
+          <span className="t12 dim">{t("월드 토너먼트")}</span>
         </div>
       </div>
 
@@ -1508,8 +1524,8 @@ export function LiveBracket({ res, run, spec, foe, foeName, foeSub, lang, error,
 
       <div className="wtp-head">
         <div>
-          <span className="t12 dim">{inFinals ? t("64강 결선 토너먼트") : t("64강 예선 블록")}</span>
           <h1 className="page-title">{t(spec.labelKey)}</h1>
+          <span className="t12 dim">{inFinals ? t("64강 결선 토너먼트") : t("64강 예선 블록")}</span>
         </div>
         <span className="wt-stage-emblems" aria-label={t("4대 기믹 활성화")}>
           <GimmickEmblem kind="mega" size={18} />
@@ -1558,9 +1574,8 @@ export function LiveBracket({ res, run, spec, foe, foeName, foeSub, lang, error,
               <Mon src={spriteUrl(foe.ace)} onError={onSpriteError()} />
             </span>
             <div className="wtp-foe-meta">
-              <span className="t12 dim">{t(spec.labelKey)} {t("상대")}</span>
-              <h2 className="t32">{foeName}</h2>
-              <div className="t12 dim">{foeSub}</div>
+              <h2 className="t20">{foeName}</h2>
+              <div className="t12 dim">{t(spec.labelKey)} {t("상대")}, {foeSub}</div>
               <div className="wtp-sig-line">
                 <GimmickEmblem kind={foe.signatureGimmick || "mega"} size={16} />
                 <span>{gimmickLabels[foe.signatureGimmick || "mega"]}</span>
@@ -1639,8 +1654,8 @@ export function VsFaceoff({ res, run, spec, foe, foeName, foeSub, onDone }) {
     >
       <header className="wtp-vs-top">
         <div>
-          <span className="t12 dim">{t("월드 토너먼트")}</span>
           <h1 className="page-title">{t(spec.labelKey)}</h1>
+          <span className="t12 dim">{t("월드 토너먼트")}</span>
         </div>
         <div className="wt-stage-emblems" aria-label={t("4대 기믹 활성화")}>
           <GimmickEmblem kind="mega" size={20} />
@@ -1703,7 +1718,7 @@ export function VsFaceoff({ res, run, spec, foe, foeName, foeSub, onDone }) {
 
       <div className="wtp-vs-foot">
         <div className="wtp-vs-bar" aria-hidden="true"><i /></div>
-        <div className="wtp-vs-skip">{t("화면을 누르면 바로 시작합니다")}</div>
+        <div className="wtp-vs-skip">{t("화면을 누르면 바로 시작합니다.")}</div>
       </div>
     </div>
   );
@@ -1725,8 +1740,8 @@ export function TournamentReinforce({ res, run, onApply, onSkip, onAbort }) {
     <div className="bt-page wtp-scene">
       <div className="wtp-head">
         <div>
-          <span className="t12 dim">{t("예선 블록 돌파")}</span>
           <h1 className="page-title">{t("결선 전력 보강")}</h1>
+          <span className="t12 dim">{t("예선 블록 돌파")}</span>
           <p className="t12 dim" style={{ margin: "var(--s1) 0 0" }}>
             {t("8강 결선을 앞두고 새 포켓몬을 영입하거나 현재 파티 그대로 출전합니다.")}
           </p>
@@ -1866,7 +1881,8 @@ export function ChampionCoronation({ res, run, lang, onDone, onRestart }) {
                   </span>
                   {(itemKo || teraKo) && (
                     <span className="t12 dim wtp-crown-meta">
-                      {[itemKo, teraKo && t("테라 {0}", [teraKo])].filter(Boolean).join(" / ")}
+                      {itemKo}
+                      {teraKo && <TypeMark id={toID(m.teraType)} label={teraKo} />}
                     </span>
                   )}
                 </div>

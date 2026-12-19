@@ -17,12 +17,12 @@
 .prose h3 + p { margin-top: calc(var(--s5) - var(--s8)); }
 .prose a { color: var(--lit); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--mute); }
 .prose strong { font-weight: 600; }
-.prose-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: var(--seam); }
+.prose-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--w-col-sm)), 1fr)); gap: var(--seam); }
 .prose-grid p { padding: var(--s3) 0; box-shadow: inset 0 -1px 0 var(--rule); line-height: var(--l-read); }
 .prose-grid p::first-line { font-weight: 600; }
 @media (min-width: 860px) {
   .prose p { font-size: var(--t15); }
-  .prose-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .prose-grid { grid-template-columns: repeat(auto-fill, minmax(var(--w-dd), 1fr)); }
   .prose-grid { column-gap: var(--s8); }
   .prose-grid p { padding-block: var(--s5); }
 }

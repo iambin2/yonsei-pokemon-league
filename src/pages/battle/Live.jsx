@@ -3,7 +3,7 @@ import Fig from "../../components/common/Fig.jsx";
 import Empty from "../../components/common/Empty.jsx";
 import Loader from "../../components/common/Loader.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
-import { Chips, Counter } from "../../components/common/Board.jsx";
+import { Chips, Counter, SpecRow } from "../../components/common/Board.jsx";
 import { createBattleReader } from "../../services/battleLog.js";
 import { formatWord, isDoubles, runGames } from "../../services/battleService.js";
 import { listLiveBoards } from "../../services/battleWatch.js";
@@ -114,8 +114,8 @@ export function LiveHall({ res, rows, onOpen, onRetry }) {
     <div className="stack bt-hall-counts">
       <Counter label={t("진행 중")} value={count(all.length)} lamp={all.length > 0 ? "sig" : false} />
       <Counter label={t("공식 경기||count label")} value={count(all.filter(r => r.kind === "official").length)} />
-      <Counter label={t("도전의 탑")} value={count(all.filter(r => r.kind === "streak").length)} />
     </div>
+    <SpecRow label={t("도전의 탑")} value={rows ? String(all.filter(r => r.kind === "streak").length) : "-"} />
     <div className="bt-hall-filters">
       {[[t("종류"), kind, setKind, KINDS()], [t("형식"), format, setFormat, FORMATS()]].map(([label, value, set, options]) =>
         <span key={label} className="bt-hall-filter"><span className="t12 dim" aria-hidden="true">{label}</span><Chips value={value} onChange={set} label={label} options={options} /></span>)}

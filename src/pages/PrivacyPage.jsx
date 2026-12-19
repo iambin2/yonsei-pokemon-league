@@ -77,7 +77,7 @@ export default function PrivacyPage({ siteConfig, go }) {
       <dl className="stack pv-sum">
         <div className="pn2"><dt className="t12 dim">{t("수집 항목")}</dt><dd className="t15">{t("신청자 이름과 응답, 제출 파티, 선택한 구글 계정과 알림 정보")}</dd></div>
         <div className="pn2"><dt className="t12 dim">{t("사용 목적")}</dt><dd className="t15">{t("대회 대진과 기록 관리, 배틀과 도전의 탑 제공, 신청 알림 발송")}</dd></div>
-        <div className="pn2"><dt className="t12 dim">{t("보관과 삭제")}</dt><dd className="t15">{t("내 기록 찾기에서 연결 해제와 계정 삭제를 바로 진행할 수 있습니다.")}</dd></div>
+        <div className="pn2"><dt className="t12 dim">{t("보관과 삭제")}</dt><dd className="t15">{t("내 기록 찾기에서 연결 해제와 계정 삭제를 바로 처리합니다.")}</dd></div>
       </dl>
       {/* the 439 holds the articles, held in view as the reading scrolls (Typesetting: a page of reading keeps it in the 709) */}
       <nav className="pv-toc" aria-labelledby="pv-toc-h">

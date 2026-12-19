@@ -81,9 +81,9 @@ export default function Modal({ title, hint, children, onClose, className = "", 
     exit: node => {
       const sheet = node.querySelector(".sheet"), scrim = node.querySelector(".scrim");
       if (reduced()) return [node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.tone, fill: "forwards" })];
-      const out = [scrim.animate([{ opacity: getComputedStyle(scrim).opacity }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_OUT, fill: "forwards" })];
-      // a dialog closes the way it opened, faster: it sinks the same 12 as it goes dark
-      if (desktop()) out.push(sheet.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(12px)" }], { duration: DUR.tone, easing: EASE_IN, fill: "forwards" }));
+      const out = [scrim.animate([{ opacity: getComputedStyle(scrim).opacity }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_IN, fill: "forwards" })];
+      // a dialog closes the way it opened: fade in place
+      if (desktop()) out.push(sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_IN, fill: "forwards" }));
       else {
         const from = new DOMMatrix(getComputedStyle(sheet).transform).m42;
         out.push(sheet.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${sheet.offsetHeight + 20}px)` }], { duration: DUR.leave, easing: EASE_IN, fill: "forwards" }));
@@ -131,7 +131,7 @@ export default function Modal({ title, hint, children, onClose, className = "", 
         sheet.style.translate = "-50% 0";
       });
       // a dialog switches on where it stands: nothing grows or flies (DESIGN.md "Motion")
-      if (!reduced()) sheet.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: DUR.light, easing: EASE_OUT });
+      if (!reduced()) sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.tone, easing: EASE_OUT });
     } else {
       sheet.style.transform = `translateY(${sheet.offsetHeight + 20}px)`;
       slide(0);
@@ -166,7 +166,7 @@ export default function Modal({ title, hint, children, onClose, className = "", 
       const [t0, y0] = d.pts[0], dt = e.timeStamp - t0, v = dt > 0 ? ((e.clientY - y0) / dt) * 1000 : 0;
       if (curY() > sheet.offsetHeight * 0.3 || v > 700) {
         overlay.dataset.gone = "1";
-        scrim.animate([{ opacity: getComputedStyle(scrim).opacity }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_OUT, fill: "forwards" });
+        if (!reduced()) scrim.animate([{ opacity: getComputedStyle(scrim).opacity }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_IN, fill: "forwards" });
         // 바와 페이지는 시트가 나가는 동안 돌아온다. 시트 위의 시트가 나갈 때는 아래 시트가 페이지를 붙들고 있다.
         slide(sheet.offsetHeight + 20, Math.max(v, 0), true).then(() => {
           closeRef.current?.();

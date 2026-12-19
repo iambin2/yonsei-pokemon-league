@@ -74,6 +74,8 @@ Log every file added after 2026-11-22 in the table below.
 | `tower_cups_nickname.sql` | 2026-11-28 | Owner-applied in prod; verified locally via `verify-tower-cups-db.mjs` (`tower_cup_join` custom nickname, pending-user guest lookup) |
 | `tower_cups_host_and_code.sql` | 2026-11-28 | Owner-applied in prod; verified locally via `verify-tower-cups-db.mjs` (host nickname, code cups listed, 1000-9999 4-digit codes) |
 | `tower_cups_leader.sql` | Not yet (run after `tower_cups_host_and_code.sql`) | Verified locally via `verify-tower-cups-db.mjs` (`tower_cups` lists `leader_name`, `leader_wins`). Until it runs the list's grey line stays the host's |
+| `autonomous_ops.sql` | 2026-12-19 | Owner-applied in prod; verified locally via `verify-autonomous-ops-db.mjs` (friendly >180d log trim, `cpu_battles` FIFO + housekeeping, `ypl_audit.change_log` TTL, `system_health()` telemetry, `pg_cron` schedules) |
+| `announcement_responses.sql` | 2026-12-19 | Owner-applied in prod; verified locally via `verify-announcement-responses-db.mjs` (separates non-event `form.responses` out of `site_data.ypl_data_v4` with idempotent backfill) |
 
 ## Schema snapshot
 

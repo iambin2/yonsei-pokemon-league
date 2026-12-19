@@ -578,7 +578,7 @@ function Plate({ slotKey: key, mon, own, doubles = false, res, onInfo }) {
         {mon.gender && <i className={`bt-sex ${mon.gender}`} aria-hidden="true">{mon.gender === "M" ? "♂" : "♀"}</i>}
         {/* every Pokémon here is level 50; a level is shown only when it is not */}
         {mon.level !== 50 && <span className="bt-plate-lv">{t("Lv{0}", [mon.level])}</span>}
-        {teraType && <span className={`bt-st type-${toID(teraType)}`}>{t("테라 {0}", [res.text.types?.[teraType] || teraType])}</span>}
+        {teraType && <TypeMark id={toID(teraType)} label={t("테라 {0}", [res.text.types?.[teraType] || teraType])} />}
         {status && <span className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status]}</span>}
         {/* on a phone in doubles the marks fold into their count (the sheet lists them), so two of our plates never hide a foe */}
         {doubles && boosts.length + vols.length > 0 && <span className="bt-plate-more">{`+${boosts.length + vols.length}`}</span>}

@@ -359,11 +359,18 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   const extras = (...keys) => keys.filter(Boolean);
   // fresh: locked keys nothing was asked on yet (the stage has just taken the team preview's place) come as they are, never down from lit
   const lockedClass = locked ? (fresh ? " locked fresh" : " locked") : "";
+  const gKey = (show, kind, off, why, icon, label, extra = null) => show && (
+    <button key={kind} type="button" className={`wt-gkey wt-gkey-${kind}${activeGimmick === kind ? " on" : ""}`}
+      aria-disabled={off || undefined} aria-pressed={activeGimmick === kind}
+      onClick={() => { if (off) { if (why && !frozen && !forced) setAsk(why); return; } toggleGimmick(kind); }}>
+      <img className="wt-gkey-ico" src={icon} alt="" width={18} height={18} draggable="false" />{extra}<span>{label}</span>
+    </button>
+  );
   const gimmickBar = (tournamentMode || (extraGimmicks && !forced)) && <div className="wt-gimmick-bar" role="group" aria-label={t("배틀 기믹")}>
-    {(tournamentMode || active?.canMegaEvo) && <button type="button" className={"wt-gkey wt-gkey-mega" + (activeGimmick === "mega" ? " on" : "")} disabled={frozen || forced || !active?.canMegaEvo || megaTaken} title={!active?.canMegaEvo || megaTaken ? t("현재 포켓몬은 메가진화를 쓸 수 없습니다") : t("메가진화 전환")} aria-pressed={activeGimmick === "mega"} onClick={() => toggleGimmick("mega")}><img className="wt-gkey-ico" src="/brand/mega-evolution.png" alt="" width={18} height={18} draggable="false" /><span>{t("메가진화")}</span></button>}
-    {(tournamentMode || hasZ) && <button type="button" className={"wt-gkey wt-gkey-zmove" + (activeGimmick === "zmove" ? " on" : "")} disabled={frozen || forced || !hasZ || zTaken} title={!hasZ || zTaken ? t("현재 포켓몬은 Z기술을 쓸 수 없습니다") : t("Z기술 전환")} aria-pressed={activeGimmick === "zmove"} onClick={() => toggleGimmick("zmove")}><img className="wt-gkey-ico" src="/brand/z-move.png" alt="" width={18} height={18} draggable="false" /><span>{t("Z기술")}</span></button>}
-    {(tournamentMode || hasDmax) && <button type="button" className={"wt-gkey wt-gkey-dynamax" + (activeGimmick === "dynamax" ? " on" : "")} disabled={frozen || forced || !hasDmax || dmaxTaken} title={!hasDmax || dmaxTaken ? t("현재 포켓몬은 다이맥스를 쓸 수 없습니다") : t("다이맥스 전환")} aria-pressed={activeGimmick === "dynamax"} onClick={() => toggleGimmick("dynamax")}><img className="wt-gkey-ico" src="/brand/dynamax.png" alt="" width={18} height={18} draggable="false" /><span>{t("다이맥스")}</span></button>}
-    {(tournamentMode || hasTera) && <button type="button" className={"wt-gkey wt-gkey-terastallize" + (activeGimmick === "terastallize" ? " on" : "")} disabled={frozen || forced || !hasTera || teraTaken} title={!hasTera || teraTaken ? t("현재 포켓몬은 테라스탈을 쓸 수 없습니다") : t("테라스탈 전환")} aria-pressed={activeGimmick === "terastallize"} onClick={() => toggleGimmick("terastallize")}><img className="wt-gkey-ico" src="/brand/terastallize.png" alt="" width={18} height={18} draggable="false" /><span>{teraType ? `${t("테라스탈")} ${res.text.types[teraType] || teraType}` : t("테라스탈")}</span></button>}
+    {gKey(tournamentMode || active?.canMegaEvo, "mega", frozen || forced || !active?.canMegaEvo || megaTaken, t("현재 포켓몬은 메가진화를 쓸 수 없습니다."), "/brand/mega-evolution.png", t("메가진화"))}
+    {gKey(tournamentMode || hasZ, "zmove", frozen || forced || !hasZ || zTaken, t("현재 포켓몬은 Z기술을 쓸 수 없습니다."), "/brand/z-move.png", t("Z기술"))}
+    {gKey(tournamentMode || hasDmax, "dynamax", frozen || forced || !hasDmax || dmaxTaken, t("현재 포켓몬은 다이맥스를 쓸 수 없습니다."), "/brand/dynamax.png", t("다이맥스"))}
+    {gKey(tournamentMode || hasTera, "terastallize", frozen || forced || !hasTera || teraTaken, t("현재 포켓몬은 테라스탈을 쓸 수 없습니다."), "/brand/terastallize.png", t("테라스탈"), teraType ? <TypeMark id={toID(teraType)} label={res.text.types[teraType] || teraType} /> : null)}
   </div>;
   // a forced switch: the bench, under the last moves (and the Mega key) standing off where they were
   if (forced) return <div className={"bt-choices forced" + lockedClass} ref={root}>

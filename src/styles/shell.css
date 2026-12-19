@@ -100,6 +100,7 @@
 .page.is-going { opacity: var(--opacity-disabled); transition: opacity var(--move-leave); pointer-events: none; }
 .page.is-going .btn.btn--main { --btn-bg: var(--tint); --btn-fg: var(--lit); transition: none; }
 .y-going { position: fixed; z-index: var(--z-header); left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--nav-height) - var(--line)); pointer-events: none; animation: y-fade var(--move-tone) backwards; animation-delay: var(--t-leave); }
+@media (prefers-reduced-motion: reduce) { .y-going { animation: none; } }
 .y-going > .y-busy { width: 100%; background: transparent; }
 
 /* ---------- admin mode: a 40 inverted strip directly above the tab bar on every screen ---------- */

@@ -126,13 +126,10 @@ const RULES = {
 };
 
 // ---------- deliberate exceptions, by rule and reason ----------
-const C = "src/styles/components.css", P = "src/styles/pages.css", T = "src/styles/tokens.css";
-const B = "src/styles/bracket.css", R = "src/styles/records.css";
+const C = "src/styles/components.css", T = "src/styles/tokens.css";
 const EXCEPT = {
   "depth: a z-index is a named step": {
     "a stack orders itself: toasts by their place": ["src/components/common/Toaster.jsx | style | z-index: 10 - index"],
-  },
-  "opacity: 0, 1, a token, or a faint mark (Colour and light)": {
   },
   "colour: literals live only in tokens.css (Colour and light)": {
     "a video letterbox is black in both themes": ["src/styles/posts.css | .bd-yt | background: #000"],
@@ -335,7 +332,7 @@ test("pages move through the verbs of motion.js, never their own .animate() (Mot
 });
 test("keyframes are a closed list: a new one needs a new verb in DESIGN.md (Motion)", () => {
   const names = CSS.flatMap(f => [...read(join(STYLES, f)).matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1])).sort();
-  assert.deepEqual(names, ["y-busy", "y-fade", "y-rise", "y-turn"]);
+  assert.deepEqual(names, ["y-busy", "y-fade", "y-turn"]);
 });
 test("script animations take their durations from DUR (Motion)", () => {
   const hits = SRC.flatMap(f => [...read(f).matchAll(/\.animate\([^;]*?duration:\s*(\d+)/g)].filter(m => +m[1] > 0).map(m => `${rel(f)}: ${m[1]}`));
@@ -348,7 +345,7 @@ test("scripted animations move transform and opacity only (Motion)", () => {
 test("css keyframes move transform and opacity only (Motion)", () => {
   const css = CSS.map(f => read(join(STYLES, f))).join("\n");
   const blocks = [...css.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g)].map(([, name, body]) => ({ name, props: [...body.matchAll(/([\w-]+)\s*:/g)].map(m => m[1]) }));
-  assert.ok(blocks.length >= 4);
+  assert.ok(blocks.length >= 3);
   assert.deepEqual(blocks.filter(b => b.props.some(p => !["transform", "opacity"].includes(p))).map(b => `${b.name}: ${b.props}`), []);
 });
 test("a page change copies nothing and flies nothing; there is no burst (Motion)", () => {
@@ -486,4 +483,37 @@ test("no redundant .mon horizontal centering outside board.css (Where a Pokémon
     .filter(d => /\.mon\b/.test(d.sel) && d.prop === "margin-inline" && d.value === "auto")
     .map(keyOf);
   assert.deepEqual(dup, [], `redundant .mon margin-inline: auto (default on .stand > .mon in board.css):\n  ${dup.join("\n  ")}`);
+});
+
+test("no hover transform/translate/scale or y-rise in non-STAGE CSS (Motion, Made by people)", () => {
+  const hoverXform = DECLS.filter(d => /:hover/.test(d.sel) && ["transform", "translate", "scale"].includes(d.prop));
+  assert.deepEqual(hoverXform.map(keyOf), [], "nothing grows or nudges on hover");
+  const rises = DECLS.filter(d => /^animation/.test(d.prop) && /\by-rise\b/.test(d.value));
+  assert.deepEqual(rises.map(keyOf), [], "only coverOpen stages a rise entrance");
+});
+
+test("no amber text or unsupported font-weight 800 across all stylesheets (Colour and light, Type)", () => {
+  const allCss = readdirSync(STYLES).filter(f => f.endsWith(".css")).flatMap(f => cssDecls(join(STYLES, f)));
+  const amberText = allCss.filter(d => d.prop === "color" && /var\(--signal\)/.test(d.value));
+  assert.deepEqual(amberText.map(keyOf), [], "amber (--signal) is a mark, never text");
+  const w800 = allCss.filter(d => d.prop === "font-weight" && d.value === "800");
+  assert.deepEqual(w800.map(keyOf), [], "weights are 400, 600, 700 (200/300 for figures)");
+});
+
+test("no middle-dot list separator in Japanese copy (Voice and tone)", () => {
+  const ja = JSON.parse(src("src/i18n/ja.json"));
+  const hits = Object.entries(ja).filter(([, v]) => typeof v === "string" && v.includes("・")).map(([k]) => k);
+  assert.deepEqual(hits, [], "use 、 instead of ・ in Japanese lists");
+});
+
+test("interactive button classes preserve scale var(--move-press) in transition (Motion, Controls)", () => {
+  const btnClasses = /\.(bk-entry-chip|bk-col-set|wt-gkey|wt-speed-btn|bt-rkey|bt-strip-key|bt-move|bt-sw|bt-mega|bt-card|bt-target|streak-take|streak-slot|streak-door|wtp-pick|opt-row)\b/;
+  const allCss = readdirSync(STYLES).filter(f => f.endsWith(".css")).flatMap(f => cssDecls(join(STYLES, f)));
+  const bad = allCss.filter(d => d.prop === "transition" && !/^none\b/.test(d.value) && btnClasses.test(d.sel) && !/:after|::before/.test(d.sel) && !/\bscale var\(--move-press\)/.test(d.value));
+  assert.deepEqual(bad.map(keyOf), []);
+});
+
+test("no duplicate :focus-visible outline in tower-play.css (Controls)", () => {
+  const dup = cssDecls(join(STYLES, "tower-play.css")).filter(d => /:focus-visible/.test(d.sel) && d.prop === "outline");
+  assert.deepEqual(dup.map(keyOf), []);
 });

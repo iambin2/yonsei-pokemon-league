@@ -35,10 +35,59 @@ jobs:
           curl --fail --silent --show-error --retry 2 --retry-delay 20 -X POST \
             -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Content-Type: application/json" \
             -d '{"action":"warm"}' "$VITE_SUPABASE_URL/functions/v1/battle"
-      - if: always()
+      - name: System health telemetry
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          for w in uptime.yml push-sweep.yml backup.yml learn-cpu-sets.yml refresh-champions-data.yml refresh-battle-samples.yml refresh-media-assets.yml; do
-            gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$w/enable"
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::notice::SUPABASE_SERVICE_ROLE_KEY not set; skipping telemetry."
+            exit 0
+          fi
+          set -a; . ./.env.production; set +a
+          RESP_FILE="$(mktemp)"
+          STATUS="$(curl --silent --show-error -o "$RESP_FILE" -w '%{http_code}' -X POST \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' "$VITE_SUPABASE_URL/rest/v1/rpc/system_health")"
+          if [ "$STATUS" = "404" ]; then
+            echo "::notice::system_health RPC not yet applied in production; skipping."
+            exit 0
+          fi
+          if [ "$STATUS" != "200" ]; then
+            cat "$RESP_FILE"
+            exit 1
+          fi
+          cat "$RESP_FILE"
+          DB_BYTES="$(jq -r '.db_bytes // 0' "$RESP_FILE")"
+          SITE_BYTES="$(jq -r '.site_data_bytes // 0' "$RESP_FILE")"
+          CRON_FAILS="$(jq -r '.cron_failures_24h // 0' "$RESP_FILE")"
+          CLIENT_ERRS="$(jq -r '.client_errors_24h // 0' "$RESP_FILE")"
+          if [ "$DB_BYTES" -gt 398458880 ]; then
+            echo "::error::Database size ${DB_BYTES} bytes exceeds 380MB threshold (500MB free-tier limit)."
+            exit 1
+          fi
+          if [ "$SITE_BYTES" -gt 389120 ]; then
+            echo "::error::site_data ypl_data_v4 size ${SITE_BYTES} bytes exceeds 380KB threshold (512KB limit)."
+            exit 1
+          fi
+          if [ "$CRON_FAILS" -gt 0 ]; then
+            echo "::error::${CRON_FAILS} pg_cron job(s) failed in the last 24 hours."
+            exit 1
+          fi
+          if [ "$CLIENT_ERRS" -ge 50 ]; then
+            echo "::error::${CLIENT_ERRS} client errors recorded in the last 24 hours."
+            exit 1
+          fi
+      - if: always()
+        name: Keep scheduled workflows active
+        run: |
+          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+            [ -f "$f" ] || continue
+            if grep -qE '^[[:space:]]*schedule:' "$f"; then
+              w="$(basename "$f")"
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$w/enable"
+            fi
           done
         env:
           GH_TOKEN: ${{ github.token }}

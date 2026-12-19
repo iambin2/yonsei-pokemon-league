@@ -33,10 +33,23 @@ jobs:
         run: |
           [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] || { echo "::error::SUPABASE_SERVICE_ROLE_KEY is not set (docs/HANDOVER.md)"; exit 1; }
           [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::BACKUP_PASSPHRASE is not set (docs/HANDOVER.md)"; exit 1; }
-      - name: Read every table
+      - name: Read every table and board storage
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node scripts/backup-data.mjs backup
+        run: node scripts/backup-data.mjs backup --with-storage
+      - name: Atomic pg_dump (when SUPABASE_DB_URL is set)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::notice::SUPABASE_DB_URL not set; skipping pg_dump schema+data snapshot."
+            exit 0
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          pg_dump "$SUPABASE_DB_URL" \
+            --single-transaction --no-owner --no-privileges \
+            --schema=public --schema=ypl_schema_validation --schema=ypl_audit \
+            --format=custom -f backup/pgdump.dump
       - name: Encrypt and verify recovery
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -64,6 +77,21 @@ jobs:
             HOW-TO-OPEN.txt
           retention-days: 90
           if-no-files-found: error
+      - name: Upload encrypted backup to Cloudflare R2 (when configured)
+        env:
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          if [ -z "$R2_ENDPOINT" ] || [ -z "$R2_ACCESS_KEY_ID" ] || [ -z "$R2_SECRET_ACCESS_KEY" ] || [ -z "$R2_BUCKET" ]; then
+            echo "::notice::R2_* secrets not set; skipping offsite R2 upload."
+            exit 0
+          fi
+          export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
+          export AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
+          ARCHIVE="$(ls -1 ypl-backup-*.tar.gz.gpg | head -n1)"
+          aws s3 cp "$ARCHIVE" "s3://${R2_BUCKET}/backups/${ARCHIVE}" --endpoint-url "$R2_ENDPOINT"
       - if: always()
         uses: ./.github/actions/alert
         with:

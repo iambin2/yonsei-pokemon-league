@@ -11,10 +11,11 @@ const failed = text => /못했|못해|실패|없습니다|확인하지|[Cc]ouldn
 function Toast({ item, index, onGone, onAct }) {
   const ref = useRef(null);
   useEffect(() => {
-    if (!reduced()) ref.current?.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: DUR.light, easing: EASE_OUT });
+    if (!reduced()) ref.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.tone, easing: EASE_OUT });
   }, []);
   useEffect(() => {
     if (!item.out) return undefined;
+    if (reduced()) { onGone(item.id); return undefined; }
     const t = setTimeout(() => onGone(item.id), DUR.leave);
     return () => clearTimeout(t);
   }, [item.out, item.id, onGone]);

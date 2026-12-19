@@ -12,6 +12,7 @@ import {
   Modal,
   Row,
   SectionHead,
+  SpecRow,
   Steps,
   TabsLine,
 } from "../components/index.js";
@@ -460,10 +461,10 @@ export default function DevKitPage() {
         <SectionHead title="숫자와 카운터" />
         <div className="stack ad-counts">
           <Counter label="참가자" value="32" h={84} />
-          <Counter label="남은 경기" value="4" h={84} />
-          <Counter label="시즌" value="3" h={84} />
-          <Counter label="진행 중" value="1" h={84} lamp />
+          <Counter label="진행 중" value="1" h={84} lamp="sig" />
         </div>
+        <SpecRow label="남은 경기" value="4" />
+        <SpecRow label="시즌" value="3" />
       </section>
 
       <section className="ad-block">

@@ -328,19 +328,18 @@
 
 /* ---------- primitives: raw values. Only the semantic layer below reads these; components never do. ---------- */
 :root {
-  --navy: #081C3D; --navy-1: #0E2449; --navy-2: #12294F; --navy-3: #1D365F; --white: #FFFFFF;
+  --navy: #081C3D; --navy-1: #0E2449; --navy-3: #1D365F; --white: #FFFFFF;
   --mist: #A8B8D3; --haze: #8196B9; --amber: #FFB21A;
-  --paper-1: #E8ECF2; --paper-2: #DDE2EA; --paper-3: #CED5E0; --slate: #46536C; --slate-2: #56637A; --amber-deep: #B36F00;
+  --paper-1: #E8ECF2; --paper-3: #CED5E0; --slate: #46536C; --slate-2: #56637A; --amber-deep: #B36F00;
   --gold-1: #D9B45A; --gold-2: #7A5C12;
 }
 /* ---------- content colours: drawn as the games draw them, the same in both themes (DESIGN.md "Colour and light", "Titles") ----------
-   The eighteen Pokémon types, the words that read on each (white or navy, whichever reads better), and the Mega emblem's helix. */
+   The eighteen Pokémon types and the words that read on each (white or navy, whichever reads better). */
 :root {
   --type-normal: #9FA19F; --type-fire: #E62829; --type-water: #2980EF; --type-electric: #FAC000; --type-grass: #3FA129; --type-ice: #3FD8FF;
   --type-fighting: #FF8000; --type-poison: #9141CB; --type-ground: #915121; --type-flying: #81B9EF; --type-psychic: #EF4179; --type-bug: #91A119;
   --type-rock: #AFA981; --type-ghost: #704170; --type-dragon: #5060E1; --type-dark: #624D4E; --type-steel: #60A1B8; --type-fairy: #EF70EF;
   --on-type-light: #FFFFFF; --on-type-dark: #081C3D;
-  --mega-1: #DC8700; --mega-2: #93A800; --mega-3: #00B0D2; --mega-4: #0052B4; --mega-5: #B40069;
 }
 /* ---------- semantic: what components read (DESIGN.md "Colour and light"). Dark here, light below. ---------- */
 :root {
@@ -527,8 +526,7 @@ label:has(input) { cursor: pointer; }
    the lit one, so every word and mark a part once set in the ground's colour on the inverted panel stays readable. */
 .inv { --ground: var(--lit); background: transparent; color: var(--lit); box-shadow: inset 0 -2px 0 var(--lit); }
 /* a panel that holds positioned parts (a sheet, a menu) */
-.plate { position: relative; }
-.plate, .dd-menu, .popover { background: var(--panel); }
+.plate { position: relative; background: var(--panel); }
 
 /* ---------- the mark: an 8px amber square beside a word for what is live now. Nothing else is marked. ---------- */
 .lamp { display: inline-block; flex: none; width: var(--lamp); height: var(--lamp); background: var(--lit); }
@@ -552,16 +550,12 @@ label:has(input) { cursor: pointer; }
 
 /* ---------- shared keyframes: things arrive by lighting ---------- */
 @keyframes y-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes y-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-/* content a control swaps in lights as a page does: an arrival, so the light verb and its ease-out */
-.swap { animation: y-fade var(--move-light) backwards; }
-/* a fold opens: its chevron turns and its rows rise in one after another, 38 apart */
-:is(.records-round-detail, .bk-submission-groups, .bk-submission-individuals, .fold-body, .pr-list) > * { animation: y-rise var(--move-light) backwards; }
-:is(.records-round-detail, .bk-submission-groups, .bk-submission-individuals, .fold-body, .pr-list) > :nth-child(2) { animation-delay: calc(var(--t-press) * .38); }
-:is(.records-round-detail, .bk-submission-groups, .bk-submission-individuals, .fold-body, .pr-list) > :nth-child(3) { animation-delay: calc(var(--t-press) * .76); }
-:is(.records-round-detail, .bk-submission-groups, .bk-submission-individuals, .fold-body, .pr-list) > :nth-child(n + 4) { animation-delay: calc(var(--t-press) * 1.14); }
-/* what arrives on its own, after the page stands, rises into place too: a toast, an error, a check's mark */
-:is(.toast-panel, .q-error, .error-note, .form-error, .bk-entry-error) { animation: y-rise var(--move-light) backwards; }
+/* content a control swaps in lights as a page does: an arrival, so the tone verb and its ease-out */
+.swap { animation: y-fade var(--move-tone) backwards; }
+/* a fold opens: its chevron turns and its rows fade in cleanly in place */
+:is(.records-round-detail, .bk-submission-groups, .bk-submission-individuals, .fold-body, .pr-list) > * { animation: y-fade var(--move-tone) backwards; }
+/* what arrives on its own, after the page stands, fades into place too: a toast, an error, a check's mark */
+:is(.toast-panel, .q-error, .error-note, .form-error, .bk-entry-error) { animation: y-fade var(--move-tone) backwards; }
 .box .ic, input[type="checkbox"]:checked::after { animation: y-fade var(--move-tone) backwards; }
 @media (prefers-reduced-motion: reduce) {
   :root input[type="checkbox"]:checked::after,

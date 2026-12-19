@@ -12,7 +12,7 @@ import Fig from "../components/common/Fig.jsx";
 import Empty from "../components/common/Empty.jsx";
 import ErrorNote from "../components/common/ErrorNote.jsx";
 import Loader, { Busy } from "../components/common/Loader.jsx";
-import { Bang, Bar, Chips, Choice, Counter, Dock, Mon, OptionRows, Question, Row, SectionHead, TabsLine, Toast } from "../components/common/Board.jsx";
+import { Bang, Bar, Chips, Choice, Counter, Dock, Mon, OptionRows, Question, Row, SectionHead, SpecRow, TabsLine, Toast } from "../components/common/Board.jsx";
 import ListSearch from "../components/common/ListSearch.jsx";
 import Pager from "../components/common/Pager.jsx";
 import { siteConfirm } from "../components/common/SiteDialog.jsx";
@@ -594,9 +594,9 @@ function RoomHall({ rooms, onOpen, onMake, onRetry }) {
   if (rooms === false) return <ErrorNote action={t("다시 불러오기")} onRetry={onRetry}>{t("방 목록을 불러오지 못했습니다.")}</ErrorNote>;
   return <>
     <div className="stack bt-hall-counts">
-      <Counter label={t("기다리는 방")} value={count(all.length)} lamp={all.length > 0} />
+      <Counter label={t("기다리는 방")} value={count(all.length)} lamp={all.length > 0 ? "sig" : undefined} />
       <Counter label={t("공개 방")} value={count(all.filter(r => r.room === "open").length)} />
-      <Counter label={t("비밀 방")} value={count(all.filter(r => r.room === "code").length)} />
+      <SpecRow label={t("비밀 방")} value={rooms ? String(all.filter(r => r.room === "code").length) : "-"} />
     </div>
     <div className="stack bt-hall-tools"><ListSearch q={q} setQ={pick(setQ)} placeholder={t("방을 연 사람")} count={list.length} /><Button variant="main" icon="plus" onClick={onMake}>{t("방 만들기")}</Button></div>
     <div className="bt-hall-filters">
@@ -636,7 +636,7 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
     const back = main?.classList.contains("page--battle");
     main?.classList.remove("page--battle");
     leftBehind();
-    light(main, DUR.leave);
+    light(main);
     if (back && !desktop()) place([...document.querySelectorAll(".topbar, .tabbar")]);
   }, []);
   const [tab, setTab] = useState(() => { const asked = new URLSearchParams(window.location.search).get("tab"); return BATTLE_TABS.includes(asked) ? asked : "open"; });
@@ -956,7 +956,7 @@ function BattleRoom({ id, res, say, go, onLeave, onOpen, start, code }) {
 
 /* a battle screen that takes the place of the one pressed (the waiting room, the team preview) lights as a page does (DESIGN.md
    "Battle", Going in; "Motion"), not under a gate: 2026-11-07, the user found the 배틀 시작 popup made the start stutter */
-const useLit = () => useLayoutEffect(() => { light(document.getElementById("ypl-main"), DUR.leave); }, []);
+const useLit = () => useLayoutEffect(() => { light(document.getElementById("ypl-main")); }, []);
 
 /* the opener waits (DESIGN.md "Battle", Opening and waiting): the lobby's screen, now set. What the opener needs stands first and
    large: a code room's four digits to read out, the time waited, and 링크 공유. Beside it (under it on a phone) the matchup with our
@@ -1239,7 +1239,7 @@ function useMatchLit() {
        still has its cards lined up as they come, behind the lifting dark (2026-11-23 audit, P-02: they stood lit under the veil) */
     const pv = () => main?.querySelector(".bt-match .bt-preview");
     const first = pv();
-    if (!first) light(main, DUR.leave);
+    if (!first) light(main);
     const side = main.querySelector(".bt-match .bt-side");
     /* the match's head: on a rematch or a run's next game it stood through the change (goingIn), so only its words switch, by tone;
        coming from the lobby it arrives first, then the court and our strip over the cards (2026-11-24, recorded: the head and the

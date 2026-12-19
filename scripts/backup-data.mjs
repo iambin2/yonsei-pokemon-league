@@ -7,7 +7,10 @@
 // come along too); otherwise, or when that listing fails, KNOWN is used: every table the live database had on 2026-11-22.
 // Restoring is a deliberate manual step: docs/RUNBOOK.md, "복구".
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+
+const withStorage = process.argv.includes("--with-storage");
+const positional = process.argv.slice(2).filter(a => !a.startsWith("--"));
 
 const env = Object.fromEntries(readFileSync(".env.production", "utf8").split(/\r?\n/)
   .filter(line => /^[A-Z_]+=/.test(line)).map(line => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1).trim()]));
@@ -16,13 +19,13 @@ const key = process.env.SUPABASE_SERVICE_ROLE_KEY || env.VITE_SUPABASE_ANON_KEY;
 const full = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 const SCHEMAS = ["public", env.VITE_YPL_DATA_SCHEMA || "ypl_schema_validation"];
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-const out = process.argv[2] || join("..", `ypl-backup-${stamp}`);
+const out = positional[0] || join("..", `ypl-backup-${stamp}`);
 mkdirSync(out, { recursive: true });
 const report = [];
 const headers = profile => ({ apikey: key, Authorization: `Bearer ${key}`, "Accept-Profile": profile });
 
 const KNOWN = {
-  public: ["site_data", "account_teams", "battle_secrets", "battles", "client_errors", "community_authors", "community_items",
+  public: ["site_data", "account_teams", "announcement_form_responses", "battle_secrets", "battles", "client_errors", "community_authors", "community_items",
     "community_reports", "cpu_battles", "form_private_answers", "player_accounts", "push_outbox", "push_subscriptions",
     "streak_runs", "tower_archive", "tower_cup_players", "tower_cup_runs", "tower_cups", "visitor_pins", "world_tournament_runs"],
   data: ["seasons", "competition_editions", "league_intakes", "players", "player_partners", "events", "event_checkins",
@@ -84,6 +87,21 @@ if (full) {
       const files = await res.json();
       writeFileSync(join(out, "storage.board.json"), JSON.stringify(files));
       report.push(`storage.board: ${Array.isArray(files) ? files.length : 0} objects`);
+      if (withStorage && Array.isArray(files)) {
+        let savedFiles = 0;
+        for (const item of files) {
+          if (!item?.name || item.metadata?.size > 2 * 1024 * 1024) continue;
+          const objRes = await fetch(`${url}/storage/v1/object/board/${encodeURIComponent(item.name).replace(/%2F/g, "/")}`, {
+            headers: { apikey: key, Authorization: `Bearer ${key}` },
+          });
+          if (!objRes.ok) continue;
+          const dest = join(out, "storage", "board", item.name);
+          mkdirSync(dirname(dest), { recursive: true });
+          writeFileSync(dest, Buffer.from(await objRes.arrayBuffer()));
+          savedFiles++;
+        }
+        report.push(`storage.board files downloaded: ${savedFiles}`);
+      }
     } else {
       report.push(`storage.board: skipped (${res.status})`);
     }

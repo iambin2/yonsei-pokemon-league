@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Fig from "../components/common/Fig.jsx";
-import { BackLink, Chips, Choice, Counter, Dock, OptionRows, Question, Row, SectionHead, Toast } from "../components/common/Board.jsx";
+import { BackLink, Chips, Choice, Counter, Dock, OptionRows, Question, Row, SectionHead, SpecRow, Toast } from "../components/common/Board.jsx";
 import { light } from "../components/common/motion.js";
 import Button from "../components/common/Button.jsx";
 import { isNewNotice, markNoticeSeen } from "../components/common/seenNotices.js";
@@ -214,7 +214,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
           {counting&&<Count label={t("신청||the count of entrants")} value={applied} unit={t("명||unit after a count of entrants",[applied])}/>}
         </div>}
         {facts?.rows.length>0&&<div className={"stack nw-spec"+(next||counting?" joined":" opens")}>
-          {facts.rows.map(([k,v])=><div className="pn spec-row" key={k}><span className="t12 dim">{k}</span><span className="t15">{v}</span></div>)}
+          {facts.rows.map(([k,v])=><SpecRow key={k} label={k} value={v}/>)}
         </div>}
         {/* two ranks of keys (Composing a screen 28): what an entrant does next as 52 keys, what is used now and then as a row of 44;
             on desktop all of them are one bar under the facts, the main one 1.618 wide */}
@@ -454,8 +454,8 @@ function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onS
     <aside className="nw-form-aside">
       {(facts.length>0||both)&&<div className="nw-form-facts">
         <div className="stack opens">
-          {facts.map(([k,v])=><div className="pn spec-row" key={k}><span className="t12 dim">{k}</span><span className="t15">{v}</span></div>)}
-          {both&&<div className="pn spec-row"><span className="t12 dim">{t("리그")}</span><span className="t15">{t("루키와 마스터 함께 접수")}</span></div>}
+          {facts.map(([k,v])=><SpecRow key={k} label={k} value={v}/>)}
+          {both&&<SpecRow label={t("리그")} value={t("루키와 마스터 함께 접수")}/>}
         </div>
         {both&&<p className="t12 dim reg" data-rise>{t("개인 마스터 참가 또는 개인 루키나 라이트 우승 이력이 있으면 마스터로 배정됩니다.")}</p>}
       </div>}
@@ -579,7 +579,8 @@ function FormResponsesModal({ ann, onClose, onDeleteResp, onDeleteRegistration, 
   const shown=resp.filter(r=>(!q.trim()||nameOf(r).includes(q.trim()))&&(filter==="all"||(filter==="sent")===sent(r)));
   return (<Modal title="신청자" hint={ann.title} onClose={onClose}> {/* // i18n-keep: 관리자만 봄 */}
     <div className="stack fr-counters"><Counter label="신청" value={resp.length}/> {/* // i18n-keep: 관리자만 봄 */}
-      {subs&&<><Counter label="파티 제출" value={sentCount}/><Counter label="미제출" value={resp.length-sentCount}/></>}</div> {/* // i18n-keep: 관리자만 봄 */}
+      {subs&&<Counter label="파티 제출" value={sentCount}/>}</div> {/* // i18n-keep: 관리자만 봄 */}
+    {subs&&<SpecRow label="미제출" value={resp.length-sentCount}/>} {/* // i18n-keep: 관리자만 봄 */}
     {unified&&<p className="t12 reg dim">마스터 {resp.filter(row=>row.division==="master").length}명, 루키 {resp.filter(row=>row.division==="rookie").length}명</p>} {/* // i18n-keep: 관리자만 봄 */}
     {resp.length>0&&<div className="stack fr-bar">
       <ListSearch q={q} setQ={setQ} placeholder="이름 검색" inputProps={{ "aria-label": "이름 검색" }} /> {/* // i18n-keep: 관리자만 봄 */}

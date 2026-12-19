@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { follow, useArrival } from "../components/common/Board.jsx";
+import { Row, useArrival } from "../components/common/Board.jsx";
 import ErrorNote from "../components/common/ErrorNote.jsx";
 import Empty from "../components/common/Empty.jsx";
 import Loader from "../components/common/Loader.jsx";
@@ -55,14 +55,13 @@ export default function AlertsPage({ go }) {
         {items !== null && <div className="alerts-main" ref={arrival}>
           <h2 className="t20 alerts-h">{t("받은 알림")}</h2>
           {items === undefined ? <Loader small /> : failed ? <ErrorNote action={t("다시 불러오기")} onRetry={() => { setItems(undefined); setAgain(n => n + 1); }}>{t("알림을 불러오지 못했습니다.")}</ErrorNote>
-            : !days.length ? <div className="ypl-empty"><p className="t15">{t("최근 7일의 알림이 없습니다.")}</p></div>
+            : !days.length ? <Empty title={t("최근 7일의 알림이 없습니다.")} />
             : days.map(({ day, items: list }) => <section className="alerts-day" key={day} aria-label={day}>
               <p className="t12 alerts-day-h">{day}</p>
               <div className="stack opens">{list.map((item, i) => (
-                <a key={i} href={item.url} onClick={follow(() => open(item.url))} className={"pn row row--2 alerts-row" + (item.unread ? " fresh" : "")}>
-                  <span className="row-main"><b className="t15">{item.body}</b><span className="t12 dim reg">{kindLabel(item.kind)}{item.unread && <>, <b className="alerts-new">{t("새 알림")}</b></>}</span></span>
-                  <span className="row-value t15 alerts-time">{item.time}</span>
-                </a>
+                <Row key={i} href={item.url} onClick={() => open(item.url)} className={"alerts-row" + (item.unread ? " fresh" : "")}
+                  title={item.body} line={<>{kindLabel(item.kind)}{item.unread && <>, <b className="alerts-new">{t("새 알림")}</b></>}</>}
+                  value={<span className="t15 alerts-time">{item.time}</span>} />
               ))}</div>
             </section>)}
         </div>}

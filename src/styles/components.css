@@ -79,9 +79,8 @@
    thickens its line to 2px --lit, the same line that says an error */
 :where(.ypl) :is(input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])), textarea):focus { outline: none; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 /* a long text (댓글 쓰기, 글 쓰기, a form's answer) is a solid --tint block with no outline; focus lays the 2px --lit line along its bottom */
-:where(.ypl) textarea { min-height: calc(var(--s21) + var(--s13)); resize: none; line-height: var(--l-read); padding: var(--s3) var(--pad); background: var(--tint); box-shadow: none; }
+:where(.ypl) textarea { min-height: var(--w-col-sm); resize: none; line-height: var(--l-read); padding: var(--s3) var(--pad); background: var(--tint); box-shadow: none; }
 :where(.ypl) textarea:focus { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
-:where(.ypl) :where(input[type="number"]) { }
 :where(.ypl) :is(input, textarea)[aria-invalid="true"] { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 :where(.ypl) input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 
@@ -124,7 +123,7 @@
   max-height: min(calc(var(--s21) * 4 + var(--s5)), 61.8vh); overflow-y: auto; overscroll-behavior: contain; padding: 0; transform-origin: top center;
   animation: y-fade var(--move-tone);
   /* a menu is a solid --tint plane with no outline (2026-11-24); the row under the pointer steps to --rule, the chosen one is lit 700 with its check */
-  background: var(--ground); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule);
+  background: var(--tint); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule);
 }
 .dd-opt {
   width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
@@ -157,7 +156,7 @@
 .popover .mi:focus-visible { background: var(--rule); }
 .mi-sep { height: var(--seam); background: var(--ground); }
 .modal > .menu .mi-sep { height: var(--hair); background: var(--rule); }
-.popover { position: fixed; z-index: var(--z-popover); min-width: var(--w-dd); padding: 0; background: var(--ground); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
+.popover { position: fixed; z-index: var(--z-popover); min-width: var(--w-dd); padding: 0; background: var(--tint); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
 .popover .mi { height: 44px; font-size: var(--t15); }
 
 /* ---------- search field: a 48px line with the magnifier on it ---------- */
@@ -175,7 +174,7 @@
 
 /* ---------- Toast: an inverted 52 panel just above the tab bar; a newer one covers the one before ---------- */
 .toaster { position: fixed; z-index: var(--z-toast); left: 0; right: 0; margin-inline: auto; width: min(100% - var(--gutter) * 2, calc(var(--s21) * 4 + var(--s5))); height: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
-.is-admin .toaster { bottom: calc(env(safe-area-inset-bottom, 0px) + calc(var(--s21) + var(--s13))); }
+.is-admin .toaster { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--w-col-sm)); }
 @media (min-width: 860px) { .toaster { bottom: var(--s8); } .is-admin .toaster { bottom: 84px; } }
 /* over a phone's docked action, never on it (2026-11-10: the toast lay on 건너뛰기 for the whole of a short draw) */
 @media (max-width: 859px) {
@@ -285,7 +284,6 @@
   content-visibility: auto; contain-intrinsic-size: auto 52px;
 }
 @media (hover: hover) { .pick-row:hover:not(:disabled):not(.sel) { background: var(--tint); } }
-.pick-row.sel { background: var(--tint); }
 .pick-row.cursor { background: var(--tint); }
 .pick-row img, .pick-blank { flex: none; width: 44px; height: 44px; object-fit: contain; }
 .pick-row > .check { flex: none; color: var(--lit); }
@@ -320,7 +318,7 @@
 :where(.ypl) input[type="checkbox"]:not(.sr-only) { appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; background: var(--rule); box-shadow: none; cursor: pointer; transition: background-color var(--move-tone); }
 :where(.ypl) input[type="checkbox"]:not(.sr-only):checked { background: var(--lit); }
 :where(.ypl) input[type="checkbox"]:not(.sr-only):checked::after { content: ""; width: var(--s3); height: var(--s3); background: var(--on-lit); clip-path: polygon(14% 44%, 0 58%, 38% 92%, 100% 22%, 86% 8%, 38% 64%); }
-:where(.ypl) input[type="checkbox"]:not(.sr-only):not(:checked):focus-visible { outline: none; background: var(--mute); }
+:where(.ypl) input[type="checkbox"]:not(.sr-only):not(:checked):focus-visible { background: var(--mute); }
 @media (hover: hover) { :where(.ypl) input[type="checkbox"]:not(.sr-only):not(:checked):not(:disabled):hover { background: var(--mute); } }
 :where(.ypl) input[type="checkbox"]:not(.sr-only):disabled { background: var(--tint); cursor: default; }
 :where(.ypl) input[type="checkbox"]:not(.sr-only):checked:disabled { background: var(--mute); }

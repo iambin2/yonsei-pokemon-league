@@ -12,6 +12,8 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: refresh-battle-samples
@@ -20,6 +22,8 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
     env:
       BRANCH: data/battle-samples
     steps:
@@ -44,26 +48,48 @@ jobs:
           fi
 
       - if: steps.diff.outputs.changed == 'true'
-        run: npm test
+        name: Guardrails, battle build, tests, and site build
+        run: |
+          node scripts/check-auto-merge-guard.mjs
+          npm run build:battle
+          npm test
+          npm run build
 
       - if: steps.diff.outputs.changed == 'true'
-        name: Open or update the pull request
+        id: merge
+        name: Commit, open PR, and auto-merge to main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
-          git commit -m "chore(data): refresh battle samples and 도전의 탑 ranker teams" -- src/data/random-sets.json src/data/ranker-teams.json src/data/tower-tiers.json
+          git commit -m "chore(data): 배틀 샘플 및 도전의 탑 랭커 팀 자동 갱신" -m "문제 인식: 주간 배틀 샘플 및 도전의 탑 상위 랭커 파티 데이터 동기화가 필요합니다." -m "사고 과정: data:fill-samples, build-ranker-teams --auto, check-sets 실행 후 check-auto-merge-guard, build:battle, npm test, npm run build를 모두 통과했습니다." -m "기획 방향성: 수동 머지 없이 도전의 탑과 랜덤 배틀 풀을 최신 상태로 유지합니다." -m "프롬프트 (사용자 지시): 주간 샘플·랭커 풀 자동 갱신 및 가드레일 기반 자동 머지·배포" -- src/data/random-sets.json src/data/ranker-teams.json src/data/tower-tiers.json
           git push --force origin "$BRANCH"
-          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = "0" ]; then
+          PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$PR_NUM" ]; then
             gh pr create --base main --head "$BRANCH" \
               --title "chore(data): refresh battle samples and tower teams" \
-              --body "Automated refresh updated missing sample sets and/or newly published ranker teams and tower tiers, and npm test passed. Merging deploys the site and battle function."
+              --body "Automated refresh updated missing sample sets and/or newly published ranker teams and tower tiers, and passed guardrails + npm test + build. Auto-merging to main."
+            PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
           fi
+          gh pr merge "$PR_NUM" --squash --delete-branch
+          echo "merged=true" >> "$GITHUB_OUTPUT"
 
       - if: always()
         uses: ./.github/actions/alert
         with:
           status: ${{ job.status }}
           discord_webhook: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
+
+  deploy_site:
+    needs: refresh
+    if: needs.refresh.outputs.merged == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+
+  deploy_functions:
+    needs: refresh
+    if: needs.refresh.outputs.merged == 'true'
+    uses: ./.github/workflows/functions.yml
+    secrets: inherit

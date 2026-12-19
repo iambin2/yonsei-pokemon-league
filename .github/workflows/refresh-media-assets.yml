@@ -12,6 +12,8 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: refresh-media-assets
@@ -20,6 +22,8 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
     env:
       BRANCH: data/media-assets
     steps:
@@ -67,10 +71,15 @@ jobs:
         run: python scripts/build-cry-levels.py
 
       - if: steps.media.outputs.changed == 'true'
-        run: npm test
+        name: Guardrails, tests, and site build
+        run: |
+          node scripts/check-auto-merge-guard.mjs
+          npm test
+          npm run build
 
       - if: steps.media.outputs.changed == 'true'
-        name: Open or update the pull request
+        id: merge
+        name: Commit, open PR, and auto-merge to main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,16 +87,26 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
           git add public/sprites public/cries src/data/sprite-ink.json src/pages/battle/cryLevels.js
-          git commit -m "chore(assets): refresh PokeOS sprites, cries, ink metrics, and cry levels"
+          git commit -m "chore(assets): PokeOS 스프라이트·울음소리 및 잉크·음량 지표 자동 갱신" -m "문제 인식: 신규 포켓몬의 스프라이트와 울음소리 에셋을 주간 단위로 보충해야 합니다." -m "사고 과정: build-sprites, build-cries, build-sprite-ink, build-cry-levels 실행 후 check-auto-merge-guard, npm test, npm run build를 통과했습니다." -m "기획 방향성: 미디어 에셋 추가 시 수동 개입 없이 자동 머지 및 사이트 배포를 완료합니다." -m "프롬프트 (사용자 지시): 주간 미디어 에셋 자동 갱신 및 가드레일 기반 자동 머지·배포"
           git push --force origin "$BRANCH"
-          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = "0" ]; then
+          PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$PR_NUM" ]; then
             gh pr create --base main --head "$BRANCH" \
               --title "chore(assets): refresh PokeOS sprites and cries" \
-              --body "Automated PokeOS refresh added missing sprites and/or cries, recomputed ink metrics and cry loudness gains, and passed npm test. Merging deploys them."
+              --body "Automated PokeOS refresh added missing sprites and/or cries, recomputed ink metrics and cry loudness gains, and passed guardrails + npm test + build. Auto-merging to main."
+            PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
           fi
+          gh pr merge "$PR_NUM" --squash --delete-branch
+          echo "merged=true" >> "$GITHUB_OUTPUT"
 
       - if: always()
         uses: ./.github/actions/alert
         with:
           status: ${{ job.status }}
           discord_webhook: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
+
+  deploy_site:
+    needs: refresh
+    if: needs.refresh.outputs.merged == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

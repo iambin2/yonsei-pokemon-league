@@ -8,7 +8,7 @@ import Icon from "../../components/common/Icon.jsx";
 import Modal from "../../components/common/Modal.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
 import Fig from "../../components/common/Fig.jsx";
-import { BackLink, Choice, Counter, Dock, Question, Row, SectionHead, Toast } from "../../components/common/Board.jsx";
+import { BackLink, Choice, Counter, Dock, Question, Row, SectionHead, SpecRow, Toast } from "../../components/common/Board.jsx";
 import StandTable from "../../components/common/StandTable.jsx";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
 import { closeTowerCup, createTowerCup, deleteTowerCup, joinTowerCup, joinTowerCupGuest, readCupGuestName, readTowerCup, readTowerCups, updateTowerCup } from "../../services/visitorAuth.js";
@@ -236,7 +236,7 @@ export function CupBoard({ id, approved, defaultName = "", onOpen, onBack, onCli
         held in view on a desktop as a notice's 439 is. On a phone the counters come right under the name */}
     <div className="bt-lobby cup-top">
       <div className="cup-head">
-        <h2 className="t32">{cup?.title ?? " "}</h2>
+        <h2 className="t20">{cup?.title ?? " "}</h2>
         <span className="t15 dim">{cup ? t("{0} 님의 등반전", [cup.host_name]) : " "}</span>
       </div>
       <div className="cup-counters">
@@ -245,9 +245,9 @@ export function CupBoard({ id, approved, defaultName = "", onOpen, onBack, onCli
           <Counter label={t("도전")} value={all ? String(runsOf(all)) : null} unit={t("회")} />
         </> : <>
           <Counter label={phase === "soon" ? t("시작까지") : t("마감까지")} lamp={phase === "on" ? "sig" : undefined} value={left == null ? null : String(left)} unit={unit} />
-          <Counter label={t("참가||Players")} value={cup ? String(cup.players) : null} unit={t("명")} />
-          {left_runs != null && <Counter label={t("남은 도전")} value={String(left_runs)} unit={t("번")} />}
-          {cup?.code && <div className="cup-code"><Counter label={t("코드")} value={cup.code} keepZero /></div>}
+          {cup?.code
+            ? <div className="cup-code"><Counter label={t("코드")} value={cup.code} keepZero /></div>
+            : <Counter label={t("참가||Players")} value={cup ? String(cup.players) : null} unit={t("명")} />}
         </>}
       </div>
     </div>
@@ -267,10 +267,12 @@ export function CupBoard({ id, approved, defaultName = "", onOpen, onBack, onCli
       </div>
       <div className="bt-lobby-set cup-side">
         {cup && <div className="stack">
-          <div className="pn spec-row"><span className="t12 dim">{t("시작")}</span><span className="t15">{when(cup.starts_at)}</span></div>
-          <div className="pn spec-row"><span className="t12 dim">{t("마감||Closes")}</span><span className="t15">{when(cup.ends_at)}</span></div>
-          <div className="pn spec-row"><span className="t12 dim">{t("반영")}</span><span className="t15">{limitWords(cup.run_limit)}</span></div>
-          <div className="pn spec-row"><span className="t12 dim">{t("입장")}</span><span className="t15">{cup.room === "code" ? t("코드") : t("공개")}</span></div>
+          {cup.code && <SpecRow label={t("참가||Players")} value={t("{0}명", [cup.players])} />}
+          {!over && left_runs != null && <SpecRow label={t("남은 도전")} value={t("{0}번", [left_runs])} />}
+          <SpecRow label={t("시작")} value={when(cup.starts_at)} />
+          <SpecRow label={t("마감||Closes")} value={when(cup.ends_at)} />
+          <SpecRow label={t("반영")} value={limitWords(cup.run_limit)} />
+          <SpecRow label={t("입장")} value={cup.room === "code" ? t("코드") : t("공개")} />
         </div>}
         {/* the host's acts are used now and then: 44 keys as wide as their words, in one row (Composing 27, 28) */}
         {cup && cup.hosting && <div className="cup-side-keys">

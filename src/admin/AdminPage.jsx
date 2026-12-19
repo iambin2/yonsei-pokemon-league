@@ -3,7 +3,7 @@ import Button from "../components/common/Button.jsx";
 import Empty from "../components/common/Empty.jsx";
 import ErrorNote from "../components/common/ErrorNote.jsx";
 import Loader from "../components/common/Loader.jsx";
-import { Counter, Row, SectionHead, Steps, TabsLine } from "../components/common/Board.jsx";
+import { Counter, Row, SectionHead, SpecRow, Steps, TabsLine } from "../components/common/Board.jsx";
 import Field from "../components/common/Field.jsx";
 import Modal from "../components/common/Modal.jsx";
 import { DEFAULT_POINT_TABLE } from "../services/bracketRankingAwardSnapshot.js";
@@ -198,7 +198,7 @@ function EventPanel({ e, main, go, onClose, onCancel }) {
       <span className="t12 dim">{[when(e), e.awaiting ? "기록 반영 전" : ""].filter(Boolean).join(", ")}</span>
     </div>
     <Steps labels={ADMIN_STEPS} at={e.step} />
-    {facts.length > 0 && <div className="stack">{facts.map(([k, v]) => <div className="pn spec-row" key={k}><span className="t12 dim">{k}</span><span className="t15">{v}</span></div>)}</div>}
+    {facts.length > 0 && <div className="stack">{facts.map(([k, v]) => <SpecRow key={k} label={k} value={v} />)}</div>}
     {action ? <Button variant={main ? "main" : "second"} icon={e.step === 4 ? "check" : undefined} onClick={() => go("bracket", { eventId: e.id })}>{action}</Button>
       /* while it takes applications: close them now (undone from the toast), and the applications themselves */
       : e.noticeId && <div className="stack ad-keys">

@@ -43,8 +43,8 @@ export default function AboutPage({ go, data }) {
 
     <div className="opens ab-screen">
       <section className="ab-lead" aria-labelledby="ab-name">
-        <span className="t12 dim">YPL, Yonsei Pokémon League</span>
         <b className="t32 ab-name" id="ab-name">{t("포켓몬센터 연세점의 배틀 리그")}</b>
+        <span className="t12 dim">YPL, Yonsei Pokémon League</span>
         <div className="ab-since" aria-label={t("첫 대회 2023년 5월, 파이컵")}>
           <span className="t12 dim">{t("첫 대회, 파이컵")}</span>
           <span className="ab-since-fig" aria-hidden="true"><Fig value="2023" h={84} label="" /><span className="t20">{t("년||after a year's figure")}</span><Fig value="5" h={84} label="" /><span className="t20">{t("월||after the month of a year and month")}</span></span>

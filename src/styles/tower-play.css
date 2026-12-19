@@ -108,21 +108,20 @@
 .streak-swap { display: grid; gap: var(--seam); }
 .streak-trades { grid-template-columns: minmax(0, 1fr) var(--h-strip) minmax(0, 1.618fr); gap: var(--seam); }
 .streak-takes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--seam); min-width: 0; }
-.streak-take { position: relative; display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: 0 var(--s2); color: inherit; text-align: left; transition: background-color var(--move-tone); }
+.streak-take { position: relative; display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: 0 var(--s2); color: inherit; text-align: left; transition: scale var(--move-press), background-color var(--move-tone); }
 .streak-take > img { flex: none; width: var(--h-strip); height: var(--h-strip); object-fit: contain; }
 /* a form's longer name (Paldean Tauros (Aqua Breed), Vivillon (Poké Ball Pattern)) takes up to three lines of the row's height before it gives way */
 .streak-take > b { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: var(--t12); line-height: var(--l12); font-weight: 700; }
 .streak-take.off { cursor: default; color: var(--mute); }
 .streak-take.off > img { opacity: var(--opacity-disabled); }
-.streak-take:focus-visible { outline: var(--line) solid currentColor; outline-offset: calc(var(--line) * -1); }
 @media (hover: hover) { .streak-take.pn:not(.off, .on):hover { background: var(--tint); } }
 .streak-trades-mark.off { opacity: var(--opacity-disabled); }
 /* the trade's mark between the two sides of a row, dim, lit on the row chosen */
 .streak-trades-mark { position: relative; display: grid; place-items: center; color: var(--mute); }
 .streak-trades-mark.on { color: var(--lit); }
 :is(.streak-trade, .streak-trades-mark, .streak-take).on::after { transform: none; transition: transform var(--move-tone); }
-.streak-trades-mark.on::after { transition-delay: 38ms; }
-.streak-take.on::after { transition-delay: 76ms; }
+.streak-trades-mark.on::after { transition-delay: calc(var(--t-press) * .38); }
+.streak-take.on::after { transition-delay: calc(var(--t-press) * .76); }
 /* the table's name as its own top strip across all three columns */
 .streak-trades-title { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-width: 0; min-height: var(--h-strip); padding: 0 var(--pad); font-size: var(--t15); line-height: var(--l15); font-weight: 700; color: var(--lit); }
 .streak-trades-title > b { flex: none; white-space: nowrap; }
@@ -136,7 +135,6 @@
 .streak-trade.on > .bt-i { color: var(--lit); }
 .streak-trade.off { color: var(--mute); }
 .streak-trade.off > img { opacity: var(--opacity-disabled); }
-.streak-trade:focus-visible { outline: var(--line) solid currentColor; outline-offset: calc(var(--line) * -1); }
 @media (hover: hover) { .streak-trade.pn:not(:disabled):hover { background: var(--tint); } }
 
 /* the draft, in steps (Streak.jsx DraftBoard): its strip; the party's six places as a row of places on a hairline (an empty place its
@@ -145,15 +143,14 @@
    (tone). A Mega candidate carries the Mega emblem at its top right, and its place carries it small once chosen */
 .streak-draft { display: grid; gap: var(--seam); }
 .streak-party { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.streak-slot { position: relative; display: grid; place-items: center; min-width: 0; height: var(--h-row); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); color: var(--mute); font-family: var(--font-fig); font-size: var(--t15); line-height: var(--l15); font-weight: 400; transition: background-color var(--move-tone), color var(--move-tone); }
+.streak-slot { position: relative; display: grid; place-items: center; min-width: 0; height: var(--h-row); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); color: var(--mute); font-family: var(--font-fig); font-size: var(--t15); line-height: var(--l15); font-weight: 400; transition: scale var(--move-press), background-color var(--move-tone), color var(--move-tone); }
 .streak-slot > img { width: var(--h-control); height: var(--h-control); object-fit: contain; }
 .streak-slot.full { color: var(--lit); }
 .streak-slot.now { color: var(--lit); }
 .streak-slot[data-current]::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); background: var(--lit); transform-origin: left; }
 /* a place not reached yet stands off: its three are seen only when its turn comes (2026-11-18) */
-.streak-slot:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.streak-slot:disabled { color: var(--mute); cursor: not-allowed; }
 .streak-slot > .streak-mega-mark { position: absolute; top: var(--s1); right: var(--s1); width: var(--s3); height: var(--s3); }
-.streak-slot:focus-visible { outline: var(--line) solid currentColor; outline-offset: calc(var(--line) * -1); }
 @media (hover: hover) { button.streak-slot:not(.now):not(:disabled):hover { background: var(--tint); } }
 /* a step's three leaving stand over the next three while those rise in their place (Streak.jsx DraftBoard) */
 .streak-draft-rows, .wtp-draft-rows { position: relative; display: grid; }
@@ -210,7 +207,7 @@
 .streak-doors { display: grid; gap: var(--seam); }
 .streak-door-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .streak-door-row.one { grid-template-columns: minmax(0, 1fr); }
-.streak-door { position: relative; display: grid; align-content: space-between; gap: var(--s2); min-width: 0; min-height: var(--h-row2); padding: var(--s2) var(--pad); color: var(--lit); text-align: left; transition: background-color var(--move-tone); }
+.streak-door { position: relative; display: grid; align-content: space-between; gap: var(--s2); min-width: 0; min-height: var(--h-row2); padding: var(--s2) var(--pad); color: var(--lit); text-align: left; transition: scale var(--move-press), background-color var(--move-tone); }
 .streak-door.gate { --type: var(--lit); }
 /* the even door blue and the strong one red (2026-11-11, the user asked for the two told apart by hue): the type colours' water and
    fire as the hairline under the door, and as the 2px rule under it once it is the one chosen (no ring: 2026-11-24, the owner, "색이
@@ -218,6 +215,13 @@
    to it (260) from the door given up. No bar on the edge (2026-11-11, the user: "보통 상대와 강한 상대의 상호작용 버튼 왼쪽의 색깔 줄" removed) */
 .streak-door { --rule-ink: var(--type); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--type); }
 .streak-door.on::after { transform: none; transition: transform var(--move-light); }
+
+:root[data-contrast="more"] .streak-slot[data-current]::before,
+:root[data-contrast="more"] .streak-track-bar > i.now::after,
+:root[data-contrast="more"] :is(.streak-trade, .streak-trades-mark, .streak-take).on::after,
+:root[data-contrast="more"] .streak-pick:has(> .bt-card.on)::after,
+:root[data-contrast="more"] .streak-door.on::after { background: var(--act); }
+:root[data-contrast="more"] :is(.streak-trade.on, .streak-trades-mark.on, .streak-take.on, .streak-slot.now) { color: var(--act); }
 .streak-door-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); font-size: var(--t15); line-height: var(--l15); }
 .streak-door-head > b { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; white-space: nowrap; }
 /* what a door gives as one line, 보상 then its value, the same on every door so the two compare in place (2026-11-11, draft C):
@@ -232,7 +236,6 @@
 /* each of the six its picture alone (2026-11-18: the type ticks under them said nothing a door's choice needs) */
 .streak-door-mon { display: grid; justify-items: center; min-width: 0; }
 .streak-door-mon > img { width: 100%; max-width: var(--h-strip); height: var(--h-strip); object-fit: contain; }
-.streak-door:focus-visible { outline: var(--line) solid currentColor; outline-offset: calc(var(--line) * -1); }
 @media (hover: hover) { .streak-door:not(.on):hover { background: var(--tint); } }
 /* a gatekeeper's game is decided where its line stands (the stake in the menu, the band on the team preview, the break's name plate):
    lit and bold over the 2px lit rule, its ::after, which draws in from the left as the line comes (Streak.jsx drawRule); the hairline

@@ -56,7 +56,7 @@ export const TRACK_TITLES = {
   "gym-galar": { ko: "가라르 체육관 관장", en: "Galar Gym Leader", ja: "ガラル ジムリーダー" }, // i18n-keep: track title catalog
   "gym-paldea": { ko: "팔데아 체육관 관장", en: "Paldea Gym Leader", ja: "パルデア ジムリーダー" }, // i18n-keep: track title catalog
   "boss-rocket": { ko: "로켓단 보스 비주기", en: "Team Rocket Boss Giovanni", ja: "ロケット団 ボス サカキ" }, // i18n-keep: track title catalog
-  "boss-aqua-magma": { ko: "마그마단·아쿠아단 보스", en: "Team Magma & Aqua Boss", ja: "マグマ団・アクア団 ボス" }, // i18n-keep: track title catalog
+  "boss-aqua-magma": { ko: "마그마단, 아쿠아단 보스", en: "Team Magma & Aqua Boss", ja: "マグマ団、アクア団 ボス" }, // i18n-keep: track title catalog
   "boss-galactic": { ko: "갤럭시단 보스 태홍", en: "Team Galactic Boss Cyrus", ja: "ギンガ団 ボス アカギ" }, // i18n-keep: track title catalog
   "boss-plasma": { ko: "플라스마단 보스 게치스", en: "Team Plasma Boss Ghetsis", ja: "プラズマ団 ボス ゲーチス" }, // i18n-keep: track title catalog
   "boss-colress": { ko: "아크로마 배틀", en: "Colress Battle", ja: "アクロマ戦" }, // i18n-keep: track title catalog
@@ -72,7 +72,7 @@ export const TRACK_TITLES = {
   "e4-paldea": { ko: "팔데아 사천왕", en: "Paldea Elite Four", ja: "パルデア 四天王" }, // i18n-keep: track title catalog
   "e4-blueberry": { ko: "블루베리 사천왕", en: "Blueberry Elite Four", ja: "ブルベリ 四天王" }, // i18n-keep: track title catalog
   "champ-kanto": { ko: "관동 챔피언 그린", en: "Kanto Champion Blue", ja: "カントー チャンピオン グリーン" }, // i18n-keep: track title catalog
-  "champ-johto": { ko: "성도 챔피언 목호·레드", en: "Johto Champion Lance & Red", ja: "ジョウト チャンピオン ワタル・レッド" }, // i18n-keep: track title catalog
+  "champ-johto": { ko: "성도 챔피언 목호, 레드", en: "Johto Champion Lance & Red", ja: "ジョウト チャンピオン ワタル、レッド" }, // i18n-keep: track title catalog
   "champ-hoenn": { ko: "호연 챔피언 성호", en: "Hoenn Champion Steven", ja: "ホウエン チャンピオン ダイゴ" }, // i18n-keep: track title catalog
   "champ-sinnoh": { ko: "신오 챔피언 난천", en: "Sinnoh Champion Cynthia", ja: "シンオウ チャンピオン シロナ" }, // i18n-keep: track title catalog
   "champ-iris": { ko: "하나 챔피언 아이리스", en: "Unova Champion Iris", ja: "イッシュ チャンピオン アイリス" }, // i18n-keep: track title catalog
@@ -83,10 +83,10 @@ export const TRACK_TITLES = {
   "champ-kieran": { ko: "블루베리 챔피언 카지", en: "Blueberry Champion Kieran", ja: "ブルベリ チャンピオン スグリ" }, // i18n-keep: track title catalog
   "leg-rayquaza": { ko: "초고대 포켓몬 레쿠쟈", en: "Rayquaza Battle", ja: "レックウザ戦" }, // i18n-keep: track title catalog
   "leg-giratina": { ko: "기라티나 배틀", en: "Giratina Battle", ja: "ギラティナ戦" }, // i18n-keep: track title catalog
-  "leg-res-zek": { ko: "레시라무·제크로무", en: "Reshiram & Zekrom", ja: "レシラム・ゼクロム" }, // i18n-keep: track title catalog
+  "leg-res-zek": { ko: "레시라무, 제크로무", en: "Reshiram & Zekrom", ja: "レシラム、ゼクロム" }, // i18n-keep: track title catalog
   "leg-ultra-nec": { ko: "울트라네크로즈마", en: "Ultra Necrozma", ja: "ウルトラネクロズマ" }, // i18n-keep: track title catalog
-  "leg-zac-zam": { ko: "자시안·자마젠타", en: "Zacian & Zamazenta", ja: "ザシアン・ザマゼンタ" }, // i18n-keep: track title catalog
-  "leg-kor-mir": { ko: "코라이돈·미라이돈", en: "Koraidon & Miraidon", ja: "コライドン・ミライドン" }, // i18n-keep: track title catalog
+  "leg-zac-zam": { ko: "자시안, 자마젠타", en: "Zacian & Zamazenta", ja: "ザシアン、ザマゼンタ" }, // i18n-keep: track title catalog
+  "leg-kor-mir": { ko: "코라이돈, 미라이돈", en: "Koraidon & Miraidon", ja: "コライドン、ミライドン" }, // i18n-keep: track title catalog
 };
 
 const RECENT_KEY = "ypl-battle:music-recent";

@@ -16,12 +16,29 @@ import {
 
 import { createResponder } from "../_shared/http.ts";
 
-const { CORS, reply } = createResponder({ "Access-Control-Max-Age": "86400" });
+const { corsFor, replyFor } = createResponder({ "Access-Control-Max-Age": "86400" });
 class Refusal extends Error { constructor(public status: number, message: string, public extra: object = {}) { super(message); } }
 const refuse = (status: number, message: string, extra = {}) => { throw new Refusal(status, message, extra); };
 
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const INTERNAL_SECRET = Deno.env.get("YPL_INTERNAL_SECRET") || "";
+
+const recordHits = new Map<string, number[]>();
+function allowRecordIp(req?: Request) {
+  const ip = req?.headers?.get("cf-connecting-ip")
+    || req?.headers?.get("x-forwarded-for")?.split(",")[0]?.trim()
+    || "unknown";
+  const now = Date.now();
+  const recent = (recordHits.get(ip) || []).filter(ts => now - ts < 60_000);
+  if (recent.length >= 20) return false;
+  recent.push(now);
+  recordHits.set(ip, recent);
+  if (recordHits.size > 500) {
+    for (const [k, v] of recordHits) if (!v.some(ts => now - ts < 60_000)) recordHits.delete(k);
+  }
+  return true;
+}
 /* Where a request's time goes (2026-11-19, the backend plan's first step): every call this function makes to the database and to
    Auth is timed into the request's own tally, and one line per request goes to the function's log ({"timing": action, ...}), so
    function_logs tells the waits on the network from the engine's own work. cold: the first request on a new worker. The tally rides
@@ -514,7 +531,14 @@ async function officialSeat({ eventId, nodeKey, side, pin, player }: Record<stri
       if (error) throw error;
       // the opponent's 내 경기 alert: the new room's trigger queued it (docs/db/push_kinds.sql), the sender sends it now (docs/PUSH.md)
       later(fetch(`${URL_BASE}/functions/v1/notify-announcement`, {
-        method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" }, body: "{}",
+        method: "POST",
+        headers: {
+          apikey: SERVICE_KEY,
+          Authorization: `Bearer ${SERVICE_KEY}`,
+          ...(INTERNAL_SECRET ? { "X-YPL-Internal-Secret": INTERNAL_SECRET } : {}),
+          "Content-Type": "application/json",
+        },
+        body: "{}",
       }));
       return { id, token, side: "p1" };
     }
@@ -843,7 +867,11 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
 
   /* A finished battle with the computer, kept for the computer to learn from (docs/db/cpu_battles.sql). Every fact is read off the
      replay here; a record that does not replay is refused. recorded false: the site is taking too many just now, nothing more. */
-  async record({ inputLog, level }) {
+  async record({ inputLog, level }, _again, req) {
+    if (!allowRecordIp(req)) refuse(429, "요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.");
+    if (typeof inputLog !== "string" || inputLog.length < 6 || inputLog.length > 262144 || !inputLog.includes(">start")) {
+      refuse(422, "배틀 기록을 읽지 못했습니다.");
+    }
     let facts;
     try { facts = readCpuRecord(inputLog); } catch { refuse(422, "배틀 기록을 읽지 못했습니다."); }
     const text = facts.inputLog;
@@ -926,22 +954,22 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
 };
 
 Deno.serve(async req => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
-  if (req.method !== "POST") return reply(405, { error: "POST only" });
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsFor(req) });
+  if (req.method !== "POST") return replyFor(req, 405, { error: "POST only" });
   const started = performance.now(), cold = served++ === 0;
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return reply(400, { error: "요청을 읽지 못했습니다." }); }
+  try { body = await req.json(); } catch { return replyFor(req, 400, { error: "요청을 읽지 못했습니다." }); }
   const actionName = String(body?.action ?? "");
   const action = Object.hasOwn(actions, actionName) ? actions[actionName] : undefined;
-  if (!action) return reply(400, { error: "알 수 없는 요청입니다." });
+  if (!action) return replyFor(req, 400, { error: "알 수 없는 요청입니다." });
   const tally: Spent = { db: 0, dbN: 0, auth: 0, authN: 0 };
   const res = await spent.run(tally, async () => {
     try {
-      return reply(200, await action(body, undefined, req));
+      return replyFor(req, 200, await action(body, undefined, req));
     } catch (error) {
-      if (error instanceof Refusal) return reply(error.status, { error: error.message, ...error.extra });
+      if (error instanceof Refusal) return replyFor(req, error.status, { error: error.message, ...error.extra });
       console.error(error);
-      return reply(500, { error: "잠시 뒤 다시 시도해 주세요." });
+      return replyFor(req, 500, { error: "잠시 뒤 다시 시도해 주세요." });
     }
   });
   const total = performance.now() - started;

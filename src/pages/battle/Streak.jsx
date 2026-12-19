@@ -17,7 +17,7 @@ import Modal from "../../components/common/Modal.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
 import Pager from "../../components/common/Pager.jsx";
 import Fig from "../../components/common/Fig.jsx";
-import { BackLink, Bar, Counter, Dock, Row, SectionHead, Toast } from "../../components/common/Board.jsx";
+import { BackLink, Bar, Counter, Dock, Row, SectionHead, SpecRow, Toast } from "../../components/common/Board.jsx";
 import StandTable from "../../components/common/StandTable.jsx";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
 import { GoogleMark } from "../../components/layout/SiteHeader.jsx";
@@ -704,8 +704,8 @@ function MyRuns({ approved, asked }) {
     <div className="stack streak-mine-counts">
       <Counter label={t("최고 연승")} value={String(best(runs))} />
       <Counter label={t("이번 달 최고")} value={String(best(thisMonth))} />
-      <Counter label={t("도전||Challenges")} value={String(runs.length)} cells={runs.length > 99 ? 3 : 2} />
     </div>
+    <SpecRow label={t("도전||Challenges")} value={String(runs.length)} />
     <div className="stack">{shown.map(r => <Row key={r.run_id} title={t("{0}, {1}연승", [label(r), r.wins])} lamp={r.status === "active" ? t("진행 중") : undefined} sig
       line={r.status === "active" ? formatDate(r.started_at, { time: true }) : [formatDate(r.started_at, { time: true }), r.ended_at ? t("{0} 끝", [formatDate(r.ended_at, { time: true })]) : ""].filter(Boolean).join(sep())} />)}</div>
     <div className="streak-mine-pager"><Pager page={cur} pages={pages} onGo={setPage} /></div>

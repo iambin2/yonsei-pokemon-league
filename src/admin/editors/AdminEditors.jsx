@@ -2,6 +2,7 @@ import Icon from "../../components/common/Icon.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { normTeam as normalizeLegacyParty } from "../../services/legacyPartyImages.js";
 import { Dropdown, Modal, Segmented } from "../../components/index.js";
+import { FoldOut } from "../../components/common/Modal.jsx";
 import { CUP_RULES, REGULATIONS } from "../../data/index.js";
 import { getApplicationEventTypeLabel } from "../../services/bracketTeamParticipants.js";
 import { DEFAULT_POINT_TABLE } from "../../services/bracketRankingAwardSnapshot.js";
@@ -350,12 +351,12 @@ export function AnnEditor({ item, onClose, onSave, onDelete, earlier = [] }) {
         {(link||link2)&&!linkOpen&&<span className="fold-badge">{[link,link2].filter(Boolean).length}</span>}
         <span className="fold-chev" aria-hidden="true"><Icon n="chev" size={16}/></span>
       </button>
-      {linkOpen&&<div className="fold-body">
+      {linkOpen&&<FoldOut className="fold-body">
         <Field label="링크 1 (선택)"><input value={link} onChange={e=>setLink(e.target.value)} placeholder="https://forms.gle/..."/></Field>
         <Field label="링크 1 버튼 문구 (선택)" hint="버튼의 말은 짧은 명사로, 마침표 없이 적습니다. 예: 참가 신청"><input value={linkLabel} onChange={e=>setLinkLabel(e.target.value)} placeholder="참가 신청"/></Field>
         <Field label="링크 2 (선택)"><input value={link2} onChange={e=>setLink2(e.target.value)} placeholder="https://..."/></Field>
         <Field label="링크 2 버튼 문구 (선택)" flush><input value={link2Label} onChange={e=>setLink2Label(e.target.value)} placeholder="랜덤 파트너 추첨"/></Field>
-      </div>}
+      </FoldOut>}
     </div>
     <Field label="게시 예약 (선택)" hint="비워 두면 저장하는 즉시 올라갑니다."><input type="datetime-local" value={publishAt} onChange={e=>setPublishAt(e.target.value)}/></Field>
     <div className="field"><input type="checkbox" checked={pinned} onChange={e=>setPinned(e.target.checked)} id="pin"/><label htmlFor="pin" style={{margin:0}}>상단 고정</label></div>

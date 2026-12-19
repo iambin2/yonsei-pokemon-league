@@ -25,7 +25,7 @@ export default function ClientErrors({ id = "ad-errors-h" }) {
           <SpecRow label="시각" value={formatDate(picked.created_at, { time: true })} />
           {picked.url && <SpecRow label="주소" value={picked.url} />}
           {picked.build && <SpecRow label="빌드" value={picked.build} />}
-          {picked.agent && <div className="pn spec-row"><span className="t12 dim">브라우저</span><span className="t12 dim">{picked.agent}</span></div>}
+          {picked.agent && <SpecRow label="브라우저" value={picked.agent} dim />}
         </div>
         <SectionHead title="메시지" />
         <p className="read">{picked.message}</p>

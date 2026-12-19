@@ -885,7 +885,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
      unresolved members (memberFromSaved), as a saved team's would, and lines the text could not read are said once */
   const importTeamText = useCallback(async text => {
     const { members, skipped } = textToTeam(text);
-    if (!members.length) { siteAlert(t("가져올 포켓몬이 없습니다."), t("쇼다운이나 포케페이스트에서 복사한 팀을 붙여 넣어 주세요.")); return; }
+    if (!members.length) { setTextSheet(sheet => sheet ? { ...sheet, error: t("쇼다운이나 포케페이스트에서 복사한 팀을 붙여 넣어 주세요.") } : sheet); return; }
     if (team.length && dirty && !(await siteConfirm({ title: t("팀 바꾸기"), body: t("저장하지 않은 지금 팀 대신 가져온 팀을 엽니다."), confirmLabel: t("가져오기"), danger: true }))) return;
     const restored = members.map(member => memberFromSaved(member, regulation, { detailData }));
     setTeam(restored);
@@ -1445,9 +1445,9 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       </Modal>}
 
       {textSheet && <Modal title={textSheet.mode === "in" ? t("텍스트로 가져오기") : t("텍스트로 내보내기")} onClose={() => setTextSheet(null)}>
-        <Field label={textSheet.mode === "in" ? t("쇼다운이나 포케페이스트의 팀") : t("쇼다운 형식")}>
+        <Field label={textSheet.mode === "in" ? t("쇼다운이나 포케페이스트의 팀") : t("쇼다운 형식")} error={textSheet.error}>
           <textarea rows={12} value={textSheet.text} readOnly={textSheet.mode === "out"} spellCheck={false}
-            onChange={event => setTextSheet(sheet => ({ ...sheet, text: event.target.value }))} placeholder={"Garchomp @ Choice Scarf\nAbility: Rough Skin\nEVs: 32 Atk / 32 Spe\nJolly Nature\n- Earthquake"} />
+            onChange={event => setTextSheet(sheet => ({ ...sheet, text: event.target.value, error: "" }))} placeholder={"Garchomp @ Choice Scarf\nAbility: Rough Skin\nEVs: 32 Atk / 32 Spe\nJolly Nature\n- Earthquake"} />
         </Field>
         <div className="modal-actions">
           <Button variant="second" type="button" onClick={() => setTextSheet(null)}>{t("닫기")}</Button>

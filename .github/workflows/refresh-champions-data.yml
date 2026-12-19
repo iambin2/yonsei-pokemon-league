@@ -13,6 +13,8 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: refresh-champions-data
@@ -21,6 +23,8 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
     env:
       BRANCH: data/champions-refresh
     steps:
@@ -50,25 +54,47 @@ jobs:
 
       # The identity audit checks every regulation Pokémon against the new data.
       - if: steps.diff.outputs.changed == 'true'
-        run: npm test
+        name: Guardrails, battle build, tests, and site build
+        run: |
+          node scripts/check-auto-merge-guard.mjs
+          npm run build:battle
+          npm test
+          npm run build
 
       - if: steps.diff.outputs.changed == 'true'
-        name: Open or update the pull request
+        id: merge
+        name: Commit, open PR, and auto-merge to main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
-          git commit -m "chore(data): refresh Champions data, battle engine, Korean battle info, and missing samples" -- src/data/champions-data.json src/data/records-pokemon.json src/data/battle-info-ko.json src/data/random-sets.json src/data/battle-text-ko.json src/data/battle-text-en.json src/data/battle-text-ja.json src/data/battle-info-en.json package.json package-lock.json scripts/build-battle-text.mjs supabase/functions/battle/engine.mjs
+          git commit -m "chore(data): Champions 데이터·엔진·한글 배틀 정보·샘플 자동 갱신" -m "문제 인식: 주간 Showdown/PokeAPI 및 @pkmn/sim 업데이트에 맞춘 데이터 동기화가 필요합니다." -m "사고 과정: update-battle-engine, data:champions, data:battle-info, data:fill-samples를 실행하고 check-auto-merge-guard, build:battle, npm test, npm run build를 모두 통과했습니다." -m "기획 방향성: 수동 머지 대기 없이 최신 규정 데이터와 엔진을 자동으로 배포합니다." -m "프롬프트 (사용자 지시): 주간 데이터 자동 갱신 및 가드레일 기반 자동 머지·배포" -- src/data/champions-data.json src/data/records-pokemon.json src/data/battle-info-ko.json src/data/random-sets.json src/data/battle-text-ko.json src/data/battle-text-en.json src/data/battle-text-ja.json src/data/battle-info-en.json package.json package-lock.json scripts/build-battle-text.mjs supabase/functions/battle/engine.mjs
           git push --force origin "$BRANCH"
-          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = "0" ]; then
+          PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$PR_NUM" ]; then
             gh pr create --base main --head "$BRANCH" \
               --title "chore(data): refresh Champions data" \
-              --body "The weekly refresh updated the battle engine (@pkmn/sim) when a newer one was out, Showdown/PokeAPI data, Korean battle info, and any missing fallback sample sets, and npm test passed. Merging deploys the site and battle function."
+              --body "The weekly refresh updated the battle engine (@pkmn/sim) when a newer one was out, Showdown/PokeAPI data, Korean battle info, and any missing fallback sample sets, and passed guardrails + npm test + build. Auto-merging to main."
+            PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
           fi
+          gh pr merge "$PR_NUM" --squash --delete-branch
+          echo "merged=true" >> "$GITHUB_OUTPUT"
       - if: always()
         uses: ./.github/actions/alert
         with:
           status: ${{ job.status }}
           discord_webhook: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
+
+  deploy_site:
+    needs: refresh
+    if: needs.refresh.outputs.merged == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+
+  deploy_functions:
+    needs: refresh
+    if: needs.refresh.outputs.merged == 'true'
+    uses: ./.github/workflows/functions.yml
+    secrets: inherit

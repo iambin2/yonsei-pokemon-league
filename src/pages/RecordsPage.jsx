@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import ShareHere from "../components/ShareHere.jsx";
 import { Dropdown, Empty, ErrorNote, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Pager, StandTable, siteConfirm, sitePrompt } from "../components/index.js";
-import { BackLink, Bar, Chips, Counter, Mon, Row, SectionHead, TabsLine, TypeMark, useArrival } from "../components/common/Board.jsx";
+import { BackLink, Bar, Chips, Counter, Mon, Row, SectionHead, SpecRow, TabsLine, TypeMark, useArrival } from "../components/common/Board.jsx";
 import TeamSheet, { rosterSheet, useTeamDisplay } from "../components/common/TeamSheet.jsx";
 import { buildRecordsSnapshot, displayRecordMeta, displayTeamName, myMatchRecord } from "../services/recordsAnalytics.js";
 import { formatDate } from "../services/dateFormat.js";
@@ -510,8 +510,8 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
       <div className="stack rc-counts">
         <Counter label={t("우승||Wins")} value={championships} unit={t("회")} h={52} />
         <Counter label={t("준우승||Runner-up count")} value={runnerUps} unit={t("회")} h={52} />
-        <Counter label={t("4강")} value={top4} unit={t("회")} h={52} />
       </div>
+      <SpecRow label={t("4강")} value={t("{0}회", [top4])} />
       {/* found from 내 기록 찾기: right under what the record holds, the key that makes it the visitor's own */}
       {finding && <TrainerLink profile={profile} lead />}
       <MyRecord snapshot={snapshot} profile={profile} />

@@ -51,7 +51,9 @@ Work through these checks from top to bottom by symptom. Account owners and secr
 
 ## Backups
 
-- Every Sunday at 03:00 KST, `backup.yml` exports all tables, encrypts them with `BACKUP_PASSPHRASE`, and keeps the archive in workflow Artifacts for 90 days.
+- Every Sunday at 03:00 KST, `backup.yml` exports all tables (plus `board` storage files via `--with-storage`, and an atomic `pg_dump` when `SUPABASE_DB_URL` is set), encrypts them with `BACKUP_PASSPHRASE`, keeps the archive in workflow Artifacts for 90 days, and uploads to Cloudflare R2 when `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET` are set.
+- Autonomous ops optional secrets: `SUPABASE_SERVICE_ROLE_KEY` (also powers `system_health` telemetry in `uptime.yml`), `SUPABASE_DB_URL` (atomic `pg_dump`), `SUPABASE_DB_PASSWORD` (`.github/workflows/db-migrate.yml`), and `YPL_INTERNAL_SECRET` (Supabase Edge Function + Vault secret protecting internal `notify-announcement` sweep calls).
+- External 5-minute uptime monitor: `infra/uptime-worker/` (Cloudflare Workers Cron Trigger; deploy with `wrangler deploy`).
 - To run a backup immediately, open Actions, "Weekly backup", and click Run workflow.
 - For archives you want to keep longer than 90 days (end of semester or before handover), download the encrypted file and store it in the club's shared drive.
 

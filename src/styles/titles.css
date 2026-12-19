@@ -58,12 +58,12 @@
 .tl-tick > .tl-medal { padding: var(--s2); }
 .tl-tick > .tl-names { justify-content: center; }
 /* the partners by trainer */
-.tl-trainer { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s5) 0; }
+.tl-trainer { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s5) var(--band); }
 .tl-tname { display: grid; gap: var(--s1); }
 .tl-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
 .tl-shelf-cell { display: grid; justify-items: center; gap: var(--s1); min-width: 0; }
 /* one title a row */
-.tl-trow { display: flex; align-items: center; text-align: left; gap: var(--s5); padding: var(--s5) 0; }
+.tl-trow { display: flex; align-items: center; text-align: left; gap: var(--s5); padding: var(--s5) var(--band); }
 .tl-trow > .tl-medal { flex: none; width: 84px; }
 @media (min-width: 860px) {
   .tl-crow { gap: var(--s5); }

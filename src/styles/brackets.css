@@ -98,7 +98,7 @@
 /* a round's head names it at the left and, once the schedule is set (docs/db/match_schedule.sql), its start at the right end (13:00) */
 .bk-col-h { display: flex; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s3); }
 /* an operator presses a round's head to set the schedule: a finger's 44 round the same 12 line, so the tree does not move */
-.bk-col-set { align-items: center; width: 100%; min-height: var(--h-control); padding: 0; margin-top: calc((var(--l12) - var(--h-control)) / 2); margin-bottom: calc(var(--s3) + (var(--l12) - var(--h-control)) / 2); text-align: left; transition: color var(--move-tone); }
+.bk-col-set { align-items: center; width: 100%; min-height: var(--h-control); padding: 0; margin-top: calc((var(--l12) - var(--h-control)) / 2); margin-bottom: calc(var(--s3) + (var(--l12) - var(--h-control)) / 2); text-align: left; transition: scale var(--move-press), color var(--move-tone); }
 @media (hover: hover) { .bk-col-set:hover { color: var(--lit); } }
 /* the tree's end (그랜드 파이널, 리셋 결승, 우승) is named lit */
 .bk-col-h.gf { font-size: var(--t12); line-height: var(--l12); font-weight: 600; color: var(--lit); }

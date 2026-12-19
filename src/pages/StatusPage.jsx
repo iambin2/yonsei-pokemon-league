@@ -27,10 +27,11 @@ export default function StatusPage({ title: sayTitle, desc: sayDesc, onRetry }) 
         </a>
       </header>
       <main className="page status-page">
+        {!onRetry && <div className="status-board"><Fig value="404" h={220} label="404" /></div>}
+        <h1 className={(onRetry ? "t32" : "t20") + " status-title"}>{title}</h1>
         {onRetry
           ? <p className="status-label t12"><Bang />{t("오류")}</p>
-          : <><p className="status-label t12 dim">{t("찾는 페이지")}</p><div className="status-board"><Fig value="404" h={220} label="404" /></div></>}
-        <h1 className={(onRetry ? "t32" : "t20") + " status-title"}>{title}</h1>
+          : <p className="status-label t12 dim">{t("찾는 페이지")}</p>}
         {desc && <p className="read dim status-desc">{desc}</p>}
         <div className="status-go">
           {onRetry ? <Button variant="main" onClick={onRetry}>{t("새로고침")}</Button> : <Button variant="main" href={HOME}>{t("홈으로")}</Button>}

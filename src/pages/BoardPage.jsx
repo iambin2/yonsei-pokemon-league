@@ -243,10 +243,10 @@ function CommentForm({ onSubmit, label=t("댓글"), second=false }){
     {tried&&noBody&&<FormError id="bd-cform-body-error">{t("{0}이나 링크를 입력해 주세요.",[label])}</FormError>}
     <div className="bd-cform-extra">
       <button type="button" className="bd-act t12" aria-expanded={linkOpen||Boolean(link.trim())} onClick={()=>setLinkOpen(o=>!o)}>{t("링크 첨부")}</button>
-      <FoldOut open={linkOpen||Boolean(link.trim())}>
+      {(linkOpen||Boolean(link.trim()))&&<FoldOut>
         <label className="cell bd-cform-link"><span className="cell-label">{t("이미지 또는 유튜브 링크 (선택)")}</span><input value={link} onChange={e=>setLink(e.target.value)} placeholder="https://"/></label>
         {link.trim()&&<div className="bd-preview"><div className="bd-preview-h">{t("미리보기")}</div><MediaEmbed url={link}/></div>}
-      </FoldOut>
+      </FoldOut>}
     </div>
   </div>);
 }

@@ -11,13 +11,15 @@ import { ApplicationServer, importVapidKeys, PushMessageError, Urgency } from "j
 
 import { createResponder } from "../_shared/http.ts";
 
-const { CORS, reply } = createResponder();
+const { corsFor, replyFor } = createResponder();
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const INTERNAL_SECRET = Deno.env.get("YPL_INTERNAL_SECRET") || "";
 
 // 내 경기는 기다리는 동안만 쓸모가 있다. 나머지는 하루 안에 닿으면 된다.
 const TTL: Record<string, number> = { match: 900 };
 const URGENT = new Set(["notice", "match"]);
 
-const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE_KEY);
 let serverPromise: Promise<ApplicationServer> | null = null;
 const getServer = () => (serverPromise ??= (async () => ApplicationServer.new({
   contactInformation: "https://league.pokeyonsei.com/",
@@ -25,28 +27,36 @@ const getServer = () => (serverPromise ??= (async () => ApplicationServer.new({
 }))().catch(err => { serverPromise = null; throw err; }));
 
 Deno.serve(async req => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
-  if (req.method !== "POST") return reply(405, { error: "POST only" });
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsFor(req) });
+  if (req.method !== "POST") return replyFor(req, 405, { error: "POST only" });
 
   const body = await req.json().catch(() => ({}));
+  const bearer = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
 
   if (body?.id != null) {
-    const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-    if (!token) return reply(403, { error: "forbidden" });
-    const { data: { user } } = await db.auth.getUser(token);
-    if (user?.app_metadata?.ypl_admin !== true) return reply(403, { error: "forbidden" });
+    if (!bearer) return replyFor(req, 403, { error: "forbidden" });
+    const { data: { user } } = await db.auth.getUser(bearer);
+    if (user?.app_metadata?.ypl_admin !== true) return replyFor(req, 403, { error: "forbidden" });
     const id = String(body.id);
     const { data: site, error: siteError } = await db.from("site_data").select("value").eq("key", "ypl_data_v4").single();
-    if (siteError) return reply(500, { error: siteError.message });
+    if (siteError) return replyFor(req, 500, { error: siteError.message });
     const notice = site.value.announcements?.find((a: { id: string }) => a.id === id);
-    if (!notice) return reply(404, { error: "notice not found" });
+    if (!notice) return replyFor(req, 404, { error: "notice not found" });
     const { error } = await db.rpc("push_queue_notice", { p_id: id, p_title: String(notice.title ?? "") });
-    if (error) return reply(500, { error: error.message });
+    if (error) return replyFor(req, 500, { error: error.message });
+  } else if (INTERNAL_SECRET) {
+    const internalHeader = req.headers.get("X-YPL-Internal-Secret") ?? "";
+    let authorized = internalHeader === INTERNAL_SECRET || bearer === SERVICE_KEY;
+    if (!authorized && bearer) {
+      const { data: { user } } = await db.auth.getUser(bearer);
+      authorized = user?.app_metadata?.ypl_admin === true;
+    }
+    if (!authorized) return replyFor(req, 403, { error: "forbidden" });
   }
 
   const { data: due, error } = await db.rpc("push_take", { p_sweep: body?.sweep === true });
-  if (error) return reply(500, { error: error.message });
-  if (!due?.length) return reply(200, { sent: 0, failed: 0, removed: 0 });
+  if (error) return replyFor(req, 500, { error: error.message });
+  if (!due?.length) return replyFor(req, 200, { sent: 0, failed: 0, removed: 0 });
 
   const server = await getServer();
   type Due = { kind: string; endpoint: string; p256dh: string; auth: string; title: string; body: string; url: string };
@@ -67,5 +77,5 @@ Deno.serve(async req => {
     if (delError) console.error(delError);
   }
 
-  return reply(200, { sent: due.length - failed.length, failed: failed.length, removed: gone.length });
+  return replyFor(req, 200, { sent: due.length - failed.length, failed: failed.length, removed: gone.length });
 });

@@ -21,12 +21,12 @@
 .bk-submission-chevron { display: flex; color: var(--mute); transition: transform var(--move-light), color var(--move-tone); }
 .bk-submission-chevron.open { transform: rotate(180deg); }
 .bk-submission-detail { padding-bottom: var(--s8); }
-.bk-submission-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s2); }
+.bk-submission-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-dd), 1fr)); gap: var(--s2); }
 .bk-submission-group { padding: 0; }
 .bk-submission-group-head { display: flex; justify-content: space-between; padding: var(--s2) 0; box-shadow: inset 0 -1px 0 var(--lit); font-size: var(--t15); font-weight: 600; }
 .bk-submission-group-head span { font-weight: 400; color: var(--mute); }
 .bk-submission-members { display: grid; column-gap: var(--s5); }
-.bk-submission-individuals { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.bk-submission-individuals { grid-template-columns: repeat(auto-fill, minmax(var(--w-dd), 1fr)); }
 .bk-submission-member { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--h-control); padding: var(--s2) 0; box-shadow: inset 0 -1px 0 var(--rule); font-size: var(--t15); }
 .bk-submission-member-name { font-weight: 600; }
 .bk-submission-member .bd-del { flex: none; white-space: nowrap; }
@@ -48,7 +48,7 @@
 .mb-row.drolling { background: var(--tint); }
 /* a drawn name switches on in its slot */
 .mb-row.pop { animation: y-fade var(--move-tone); }
-.bk-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s5); }
+.bk-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-dd), 1fr)); gap: var(--s5); }
 .bk-group { padding-top: var(--s3); box-shadow: inset 0 var(--line) 0 var(--lit); }
 .bk-group-h { margin-bottom: var(--s3); font-size: var(--t15); font-weight: 600; }
 
@@ -84,6 +84,7 @@
 @media (max-width: 639px) { .bk-pin.bk-participant-confirm-row { flex-wrap: wrap; } }
 .bk-pin .dd { flex: none; width: min(100%, var(--w-dd)); }
 .bk-step2-search { max-width: 709px; }
+.bk-step2-search:has(+ .bk-fill) { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 .bk-step2-search + .bk-fill { box-shadow: none; }
 /* the box stands before the name, so a sibling reads it; a :has() with :not(:checked) restyled the whole app on every node added anywhere */
 .bk-pin > input[type="checkbox"]:not(:checked) ~ .bk-participant-name { color: var(--dim); }
@@ -212,7 +213,7 @@
 .bk-entry > h2 { margin: 0; }
 /* the matches as one even grid: with six, five stood on a line and M6, the one being entered, alone under them (2026-11-10) */
 .bk-entry-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--s13), 1fr)); gap: var(--seam); }
-.bk-entry-chip { display: inline-flex; align-items: center; justify-content: center; gap: var(--s1); min-width: var(--s13); min-height: var(--h-control); padding: 0 var(--s3); color: var(--dim); transition: background-color var(--move-tone); }
+.bk-entry-chip { display: inline-flex; align-items: center; justify-content: center; gap: var(--s1); min-width: var(--s13); min-height: var(--h-control); padding: 0 var(--s3); color: var(--dim); transition: scale var(--move-press), background-color var(--move-tone); }
 .bk-entry-chip.inv { color: var(--lit); font-weight: 700; }
 .bk-entry-chip.done:not(.inv) { color: var(--lit); }
 @media (hover: hover) { .bk-entry-chip.pn:hover { background: var(--tint); } }

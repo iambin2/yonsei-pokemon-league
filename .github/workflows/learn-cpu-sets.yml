@@ -17,6 +17,8 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: learn-cpu-sets
@@ -25,6 +27,8 @@ concurrency:
 jobs:
   learn:
     runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
     env:
       BRANCH: data/cpu-learn
     steps:
@@ -55,7 +59,27 @@ jobs:
           fi
 
       - if: steps.diff.outputs.changed == 'true'
-        run: npm test
+        name: Guardrails, battle build, tests, and site build
+        run: |
+          node scripts/check-auto-merge-guard.mjs
+          npm run build:battle
+          npm test
+          npm run build
+
+      - if: steps.diff.outputs.changed == 'true'
+        id: bench
+        name: CPU sanity benchmark
+        run: |
+          OUT="$(node scripts/cpu-benchmark.mjs --games 40 --ms 250 --parties random)"
+          echo "$OUT"
+          PCT="$(echo "$OUT" | grep -oE 'B scored [0-9.]+/[0-9]+ = [0-9]+\.[0-9]+%' | grep -oE '[0-9]+\.[0-9]+' | tail -1)"
+          echo "win_pct=${PCT:-0}" >> "$GITHUB_OUTPUT"
+          if awk "BEGIN { exit !(${PCT:-0} >= 35.0) }"; then
+            echo "bench_ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::CPU benchmark win share (${PCT:-0}%) fell below 35% floor; leaving PR open for manual review."
+            echo "bench_ok=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # the learned file that failed the tests, kept a week so the failure can be read without the service key
       - if: failure() && steps.diff.outputs.changed == 'true'
@@ -66,22 +90,45 @@ jobs:
           retention-days: 7
 
       - if: steps.diff.outputs.changed == 'true'
-        name: Open or update the pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
+        id: merge
+        name: Commit, open PR, and auto-merge if benchmark passed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
-          git commit -m "chore(data): teach the computer from YPL battles" -- src/data/random-sets.json
+          git commit -m "chore(data): YPL 배틀 기반 컴퓨터 샘플 자가 학습" -m "문제 인식: 플레이어 대전 데이터를 컴퓨터의 샘플 믿음(random-sets.json)에 주기적으로 반영해야 합니다." -m "사고 과정: learn-cpu-sets 실행 후 check-auto-merge-guard, build:battle, npm test, npm run build 및 40판 sanity benchmark를 수행했습니다." -m "기획 방향성: 벤치마크 하한선(35%)을 통과한 학습 결과만 자동 머지·배포하고, 이상 시 PR을 열어 수동 검토를 받습니다." -m "프롬프트 (사용자 지시): CPU 자가 학습 워크플로 벤치마크 게이트 및 자동 머지·배포" -- src/data/random-sets.json
           git push --force origin "$BRANCH"
-          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = "0" ]; then
+          PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$PR_NUM" ]; then
             gh pr create --base main --head "$BRANCH" \
               --title "chore(data): teach the computer from YPL battles" \
-              --body "scripts/learn-cpu-sets.mjs blended the parties players brought against the computer into its set beliefs, and npm test passed. Merging deploys the site and the battle function (functions.yml)."
+              --body "scripts/learn-cpu-sets.mjs blended player parties into random-sets.json (win share: ${BENCH_PCT}%). Guardrails and npm test passed."
+            PR_NUM="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
           fi
+          if [ "${BENCH_OK}" = "true" ]; then
+            gh pr merge "$PR_NUM" --squash --delete-branch
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BENCH_OK: ${{ steps.bench.outputs.bench_ok }}
+          BENCH_PCT: ${{ steps.bench.outputs.win_pct }}
       - if: always()
         uses: ./.github/actions/alert
         with:
           status: ${{ job.status }}
           discord_webhook: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
+
+  deploy_site:
+    needs: learn
+    if: needs.learn.outputs.merged == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+
+  deploy_functions:
+    needs: learn
+    if: needs.learn.outputs.merged == 'true'
+    uses: ./.github/workflows/functions.yml
+    secrets: inherit

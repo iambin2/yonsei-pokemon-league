@@ -110,7 +110,7 @@
 .q textarea.in { height: auto; min-height: calc(var(--h-row) * 2); padding-block: var(--s3); line-height: var(--l-read); font-weight: 400; background: var(--tint); box-shadow: none; }
 .q.has-error .in, .q .in:focus-visible { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 /* an erring field in focus keeps its line alone: line and ring together stood over what is typed (2026-11-23) */
-.q.has-error .in:focus-visible { outline: none; }
+.q.has-error .in:focus-visible { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 .q .in::placeholder { color: var(--mute); font-weight: 400; }
 .q-error { display: flex; align-items: center; gap: var(--s2); }
 .bang { display: grid; place-items: center; width: var(--s5); height: var(--s5); flex: none; background: var(--tint); color: var(--lit); font-size: var(--t12); line-height: 1; font-weight: 700; }
@@ -154,7 +154,7 @@
 @media (hover: hover) { .cell:has(.dd-btn:not(:disabled)):hover { background: var(--tint); } }
 
 /* ---------- option rows: 64 entries with a title and a line; the chosen one lit over the 2px rule with a check ---------- */
-.opt-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--h-row2); padding: var(--s2) 0; cursor: pointer; transition: background-color var(--move-tone); }
+.opt-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--h-row2); padding: var(--s2) 0; cursor: pointer; transition: scale var(--move-press), background-color var(--move-tone); }
 .opt-copy { display: grid; gap: var(--s1); min-width: 0; }
 .opt-line { color: var(--dim); }
 .opt-row.inv .opt-line { color: var(--ground); }
@@ -317,7 +317,7 @@
 .push-group { margin-top: var(--s8); }
 .push-label { padding: 0 var(--band) var(--s3); }
 .push-kind .row-main > b { font-weight: 700; }
-.push-kind:disabled .box { opacity: var(--opacity-disabled); }
+.push-kind:disabled .box { background: var(--tint); }
 @media (min-width: 860px) { .push-board { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s8); } }
 
 /* ---------- errors and empty (DESIGN.md "Errors and empty"): the ! square and a sentence, then one way out ---------- */
@@ -361,23 +361,16 @@
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); background: var(--lit); transform-origin: left center; pointer-events: none;
 }
 
-/* ---------- the cursor (2026-11-03): a desktop pointer gets an answer from everything it can press, by tone and a 4 nudge.
-   A Pokémon in a door steps up 4 off its floor; an arrow leans 4 toward where it goes; a word brightens. Nothing grows. ---------- */
-.mon { transition: transform var(--move-tone), opacity var(--move-tone); }
-:is(.btn, .ab-go, .back, .sh-link) .ic { transition: transform var(--move-tone); }
+/* ---------- the cursor: a desktop pointer gets an answer from everything it can press, by tone and underline. Nothing grows or nudges. ---------- */
+.mon { transition: opacity var(--move-tone); }
 .sh-link, .btn--link, .site-foot-admin { transition: scale var(--move-press), color var(--move-tone); }
 @media (hover: hover) {
-  :is(button, a):hover:not(:disabled) .mon { transform: translateY(calc(var(--s1) * -1)); }
-  /* only an arrow leans, toward where it goes (DESIGN.md "Motion", the pointer); a check or a + stays still */
-  :is(.btn--main, .ab-go):hover:not(:disabled) :is(.ic-arrow, .ic-ext) { transform: translateX(var(--s1)); }
-  .back:hover .ic { transform: translateX(calc(var(--s1) * -1)); }
   .site-foot-admin:hover { color: var(--lit); }
   .row:not(.inv):hover .row-main > b { color: var(--lit); }
 }
-@media (prefers-reduced-motion: reduce) { .mon { transition: none; } }
 
-/* a Pokémon that just joined a team or a cell rises into it */
-.tb-mon .mon, .tb-pool-six .mon { animation: y-rise var(--move-light) backwards; }
+/* a Pokémon that just joined a team or a cell fades into it */
+.tb-mon .mon, .tb-pool-six .mon { animation: y-fade var(--move-tone) backwards; }
 @media (prefers-reduced-motion: reduce) { .tb-mon .mon, .tb-pool-six .mon, .theme-fade .theme-btn .ic { animation: none; } }
 
 /* ---------- a bar on its track (Bar in Board.jsx), the one bar of the site, in two weights: a line of 2, the seam's, filled dim, for a share
@@ -413,9 +406,9 @@
 :root[data-contrast="more"] { accent-color: var(--act); caret-color: var(--act); }
 :root[data-contrast="more"] ::selection { background: var(--hl); color: var(--on-lit); }
 :root[data-contrast="more"] :is(.btn.btn--link, .btn.btn--second, .modal-actions .btn:is(.btn--link, .btn--second)):not(.bt-forfeit) { --btn-fg: var(--act); }
-:root[data-contrast="more"] :is(.back, .sh-link, .ho-key:not(.done), .site-foot-admin, .admin-dock-desk) { color: var(--act); }
+:root[data-contrast="more"] :is(.back, .sh-link, .ho-key:not(.done), .ho-champ, .prose a, .ab-go, .rc-name-link, .bd-act, .ann-link, .bd-del, .wt-speed-btn, .fb-ic, .ed-del, .ed-mv, .ed-x, .fb-addopt, .fb-addq, .site-foot-admin, .admin-dock-desk, .admin-dock-out) { color: var(--act); }
 :root[data-contrast="more"] :is(.tabsline > button.on, .navlink:is([aria-current="page"], [data-current]), .tab:is([aria-current="page"], [data-current]),
-  .seg-track > button[aria-selected="true"], .mi.on, .mi.on .check, .dd-opt.sel, .dd-tick, .pick-row > .check) { color: var(--act); }
+  .seg-track > button[aria-selected="true"], .mi.on, .mi.on .check, .dd-opt.sel, .dd-tick, .pick-row > .check, .bk-bout-win.is-win, .tb-chip, .calc-stat-key.on, .bk-wires .lit) { color: var(--act); }
 :root[data-contrast="more"] :is(.tabsline > button.on, .navlink:is([aria-current="page"], [data-current]), .tab:is([aria-current="page"], [data-current]),
   .seg-track > button[aria-selected="true"], .chips > .inv, .choice-opt.inv, .opt-row.inv, .step.inv)::before { background: var(--act); }
 /* the decided entry reads its ink as --act, so its words, its rule and every mark it once set in the ink or the ground turn with it */
@@ -425,6 +418,7 @@
 :root[data-contrast="more"] :is(.box.on, .sw.on, :where(.ypl) input[type="checkbox"]:not(.sr-only):checked) { background: var(--act); }
 :root[data-contrast="more"] .bar.thick .on { fill: var(--act); }
 :root[data-contrast="more"] :is(.q .in:focus-visible, .search-in:has(input:focus), .ctl-row > .search > .search-in:has(input:focus), .dd.open .dd-btn, .cell:has(.dd.open),
+  .tb-stat-number:focus-visible, .tb-library-save .cell:has(input:focus-visible), .bd-cform .cell:has(input:focus),
   :where(.ypl) :is(input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])), textarea):focus) { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--act); }
 @media (hover: hover) { :root[data-contrast="more"] :is(.popover .mi:hover, .dd-opt:hover:not(:disabled)) { background: var(--ground); } }
 :root[data-contrast="more"] :is(.popover .mi:focus-visible, .dd-opt:focus-visible) { background: var(--ground); outline: var(--line) solid var(--hl); outline-offset: calc(var(--line) * -1); }

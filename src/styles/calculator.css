@@ -55,6 +55,7 @@
 /* the bar: lit is what the lowest roll takes, dim is the roll window, the track is the HP that stays */
 .calc-hpbar { margin-top: var(--s2); }
 .calc-hpbar rect { transition: transform var(--move-tone); }
+@media (prefers-reduced-motion: reduce) { .calc-hpbar rect { transition: none; } }
 
 /* ---------- field: the format, weather and terrain as cells, the flags ---------- */
 .calc-field { display: grid; gap: var(--seam); }
@@ -83,10 +84,10 @@
 @media (hover: hover) { .calc-stat-key:hover { color: var(--lit); } }
 .calc-final { justify-self: end; }
 
-.calc-stepper { display: grid; grid-template-columns: var(--h-strip) minmax(0, 1fr) var(--h-strip); align-items: center; height: var(--h-strip); box-shadow: inset 0 -1px 0 var(--rule); }
-.calc-stepper button { display: grid; place-items: center; width: var(--h-strip); height: var(--h-strip); color: var(--dim); transition: scale var(--move-press), background-color var(--move-tone); }
+.calc-stepper { display: grid; grid-template-columns: var(--h-control) minmax(0, 1fr) var(--h-control); align-items: center; height: var(--h-control); box-shadow: inset 0 -1px 0 var(--rule); }
+.calc-stepper button { display: grid; place-items: center; width: var(--h-control); height: var(--h-control); color: var(--dim); transition: scale var(--move-press), background-color var(--move-tone); }
 @media (hover: hover) { .calc-stepper button:hover:not(:disabled) { background: var(--tint); color: var(--lit); } }
-.calc-stepper button:disabled { color: var(--mute); opacity: var(--opacity-disabled); }
+.calc-stepper button:disabled { color: var(--mute); }
 .calc-stepper output { text-align: center; font-size: var(--t15); line-height: var(--l15); font-weight: 600; color: var(--mute); }
 .calc-stepper output.on { color: var(--lit); font-weight: 700; }
 
@@ -117,7 +118,7 @@
 .calc-dex-empty .btn { margin-top: var(--s3); }
 .calc-dex-head { grid-template-columns: var(--w-col-sm) minmax(0, 1fr); }
 /* a figure cell: the Pokémon on a 20 floor band, 136 tall */
-.calc-fig { --floor: var(--s5); position: relative; display: block; min-height: calc(var(--s21) + var(--s13)); }
+.calc-fig { --floor: var(--s5); position: relative; display: block; min-height: var(--w-col-sm); }
 .calc-fig .mon { height: calc(100% - var(--floor) - var(--s3)); }
 .calc-dex-copy { display: grid; align-content: center; gap: var(--s1); padding: var(--s3) 0; }
 .calc-dex-copy h2 { margin: 0; }
@@ -137,7 +138,7 @@
 .calc-base-row > b { text-align: right; }
 .calc-base-row > span:last-child { text-align: right; }
 .calc-matchup { display: grid; grid-template-columns: var(--s13) minmax(0, 1fr); align-items: center; gap: var(--s3); min-height: var(--h-row); padding: var(--s2) 0; }
-.calc-matchup > b { }
+
 
 .calc-move-tools { display: grid; grid-template-columns: minmax(0, 1.618fr) repeat(3, minmax(0, 1fr)); gap: var(--seam); }
 .calc-move-tools .tb-search-row { margin: 0; }
@@ -148,6 +149,7 @@
 .calc-table td { padding: var(--s2); height: var(--h-row); vertical-align: middle; white-space: nowrap; content-visibility: auto; box-shadow: inset 0 -1px 0 var(--rule); }
 .calc-table :is(th, td):first-child { padding-left: 0; }
 /* under the tools that filter it the table keeps no opening rule of its own: the tools' lines are its opening (one line, board.css) */
+.calc-move-tools:has(+ .calc-table-wrap) { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 .calc-move-tools + .calc-table-wrap .calc-table th { box-shadow: inset 0 -1px 0 var(--rule); }
 .calc-table :is(th, td):last-child { padding-right: 0; }
 .calc-table td strong { display: block; font-weight: 600; }
@@ -170,7 +172,7 @@
   .calc-sides { grid-template-columns: 1fr; }
   .calc-sides[data-editing="0"] [data-calc-side="1"], .calc-sides[data-editing="1"] [data-calc-side="0"] { display: none; }
   /* the side the switch brings up lights as swapped content does (a display change restarts the animation) */
-  .calc-sides [data-calc-side] { animation: y-fade var(--move-light) backwards; }
+  .calc-sides [data-calc-side] { animation: y-fade var(--move-tone) backwards; }
   .calc-move-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .calc-move-tools .tb-search-row { grid-column: 1 / -1; }
 }

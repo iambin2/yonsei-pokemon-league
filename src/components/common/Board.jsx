@@ -146,7 +146,7 @@ export function LiveStrip({ name, onGo }) {
   return (
     <button type="button" className="pn live-strip" onClick={onGo}>
       <span className="live-strip-say t12"><i className="lamp sig" aria-hidden="true" />{t("{0} 진행 중", [name])}</span>
-      <span className="live-strip-go t12"><Icon n="arrow" size={16} />{t("대진표")}</span>
+      <span className="live-strip-go t12">{t("대진표")}</span>
     </button>
   );
 }
@@ -224,7 +224,7 @@ export function Choice({ name, options, value, onChange, multiple = false, ariaL
       {options.map((raw, i) => {
         const [key, label] = norm(raw);
         return (
-          <label className={"choice-opt " + (value === key ? "inv" : "pn")} key={i}>
+          <label className={"choice-opt press " + (value === key ? "inv" : "pn")} key={i}>
             <input type="radio" className="sr-only" name={name} checked={value === key} onChange={() => onChange(key)} />{label}
           </label>
         );
@@ -244,7 +244,7 @@ export function OptionRows({ name, options, value, onChange, disabled = false })
   const chosen = useDrawChosen(value);
   return (
     <div className="stack" role="radiogroup" ref={chosen}>
-      {options.map(op => <label key={op.value} className={"opt-row " + (value === op.value ? "inv" : "pn") + (disabled ? " off" : "")}>
+      {options.map(op => <label key={op.value} className={"opt-row press " + (value === op.value ? "inv" : "pn") + (disabled ? " off" : "")}>
         <input type="radio" className="sr-only" name={name} checked={value === op.value} disabled={disabled} onChange={() => onChange(op.value)} />
         <span className="opt-copy"><b className="t15">{op.title}</b>{op.line && <span className="t12 reg opt-line">{op.line}</span>}</span>
         {value === op.value && <Icon n="check" size={20} />}
@@ -342,11 +342,11 @@ export function SwitchRow({ label, hint, checked, onChange, disabled = false, cl
   );
 }
 
-export function SpecRow({ label, value, className = "" }) {
+export function SpecRow({ label, value, dim = false, className = "" }) {
   return (
     <div className={"pn spec-row" + (className ? " " + className : "")}>
       <span className="t12 dim">{label}</span>
-      <span className="t15">{value}</span>
+      <span className={"t15" + (dim ? " dim" : "")}>{value}</span>
     </div>
   );
 }

@@ -22,15 +22,46 @@ function remember(value) {
   return value;
 }
 
+let externalResponsesReady = false;
+let loadedExternalIds = new Set();
+
+async function mergeExternalResponses(site) {
+  if (!site || STORAGE_MODE !== "supabase" || !supa || !Array.isArray(site.announcements)) return site;
+  const { data, error } = await supa
+    .from("announcement_form_responses")
+    .select("id, announcement_id, created_at, answers")
+    .order("created_at", { ascending: true });
+  if (error) return site;
+  externalResponsesReady = true;
+  const byAnn = new Map();
+  const nextIds = new Set();
+  for (const row of data || []) {
+    nextIds.add(row.id);
+    const list = byAnn.get(row.announcement_id) || [];
+    list.push({ id: row.id, createdAt: row.created_at, answers: row.answers });
+    byAnn.set(row.announcement_id, list);
+  }
+  loadedExternalIds = nextIds;
+  const announcements = site.announcements.map(ann => {
+    if (!ann?.form || ann.form.eventId) return ann;
+    const ext = byAnn.get(ann.id) || [];
+    const seenIds = new Set(ext.map(r => r.id));
+    const legacy = Array.isArray(ann.form.responses) ? ann.form.responses.filter(r => r?.id && !seenIds.has(r.id)) : [];
+    const merged = [...ext, ...legacy].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+    return { ...ann, form: { ...ann.form, responses: merged } };
+  });
+  return { ...site, announcements };
+}
+
 export async function loadSiteData() {
   try {
     const first = await getData(SITE_DATA_KEY);
     if (STORAGE_MODE !== "supabase") return first;
-    if (first) return remember(first);
+    if (first) return remember(await mergeExternalResponses(first));
     // 폰의 불안한 네트워크에서는 한 번의 실패가 흔하다. 씨드를 보이기 전에 한 번 더 읽는다.
     await new Promise(resolve => setTimeout(resolve, 1000));
     const second = await getData(SITE_DATA_KEY);
-    return second && remember(second);
+    return second && remember(await mergeExternalResponses(second));
   } catch {
     return null;
   }
@@ -38,6 +69,22 @@ export async function loadSiteData() {
 
 export async function saveSiteData(value) {
   try {
+    if (STORAGE_MODE === "supabase" && supa && externalResponsesReady && Array.isArray(value?.announcements)) {
+      const keptIds = new Set();
+      const strippedAnnouncements = value.announcements.map(ann => {
+        if (!ann?.form || ann.form.eventId) return ann;
+        for (const r of ann.form.responses || []) if (r?.id) keptIds.add(r.id);
+        if (!ann.form.responses?.length) return ann;
+        return { ...ann, form: { ...ann.form, responses: [] } };
+      });
+      const removedIds = [...loadedExternalIds].filter(id => !keptIds.has(id));
+      if (removedIds.length) {
+        const { error } = await supa.from("announcement_form_responses").delete().in("id", removedIds);
+        if (error) console.warn("failed to delete announcement responses", error);
+        else removedIds.forEach(id => loadedExternalIds.delete(id));
+      }
+      return await setData(SITE_DATA_KEY, { ...value, announcements: strippedAnnouncements });
+    }
     return await setData(SITE_DATA_KEY, value);
   } catch (error) {
     console.error(error);
