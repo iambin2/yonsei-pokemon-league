@@ -25,7 +25,7 @@ const report = [];
 const headers = profile => ({ apikey: key, Authorization: `Bearer ${key}`, "Accept-Profile": profile });
 
 const KNOWN = {
-  public: ["site_data", "account_teams", "announcement_form_responses", "battle_secrets", "battles", "client_errors", "community_authors", "community_items",
+  public: ["site_data", "account_teams", "admin_audit_logs", "announcement_form_responses", "battle_secrets", "battles", "client_errors", "community_authors", "community_items",
     "community_reports", "cpu_battles", "form_private_answers", "player_accounts", "push_outbox", "push_subscriptions",
     "streak_runs", "tower_archive", "tower_cup_players", "tower_cup_runs", "tower_cups", "visitor_pins", "world_tournament_runs"],
   data: ["seasons", "competition_editions", "league_intakes", "players", "player_partners", "events", "event_checkins",

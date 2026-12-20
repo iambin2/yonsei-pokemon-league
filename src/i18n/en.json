@@ -1471,6 +1471,8 @@
   "제목을 입력해 주세요.": "Enter a title.",
   "제자": "Pupil",
   "제출 비밀번호를 숫자 4자리로 입력해 주세요.": "Enter a 4-digit submission PIN.",
+  "구글 계정으로 신청한 내역입니다. 구글 로그인 후 수정해 주세요.": "This registration was submitted with a Google account. Sign in with Google to edit it.",
+  "제출 비밀번호가 설정되지 않아 불러올 수 없습니다. 운영진에게 문의해 주세요.": "No submission PIN is set for this registration. Contact the operators for help.",
   "주인 {0}명": {
     "one": "{0} holder",
     "other": "{0} holders"
