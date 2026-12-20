@@ -10,14 +10,28 @@ self.addEventListener("push", event => {
     })());
     return;
   }
-  const { title, body, url } = event.data.json();
+  let payload;
+  try {
+    payload = event.data?.json();
+  } catch {
+    return;
+  }
+  const title = typeof payload?.title === "string" ? payload.title : "YPL 공지";
+  const body = typeof payload?.body === "string" ? payload.body : "";
+  const url = typeof payload?.url === "string" ? payload.url : "";
   event.waitUntil(self.registration.showNotification(title, { body, icon: "icon-192.png", tag: url || undefined, data: { url } }));
 });
 
 // 누르면 이미 열린 사이트 창이 있으면 그 창을 그 주소로 옮기고, 없을 때만 새 창을 연다(창이 알림마다 쌓이지 않게, 2026-11-22).
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || ".", self.registration.scope).href;
+  let target = self.registration.scope;
+  try {
+    const resolved = new URL(String(event.notification.data?.url || "."), self.registration.scope);
+    if (resolved.origin === self.location.origin) target = resolved.href;
+  } catch {
+    target = self.registration.scope;
+  }
   event.waitUntil((async () => {
     const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const mine = open.find(client => client.url.startsWith(self.registration.scope));

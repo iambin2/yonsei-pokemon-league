@@ -1124,6 +1124,8 @@ const submissionDenied = code => ({
   pin_required: t("제출 비밀번호를 숫자 4자리로 입력해 주세요."),
   wrong_pin: t("제출 비밀번호가 일치하지 않습니다. 잊었다면 운영진에게 초기화를 요청해 주세요."),
   locked: t("비밀번호를 여러 번 틀려 15분 동안 잠겼습니다. 운영진이 바로 풀어 줄 수 있습니다."),
+  account_required: t("구글 계정으로 신청한 내역입니다. 구글 로그인 후 수정해 주세요."),
+  no_pin: t("제출 비밀번호가 설정되지 않아 불러올 수 없습니다. 운영진에게 문의해 주세요."),
 })[code];
 
 export async function submitEventTeamSnapshot({

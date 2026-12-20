@@ -1,0 +1,5 @@
+Contact: https://github.com/iambin2/yonsei-pokemon-league/security/advisories/new
+Contact: https://discord.com/invite/pokeyonsei
+Expires: 2027-12-20T00:00:00.000Z
+Preferred-Languages: ko, en
+Canonical: https://league.pokeyonsei.com/.well-known/security.txt
