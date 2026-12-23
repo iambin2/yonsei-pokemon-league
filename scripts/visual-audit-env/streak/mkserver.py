@@ -15,4 +15,4 @@ for (const f of (process.env.EXTRA || "battle_rooms,battle_rematch,cpu_battles,t
 s = s.replace('const USER = "11111111', extra + '\nconst USER = "11111111', 1)
 s = s.replace('if (url.pathname.startsWith("/auth/v1/token"))',
               'if (url.pathname === "/harness/sql") { try { return send(res, 200, (await pg.query(body)).rows); } catch (e) { return send(res, 400, { message: e.message }); } }\n    if (url.pathname.startsWith("/auth/v1/token"))')
-open(os.path.join(here, "server.mjs"), "w", encoding="utf8").write(s)
+open(os.path.join(here, "..", "standin", "server.mjs"), "w", encoding="utf8").write(s)
