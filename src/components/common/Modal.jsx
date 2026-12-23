@@ -66,8 +66,10 @@ function holdPage(on) {
 /* 대화상자 — 폰은 아래에서 올라오는 시트(끌어내려 닫기, 손을 뗀 속도를 이어받는 스프링),
    데스크톱은 가운데 창(M5). Esc 와 바깥 누름으로 닫히고, 열려 있는 동안 뒤 페이지는 스크롤되지 않는다.
    title 이 없으면 머리 없이 children 만 그린다(label 이 이름이 된다).
+   record 는 한 사람, 한 포켓몬, 한 칭호를 읽는 시트다: 그 이름이 32로 서고 hint 가 곁에 선다. 쓰는 시트의 제목은 20이다.
+   action 은 × 곁에 서는 글자 키 하나(링크 공유)다.
    fly: { from: 누른 요소, selector: 시트 안의 제목 } 이면 시트 제목이 한 박자 뒤에 켜진다. */
-export default function Modal({ title, hint, children, onClose, className = "", label, fly }) {
+export default function Modal({ title, hint, children, onClose, className = "", label, fly, record = false, action = null }) {
   const titleId = useId();
   const overlayRef = useRef(null);
   const sheetRef = useRef(null);
@@ -237,8 +239,11 @@ export default function Modal({ title, hint, children, onClose, className = "", 
         <div className="modal" ref={bodyRef}>
           {/* every sheet and dialog closes the same way: the X at its top right, titled or not */}
           <button type="button" className="modal-x" onClick={() => closeRef.current?.()} aria-label={t("닫기")}><Icon n="x" size={20} /></button>
-          {title !== undefined && <h3 id={titleId}>{title}</h3>}
-          {hint && <p className="hint">{hint}</p>}
+          {title !== undefined && <header className={"modal-head" + (record ? " record" : "")}>
+            <h3 id={titleId}>{title}</h3>
+            {hint && <p className="hint">{hint}</p>}
+            {action}
+          </header>}
           {children}
         </div>
       </section>

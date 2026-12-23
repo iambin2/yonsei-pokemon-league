@@ -1,16 +1,15 @@
 /* =============================================================================
    The almanac: notices (NewsPage.jsx).
-   List: the title at 32, 공지 작성 on its baseline for the operators, the search 20 under, the entries under a 2px rule, the pager.
+   List: the page name, 공지 작성 on its baseline for the operators, the next event (its name and its days left on one lit rule, its facts
+   and keys under it, the later events as rows), the search, the entries under its 2px rule, the pager.
    A notice: the back link 20 under the bar, its date line, the title at 32, the counters and the spec, the body, the docked action.
    ========================================================================== */
 
 .nw-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s5); }
 .nw-tools { display: flex; align-items: baseline; gap: var(--s5); }
-/* a page title stands 20 over what follows it (Space: a page title to what follows it), and the search heads the list; 다가오는 대회 is a group, 32 */
+/* a page title stands 20 over what follows it (Space: a page title to what follows it), and the search heads the list: under the opening it is a section of its own */
 .nw-search { margin-top: var(--s5); }
 .nw-hero + .nw-search { margin-top: var(--s13); }
-.nw-upcoming { margin-top: var(--s8); }
-.nw-upcoming + .nw-list { margin-top: var(--s13); }
 .nw-list { margin-top: var(--s5); }
 .nw-list .row { height: var(--h-row2); }
 /* 고정 stands first in a notice's grey line, as on the lead and the notice itself: 고정, 10.28 수 */
@@ -22,7 +21,6 @@
 .nw-hero { margin-top: var(--s8); }
 .nw-hero .big-name { margin-top: var(--s1); overflow-wrap: anywhere; }
 .nw-hero-rest { margin-top: var(--s2); }
-.nw-hero-rest + .t12 { margin-top: var(--s1); }
 .nw-hero.wait { height: calc(var(--s21) * 4); }
 .nw-won, .nw-result { display: grid; gap: var(--s5); margin-top: var(--s5); }
 .nw-winner { display: grid; grid-template-columns: minmax(0, 1fr) var(--w-col-sm); column-gap: var(--s3); align-items: end; padding-bottom: calc(var(--foot-lit) + var(--line)); text-align: left; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
@@ -37,8 +35,19 @@
   .nw-won.two .stand { order: -1; width: calc(var(--s21) + var(--s5)); }
   .nw-won.two .nw-winner { padding-bottom: calc(var(--s3) + var(--line)); }
 }
-.nw-hero-days { margin-top: var(--s5); }
-.nw-hero-keys { display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--seam); margin-top: var(--s5); }
+/* the next event: its name and the days left end on the same lit rule; under it the facts and the way in; then the events after it */
+.nw-next { display: grid; gap: var(--s5); padding-bottom: calc(var(--s5) + var(--line)); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+.nw-next > .big-name { margin: 0; word-break: keep-all; }
+.nw-next > .nw-count { padding: 0; }
+.nw-next-under { display: grid; gap: var(--s5); padding-block: var(--s5); }
+.nw-facts { display: grid; gap: var(--s2); margin: 0; }
+.nw-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+.nw-facts dd { margin: 0; font-weight: 700; text-align: right; }
+.nw-hero-keys { display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--s3); }
+.nw-hero-keys > .btn { min-width: 0; padding-inline: 0; }
+.nw-later { box-shadow: inset 0 1px 0 var(--rule); }
+.nw-later > .row { height: var(--h-row2); }
+.nw-later-n { font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 400; letter-spacing: var(--ls-fig); }
 /* a played event's notice opens with its winners and the six each won with */
 .nw-result { order: 1; gap: var(--s8); margin-top: var(--s8); }
 .nw-result-one { display: grid; text-align: left; }
@@ -47,14 +56,19 @@
 @media (min-width: 860px) {
   .nw-hero { margin-top: var(--s13); }
   .nw-won { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; column-gap: var(--s8); }
-  .nw-hero.next { display: grid; grid-template-columns: minmax(0, 709fr) minmax(0, 439fr); column-gap: var(--s13); align-items: end; }
-  /* each key as wide as its word (Composing a screen 27), the main one 220, a block under what they act on */
-  .nw-hero-keys { grid-column: 1 / -1; display: flex; gap: var(--s3); margin-top: var(--s8); }
-  .nw-hero-keys > .btn { flex: none; width: auto; }
+  .nw-hero + .nw-search { margin-top: var(--s21); }
+  .nw-next { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s13); align-items: end; }
+  .nw-next > .big-name { max-width: 709px; }
+  .nw-next .nw-count-fig > .t20 { font-size: var(--t32); line-height: var(--l32); }
+  .nw-next-under { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s8); align-items: center; }
+  .nw-facts { display: flex; flex-wrap: wrap; gap: var(--s5) var(--s13); }
+  .nw-facts > div { display: grid; gap: var(--s1); }
+  .nw-facts dd { text-align: left; }
+  /* each key as wide as its word (Composing a screen 27), the main one 220 at the page's right edge */
+  .nw-hero-keys { display: flex; flex-direction: row-reverse; }
+  .nw-hero-keys > .btn { flex: none; width: auto; padding-inline: var(--s5); }
   .nw-hero-keys > .btn--main { min-width: var(--w-dd); }
 }
-/* 다가오는 대회's days left read as a figure at the entry's end */
-.nw-upcoming .row-value > .num { font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 400; letter-spacing: var(--ls-fig); }
 .nw-pager { margin-top: var(--s5); }
 .nw-recent { margin-top: var(--s8); }
 .nw-recent > .nw-list { margin-top: 0; }
@@ -75,7 +89,10 @@
 .nw-count-label { display: flex; align-items: center; gap: var(--s2); }
 .nw-count-fig { display: flex; align-items: flex-end; gap: var(--s2); }
 .nw-count-fig > .t20 { flex: none; }
-@media (max-width: 859px) { .nw-count .fig { font-size: calc(var(--s21) / .72); line-height: var(--s21); } }
+@media (max-width: 859px) {
+  .nw-count .fig { font-size: calc(var(--s21) / .72); line-height: var(--s21); }
+  .nw-next .nw-count:not(:has(.lamp)) .fig { font-size: calc((var(--s21) + var(--s8) + var(--s1)) / .72); line-height: calc(var(--s21) + var(--s8) + var(--s1)); }
+}
 @media (min-width: 860px) { .nw-count + .nw-count { padding-left: var(--s8); box-shadow: inset 1px 0 0 var(--rule); } }
 .nw-spec { margin-top: var(--s5); }
 .nw-spec.joined { margin-top: 0; padding-top: var(--seam); box-shadow: inset 0 1px 0 var(--rule); }

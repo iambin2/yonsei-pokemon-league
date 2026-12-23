@@ -65,11 +65,11 @@ function eventFacts(a){
 
 /* 공지의 큰 숫자(연감의 가는 숫자): 작은 이름 아래 대회까지의 날, 신청한 사람. 읽는 중이면(null) 숫자 자리는 흐린 줄표다.
    오늘 진행 중이면 이름 앞에 앰버 램프가 켜지고 숫자는 시작 시각이다. */
-function Count({ label, value, unit, live=false }){
+function Count({ label, value, unit, live=false, h=136 }){
   const lit=value!=null&&value!=="";
   return <div className="nw-count" aria-label={lit?t("{0} {1}{2}||a count read aloud: label, number, unit",[label,value,unit]):label}>
     <span className="t12 dim nw-count-label">{live&&<i className="lamp sig" aria-hidden="true"/>}{label}</span>
-    <span className="nw-count-fig"><Fig value={lit?String(value):""} h={136} label={lit?t("{0}{1}||a number and its unit",[value,unit]):""}/><span className="t20">{unit}</span></span>
+    <span className="nw-count-fig"><Fig value={lit?String(value):""} h={h} label={lit?t("{0}{1}||a number and its unit",[value,unit]):""}/><span className="t20">{unit}</span></span>
   </div>;
 }
 const LEAGUE_WON={master:()=>t("마스터 리그 우승"),rookie:()=>t("루키 리그 우승")};
@@ -88,22 +88,32 @@ function LastEvent({ won, go }){
     </button>)}</div>
   </section>;
 }
-/* the next event as the page's opening: its name, its day and closing, the days left as the page's figure, and the way in */
-function NextEvent({ a, facts, onOpen, onCalendar }){
-  const [name,rest]=eventTitle(a.form?.eventDraft?.name||a.title), {next}=facts, today=next.dday===0;
-  const closes=a.form?.closesAt, open=a.form?.enabled&&!applicationsClosed(a.form);
-  const lines=[...facts.rows.filter(row=>row[2]==="held").map(([,v])=>v),rest,BATTLE[a.form?.eventDraft?.battleFormat]?.()].filter(Boolean);
-  return <section className="nw-hero next" aria-labelledby="nw-hero-h">
-    <div>
-      <p className="t12 dim">{next.k?t("다음 대회, {0}",[next.k]):t("다음 대회")}</p>
+/* the next event as the page's opening (draft A, 2026-12-24): its name and the days left stand on one lit rule; under it when, until when
+   and how, with the way in at the end; the events after it follow as entries of the same block */
+function NextEvent({ upcoming, onOpen, onCalendar }){
+  const {a,facts}=upcoming[0], d=a.form?.eventDraft, [name,rest]=eventTitle(d?.name||a.title), {next}=facts, today=next.dday===0;
+  const open=a.form?.enabled&&!applicationsClosed(a.form);
+  // a champions event says its battle in its own name
+  const kind=[rest,d?.eventType==="champions"?"":BATTLE[d?.battleFormat]?.()].filter(Boolean).join(sep());
+  const cells=[...facts.rows.filter(row=>row[2]).map(([k,v,row])=>[k,row==="closes"&&!open?t("마감"):v]),...(kind?[[t("형식"),kind]]:[])];
+  return <section className="nw-hero" aria-labelledby="nw-hero-h">
+    <div className="nw-next">
       <h2 className="big-name" id="nw-hero-h">{name}</h2>
-      <p className="read nw-hero-rest">{lines.join(sep())}</p>
-      {closes&&<p className="t12 dim reg">{open?t("신청은 {0}까지",[facts.closes]):t("신청 마감")}</p>}
+      {today
+        ? <Count label={t("오늘 진행 중")} live value={dotDate(next.raw)?.clock||""} unit={t("시작")}/>
+        : <Count label={t("{0}까지||a countdown's name: days until the event",[next.k||t("대회")])} value={next.dday} unit={t("일||unit after a count of days",[next.dday])} h={220}/>}
     </div>
-    <div className="nw-hero-days">{today
-      ? <Count label={t("오늘 진행 중")} live value={dotDate(next.raw)?.clock||""} unit={t("시작")}/>
-      : <Count label={t("{0}까지||a countdown's name: days until the event",[next.k||t("대회")])} value={next.dday} unit={t("일||unit after a count of days",[next.dday])}/>}</div>
-    <div className="nw-hero-keys"><Button variant="main" onClick={onOpen}>{open?formButton(a.form):t("공지 보기")}</Button><Button variant="second" onClick={onCalendar}>{t("캘린더에 추가")}</Button></div>
+    <div className="nw-next-under">
+      <dl className="nw-facts">{cells.map(([k,v])=><div key={k}><dt className="t12 dim">{k}</dt><dd className="t15">{v}</dd></div>)}</dl>
+      <div className="nw-hero-keys"><Button variant="main" onClick={()=>onOpen(a)}>{open?formButton(a.form):t("공지 보기")}</Button><Button variant="second" onClick={onCalendar}>{t("캘린더에 추가")}</Button></div>
+    </div>
+    {upcoming.length>1&&<div className="stack nw-later">{upcoming.slice(1).map(({a:x,facts})=>{
+      // the days and the closing, short enough that a phone's line holds both: 신청 마감 once it has passed, nothing while it is the start itself
+      const closes=x.form?.closesAt, closed=closes&&applicationsClosed(x.form), n=facts.next.dday;
+      const line=[...facts.days, closes?(closed?t("신청 마감"):facts.atStart?"":t("신청은 {0}까지",[facts.closes])):""].filter(Boolean).join(sep());
+      return <Row key={x.id} title={x.form?.eventDraft?.name||x.title} line={line} onClick={()=>onOpen(x)}
+        value={n===0?<b className="t15">{t("오늘")}</b>:<><span className="nw-later-n">{n}</span> <span className="t12 dim">{t("일||unit after a count of days",[n])}</span></>} label={`${x.form?.eventDraft?.name||x.title}, ${line}, ${n===0?t("오늘"):t("{0}일 남음",[n])}`}/>;
+    })}</div>}
   </section>;
 }
 /* 공지: 목록에서 제목을 누르면 본문 화면으로 넘어간다. 신청은 공지 위에 서는 한 장이고, 파티 제출은 팀 빌더로 간다.
@@ -302,8 +312,8 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     </section>);
   }
 
-  /* 다가오는 대회 (2026-11-22, the owner's draft A): every notice whose event day is still ahead, the nearest first, with its day, its
-     closing and the days left; 캘린더에 추가 takes them all as one .ics. Read from the notices alone, so it needs nothing new stored */
+  /* every notice whose event day is still ahead, the nearest first (NextEvent); 캘린더에 추가 takes them all as one .ics. Read from the
+     notices alone, so it needs nothing new stored */
   const upcoming=data.announcements.map(x=>({a:x,facts:eventFacts(x)})).filter(x=>x.facts?.next).sort((p,q)=>p.facts.next.dday-q.facts.next.dday);
   const allToCalendar=()=>{
     const ics=calendarFileOf(upcoming.map(({a:x})=>({id:x.id,title:x.form?.eventDraft?.name||x.title,days:noticeDays(x).filter(d=>d.day),url:`${window.location.origin}/?view=news&notice=${encodeURIComponent(x.id)}`})));
@@ -319,20 +329,10 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
         {admin&&<Button variant="link" onClick={()=>setModal({type:"ann"})}>공지 작성</Button>} {/* // i18n-keep: 관리자만 봄 */}
       </span>
     </header>
-    {upcoming.length>0?<NextEvent a={upcoming[0].a} facts={upcoming[0].facts} onOpen={()=>openArticle(upcoming[0].a.id)} onCalendar={allToCalendar}/>
+    {upcoming.length>0?<NextEvent upcoming={upcoming} onOpen={x=>openArticle(x.id)} onCalendar={allToCalendar}/>
       :last.length>0?<LastEvent won={last} go={go}/>:!winners&&<div className="nw-hero wait" aria-hidden="true"/>}
     {/* the search heads the list, and what is over it stays while it is typed in, so typing never moves it (2026-11-23 audit, Q-08) */}
     <div className="nw-search"><ListSearch q={q} setQ={setQ} placeholder={t("공지 제목과 내용 검색")} count={list.length}/></div>
-    {upcoming.length>1&&!kw&&<section className="nw-upcoming" aria-labelledby="nw-upcoming-h">
-      <SectionHead id="nw-upcoming-h" title={t("다가오는 대회")}/>
-      <div className="stack opens">{upcoming.slice(1).map(({a:x,facts})=>{
-        // the days and the closing, short enough that a phone's line holds both: 신청 마감 once it has passed, nothing while it is the start itself
-        const closes=x.form?.closesAt, closed=closes&&applicationsClosed(x.form);
-        const line=[...facts.days, closes?(closed?t("신청 마감"):facts.atStart?"":t("신청은 {0}까지",[facts.closes])):""].filter(Boolean).join(sep());
-        return <Row key={x.id} title={x.form?.eventDraft?.name||x.title} line={line} onClick={()=>openArticle(x.id)}
-          value={<span className="num t15">{facts.next.dday===0?t("오늘"):`D-${facts.next.dday}`}</span>} label={`${x.form?.eventDraft?.name||x.title}, ${line}, ${facts.next.dday===0?t("오늘"):t("{0}일 남음",[facts.next.dday])}`}/>;
-      })}</div>
-    </section>}
     {list.length===0?(kw
       ? <>
         <Empty className="search-none" title={t("맞는 공지가 없습니다.")}/>

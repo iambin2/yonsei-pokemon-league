@@ -109,11 +109,6 @@ function BoardCompose({ onClose, onSubmit, initial=null }){
     finally{ setSubmitting(false); } };
   return (<Modal title={t("새 글 작성")} onClose={onClose}>
     <div className="swap" key="compose">
-      <AsAccount as={as}/>
-      {!as.on&&<div className="bk-grow2">
-        <Field label={t("닉네임")} error={tried&&!nick.trim()&&t("닉네임을 입력해 주세요.")}><input value={nick} onChange={e=>setNick(e.target.value)} placeholder={t("예: 지나가던트레이너")} maxLength={20}/></Field>
-        <Field label={t("수정, 삭제 비밀번호 (선택, 숫자 4자리)")} error={tried&&(pinShort?t("비밀번호는 숫자 4자리로 입력해 주세요."):secretNoPin&&t("관리자 전용 글은 비밀번호가 있어야 다시 볼 수 있습니다."))}><input value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} inputMode="numeric"/></Field>
-      </div>}
       <Field label={t("제목")} error={tried&&!title.trim()&&t("제목을 입력해 주세요.")}><input value={title} onChange={e=>setTitle(e.target.value)} maxLength={60}/></Field>
       <Field label={t("내용")}><textarea value={body} onChange={e=>setBody(e.target.value)} rows={6} maxLength={BODY_MAX}/></Field>
       <div className="field"><label htmlFor="bd-link">{t("이미지 또는 유튜브 링크 (선택)")}</label><input id="bd-link" value={link} onChange={e=>setLink(e.target.value)} placeholder="https://"/>
@@ -124,6 +119,11 @@ function BoardCompose({ onClose, onSubmit, initial=null }){
         setPhoto("busy"); try{ setLink(await uploadBoardImage(file)); setPhoto(""); }catch(error){ setPhoto(error.message); } }}/>
         <Button variant="second" icon="plus" disabled={photo==="busy"} onClick={()=>fileRef.current?.click()}>{photo==="busy"?t("올리는 중"):t("사진 올리기")}</Button>
         {photo&&photo!=="busy"&&<FormError>{photo}</FormError>}</div>}
+      <AsAccount as={as}/>
+      {!as.on&&<div className="bk-grow2 who">
+        <Field label={t("닉네임")} error={tried&&!nick.trim()&&t("닉네임을 입력해 주세요.")}><input value={nick} onChange={e=>setNick(e.target.value)} placeholder={t("예: 지나가던트레이너")} maxLength={20}/></Field>
+        <Field label={t("비밀번호 (선택)")} error={tried&&(pinShort?t("비밀번호는 숫자 4자리로 입력해 주세요."):secretNoPin&&t("관리자 전용 글은 비밀번호가 있어야 다시 볼 수 있습니다."))}><input value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} inputMode="numeric" placeholder={t("숫자 4자리")}/></Field>
+      </div>}
       <label className="bk-check"><input type="checkbox" checked={secret} onChange={e=>setSecret(e.target.checked)}/><span><Icon n="lock" size={16}/> {t("관리자에게만 보이기")} <i>({t("건의, 비공개")})</i></span></label>
       {secret&&<div className="bk-hint">{as.on?t("이 글은 관리자와 내 계정만 볼 수 있습니다."):t("이 글은 관리자와 이 브라우저만 볼 수 있습니다.")}</div>}
       <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" icon="check" loading={submitting} disabled={submitting} onClick={submit}>{t("등록")}</Button></div>
@@ -445,13 +445,13 @@ export function ShowcaseCompose({ team, kind:initialKind="party", format:initial
             <img src={spriteUrl(m.pokemonName)} alt="" onError={onSpriteError()}/><span>{nameAt(i)}</span>
           </button>))}</div></div>}
       {kind==="party"&&<div className="field"><PartySprites members={members} big/></div>}
-      <AsAccount as={as}/>
-      {!as.on&&<div className="bk-grow2">
-        <Field label={t("닉네임")} error={tried&&!nick.trim()&&t("닉네임을 입력해 주세요.")}><input value={nick} onChange={e=>setNick(e.target.value)} placeholder={t("예: 지나가던트레이너")} maxLength={20}/></Field>
-        <Field label={t("수정, 삭제 비밀번호 (선택, 숫자 4자리)")} error={tried&&pinShort&&t("비밀번호는 숫자 4자리로 입력해 주세요.")}><input value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} inputMode="numeric"/></Field>
-      </div>}
       <Field label={t("제목")}><input value={title} onChange={e=>setTitle(e.target.value)} placeholder={autoTitle} maxLength={60}/></Field>
       <Field label={t("소개")}><textarea value={body} onChange={e=>setBody(e.target.value)} rows={6} maxLength={BODY_MAX}/></Field>
+      <AsAccount as={as}/>
+      {!as.on&&<div className="bk-grow2 who">
+        <Field label={t("닉네임")} error={tried&&!nick.trim()&&t("닉네임을 입력해 주세요.")}><input value={nick} onChange={e=>setNick(e.target.value)} placeholder={t("예: 지나가던트레이너")} maxLength={20}/></Field>
+        <Field label={t("비밀번호 (선택)")} error={tried&&pinShort&&t("비밀번호는 숫자 4자리로 입력해 주세요.")}><input value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} inputMode="numeric" placeholder={t("숫자 4자리")}/></Field>
+      </div>}
       {failed&&<FormError>{failed}</FormError>}
       <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" icon="check" disabled={busy||!display} onClick={submit} loading={busy}>{t("올리기")}</Button></div>
     </div>

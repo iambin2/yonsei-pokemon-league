@@ -15,7 +15,7 @@ scale:
   line: { hair: 1, rule: 2 }
   height: { strip: 32, control: 44, row: 52, row2: 64, counter: 84 }
   breakpoints: [640, 860, 1100]
-  content: { full: 1200, columns: [709, 439], sheet: 576 }
+  content: { full: 1200, columns: [709, 439], sheet: 576, sheet_match: 709 }
   motion: { press: 100, tone: 160, leave: 260, light: 420 }
   stagger: { row: 38, display: 62 }
 ---
@@ -132,7 +132,7 @@ Outside the law on purpose: the 44 a finger needs; the 1 and 2px lines (the hair
 |---|---|---|---|
 | 0 Figure | what the page announces: the countdown, a clock, a score, a counter, a rank on a podium, a generation, 404 | a thin figure (Fig: 120 or 240 hero, 84, 40, 32) | none: an image role with its value as text |
 | 1 Page | the page's name (기록, 공지, 대진표, 배틀); a thing's own title when it opens in the page's place (a notice, a post, a bracket) | the name `.page-title`, 52 on a phone and 84 on desktop, 700, lit; a thing's own title 32/40, 700 | `h1`, one a page |
-| 2 Section | a section's or a sheet's title; the one name an entry exists for (a lead notice, the current champion, a placing's winner) | 20/28, 700, lit | `h2` for a section, `h3` for a sheet, none for a name in an entry |
+| 2 Section | a section's title, or a sheet's that is filled in (one that is read says its name at 32: Sheets); the one name an entry exists for (a lead notice, the current champion, a placing's winner) | 20/28, 700, lit | `h2` for a section, `h3` for a sheet, none for a name in an entry |
 | 3 Row | a row's title, a name in a list, a button's word, a field's value, a tab | 15/20, 700 (titles, buttons) or 600 (fields, tabs) | `h4` only for an entry's own title |
 | 4 Reading | a notice's, a post's or a policy's body; an explanation in the interface | 17/30 (18/32 on desktop); an explanation 15/24, 400 | `p`, drawn by `Prose.jsx` |
 | 5 Label | a label, a grey line, a unit, a hint | 12/16 (13/20 on desktop), 600 a label, 400 a grey line, dim | never a heading: a label over a control is its label |
@@ -160,8 +160,8 @@ See [docs/design/COMPOSING.md](docs/design/COMPOSING.md#made-by-people) (anti-AI
 | 4 | a label and its value; a title and its grey line |
 | 8 | a field label to its field; inside a control |
 | 12 | a section title to its content; an entry's ink to its hairline above and below; a counter's label to its figure |
-| 20 | the phone's gutter; between blocks in one section; a field to the next; a page title to what follows it (its tabs, its search, its first entry) |
-| 32 | between groups; a page title under the bar; the desktop gutter |
+| 20 | the phone's gutter, a sheet's side on a phone; between blocks in one section; a field to the next; a page title to what follows it (its tabs, its search, its first entry) |
+| 32 | between groups; a page title under the bar; the desktop gutter; a sheet's side on a desktop; a record sheet's name to its body |
 | 52 | between sections; the desktop column gap |
 | 84 | between chapters on desktop |
 
@@ -231,6 +231,7 @@ Contrast, computed from the tokens (AA text is 4.5, the mark 3); `--panel` and `
 - **Whole numbers only.** A figure never carries a decimal; the calculator shows 68 ~ 81 as figures and 68.4% ~ 81.0% in type under it.
 - **Its unit is type,** 20 or 15 (32 beside a hero), on the figure's baseline: 5 일, 6 대.
 - **Never under 32.** Below that it is type.
+- **One hero a screen, one a sheet.** The lead's figure is 220 on a page and 136 on a sheet (84 on a phone); what else is counted is a row beside it. From 84 up a figure hangs from its column by its ink, pulled .05em into the air a digit keeps at its side, so it starts where the words over it start (2026-12-24).
 - A count of the site's own things is not shown at all (Made by people). Everything read in a line (a date, a rank in a table, points in a list) is Albert Sans with tabular digits at its tier's size.
 
 ## Marks

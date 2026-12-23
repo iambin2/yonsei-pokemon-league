@@ -38,8 +38,8 @@ export function collectKeys(files) {
   return keys;
 }
 
-// comments become spaces, so lines keep their numbers and nothing inside a comment is read
-const blank = src => src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " ")).replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+// comments become spaces, so lines keep their numbers and nothing inside a comment is read (accept="image/*" opens none)
+const blank = src => src.replace(/(?<!\w)\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " ")).replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
 const HANGUL = /[가-힣]/;
 
 export function findUnwrapped(files) {

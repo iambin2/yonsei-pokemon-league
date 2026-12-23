@@ -130,7 +130,7 @@ function PartySheet({ open, onClose, onTrainer }) {
   const sheet = rosterSheet(roster, display, set);
   return (
     // a party is six and takes the content's width; a sample is one case, which keeps the sheet's own 576 instead of leaving the right empty
-    <Modal title={set ? t("{0}의 샘플", [roster.owner]) : t("{0}의 파티", [roster.owner])} hint={[rosterTitle(roster), formatDate(roster.date)].filter(Boolean).join(sep())} className={"rc-sheet" + (set ? "" : " wide")} onClose={onClose}>
+    <Modal title={set ? t("{0}의 샘플", [roster.owner]) : t("{0}의 파티", [roster.owner])} hint={[rosterTitle(roster), formatDate(roster.date)].filter(Boolean).join(sep())} record className={"rc-sheet" + (set ? "" : " wide")} onClose={onClose}>
       {!detailed && <>
         <div className="rc-six">{rosterParty(roster).map((m, i) => <span className="pn stand rc-cell" key={i}><Mon src={m.img} /><span className="floor rc-band t12">{m.name}</span></span>)}</div>
         <p className="t12 dim reg rc-lead-note">{t("이 파티는 포켓몬 구성만 기록되어 있습니다.")}</p>
@@ -254,10 +254,9 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
         const topPrev = prevSheets[prevSheets.length - 1] || null;
         const backLabel = topPrev ? (topPrev.kind === "pokemon" ? topPrev.name : (profileOf(snapshot, topPrev.key)?.name || topPrev.key)) : "";
         return profile ? (
-          <Modal title={profile.name} hint={trainerHint(profile)} className="rc-sheet wide" onClose={closeTrainer}>
+          <Modal title={profile.name} hint={trainerHint(profile, false)} record action={<ShareHere title={profile.name} />} className="rc-sheet wide" onClose={closeTrainer}>
             {backLabel && <BackLink to={backLabel} onClick={closeTrainer} />}
             <TrainerProfile key={profile.key || profile.name} snapshot={snapshot} profile={profile} onParty={setParty} onPokemon={openPokemon} go={go} finding={finding} />
-            <ShareHere title={profile.name} className="rc-more" />
             {admin && <TrainerAdmin snapshot={snapshot} profile={profile} data={data} save={save}
               onDone={(name) => { setReloadKey(v => v + 1); if (name) openTrainer(name); }} />}
           </Modal>
@@ -274,9 +273,9 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
   );
 }
 
-/* 트레이너 시트의 머리 아래 한 줄: 참가 횟수와 가진 챔피언 세대 */
-function trainerHint(profile) {
-  return [trainerLeague(profile) === "master" ? t("마스터") : t("루키"), t("참가 {0}회", [profile.history.length]), ...profile.champions.map((c) => championOfLabel(c.gen))].join(sep());
+/* 트레이너의 한 줄: 리그, 참가 횟수, 가진 챔피언 세대. 참가 횟수를 제 줄로 세우는 시트(games: false)에서는 뺀다 */
+function trainerHint(profile, games = true) {
+  return [trainerLeague(profile) === "master" ? t("마스터") : t("루키"), ...(games ? [t("참가 {0}회", [profile.history.length])] : []), ...profile.champions.map((c) => championOfLabel(c.gen))].join(sep());
 }
 
 /* 주소의 한 칸을 쓰거나 지운다. 지금 기록 항목을 바꿀 뿐 새 항목을 쌓지 않는다. */
@@ -473,6 +472,12 @@ function favoritesOf(rosters) {
   return [...count].map(([name, c]) => ({ name, ...c })).sort((a, b) => b.entries - a.entries || a.first - b.first);
 }
 
+/* a record sheet's opening: its one figure under its name, and its facts as rows, the name of each dim and its value bold */
+const SheetFig = ({ label, value, unit }) => <div className="rc-fig" role="group" aria-label={`${label} ${value}${unit}`}>
+  <span className="t12 dim">{label}</span><span className="rc-fig-n"><Fig value={String(value)} h={136} label={`${value}${unit}`} /><span className="t20">{unit}</span></span>
+</div>;
+const Facts = ({ rows }) => <dl className="rc-facts">{rows.map(([label, value]) => <div key={label}><dt className="t15 dim">{label}</dt><dd className="t15">{value}</dd></div>)}</dl>;
+
 function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = false }) {
   const [season, setSeason] = useState("");
   const [histPage, setHistPage] = useState(1);
@@ -510,20 +515,18 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
 
   return (
     <div className="rc-profile">
-      {/* the party sheet's order: the facts first, then what the trainer did, top to bottom, one column that only scrolls down */}
-      <div className="stack rc-counts">
-        <Counter label={t("우승||Wins")} value={championships} unit={t("회")} h={52} />
-        <Counter label={t("준우승||Runner-up count")} value={runnerUps} unit={t("회")} h={52} />
+      {/* the wins as the sheet's one figure and the rest as rows beside it, closed by one lit rule (2026-12-24) */}
+      <div className="rc-stat">
+        <SheetFig label={t("우승||Wins")} value={championships} unit={t("회")} />
+        <Facts rows={[[t("준우승||Runner-up count"), t("{0}회", [runnerUps])], [t("4강"), t("{0}회", [top4])], [t("참가||Entries"), t("{0}회", [history.length])]]} />
       </div>
-      <div className="stack"><Row title={t("4강")} value={<span className="t15 tnum">{t("{0}회", [top4])}</span>} /></div>
       {/* found from 내 기록 찾기: right under what the record holds, the key that makes it the visitor's own */}
       {finding && <TrainerLink profile={profile} lead />}
       <MyRecord snapshot={snapshot} profile={profile} />
-      {snapshot.seasons.length > 0 && <div className="rc-seasons"><Dropdown ariaLabel={t("시즌")} value={season} onChange={(value) => { setSeason(value); setHistPage(1); }}
-        options={[{ value: "", label: t("전체 기록") }, ...snapshot.seasons.map((name) => ({ value: name, label: displaySeasonLabel(name) }))]} /></div>}
-      {/* the trainer's titles as the titles page draws them (DESIGN.md "Titles and hall of fame"): their own faces first, a reign by
-          its place, then the type and region boards with only what they hold lit, so the empty places show too */}
-      <div className="rc-subtabs"><TabsLine value={subTab} onChange={setSubTab} label={t("트레이너 정보")} options={[["overview", t("요약")], ["parties", t("파티와 포켓몬")]]} /></div>
+      {/* what is shown and of which season stand on one line; the season governs the figures over it too */}
+      <div className="rc-sheet-ctl"><TabsLine value={subTab} onChange={setSubTab} label={t("트레이너 정보")} options={[["overview", t("요약")], ["parties", t("파티와 포켓몬")]]} />
+        {snapshot.seasons.length > 0 && <Dropdown ariaLabel={t("시즌")} value={season} onChange={(value) => { setSeason(value); setHistPage(1); }}
+          options={[{ value: "", label: t("전체 기록") }, ...snapshot.seasons.map((name) => ({ value: name, label: displaySeasonLabel(name) }))]} />}</div>
       {subTab === "overview" && <>
       <section className="rc-sec" aria-labelledby="rc-title-h">
         <SectionHead id="rc-title-h" title={t("칭호 {0}개", [profile.champions.length + restTitles.length])} />
@@ -1032,10 +1035,9 @@ function BarGroup({ label, rows, total, unit = "%", columns = 1 }) {
   );
 }
 
-/* The Pokémon sheet (2026-11-04; its head redrawn 2026-11-24, the owner: the picture's line and the counters' lines did not meet and
-   the rank floated, "완전히 새로운 배치를 고민해보길"): one floor line across the sheet, the rank's figure at the left and the Pokémon at the
-   right both standing on it; under it the four counters on one shared line; then its types; then the statistics as bars: its base stats, the points the samples gave it, and the
-   moves, items, abilities and natures they chose. The samples and parties follow as doors. */
+/* The Pokémon sheet (2026-11-04; its head redrawn 2026-12-24): the rank's figure, the facts and the Pokémon stand on one lit rule across
+   the sheet; on a phone the figure and the Pokémon share it and the facts follow. Then its statistics as bars: its base stats, the points
+   the samples gave it, and the moves, items, abilities and natures they chose. The samples and parties follow as doors. */
 function PokemonSheet({ snapshot, pokemon, rank, backLabel = "", onBack = null, onClose, onParty, onTrainer, onPokemon }) {
   const samples = useMemo(() => pokemonSamples(snapshot.rosters, pokemon.name), [snapshot.rosters, pokemon.name]);
   const usage = useMemo(() => sampleUsage(samples), [samples]);
@@ -1057,26 +1059,17 @@ function PokemonSheet({ snapshot, pokemon, rank, backLabel = "", onBack = null, 
   const trainers = pokemon.trainers.slice(0, 8).map((t) => ({ key: t.name, name: t.name, count: t.entries, onClick: door(t.name) }));
   const battle = useBattleUsage(dex);
   return (
-    <Modal title={pokemon.name} hint={dex ? t("{0}, 전국도감 {1}", [dex.name, String(dex.num).padStart(4, "0")]) : undefined} className="rc-sheet wide" onClose={onClose}>
+    <Modal title={pokemon.name} hint={dex ? t("{0}, 전국도감 {1}", [dex.name, String(dex.num).padStart(4, "0")]) : undefined} record action={<ShareHere title={pokemon.name} />} className="rc-sheet wide" onClose={onClose}>
       <div className="rc-profile">
         {backLabel && onBack && <BackLink to={backLabel} onClick={onBack} />}
         <div className="rc-pk-top">
-          <div className="stand rc-pk-stage">
-            <span className="rc-pk-rank">
-              <span className="t12 dim">{t("채용 순위")}</span>
-              <span className="counter-board"><Fig value={String(rank)} h={84} label={t("채용 {0}위", [rank])} /><span className="t20">{t("위")}</span></span>
-            </span>
-            <Mon src={pictureOf(pokemon.name, pokemon.spriteName)} />
-          </div>
-          <div className="rc-pk-counts">
-            <Counter label={t("채용률")} value={Math.round(pokemon.entryRate)} unit="%" h={52} />
-            <div className="stack">
-              {dex && <Row title={t("타입")} value={<span className="rc-pk-types">{dex.types.map((type) => <React.Fragment key={type}>{typeTag(type)}</React.Fragment>)}</span>} />}
-              <Row title={t("등록 엔트리")} value={<span className="t15 tnum">{pokemon.entries}{t("회")}</span>} />
-              <Row title={t("사용 트레이너")} value={<span className="t15 tnum">{pokemon.trainerCount}{t("명")}</span>} />
-              <Row title={t("우승 엔트리")} value={<span className="t15 tnum">{pokemon.wins}{t("회")}</span>} />
-            </div>
-          </div>
+          <SheetFig label={t("채용 순위")} value={rank} unit={t("위")} />
+          <Facts rows={[
+            ...(dex ? [[t("타입"), <span className="rc-pk-types">{dex.types.map((type) => <React.Fragment key={type}>{typeTag(type)}</React.Fragment>)}</span>]] : []),
+            [t("채용률"), `${Math.round(pokemon.entryRate)}%`], [t("등록 엔트리"), `${pokemon.entries}${t("회")}`],
+            [t("사용 트레이너"), `${pokemon.trainerCount}${t("명")}`], [t("우승 엔트리"), `${pokemon.wins}${t("회")}`],
+          ]} />
+          <span className="stand"><Mon src={pictureOf(pokemon.name, pokemon.spriteName)} /></span>
         </div>
         <div className="rc-subtabs"><TabsLine value={subTab} onChange={setSubTab} label={t("포켓몬 정보")} options={[["overview", t("개요")], ["builds", t("구성")], ["trainers", t("트레이너")]]} /></div>
         {subTab === "overview" && <>
@@ -1156,7 +1149,6 @@ function PokemonSheet({ snapshot, pokemon, rank, backLabel = "", onBack = null, 
           </section>
         )}
         </>}
-        <ShareHere title={pokemon.name} className="rc-more" />
       </div>
     </Modal>
   );

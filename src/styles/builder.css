@@ -123,15 +123,17 @@
 /* the dock: save, the main action, and posting, golden split */
 .tb-dock { grid-template-columns: 1.618fr 1fr; }
 
-/* ---------- my teams: new and copy, the save line, each team a panel with its six; the open one inverted ---------- */
-.tb-library-top { grid-template-columns: 1.618fr 1fr; }
-.tb-library-text { grid-template-columns: 1fr 1fr; margin-top: var(--seam); }
-.tb-library-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--seam); margin-top: var(--s5); }
-.tb-team-name { min-height: 0; padding: 0; background: none; font-weight: 600; }
-.tb-team-name:focus-visible { box-shadow: none; }
-.tb-library-save .cell:has(input:focus-visible) { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+/* ---------- my teams: the team in hand and its save, then each saved team with its six, the open one inverted, then the rarer acts as words ---------- */
+.tb-library-save { display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--s3); align-items: end; }
+.tb-library-save > .field { margin-bottom: 0; }
+.tb-library-save > .btn { min-width: 0; padding-inline: var(--s2); }
+.tb-saved-h { margin-top: var(--s8); }
+.tb-library-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s5); margin-top: var(--s8); }
+.tb-library-tools > button { min-height: var(--h-control); text-align: left; font-weight: 600; color: var(--dim); transition: scale var(--move-press), color var(--move-tone); }
+.tb-library-tools > button:disabled { color: var(--mute); }
+@media (hover: hover) { .tb-library-tools > button:hover:not(:disabled) { color: var(--lit); } }
 .tb-library-save-meta, .tb-save-message { margin-top: var(--s2); }
-.tb-saved-list { margin-top: var(--s5); }
+.tb-saved-list { margin-top: var(--s3); }
 /* this device's teams not yet on the account: one line and one key, once (docs/db/account_teams.sql) */
 .tb-account-offer { margin-top: var(--s5); }
 .tb-account-offer > p { padding: var(--s3) var(--pad); }
@@ -145,7 +147,7 @@
 .tb-saved-six .mon { height: calc(100% - var(--floor)); }
 .tb-saved-actions { display: flex; justify-content: flex-end; gap: var(--s5); padding: 0 var(--pad) var(--s2); }
 @media (hover: hover) { .tb-saved.pn:hover { background: var(--tint); } }
-.tb-library-empty { margin-top: var(--s5); }
+.tb-library-empty { margin-top: var(--s3); }
 
 /* the check under the editor stands a block apart, like every block on the page */
 .tb-page .tb-validation-wrap { margin-top: 0; }

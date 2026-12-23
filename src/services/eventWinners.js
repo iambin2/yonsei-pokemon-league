@@ -1,5 +1,6 @@
 /* 대회마다의 우승자와 그 파티: 대진표 목록, 공지, 기록의 대회 탭이 함께 쓴다. 기록 사본(buildNormalizedRecordsProjection)의
-   archives 를 읽기만 하므로, 파티는 그 사본이 이미 거른 대로(공개된 대회만) 온다. 팀전은 팀원마다 첫 포켓몬 하나다. */
+   archives 를 읽기만 하므로, 파티는 그 사본이 이미 거른 대로(공개된 대회만) 온다. 팀전은 팀원마다 첫 포켓몬 하나다.
+   parties 는 개인전에서 파티를 낸 모두의 여섯(이름 → 파티)이다: 경기 시트가 두 사람의 여섯을 보인다. */
 export function eventWinners(archives) {
   const out = new Map();
   for (const a of archives || []) {
@@ -8,7 +9,8 @@ export function eventWinners(archives) {
     const party = a.team
       ? (a.teamParticipants || []).filter(p => p.placement === "win").map(p => pick(p.roster)[0]).filter(Boolean)
       : pick(a.partyPreviews?.win?.[0]);
-    out.set(a.eventId || a.id, { name: a.win, team: Boolean(a.team), date: a.date || "", event: a.eventName || a.name || "", division: a.division || "", round: a.round || "", party: party.slice(0, 6) });
+    const parties = new Map(a.team ? [] : (a.rosters || []).map(r => [r.owner, pick(r).slice(0, 6)]).filter(([owner, six]) => owner && six.length));
+    out.set(a.eventId || a.id, { name: a.win, team: Boolean(a.team), date: a.date || "", event: a.eventName || a.name || "", division: a.division || "", round: a.round || "", party: party.slice(0, 6), parties });
   }
   return out;
 }

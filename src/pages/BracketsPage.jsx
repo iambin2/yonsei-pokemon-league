@@ -504,20 +504,25 @@ function MatchReport({ eventId, m, onDone, allowMain=true }){
     </div>}
   </div>;
 }
-function MatchSheet({ g, m, ev, nameOf, onClose, battle, startable, eventId, battles=[], boutCount=0, start="", table="", me=null, reportOn=false, onReported, need=1 }){
+function MatchSheet({ g, m, ev, nameOf, onClose, battle, startable, eventId, battles=[], boutCount=0, start="", table="", me=null, reportOn=false, onReported, need=1, sixOf=()=>[] }){
   const s=m.series, bouts=Array.isArray(s?.games)?s.games:[];
   const side=(key,pid)=>{
     const win=m.winner===key, lost=Boolean(m.winner)&&!win, score=sideScore(m,key);
-    // when the result went in (matches.played_at, 2026-11-22: kept since the start and shown nowhere)
-    const when=win&&m.playedAt?formatDate(m.playedAt,{time:true}):"";
-    return <Row key={key} className={win?"inv":""} title={me&&pid===me?<>{slotName(pid,nameOf)}<MeTag/></>:slotName(pid,nameOf)} line={win?(when?t("승자, {0} 결과 입력",[when]):t("승자")):lost?(m.forfeit?lossWord(battle,m):t("패배")):t("결과 전")}
-      value={score!=null&&!(lost&&m.forfeit)?<Fig value={String(score)} h={40} label={t("{0}점",[score])}/>:null}/>;
+    return <div key={key} className={"mb-side"+(win?" won":lost?" lost":"")}>
+      <Six party={sixOf(pid)}/>
+      <div className="mb-side-who">
+        <b className="t32">{slotName(pid,nameOf)}{me&&pid===me&&<MeTag/>}</b>
+        {score!=null&&!(lost&&m.forfeit)&&<Fig value={String(score)} h={40} label={t("{0}점",[score])}/>}
+        <span className="t12">{win?t("승리"):lost?(m.forfeit?lossWord(battle,m):t("패배")):t("결과 전")}</span>
+      </div>
+    </div>;
   };
   const bout=(label,a,b,w)=><Row key={label} title={`${a||t("미정")}, ${b||t("미정")}`} line={label+sep()+(w?t("{0} 승리",[w==="a"?a:b]):t("결과 전"))}/>;
   // the round's start as a clock and the match's table as a counter (docs/db/match_schedule.sql); a table the site did not number stays in the box's strip
   const tableNo=/^\d{1,2}$/.test(table)?table:"";
-  return (<Modal title={stageOf(g,m)} onClose={onClose}>
-    <div className="stack">{side("a",ev.sp(m.a))}{side("b",ev.sp(m.b))}</div>
+  // when the result went in (matches.played_at)
+  return (<Modal title={stageOf(g,m)} hint={m.winner&&m.playedAt?t("{0} 결과 입력",[formatDate(m.playedAt,{time:true})]):undefined} className="mid" onClose={onClose}>
+    <div className="mb-sides">{side("a",ev.sp(m.a))}{side("b",ev.sp(m.b))}</div>
     {(start||tableNo)&&<div className={"stack mb-when"+(start&&tableNo?" two":"")}>
       {start&&<Counter label={t("{0} 시작||round start",[stageOf(g,m)])} value={start}/>}
       {tableNo&&<Counter label={t("테이블")} value={tableNo} unit={t("번||table number")} after={<span className="t15">{t("번||table number")}</span>}/>}
@@ -697,7 +702,7 @@ function QrSheet({ name, url, onClose }){
 
 /* 목록 보기 (2026-11-22, the owner's draft A): the same matches as rows, a round a section, for a screen reader and a narrow phone.
    Matches with a bye are left out, as on the board; the reset final only once it is played for. */
-function BracketList({ g, nameOf, me=null, battles=[], teamMode=false, startable=false, eventId=null, boutsOf=()=>0, schedule=null, reportOn=false, onReported, winsOf=()=>1 }){
+function BracketList({ g, nameOf, me=null, battles=[], teamMode=false, startable=false, eventId=null, boutsOf=()=>0, schedule=null, reportOn=false, onReported, winsOf=()=>1, sixOf }){
   const [seen,setSeenState]=useState(()=>{ const k=new URLSearchParams(window.location.search).get("m"); return g&&k?collectGraphMatches(g).find(x=>String(x.id)===k)||null:null; });
   if(!g) return null;
   const {sp}=evalGraph(g);
@@ -709,7 +714,7 @@ function BracketList({ g, nameOf, me=null, battles=[], teamMode=false, startable
   const rounds=[...g.rounds.map((r,i)=>[roundLabel(g,i),r]),...(g.lb||[]).map((r,i)=>[lbRoundName(i),r]),...(g.gf?[[t("그랜드 파이널"),[g.gf]]]:[]),...(g.reset&&g.gf?.winner==="b"?[[t("리셋 결승"),[g.reset]]]:[]),...(g.third?[[t("3위 결정전"),[g.third]]]:[])];
   return <div className="bk-rounds">
     {seen&&<MatchSheet g={g} m={seen} ev={ev} nameOf={nameOf} onClose={()=>setSeen(null)} battle={battleForMatch(battles,seen.id,[sp(seen.a),sp(seen.b)])} startable={startable} eventId={eventId} battles={battles} boutCount={teamMode?boutsOf(seen,ev):0}
-      start={seenRound?startOf(seenRound):""} table={schedule?.tables?.get(seen.id)||""} me={me} reportOn={reportOn&&!teamMode} onReported={onReported} need={winsOf(seen.id)}/>}
+      start={seenRound?startOf(seenRound):""} table={schedule?.tables?.get(seen.id)||""} me={me} reportOn={reportOn&&!teamMode} onReported={onReported} need={winsOf(seen.id)} sixOf={sixOf}/>}
     {rounds.map(([label,matches])=>{
     const rows=matches.map(m=>({m,a:sp(m.a),b:sp(m.b)})).filter(x=>x.a!==BYE&&x.b!==BYE&&(x.a||x.b));
     if(!rows.length) return null;
@@ -808,7 +813,7 @@ function SheetSection({ cols, strip=0, from, card, stripOf, champ=null, n, won, 
     <SheetWires geo={geo} rects={rects} />
   </div>;
 }
-function ElimBoard({ g, nameOf, admin, onPick, teamMode, onOpenTeam, qualifier=false, seedOf, battles=[], startable=false, eventId=null, boutsOf=()=>0, schedule=null, me=null, onSchedule=null, reportOn=false, onReported, winsOf=()=>1 }){
+function ElimBoard({ g, nameOf, admin, onPick, teamMode, onOpenTeam, qualifier=false, seedOf, battles=[], startable=false, eventId=null, boutsOf=()=>0, schedule=null, me=null, onSchedule=null, reportOn=false, onReported, winsOf=()=>1, sixOf }){
   const ev=evalGraph(g);
   const finalRes=elimResult(g);
   const strip=schedule?.tables?.size?BK_STRIP_H:0;
@@ -855,7 +860,7 @@ function ElimBoard({ g, nameOf, admin, onPick, teamMode, onOpenTeam, qualifier=f
   {top.length>2&&<div className="bk-jump"><Chips label={t("라운드")} value={Math.min(at,top.length-1)} onChange={jump} options={top.map((c,i)=>[i,c.label])}/></div>}
   <div className="bk-scroll" role="region" aria-label={t("대진표")} tabIndex={0} ref={scroller} onScroll={onScroll}>
   {seen&&<MatchSheet g={g} m={seen} ev={ev} nameOf={nameOf} onClose={()=>setSeen(null)} battle={battleForMatch(battles,seen.id,[ev.sp(seen.a),ev.sp(seen.b)])} startable={startable} eventId={eventId} battles={battles} boutCount={teamMode?boutsOf(seen,ev):0}
-    start={seenRound?startOf(seenRound):""} table={schedule?.tables?.get(seen.id)||""} me={me} reportOn={reportOn&&!teamMode} onReported={onReported} need={winsOf(seen.id)}/>}
+    start={seenRound?startOf(seenRound):""} table={schedule?.tables?.get(seen.id)||""} me={me} reportOn={reportOn&&!teamMode} onReported={onReported} need={winsOf(seen.id)} sixOf={sixOf}/>}
   {section(top,{champ})}
   {/* 3위 결정전 (third_place_best_of.sql): under the tree, between the semifinal losers, one column of the tree wide */}
   {g.third&&<div className="bk-lb"><div className="bk-lb-h t15">{t("3위 결정전")}</div>{section([{ head:null, ms:[g.third] }],{className:"bk-narrow"})}</div>}
@@ -1299,6 +1304,7 @@ function BracketBoard({ b, won=null, admin, flash, onApply, deleting=false, read
     }
   };
   const board=useDecided(res?.done&&championshipEvent?.championship_phase!=="qualifier",!b.eventId||Boolean(championshipEvent),admin);
+  const sixOf=pid=>won?.parties?.get(nameOf(pid))||[];
   const champParty=!res?.done||teamMode?[]:won?.party?.length?won.party:(parties?.get(res.champ)||[]);
   return (<div className="bk-board" ref={board}>
     {readOnly&&admin&&<p className="bk-hint">이미 끝난 과거 대진표입니다. 볼 수만 있고 수정, 삭제, 기록 반영은 할 수 없습니다.</p>}{/* // i18n-keep: 관리자만 봄 */}
@@ -1341,15 +1347,15 @@ function BracketBoard({ b, won=null, admin, flash, onApply, deleting=false, read
       {editAdmin&&!(res&&res.done)&&<ResultEntry g={b.knockout} nameOf={nameOf} busy={matchMutationBusy} onPick={pickGroupFinal} outcomeOn={Boolean(outcomes)} onOutcome={saveOutcome} onDepart={departures?saveDeparture:null} {...pickProps} {...swapProps} reports={reports} winsOf={id=>winsNeeded(b,id)}
         battles={battles} startable={battleStartable} eventId={b.eventId} onBattleChanged={()=>void refreshNormalized?.()}/>}
       <TabsLine value={shape} onChange={setShape} options={[["tree",t("대진표")],["list",t("목록")]]} label={t("보기")}/>
-      {shape==="list"?<BracketList g={b.knockout} nameOf={nameOf} me={me} battles={battles} startable={battleStartable} eventId={b.eventId} schedule={schedule} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)}/>:<ElimBoard g={b.knockout} nameOf={nameOf} admin={editAdmin} onPick={pickGroupFinal} battles={battles} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)}
+      {shape==="list"?<BracketList g={b.knockout} nameOf={nameOf} me={me} battles={battles} startable={battleStartable} eventId={b.eventId} schedule={schedule} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)} sixOf={sixOf}/>:<ElimBoard g={b.knockout} nameOf={nameOf} admin={editAdmin} onPick={pickGroupFinal} battles={battles} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)} sixOf={sixOf}
         startable={battleStartable} eventId={b.eventId} schedule={schedule} me={me} onSchedule={canSchedule?()=>setScheduling(b.knockout):null}/>}
     </>}
     {admin&&!locked&&b.format==="elim"&&b.graph&&!(res&&res.done)&&<ResultEntry g={b.graph} nameOf={nameOf} busy={matchMutationBusy} onPick={pick} teamMode={teamMode} onOpenTeam={openTeam} outcomeOn={Boolean(outcomes)} teamForfeitOn={teamForfeitOn} onOutcome={saveOutcome} onDepart={departures?saveDeparture:null} {...pickProps} {...swapProps} reports={reports} winsOf={id=>winsNeeded(b,id)}
       battles={battles} startable={battleStartable} eventId={b.eventId} onBattleChanged={()=>void refreshNormalized?.()} boutsOf={boutsOf}
       seedOf={(pid)=>{const i=(b.participants||[]).findIndex(x=>x.id===pid);return i>=0?i+1:null;}}/>}
     {b.format==="elim"&&b.graph&&<TabsLine value={shape} onChange={setShape} options={[["tree",t("대진표")],["list",t("목록")]]} label={t("보기")}/>}
-    {b.format==="elim"&&shape==="list"&&<BracketList g={b.graph} nameOf={nameOf} me={me} battles={battles} teamMode={teamMode} startable={battleStartable} eventId={b.eventId} boutsOf={boutsOf} schedule={schedule} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)}/>}
-    {b.format==="elim"&&shape!=="list"&&<ElimBoard g={b.graph} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)} nameOf={nameOf} admin={editAdmin} onPick={pick} teamMode={teamMode} onOpenTeam={openTeam} qualifier={championshipEvent?.championship_phase==="qualifier"} seedOf={(pid)=>{const i=(b.participants||[]).findIndex(x=>x.id===pid);return i>=0?i+1:null;}}
+    {b.format==="elim"&&shape==="list"&&<BracketList g={b.graph} nameOf={nameOf} me={me} battles={battles} teamMode={teamMode} startable={battleStartable} eventId={b.eventId} boutsOf={boutsOf} schedule={schedule} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)} sixOf={sixOf}/>}
+    {b.format==="elim"&&shape!=="list"&&<ElimBoard g={b.graph} reportOn={reportOn} onReported={()=>void refreshNormalized?.()} winsOf={id=>winsNeeded(b,id)} sixOf={sixOf} nameOf={nameOf} admin={editAdmin} onPick={pick} teamMode={teamMode} onOpenTeam={openTeam} qualifier={championshipEvent?.championship_phase==="qualifier"} seedOf={(pid)=>{const i=(b.participants||[]).findIndex(x=>x.id===pid);return i>=0?i+1:null;}}
       battles={battles} startable={battleStartable} eventId={b.eventId} boutsOf={boutsOf} schedule={schedule} me={me} onSchedule={canSchedule?()=>setScheduling(b.graph):null}/>}
     {scheduling&&<ScheduleSheet g={scheduling} schedule={schedule} nameOf={nameOf} eventName={championshipEvent?.name||b.name||""} day={championshipEvent?.held_on||null} onClose={()=>setScheduling(null)} onSave={saveSchedule}/>}
     {series&&<TeamMatchModal teamA={series.A} teamB={series.B} init={series.m.series} onClose={()=>setSeries(null)} onSave={saveSeries}/>}

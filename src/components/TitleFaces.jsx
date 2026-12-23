@@ -108,8 +108,8 @@ export function MedalBoard({ medals, cols, className = "", label }) {
   </LitBoard>;
 }
 
-/* 트레이너 시트의 칭호: 챔피언은 제 판에 크게(그 사람의 가장 큰 사실), 그 밖의 가진 칭호는 모두 한 판의 메달로(타입, 지방, 그 밖의 순). 그 아래 타입 18개와 지방 10개는
-   메달 대신 이름의 표: 가진 이름만 굵게 켜지고 나머지는 흐린 채 자리를 지킨다. 표 머리에 몇 개를 가졌는지 가는 숫자로. */
+/* 트레이너 시트의 칭호: 가진 칭호만 한 판에 선다. 챔피언이 앞이고 타입, 지방, 그 밖의 순이다. 누가 무엇을 아직 갖지 않았는지는
+   칭호 화면이 보인다. */
 export function TrainerTitles({ champions = [], titles = [] }) {
   const pokemonLookup = usePokemonLookup();
   const partnerMedalOf = pokemonLookup ? name => { const record = pokemonLookup.byName.get(name); return partnerMedal(record?.type || "normal", pokemonLookup.pictureOf(name)); } : null;
@@ -118,7 +118,7 @@ export function TrainerTitles({ champions = [], titles = [] }) {
   const regions = new Set(mine("region").map(title => regionOfTitle(title.name)).filter(Boolean));
   const own = titles.filter(title => !["type", "region", "champion"].includes(title.key));
   const ownOpts = pokemonLookup ? { pokemonPicture: pokemonLookup.pictureOf, pokemonList: pokemonLookup.list } : undefined;
-  const reigns = champions.map(c => ({ key: `c${c.gen}`, on: true, big: true, name: t("{0}대 챔피언", [c.gen]), spec: championMedal(c.gen) }));
+  const reigns = champions.map(c => ({ key: `c${c.gen}`, on: true, name: t("{0}대 챔피언", [c.gen]), spec: championMedal(c.gen) }));
   const held = [
     ...TITLE_TYPES.filter(type => types.has(type.id)).map(type => ({ key: `y${type.id}`, on: true, name: t("{0} 엑스퍼트", [typeWord(type.id)]), spec: typeMedal(type.id) })),
     ...REGIONS.filter(([r]) => regions.has(r)).map(([r]) => ({ key: `r${r}`, on: true, name: t("{0} 엘리트", [regionName(r)]), spec: regionMedal(r) })),
@@ -126,18 +126,5 @@ export function TrainerTitles({ champions = [], titles = [] }) {
       ? { key: `p${i}`, on: true, name: t("{0} 파트너", [partnerName(title.pokemon)]), label: t("{0}의 파트너||a trainer's partner Pokémon read aloud", [partnerName(title.pokemon)]), spec: partnerMedalOf ? partnerMedalOf(title.pokemon) : null }
       : { key: `t${i}`, on: true, name: titleWord(title.name), spec: ownMedal(title, ownOpts) }),
   ];
-  const lamps = (label, items, has) => { const n = items.filter(([key]) => has(key)).length; return <div className="tl-lampset">
-    <div className="tl-mhead"><span className="t12 dim">{label}</span>
-      <span className="counter-board"><Fig value={String(n)} h={52} label={t("{0}개 중 {1}개", [items.length, n])} /><span className="t15">/ {items.length}</span></span></div>
-    <div className="stack tl-lamps" style={{ "--n": items.length, "--m": items.length % 6 ? 5 : 6 }} role="list" aria-label={label}>
-      {items.map(([key, name]) => <span key={key} role="listitem" className={"t12 tl-lamp" + (has(key) ? " on" : "")} aria-label={`${name}${has(key) ? "" : `, ${t("없음")}`}`}>{name}</span>)}
-    </div>
-  </div>; };
-  /* three a row on a phone, so a held title's whole name (하나 엘리트, 해피너스 파트너) is read */
-  return <div className="tl-mine">
-    {reigns.length > 0 && <MedalBoard medals={reigns} cols={[6, 2]} label={t("챔피언")} />}
-    {held.length > 0 && <MedalBoard medals={held} cols={[9, 3]} label={t("가진 칭호")} />}
-    {lamps(t("타입 엑스퍼트"), TITLE_TYPES.map(type => [type.id, typeWord(type.id)]), id => types.has(id))}
-    {lamps(t("지방 엘리트"), REGIONS.map(([r]) => [r, regionName(r)]), r => regions.has(r))}
-  </div>;
+  return <MedalBoard medals={[...reigns, ...held]} cols={[7, 4]} className="tl-mine" label={t("가진 칭호")} />;
 }

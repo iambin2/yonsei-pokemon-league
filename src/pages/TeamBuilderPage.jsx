@@ -1480,16 +1480,8 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       </Modal>}
 
       {libraryOpen && <Modal title={t("내 팀")} onClose={() => setLibraryOpen(false)}>
-        <div className="stack tb-library-top">
-          <Button variant={libraryFromDock || dirty ? "second" : "main"} icon="plus" disabled={!storageAvailable} onClick={startNewTeam}>{t("새 팀")}</Button>
-          <Button variant="second" disabled={!storageAvailable || team.length === 0} onClick={duplicateCurrentTeam}>{t("현재 팀 복제")}</Button>
-        </div>
-        <div className="stack tb-library-text">
-          <Button variant="second" onClick={() => setTextSheet({ mode: "in", text: "" })}>{t("텍스트로 가져오기")}</Button>
-          <Button variant="second" disabled={team.length === 0 || detailStatus === "loading"} onClick={() => setTextSheet({ mode: "out", text: teamAsText() })}>{t("텍스트로 내보내기")}</Button>
-        </div>
         <div className="tb-library-save">
-          <Cell label={t("현재 팀 저장")}><input className="tb-team-name" maxLength={40} value={saveName} onChange={event => setSaveName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); saveCurrentTeam(); } }} placeholder={t("팀 이름")} aria-label={t("팀 이름")} /></Cell>
+          <Field label={t("현재 팀")}><input className="tb-team-name" maxLength={40} value={saveName} onChange={event => setSaveName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); saveCurrentTeam(); } }} placeholder={t("팀 이름")} /></Field>
           <Button variant={libraryFromDock || dirty ? "main" : "second"} disabled={!storageAvailable || team.length === 0} onClick={saveCurrentTeam}>{currentSaved ? t("변경사항 저장") : t("새 팀 저장")}</Button>
         </div>
         <p className="t12 reg dim tb-library-save-meta">{regulationName(regulation)}, {currentCupRuleSummary}, {t("{0}/6마리", [team.length])}</p>
@@ -1498,7 +1490,8 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
           <p className="pn t12 reg dim">{t("이 기기에만 있는 팀 {0}", [deviceOnly.length])}</p>
           <Button variant="second" icon="up" disabled={uploading} onClick={uploadDeviceTeams}>{t("계정에 올리기")}</Button>
         </div>}
-        <div className="stack tb-saved-list">
+        <h4 className="t20 tb-saved-h">{t("저장한 팀")}</h4>
+        {savedTeams.length > 0 && <div className="stack opens tb-saved-list">
           {savedTeams.map(saved => {
             const savedReg = REGULATIONS[saved.regulationId];
             const type = TYPE_OPTIONS.find(option => option.id === saved.cupRuleSettings?.assignedType);
@@ -1518,8 +1511,15 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
               </div>
             );
           })}
-        </div>
+        </div>}
         {!savedTeams.length && <p className="tb-library-empty">{t("아직 저장된 팀이 없습니다.")}</p>}
+        {/* what is done to a team now and then: words, under the list */}
+        <div className="tb-library-tools">
+          <button type="button" className="t15" disabled={!storageAvailable} onClick={startNewTeam}>{t("새 팀")}</button>
+          <button type="button" className="t15" disabled={!storageAvailable || team.length === 0} onClick={duplicateCurrentTeam}>{t("현재 팀 복제")}</button>
+          <button type="button" className="t15" onClick={() => setTextSheet({ mode: "in", text: "" })}>{t("텍스트로 가져오기")}</button>
+          <button type="button" className="t15" disabled={team.length === 0 || detailStatus === "loading"} onClick={() => setTextSheet({ mode: "out", text: teamAsText() })}>{t("텍스트로 내보내기")}</button>
+        </div>
       </Modal>}
     </section>
   );

@@ -15,7 +15,8 @@ export async function readEventWinners(data, admin = false) {
     freshRead("records", records.fetchNormalizedRecordsSnapshot, admin ? 0 : 60_000), loadRecordsPokemonDirectory().catch(() => null),
   ]);
   const winners = eventWinners(buildNormalizedRecordsProjection(data, raw, directory).archives);
-  for (const w of winners.values()) w.party = w.party.map(m => ({ name: m.name, img: spriteUrl(m.sprite) })).filter(m => m.img);
+  const drawn = party => party.map(m => ({ name: m.name, img: spriteUrl(m.sprite) })).filter(m => m.img);
+  for (const w of winners.values()) { w.party = drawn(w.party); w.parties = new Map([...w.parties].map(([name, six]) => [name, drawn(six)])); }
   return winners;
 }
 export function useEventWinners(data, admin = false) {

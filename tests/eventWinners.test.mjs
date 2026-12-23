@@ -5,13 +5,15 @@ import { eventGroup, eventTitle, eventWinners, lastGroup, thisMonthBefore, winDa
 const roster = (...names) => ({ pokemon: names, spriteNames: names.map(n => n.toLowerCase()) });
 test("an event's winner comes with the party the records already show, a team with one Pokémon a member", () => {
   const won = eventWinners([
-    { eventId: "e1", win: "가", partyPreviews: { win: [roster("A", "B")] } },
+    { eventId: "e1", win: "가", partyPreviews: { win: [roster("A", "B")] }, rosters: [{ owner: "가", ...roster("A", "B") }, { owner: "다", ...roster() }] },
     { eventId: "e2", win: "나", partyPreviews: { win: [null] } },
     { eventId: "e3", win: "팀", team: true, teamParticipants: [{ placement: "win", roster: roster("C", "D") }, { placement: "ru", roster: roster("E") }, { placement: "win", roster: null }] },
     { eventId: "e4", win: "" },
   ]);
   assert.deepEqual(won.get("e1").party, [{ name: "A", sprite: "a" }, { name: "B", sprite: "b" }]);
+  assert.deepEqual([...won.get("e1").parties], [["가", [{ name: "A", sprite: "a" }, { name: "B", sprite: "b" }]]], "a match shows the six of whoever sent one in");
   assert.deepEqual(won.get("e2").party, [], "a party not yet public stays out");
+  assert.equal(won.get("e2").parties.size, 0);
   assert.deepEqual(won.get("e3").party, [{ name: "C", sprite: "c" }]);
   assert.equal(won.has("e4"), false, "an event with no winner is not one that ended");
 });

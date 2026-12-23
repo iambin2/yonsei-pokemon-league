@@ -125,20 +125,21 @@ function TitleSheet({ group, item, spec, partner, fresh = false, go, onClose }) 
   const face = useRef(null);
   useLayoutEffect(() => { if (fresh) moment(face.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const record = name => go ? () => { onClose(); go("records", { trainer: name }); } : undefined;
-  return <Modal title={fresh ? t("새 칭호") : title} hint={titleWord(partner ? group.desc : item.desc || group.desc)} className="tl-sheet" onClose={onClose}>
-    <div ref={face}>
+  return <Modal title={fresh ? t("새 칭호") : title} hint={titleWord(partner ? group.desc : item.desc || group.desc)} record={!fresh} action={<ShareHere title={title} />} className="tl-sheet" onClose={onClose}>
+    <div className={fresh ? undefined : "tl-sheet-two"}>
+    <div className={fresh ? "tl-sheet-won" : undefined} ref={face}>
       {spec && <div className="tl-sheet-face"><span data-m="seal 100"><Medal spec={spec} off={!holders.length} big /></span></div>}
       {fresh && <div className="tl-won"><i className="tl-won-rule" data-m="line 420" aria-hidden="true" /><b className="t32" data-m="rise 560">{title}</b><span className="t15 dim" data-m="rise 640">{fresh}</span></div>}
     </div>
     <section className="tl-sheet-sec">
-      {/* the sheet's title is its h3, so the section under it is an h4 in the section head's own form; with no holder the empty line says it alone */}
-      {holders.length > 0 && <div className="sh"><h4 className="t20">{t("주인 {0}명", [holders.length])}</h4></div>}
+      {/* the sheet's title is its h3, so the section under it is an h4; with no holder the empty line says it alone */}
+      {holders.length > 0 && <h4 className="t12 dim">{t("주인 {0}명", [holders.length])}</h4>}
       {holders.length ? <div className="stack">
-        {holders.map((name, i) => <Row key={name} lead={<span className="tl-ord"><span className="num t20">{i + 1}</span><span className="t12 dim">{orderUnit(i + 1)}</span></span>} title={name}
+        {holders.map((name, i) => <Row key={name} title={name} value={<span className="t15 dim">{i + 1}{orderUnit(i + 1)}</span>}
             onClick={record(name)} label={t("{0}호 {1}, 기록 보기", [i + 1, name])} />)}
       </div> : <Empty title={t("아직 주인이 없습니다.")} />}
     </section>
-    <ShareHere title={title} className="tl-sheet-share" />
+    </div>
   </Modal>;
 }
 

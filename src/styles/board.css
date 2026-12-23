@@ -71,6 +71,8 @@
 .floor { position: absolute; left: 0; right: 0; bottom: 0; height: var(--floor); }
 .stand:has(> .floor:empty) { --floor: var(--foot); }
 /* a party on one line, the site's one way to show a six: no names, no boxes (Board.jsx Six). lit: it stands over a 2px rule */
+/* the largest figures hang from their column by their ink: a digit keeps air at its side that a line of words does not (2026-12-24) */
+:is(.nw-next, .hof-seal, .rc-fig) .fig { margin-left: -.05em; }
 .six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); min-width: 0; padding-bottom: var(--foot); }
 .six > .stand { --floor: 0px; display: block; aspect-ratio: 1; overflow: visible; }
 .six .mon { height: 100%; }
@@ -414,6 +416,7 @@
    selected text. Every rule here waits on data-contrast, so the other themes never see it. ---------- */
 :root[data-contrast="more"] { accent-color: var(--act); caret-color: var(--act); }
 :root[data-contrast="more"] ::selection { background: var(--hl); color: var(--on-lit); }
+:root[data-contrast="more"] :is(.share-here, .tb-library-tools > button:not(:disabled)) { color: var(--act); }
 :root[data-contrast="more"] :is(.btn.btn--link, .btn.btn--second, .modal-actions .btn:is(.btn--link, .btn--second)):not(.bt-forfeit) { --btn-fg: var(--act); }
 :root[data-contrast="more"] :is(.back, .sh-link, .ho-key:not(.done), .ho-champ, .prose a, .rc-name-link, .bd-act, .ann-link, .bd-del, .wt-speed-btn, .fb-ic, .ed-del, .ed-mv, .ed-x, .fb-addopt, .fb-addq, .site-foot-admin, .site-foot-dc, .admin-dock-desk, .admin-dock-out) { color: var(--act); }
 :root[data-contrast="more"] :is(.tabsline > button.on, .navlink:is([aria-current="page"], [data-current]), .tab:is([aria-current="page"], [data-current]),
@@ -427,7 +430,7 @@
 :root[data-contrast="more"] :is(.box.on, .sw.on, :where(.ypl) input[type="checkbox"]:not(.sr-only):checked) { background: var(--act); }
 :root[data-contrast="more"] .bar.thick .on { fill: var(--act); }
 :root[data-contrast="more"] :is(.q .in:focus-visible, .search-in:has(input:focus), .ctl-row > .search > .search-in:has(input:focus), .dd.open .dd-btn, .cell:has(.dd.open),
-  .tb-stat-number:focus-visible, .tb-library-save .cell:has(input:focus-visible), .bd-cform .cell:has(input:focus),
+  .tb-stat-number:focus-visible, .bd-cform .cell:has(input:focus),
   :where(.ypl) :is(input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])), textarea):focus) { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--act); }
 @media (hover: hover) { :root[data-contrast="more"] :is(.popover .mi:hover, .dd-opt:hover:not(:disabled)) { background: var(--ground); } }
 :root[data-contrast="more"] :is(.popover .mi:focus-visible, .dd-opt:focus-visible) { background: var(--ground); outline: var(--line) solid var(--hl); outline-offset: calc(var(--line) * -1); }

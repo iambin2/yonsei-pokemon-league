@@ -149,62 +149,49 @@
   .pv-toc { grid-column: 2; grid-row: 2 / span 5; position: sticky; top: calc(var(--nav-height) + var(--s8)); margin-top: 0; margin-bottom: 0; }
 }
 
-/* ---------- about (AboutPage.jsx: draft 1C, 2026-11-19, set as the almanac 2026-11-24; moved here from hall.css) ---------- */
-/* the big screen: the league's name in the page's big type, one sentence and ↗ 디스코드 참여; the first event as a thin figure in the 439 */
-.ab-screen { display: grid; gap: var(--s8); margin-top: var(--s5); }
-.ab-screen > * { min-width: 0; }
-.ab-lead { display: grid; align-content: start; gap: var(--s5); padding-top: var(--s8); }
-.ab-name { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
-@media (max-width: 859px) { :lang(ja) .ab-name { font-size: var(--t32); line-height: var(--l32); } }
-.ab-say { margin: 0; font-size: var(--t20); line-height: var(--l20); color: var(--dim); }
-.ab-facts { align-self: end; }
-.ab-since { display: grid; gap: var(--s2); }
-.ab-since-fig { display: flex; align-items: flex-end; gap: var(--s2); }
-.ab-since-fig > .t20 { margin-right: var(--s3); }
-@media (max-width: 859px) { .ab-since-fig .fig { font-size: calc(var(--s13) / .72); line-height: var(--s13); } }
-.ab-spec { margin: var(--s3) 0 0; }
-.ab-spec > div { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); min-height: var(--h-control); }
-.ab-spec dd { margin: 0; font-weight: 700; text-align: right; }
-/* every champion on one line, newest first: the Pokémon that opened the party over the hairline, the generation and the name under it */
-.ab-champs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s8) var(--s3); }
-.ab-champ { display: grid; justify-items: start; gap: var(--s2); min-width: 0; text-align: left; }
-.ab-champ > .stand { width: 100%; aspect-ratio: 1; box-shadow: inset 0 -1px 0 var(--rule); }
+/* ---------- about (AboutPage.jsx: draft A, 2026-12-24): three equal columns, 32 apart, carry every line of the page ---------- */
+.ab-lead { display: grid; gap: var(--s5); }
+.ab-say { display: grid; gap: var(--s2); }
+.ab-say > p, .about .read { margin: 0; }
+.ab-say > .t32 { font-weight: 700; word-break: keep-all; }
+.about .read { color: var(--dim); }
+/* the season in three giant words: the first two at 400, the champion's bold, standing on the champions' own rule */
+.ab-season { margin-top: var(--s13); }
+.ab-line { display: grid; gap: var(--s3); padding-block: var(--s5); box-shadow: inset 0 -1px 0 var(--rule); }
+.ab-line > .big-name { margin: 0; font-weight: 400; word-break: keep-all; }
+.ab-line .read { margin-top: var(--s1); }
+.ab-line:nth-of-type(3) { padding-bottom: 0; box-shadow: none; }
+.ab-line:nth-of-type(3) > .big-name { font-weight: 700; }
+/* every champion on one lit rule, newest first: the Pokémon that opened the party over it, the generation and the name under it */
+.ab-champs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s5); margin-top: var(--s5); }
+.ab-champ { min-width: 0; text-align: left; }
+.ab-champ > .stand { --floor: calc(var(--foot-lit) + var(--line)); display: block; aspect-ratio: 1; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 .ab-champ .mon { height: calc(100% - var(--floor)); }
-.ab-champ-gen { display: flex; align-items: flex-end; gap: var(--s1); margin-top: var(--s2); }
-.ab-champ > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ab-steps { margin: 0; padding: 0; list-style: none; }
-.ab-step { display: grid; gap: var(--s1); align-content: start; padding-block: var(--s5); }
-
-.ab-step .read, .ab-time .read, .ab-kind .read { margin: 0; color: var(--dim); }
-.ab-step:has(> .btn) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s5); }
-.ab-step > :not(.btn) { grid-column: 1; }
-.ab-step > .btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.ab-champ-gen { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s1); margin-top: var(--s3); }
+.ab-champ-gen > b { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-more { display: flex; justify-content: flex-end; margin-top: var(--s3); }
 .ab-sec { margin-top: var(--s13); }
 .ab-sec > .sh { padding-inline: 0; }
-/* the season's flow: four words on one line under the rule, an arrow before every step but the first */
-.ab-flow { display: grid; margin: 0; padding: 0; list-style: none; box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
-/* a step longer than its half (Champions Series, チャンピオンズシリーズ) wraps under itself, beside its arrow */
-.ab-flow > li { display: flex; align-items: center; gap: var(--s2); min-width: 0; min-height: var(--h-row); }
-.ab-flow > li + li { box-shadow: inset 0 1px 0 var(--rule); }
-/* the history: four stops, the current one under the thick rule */
-.ab-times { margin: 0; padding: 0; list-style: none; }
-.ab-time { display: grid; gap: var(--s1); align-content: start; padding-block: var(--s5); }
-.ab-when { font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 400; letter-spacing: var(--ls-fig); white-space: nowrap; }
+.ab-steps, .ab-times { margin: 0; padding-inline: 0; list-style: none; }
+.ab-step { display: grid; grid-template-columns: var(--s13) minmax(0, 1fr); padding-block: var(--s5); box-shadow: inset 0 -1px 0 var(--rule); }
+.ab-step .read { margin-top: var(--s1); }
+.ab-step .btn { justify-content: flex-start; margin-top: var(--s2); }
+.ab-time { display: grid; gap: var(--s1); padding-block: var(--s5); }
+.ab-when { font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 400; letter-spacing: var(--ls-fig); }
 .ab-time.inv .ab-when { font-weight: 700; }
-/* a competition or a league: its name at 20 and its kind as a word on one line, the reading under it */
-.ab-kind { display: grid; gap: var(--s2); padding-block: var(--s5); }
-.ab-kind-head { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
 @media (min-width: 860px) {
-  .ab-screen { grid-template-columns: minmax(0, 1fr) calc((100% - var(--s13)) * 439 / 1148); column-gap: var(--s13); }
-  .ab-lead > .btn--main { width: auto; justify-self: start; }
-  .ab-champs { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--s5); }
-  .ab-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s5); }
-  .ab-flow { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .ab-flow > li { min-height: var(--h-counter); }
-  .ab-flow > li + li { box-shadow: none; }
-  .ab-flow > li + li::before { content: "→"; font-weight: 400; color: var(--dim); }
-  .ab-times { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--s5); }
-  .ab-two { display: grid; grid-template-columns: minmax(0, 709fr) minmax(0, 439fr); column-gap: var(--s13); }
+  .ab-lead, .ab-line, .ab-steps, .ab-time { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s8); }
+  .ab-lead { align-items: end; }
+  .ab-lead > .btn { justify-self: end; width: auto; min-width: var(--w-dd); }
+  .ab-season { margin-top: var(--s21); box-shadow: inset 0 1px 0 var(--rule); }
+  .ab-line { align-items: end; padding-block: var(--s8) var(--s5); }
+  .ab-line > .big-name { grid-column: 1 / span 2; }
+  .ab-champs { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: var(--s8); }
+  .ab-champ-gen > b { width: auto; margin-left: var(--s2); }
+  .ab-sec { margin-top: var(--s21); }
+  .ab-steps { display: grid; }
+  .ab-step { box-shadow: none; }
+  .ab-time { align-items: baseline; }
 }
 
 /* ---------- the page for a missing address (StatusPage.jsx): 404 as one giant thin figure, 136 on a phone and 220 on desktop (its h),

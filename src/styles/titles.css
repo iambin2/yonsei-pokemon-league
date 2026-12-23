@@ -13,7 +13,7 @@
 /* ---------- a board of medals: a medal and its name in each cell, each closed by a hairline ---------- */
 .tl-board-medals { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
 /* a board's hairlines run unbroken across its columns, as a table's */
-.tl-board-medals, .tl-regions, .tl-lamps { column-gap: 0; }
+.tl-board-medals, .tl-regions { column-gap: 0; }
 /* fewer columns than the base: the board is as wide as its cells at the base width, from the start edge */
 .tl-board-medals { width: calc((100% + var(--seam)) * min(var(--cols), var(--base)) / var(--base) - var(--seam)); }
 .tl-cell { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: var(--s2) var(--s1) var(--s3); text-align: center; }
@@ -82,30 +82,23 @@
   .tl-trow > .tl-medal { width: 120px; }
 }
 
-/* ---------- a title's sheet: its medal, then its holders in the order they took it ---------- */
-.tl-sheet-face { display: flex; justify-content: center; }
-.tl-sheet-face .tl-medal { width: 216px; }
+/* ---------- a title's sheet: its medal beside its holders, 1 to 1.618; a long list hangs from the medal's top ---------- */
+.tl-sheet-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); column-gap: var(--s8); align-items: center; }
+.tl-sheet-two:has(.row:nth-child(4)) { align-items: start; }
+.tl-sheet-face { display: grid; justify-content: center; grid-template-columns: minmax(0, 216px); }
+.tl-sheet-face .tl-medal { padding: 0; }
+.tl-sheet-sec h4 { margin-bottom: var(--s1); }
 /* a title just won: the seal, the lit rule, the title's own name and who won it (motion.js moment) */
 .tl-won { display: grid; justify-items: center; gap: var(--s1); margin-top: var(--s5); text-align: center; }
 .tl-won-rule { justify-self: stretch; height: var(--line); margin-bottom: var(--s3); background: var(--lit); transform-origin: 0 50%; }
-.tl-sheet-sec { margin-top: var(--s8); }
-div:has(> .tl-sheet-face) + .tl-sheet-sec { margin-top: var(--s5); }
-/* the share key under the list is 20 below it, as on the trainer's and the Pokémon's sheets */
-.tl-sheet-share { margin-top: var(--s5); }
-.tl-ord { display: flex; align-items: baseline; justify-content: center; width: 64px; white-space: nowrap; }
+.tl-won + .tl-sheet-sec, .tl-sheet-won + .tl-sheet-sec { margin-top: var(--s8); }
 
-/* ---------- the trainer's sheet: every medal they hold on one board, then the eighteen types and the ten regions as lamp boards under their counts ---------- */
-.tl-mine { display: grid; gap: var(--s3); }
-.tl-lampset { display: grid; gap: var(--s3); }
-.tl-mhead { display: flex; align-items: flex-end; justify-content: space-between; margin-top: var(--s5); }
-/* a table of names: one a type or a region, lit and bold where it is held and muted where it is not; six (types) or five (regions) a row on a phone, one row on desktop */
-.tl-lamps { grid-template-columns: repeat(var(--m), minmax(0, 1fr)); box-shadow: inset 0 var(--line) 0 var(--lit); }
-.tl-lamp { display: flex; align-items: center; justify-content: center; min-width: 0; height: var(--h-strip); overflow: hidden; white-space: nowrap; font-weight: 400; color: var(--mute); }
-.tl-lamp.on { color: var(--lit); font-weight: 700; }
-@media (min-width: 860px) { .tl-lamps { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } }
-.tl-mhead .counter-board > .t15 { line-height: 1; }
+/* ---------- the trainer's sheet: the medals they hold on one board, seven a row (four on a phone) ---------- */
 .tl-mine .tl-cell { padding: var(--s1) var(--s1) var(--s2); }
 .tl-mine .tl-medal { padding: var(--s1); }
+/* four across a phone, an English title takes a second line rather than losing its end */
+.tl-mine .tl-name { align-items: flex-start; }
+.tl-mine .tl-name > b { white-space: normal; text-align: center; }
 
 /* ---------- the operators' editor: the colours as chips ---------- */
 .tl-look-devices { display: flex; flex-wrap: wrap; gap: var(--s2); }

@@ -6,14 +6,12 @@
 
 .rc-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s5); }
 /* the title as the almanac sets it: 52 on a phone, 84 on a desktop */
-.rc-counts { margin-top: var(--s5); grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rc-tabs { margin-top: var(--s5); }
 .rc-body { margin-top: var(--s5); }
 .rc-list { display: grid; min-width: 0; }
 /* the control rows (board.css .ctl-row): on a phone the search, then the kinds, which scroll, beside the season */
 .rc-tour-tools > .chips { flex: 1 1 calc(100% - var(--w-col-sm) - var(--s3)); max-width: calc(100% - var(--w-col-sm) - var(--s3)); }
 .rc-tour-tools > .dd { flex: none; width: var(--w-col-sm); margin-left: var(--s3); }
-.rc-seasons .dd { width: var(--w-dd); }
 @media (min-width: 860px) {
   .rc-tour-tools > .chips { flex: none; max-width: none; }
   .rc-tour-tools > .dd, .rc-season .dd { width: var(--w-dd); }
@@ -164,7 +162,24 @@
 
 /* a trainer or a Pokémon in its sheet */
 .rc-profile { display: grid; min-width: 0; }
-.rc-profile > .rc-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+/* a record sheet's opening (2026-12-24): one figure, 136 (84 on a phone), and its facts as rows of 44, both ending on one lit rule */
+.rc-stat, .rc-pk-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); column-gap: var(--s8); align-items: end; }
+.rc-stat { padding-bottom: calc(var(--s3) + var(--line)); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+.rc-fig { display: grid; gap: var(--s3); min-width: 0; }
+.rc-stat > .rc-fig { padding-bottom: var(--s2); }
+.rc-fig-n { display: flex; align-items: flex-end; gap: var(--s2); }
+@media (max-width: 859px) { .rc-fig .fig { font-size: calc(var(--s21) / .72); line-height: var(--s21); } }
+.rc-facts { margin: 0; }
+.rc-facts > div { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--h-control); }
+.rc-facts > div + div { box-shadow: inset 0 1px 0 var(--rule); }
+.rc-facts dd { margin: 0; font-weight: 700; text-align: right; }
+/* the sheet's tabs and the season they are read for, on one line */
+.rc-sheet-ctl { display: flex; align-items: stretch; margin-top: var(--s8); }
+.rc-sheet-ctl > .tabsline-frame { flex: 1; min-width: 0; }
+.rc-sheet-ctl > .dd { flex: none; width: auto; }
+.rc-sheet-ctl .dd-btn { min-height: var(--h-control); padding: 0; }
+.rc-sheet-ctl .dd:not(.open) .dd-btn { box-shadow: inset 0 -1px 0 var(--rule); }
+.rc-sheet-ctl .dd-menu { left: auto; }
 /* 내 전적: the counters and the opponents under the note, joined on the seam as one block */
 .rc-mine-counts { margin-top: var(--s3); }
 /* the grey line 4 under the title (the head's own 12 given back); the rivals' label 12 over them, 8 to the list */
@@ -172,7 +187,6 @@
 .rc-mine-note, .rc-mine-label { padding-inline: var(--band); }
 .rc-mine-label { margin-top: var(--s5); }
 .rc-mine-rivals { margin-top: var(--s2); }
-.rc-seasons { margin-top: var(--s5); }
 .rc-subtabs { margin-top: var(--s8); }
 .rc-place-val { display: inline-flex; align-items: center; gap: var(--s1); color: var(--dim); }
 .rc-sec { margin-top: var(--s13); min-width: 0; }
@@ -215,14 +229,12 @@
   .rc-party-mon { height: var(--h-row2); }
 }
 
-/* the Pokémon sheet's head (redrawn 2026-11-24): one floor line runs across the sheet, and the rank's thin figure at the left and the
-   Pokémon at the right stand on it, the figure 12 over it as every counter's is, the Pokémon's feet on it (its ink, Mon). Under the line
-   the four counters stand on one shared line, no seam between them, two by two on a phone and four across from 860; the types are the first of the rows beside them. */
-.rc-pk-top { display: grid; gap: var(--s3); }
-.rc-pk-stage { --floor: 0px; height: 216px; box-shadow: inset 0 -1px 0 var(--rule); }
-.rc-pk-rank { position: absolute; left: 0; bottom: var(--s3); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); }
-.rc-pk-stage .mon { left: auto; right: 0; margin-inline: 0; height: calc(100% - var(--s3)); }
-.rc-pk-counts { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* the Pokémon sheet's head: a phone sets the figure and the Pokémon on the rule and the facts under it; from 860 all three end on it */
+.rc-pk-top { grid-template-columns: auto minmax(0, 1fr); }
+.rc-pk-top > .rc-fig { padding-bottom: calc(var(--s3) + var(--line)); }
+.rc-pk-top > .stand { --floor: calc(var(--foot-lit) + var(--line)); height: 216px; }
+.rc-pk-top .mon { left: auto; right: 0; margin-inline: 0; height: calc(100% - var(--floor)); }
+.rc-pk-top > .rc-facts { grid-row: 2; grid-column: 1 / -1; padding-top: var(--line); box-shadow: inset 0 var(--line) 0 var(--lit); }
 .rc-pk-types { display: inline-flex; gap: var(--s3); }
 
 /* the statistics: groups of bars on their tracks, each a label (8 above) and a stack of 44 rows: the name, the bar, the figure.
@@ -239,11 +251,13 @@
 .rc-bar-fig { text-align: right; }
 /* the track steps down to the ground as a tag does on a panel; the sole leader's row inverts, its bar ground on a dim track */
 @media (min-width: 860px) {
-  .rc-pk-stage { height: calc(var(--s21) * 3 + var(--s13)); }
-  .rc-pk-stage .mon { right: var(--s13); }
-  .rc-pk-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s8); }
+  .rc-stat { grid-template-columns: minmax(0, 439fr) minmax(0, 709fr); column-gap: var(--s13); }
+  .rc-pk-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+  .rc-pk-top > .rc-fig { padding-bottom: calc(var(--s5) + var(--line)); }
+  .rc-pk-top > .rc-facts { grid-row: auto; grid-column: auto; padding: 0 0 calc(var(--s3) + var(--line)); box-shadow: none; }
+  .rc-pk-top > .stand { height: calc(var(--s21) * 3 + var(--s13)); }
   .rc-pk-cols { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
-  .rc-pk-cols .rc-bar { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) var(--s8); padding-inline: var(--s3); }
+  .rc-pk-cols .rc-bar { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) var(--h-control); padding-inline: var(--s3); }
   .rc-subtabs + .rc-sec { margin-top: var(--s5); }
   /* the moves run down two columns, so the first four read as a column */
   .rc-bars.two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; }
@@ -273,4 +287,4 @@
 .rc-profile .counter-board > .t15 { color: var(--dim); }
 /* a Pokémon stands on its hairline: the line runs at its feet, the top of its floor, with its name under it */
 :is(.rc-mon, .rc-cell).pn { box-shadow: none; }
-:is(.rc-mon, .rc-cell, .rc-pk-stage) > .floor { box-shadow: inset 0 1px 0 var(--rule); }
+:is(.rc-mon, .rc-cell) > .floor { box-shadow: inset 0 1px 0 var(--rule); }
