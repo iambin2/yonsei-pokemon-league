@@ -2,16 +2,12 @@ import { NORMALIZED_BRACKET_RUNTIME_SOURCE } from "./bracketMatchSnapshot.js";
 
 export const RUNTIME_PLACEMENT_AWARD_REASON = "normalized bracket placement";
 
+// only the master league awards points: 루키 리그, 파이컵 라이트 and 챔피언스 have none (the owner, 2026-12-24)
 const PLACEMENT_POLICY = {
   master: {
     champion: { points_delta: 60, win_delta: 1, runner_up_delta: 0, top4_delta: 0 },
     runner_up: { points_delta: 40, win_delta: 0, runner_up_delta: 1, top4_delta: 0 },
     semifinalist: { points_delta: 20, win_delta: 0, runner_up_delta: 0, top4_delta: 1 },
-  },
-  light: {
-    champion: { points_delta: 30, win_delta: 1, runner_up_delta: 0, top4_delta: 0 },
-    runner_up: { points_delta: 20, win_delta: 0, runner_up_delta: 1, top4_delta: 0 },
-    semifinalist: { points_delta: 10, win_delta: 0, runner_up_delta: 0, top4_delta: 1 },
   },
 };
 
@@ -20,14 +16,10 @@ const TEAM_RANKING_AWARD_POLICY = {
     champion: { points_delta: 30, win_delta: 0, runner_up_delta: 0, top4_delta: 0 },
     runner_up: { points_delta: 20, win_delta: 0, runner_up_delta: 0, top4_delta: 0 },
   },
-  light: {
-    champion: { points_delta: 15, win_delta: 0, runner_up_delta: 0, top4_delta: 0 },
-    runner_up: { points_delta: 10, win_delta: 0, runner_up_delta: 0, top4_delta: 0 },
-  },
 };
 
 /* 포인트 정책 (2026-11-22, the owner's draft 4 A): the operators may change the points per place from the 운영 page. The table lives in
-   site_data (pointPolicy: { individual|team: { master|light: { win, ru, sf } } }); App hands it here once it loads, so the record sheet's
+   site_data (pointPolicy: { individual|team: { master: { win, ru, sf } } }); App hands it here once it loads, so the record sheet's
    preview and the awards written read the same numbers. Events already recorded keep the points they were given. */
 let customTable = null;
 export function setPointTable(table) { customTable = table && typeof table === "object" ? table : null; }
@@ -71,10 +63,9 @@ function eventDivision(event) {
   return null;
 }
 
-function rankingEnabled(event, division) {
+function rankingEnabled(event) {
   const configured = event?.competition_settings?.rankingEnabled;
-  if (typeof configured === "boolean") return configured;
-  return division === "master" || division === "light";
+  return typeof configured === "boolean" ? configured : true;
 }
 
 function getPlacementPointPolicy(event, isTeamEvent) {
@@ -103,8 +94,9 @@ function getPlacementPointPolicy(event, isTeamEvent) {
   if (!division) {
     return { enabled: false, division: null, reason: "unsupported_division", points: null };
   }
-  if (division === "rookie") {
-    return { enabled: false, division, reason: "rookie", points: { win: 0, ru: 0, sf: 0 } };
+  // before the event's own setting: an old row may still carry rankingEnabled=true
+  if (division !== "master") {
+    return { enabled: false, division, reason: division, points: { win: 0, ru: 0, sf: 0 } };
   }
   const placements = placementsFor(isTeamEvent, division);
   const points = {
@@ -112,7 +104,7 @@ function getPlacementPointPolicy(event, isTeamEvent) {
     ru: placements.runner_up.points_delta,
     sf: placements.semifinalist?.points_delta ?? 0,
   };
-  if (!rankingEnabled(event, division)) {
+  if (!rankingEnabled(event)) {
     return { enabled: false, division, reason: "ranking_disabled", points, placements };
   }
 

@@ -135,9 +135,16 @@
 .ad-page :is(.ad-block, .rc-linkreq) > .sh { margin-bottom: 0; padding-inline: 0; padding-bottom: var(--s3); box-shadow: inset 0 -2px 0 var(--lit); }
 .ad-cols, .ad-main, .ad-side { display: grid; gap: var(--s8); align-content: start; min-width: 0; }
 .ad-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
-/* 포인트 sheet: a league a section, its places as cells */
-/* the fields keep their own 20 and the heads their 12: no gap is added on top of them */
+/* 사이트 설정's 연혁, its rows on each other */
 .ad-points { display: grid; gap: 0; margin-top: var(--s5); }
+/* on a phone the title takes its own line under the date and its keys, so both are read whole */
+@media (max-width: 859px) { .ad-points .ed-rtop { flex-wrap: wrap; } .ad-points .ed-rtop > .ed-w:nth-child(2) { order: 1; flex-basis: 100%; } }
+/* 포인트 sheet: the places side by side, a thin figure in each field */
+.ad-pts { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--s5); margin-top: var(--s5); }
+.ad-pts input { font-family: var(--font-fig); font-size: var(--t32); line-height: var(--l32); font-weight: 400; }
+.ad-pts-note { margin-top: var(--s5); }
+/* a sheet's tabs stand 20 over the first field under them */
+.modal > .tabsline-frame + :is(.field, .fold) { margin-top: var(--s5); }
 /* 대회 진행 on the 439 (draft B, 2026-11-24): events one under another, 20 apart, never held in view */
 .ad-events { display: grid; gap: var(--s5); }
 .ad-event { display: grid; gap: var(--seam); }

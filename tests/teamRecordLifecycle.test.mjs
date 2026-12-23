@@ -110,28 +110,6 @@ test("legacy team deltas use fixed points per member and no semifinalist points"
   assert.ok(Object.values(deltas).every(delta =>
     delta.win === 0 && delta.ru === 0 && delta.top4 === 0
   ));
-
-  const lightPolicy = getTeamPlacementPointPolicy({
-    event_type: "pokecup",
-    division: "light",
-    is_team_event: true,
-    competition_settings: { rankingEnabled: true },
-  });
-  const lightDeltas = buildDeltasFromRound({
-    team: true,
-    winMembers: ["light-champ-1", "light-champ-2"],
-    ruMembers: ["light-runner-1", "light-runner-2"],
-  }, { pointConfig: lightPolicy.points });
-
-  assert.deepEqual(
-    Object.fromEntries(Object.entries(lightDeltas).map(([name, delta]) => [name, delta.points])),
-    {
-      "light-champ-1": 15,
-      "light-champ-2": 15,
-      "light-runner-1": 10,
-      "light-runner-2": 10,
-    }
-  );
 });
 
 test("team apply creates one Result per Team Entry and member Awards", () => {

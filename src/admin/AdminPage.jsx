@@ -82,33 +82,32 @@ function Letters({ go }) {
   </section>;
 }
 
-/* 포인트 (2026-11-22, the owner's draft 4 A): the points a place gives, per kind and league, for events recorded from now on. Kept in
+/* 포인트 (2026-11-22, the owner's draft 4 A): the points a place gives, per kind and league, for events recorded from now on. Only
+   the master league awards points (2026-12-24, the owner: 파이컵 라이트 has none), so it is the table's one league. Kept in
    site_data (pointPolicy); the record sheet and the awards read it through setPointTable. A blank cell keeps the default. */
-const LEAGUES = [["master", "마스터"], ["light", "라이트"]];
 function PointSheet({ data, save, onClose }) {
   const [kind, setKind] = useState("individual");
   const [saving, setSaving] = useState(false);
   const [table, setTable] = useState(() => JSON.parse(JSON.stringify({ ...DEFAULT_POINT_TABLE, ...(data.pointPolicy || {}),
     individual: { ...DEFAULT_POINT_TABLE.individual, ...(data.pointPolicy?.individual || {}) }, team: { ...DEFAULT_POINT_TABLE.team, ...(data.pointPolicy?.team || {}) } })));
   const places = kind === "team" ? [["win", "우승"], ["ru", "준우승"]] : [["win", "우승"], ["ru", "준우승"], ["sf", "4강"]];
-  const put = (league, key, value) => setTable(t => ({ ...t, [kind]: { ...t[kind], [league]: { ...t[kind][league], [key]: value.replace(/[^0-9]/g, "").slice(0, 4) } } }));
+  const put = (key, value) => setTable(t => ({ ...t, [kind]: { ...t[kind], master: { ...t[kind].master, [key]: value.replace(/[^0-9]/g, "").slice(0, 4) } } }));
   const store = async () => {
     if (saving) return;
     setSaving(true);
     try {
-      const clean = Object.fromEntries(["individual", "team"].map(k => [k, Object.fromEntries(LEAGUES.map(([l]) => [l,
-        Object.fromEntries(Object.entries(table[k][l] || {}).filter(([, v]) => v !== "" && v != null).map(([p, v]) => [p, Math.min(1000, Number(v))]))]))]));
+      const clean = Object.fromEntries(["individual", "team"].map(k => [k, { master:
+        Object.fromEntries(Object.entries(table[k].master || {}).filter(([, v]) => v !== "" && v != null).map(([p, v]) => [p, Math.min(1000, Number(v))])) }]));
       if (await save({ ...data, pointPolicy: clean }, "포인트를 저장했습니다.")) onClose();
     } finally { setSaving(false); }
   };
   return <Modal title="포인트" hint="다음에 기록에 반영하는 대회부터 씁니다. 이미 반영한 대회는 그대로입니다." onClose={onClose}>
     <TabsLine value={kind} onChange={setKind} options={[["individual", "개인전"], ["team", "팀전"]]} label="종류" />
-    {LEAGUES.map(([league, label]) => <section className="ad-points" key={league}>
-      <SectionHead title={label} />
-      {places.map(([key, name]) => <Field key={key} label={name} flush={key === places[places.length - 1][0]}>
-        <input inputMode="numeric" aria-label={`${label} ${name} 포인트`} value={String(table[kind][league]?.[key] ?? "")} onChange={e => put(league, key, e.target.value)} /></Field>)}
-    </section>)}
-    <p className="t12 dim">루키 리그와 챔피언스는 포인트가 없습니다.</p>
+    <div className="ad-pts" style={{ "--n": places.length }}>
+      {places.map(([key, name]) => <Field key={key} label={name} flush>
+        <input inputMode="numeric" aria-label={`${name} 포인트`} value={String(table[kind].master?.[key] ?? "")} onChange={e => put(key, e.target.value)} /></Field>)}
+    </div>
+    <p className="t12 dim reg ad-pts-note">마스터 리그의 포인트입니다. 루키 리그, 파이컵 라이트, 챔피언스는 포인트가 없습니다.</p>
     <div className="modal-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" loading={saving} disabled={saving} onClick={store}>저장</Button></div>
   </Modal>;
 }

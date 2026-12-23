@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  DEFAULT_POINT_TABLE,
   buildBracketRankingAwardSyncPlan,
   buildEventRankingAwardSnapshot,
   getIndividualPlacementPointPolicy,
   getTeamPlacementPointPolicy,
+  setPointTable,
 } from "../src/services/bracketRankingAwardSnapshot.js";
 
 const runtimeResults = [
@@ -56,29 +58,25 @@ test("Master placement policy is 60 / 40 / 20", () => {
   });
 });
 
-test("Light placement policy is 30 / 20 / 10 including legacy event_type fallback", () => {
-  assert.deepEqual(getIndividualPlacementPointPolicy(event("light")).points, {
-    win: 30,
-    ru: 20,
-    sf: 10,
-  });
-  assert.equal(getIndividualPlacementPointPolicy({
-    event_type: "light",
-    division: null,
-    is_team_event: false,
-    competition_settings: {},
-  }).division, "light");
+test("파이컵 라이트 awards no points, whatever the event's setting or an old point table says", () => {
+  const none = { win: 0, ru: 0, sf: 0 };
+  setPointTable({ individual: { light: { win: 30, ru: 20, sf: 10 } }, team: { light: { win: 15, ru: 10 } } });
+  const light = event("light", { rankingEnabled: true }), team = teamEvent("light", { rankingEnabled: true });
+  const legacy = { event_type: "light", division: null, is_team_event: false, competition_settings: {} };
+  for (const policy of [getIndividualPlacementPointPolicy(light), getIndividualPlacementPointPolicy(legacy), getTeamPlacementPointPolicy(team)]) {
+    assert.equal(policy.enabled, false);
+    assert.equal(policy.division, "light");
+    assert.deepEqual(policy.points, none);
+  }
+  assert.deepEqual(buildEventRankingAwardSnapshot(light, runtimeResults, entryParticipants).rows, []);
+  assert.deepEqual(Object.keys(DEFAULT_POINT_TABLE.individual), ["master"]);
+  setPointTable(null);
 });
 
 test("team placement preview policy is fixed per member with no semifinalist points", () => {
   assert.deepEqual(getTeamPlacementPointPolicy(teamEvent("master")).points, {
     win: 30,
     ru: 20,
-    sf: 0,
-  });
-  assert.deepEqual(getTeamPlacementPointPolicy(teamEvent("light")).points, {
-    win: 15,
-    ru: 10,
     sf: 0,
   });
 });
@@ -110,20 +108,6 @@ test("maps champion, runner-up, and semifinalist deltas", () => {
     { points: 60, win: 1, runnerUp: 0, top4: 0 },
     { points: 40, win: 0, runnerUp: 1, top4: 0 },
     { points: 20, win: 0, runnerUp: 0, top4: 1 },
-  ]);
-});
-
-test("Light halves points without halving placement counts", () => {
-  const snapshot = buildEventRankingAwardSnapshot(event("light"), runtimeResults, entryParticipants);
-  assert.deepEqual(snapshot.rows.map(row => [
-    row.points_delta,
-    row.win_delta,
-    row.runner_up_delta,
-    row.top4_delta,
-  ]), [
-    [30, 1, 0, 0],
-    [20, 0, 1, 0],
-    [10, 0, 0, 1],
   ]);
 });
 
@@ -159,8 +143,6 @@ test("team Award points are fixed per member regardless of team size", () => {
   assert.deepEqual(awardPoints("master", "champion", 4), [30, 30, 30, 30]);
   assert.deepEqual(awardPoints("master", "champion", 2), [30, 30]);
   assert.deepEqual(awardPoints("master", "runner_up", 3), [20, 20, 20]);
-  assert.deepEqual(awardPoints("light", "champion", 4), [15, 15, 15, 15]);
-  assert.deepEqual(awardPoints("light", "runner_up", 2), [10, 10]);
 });
 
 test("team semifinalist Results create no RankingAward rows", () => {
