@@ -149,50 +149,66 @@
   .pv-toc { grid-column: 2; grid-row: 2 / span 5; position: sticky; top: calc(var(--nav-height) + var(--s8)); margin-top: 0; margin-bottom: 0; }
 }
 
-/* ---------- about (AboutPage.jsx: draft A, 2026-12-24): three equal columns, 32 apart, carry every line of the page ---------- */
-.ab-lead { display: grid; gap: var(--s5); }
-.ab-say { display: grid; gap: var(--s2); }
-.ab-say > p, .about .read { margin: 0; }
-.ab-say > .t32 { font-weight: 700; word-break: keep-all; }
+/* ---------- about (AboutPage.jsx: draft B, 2026-12-24): one grid of four columns; the part's name in the first, its body in three ---------- */
+:where(.about) :where(p, ol, ul) { margin: 0; }
+:where(.about) :where(ol, ul) { padding: 0; list-style: none; }
 .about .read { color: var(--dim); }
-/* the season in three giant words: the first two at 400, the champion's bold, standing on the champions' own rule */
-.ab-season { margin-top: var(--s13); }
-.ab-line { display: grid; gap: var(--s3); padding-block: var(--s5); box-shadow: inset 0 -1px 0 var(--rule); }
-.ab-line > .big-name { margin: 0; font-weight: 400; word-break: keep-all; }
-.ab-line .read { margin-top: var(--s1); }
-.ab-line:nth-of-type(3) { padding-bottom: 0; box-shadow: none; }
-.ab-line:nth-of-type(3) > .big-name { font-weight: 700; }
+.ab-part { display: grid; gap: var(--s3); margin-top: var(--s13); padding-top: calc(var(--s5) + var(--line)); box-shadow: inset 0 var(--line) 0 var(--lit); }
+.ab-part:first-child { margin-top: 0; padding-top: 0; box-shadow: none; }
+.ab-part-name { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2) var(--s5); }
+.ab-body { min-width: 0; }
+/* the opening: 소개 bold, the league's name beside it at 400, the first event's year and month ending on the key's line */
+.ab-name { font-weight: 400; word-break: keep-all; overflow-wrap: anywhere; }
+.ab-under { display: grid; gap: var(--s8); margin-top: var(--s5); }
+.ab-say { display: grid; align-content: end; gap: var(--s5); }
+.ab-since { display: grid; gap: var(--s2); }
+.ab-since-fig { display: flex; align-items: flex-end; gap: var(--s2); }
+.ab-since-fig > .t20:not(:last-child) { margin-right: var(--s3); }
 /* every champion on one lit rule, newest first: the Pokémon that opened the party over it, the generation and the name under it */
-.ab-champs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s5); margin-top: var(--s5); }
+.ab-champs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s8); }
 .ab-champ { min-width: 0; text-align: left; }
 .ab-champ > .stand { --floor: calc(var(--foot-lit) + var(--line)); display: block; aspect-ratio: 1; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 .ab-champ .mon { height: calc(100% - var(--floor)); }
-.ab-champ-gen { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s1); margin-top: var(--s3); }
-.ab-champ-gen > b { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ab-more { display: flex; justify-content: flex-end; margin-top: var(--s3); }
-.ab-sec { margin-top: var(--s13); }
-.ab-sec > .sh { padding-inline: 0; }
-.ab-steps, .ab-times { margin: 0; padding-inline: 0; list-style: none; }
-.ab-step { display: grid; grid-template-columns: var(--s13) minmax(0, 1fr); padding-block: var(--s5); box-shadow: inset 0 -1px 0 var(--rule); }
-.ab-step .read { margin-top: var(--s1); }
-.ab-step .btn { justify-content: flex-start; margin-top: var(--s2); }
-.ab-time { display: grid; gap: var(--s1); padding-block: var(--s5); }
+.ab-champ-gen { display: flex; align-items: flex-end; gap: var(--s1); margin: var(--s3) 0 var(--s2); }
+.ab-champ > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-item { display: grid; align-content: start; justify-items: start; gap: var(--s1); padding-block: var(--s5); box-shadow: inset 0 -1px 0 var(--rule); }
+.ab-item-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s3); }
+.ab-item > .btn { justify-content: flex-start; }
+/* the season as four words read in one line, an arrow between them; on a phone one under another */
+.ab-flow { display: grid; gap: var(--s2); padding-bottom: var(--s5); box-shadow: inset 0 -1px 0 var(--rule); }
+.ab-time { display: grid; gap: var(--s1); padding-block: var(--s3); box-shadow: inset 0 -1px 0 var(--rule); }
+.ab-time.now { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 .ab-when { font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 400; letter-spacing: var(--ls-fig); }
-.ab-time.inv .ab-when { font-weight: 700; }
-@media (min-width: 860px) {
-  .ab-lead, .ab-line, .ab-steps, .ab-time { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s8); }
-  .ab-lead { align-items: end; }
-  .ab-lead > .btn { justify-self: end; width: auto; min-width: var(--w-dd); }
-  .ab-season { margin-top: var(--s21); box-shadow: inset 0 1px 0 var(--rule); }
-  .ab-line { align-items: end; padding-block: var(--s8) var(--s5); }
-  .ab-line > .big-name { grid-column: 1 / span 2; }
-  .ab-champs { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: var(--s8); }
-  .ab-champ-gen > b { width: auto; margin-left: var(--s2); }
-  .ab-sec { margin-top: var(--s21); }
-  .ab-steps { display: grid; }
-  .ab-step { box-shadow: none; }
-  .ab-time { align-items: baseline; }
+.ab-time.now > .ab-when { font-weight: 700; }
+@media (max-width: 859px) {
+  :lang(ja) .ab-name { font-size: var(--t32); line-height: var(--l32); }
+  .ab-since-fig .fig { font-size: calc(var(--s13) / .72); line-height: var(--s13); }
+  .ab-item:last-child { padding-bottom: 0; box-shadow: none; }
+  .ab-part > .ab-body > :is(.ab-three, .ab-times):first-child > li:first-child { padding-top: var(--s2); }
 }
+@media (min-width: 860px) {
+  .ab-part { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 0; margin-top: var(--s21); }
+  .ab-part-name { flex-direction: column; justify-content: flex-start; }
+  .ab-under { margin-top: var(--s8); }
+  .ab-say > .btn { justify-self: start; width: auto; min-width: var(--w-dd); }
+  .ab-champs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ab-three, .ab-time { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ab-item { padding: 0 var(--s8) 0 0; box-shadow: none; }
+  .ab-flow { display: flex; flex-wrap: wrap; column-gap: var(--s5); font-size: var(--t20); line-height: var(--l20); }
+  .ab-flow > li + li::before { content: "→"; margin-right: var(--s5); font-weight: 400; color: var(--dim); }
+  .ab-flow + .ab-three { margin-top: var(--s5); }
+  .ab-time { align-items: baseline; }
+  .ab-time:first-child { padding-top: 0; }
+}
+/* the full column: the year stands beside the key, and the four words take 32 where they fit on one line (Japanese keeps 20) */
+@media (min-width: 1100px) {
+  .ab-under { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .ab-flow:not(:lang(ja)) { font-size: var(--t32); line-height: var(--l32); }
+  .ab-flow:lang(en) { column-gap: var(--s2); }
+  .ab-flow:lang(en) > li + li::before { margin-right: var(--s2); }
+}
+/* between the phone and the full column the two big words keep the phone's size, so neither breaks inside a word */
+@media (min-width: 860px) and (max-width: 1099px) { .ab-part :is(.page-title, .big-name) { font-size: var(--s13); line-height: calc(var(--s13) + var(--s2)); } }
 
 /* ---------- the page for a missing address (StatusPage.jsx): 404 as one giant thin figure, 136 on a phone and 220 on desktop (its h),
    its title under it as the figure's caption ---------- */
