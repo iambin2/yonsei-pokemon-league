@@ -11,7 +11,7 @@ import { uid } from "../services/textId.js";
 import { buildNormalizedRecordsProjection } from "../services/normalizedRecordsProjection.js";
 import { ALIGNMENTS, STAT_KEYS, STAT_LABELS, TYPE_KO, abilityName, dexRecord, itemName, moveName, natureName, spriteUrl } from "../services/teamBuilderCore.js";
 import { findRecordsPokemon, loadRecordsPokemonDirectory } from "../services/recordsPokemon.js";
-import { buildHallOfFameArtworkLookup, championOfLabel, generationWord, resolveHallOfFameArtwork } from "../services/hallOfFamePresentation.js";
+import { buildHallOfFameArtworkLookup, championOfLabel, generationWord, legacyPokemonNamer, resolveHallOfFameArtwork } from "../services/hallOfFamePresentation.js";
 import { freshRead, peekRead } from "../services/readCache.js";
 import { buildIndividualPartyPreviewRows, buildTeamPartyPreviewRows, pokemonSamples, sampleUsage, trainerLeague } from "../services/recordsPresentation.js";
 import {
@@ -225,7 +225,7 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
   const snapshot = useMemo(
     () => normalizedRead.data
       ? buildNormalizedRecordsProjection(data, normalizedRead.data, pokemonDirectory)
-      : buildRecordsSnapshot(data),
+      : buildRecordsSnapshot(data, legacyPokemonNamer(pokemonDirectory)),
     [data, normalizedRead.data, pokemonDirectory, language]
   );
   // pokemonName is the name as it was asked for, in whatever language the address was shared in; the sheet stands on the row it finds

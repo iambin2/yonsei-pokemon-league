@@ -1,5 +1,6 @@
 import { buildPokemonStats, buildRecordsSnapshot, favoritePokemon } from "./recordsAnalytics.js";
 import { t } from "../i18n/t.js";
+import { legacyPokemonNamer } from "./hallOfFamePresentation.js";
 import { resolveRecordsPokemonName, resolveRecordsSpriteName } from "./recordsPokemon.js";
 import { asArray, cleanName } from "./textId.js";
 const number = (value) => Number(value || 0);
@@ -682,8 +683,9 @@ export function buildNormalizedRecordsProjection(legacyData = {}, raw = {}, poke
       .map((bracket) => bracket.id)
       .filter(Boolean)
   );
-  const legacySnapshot = buildRecordsSnapshot(filteredLegacyData);
-  const allLegacySnapshot = buildRecordsSnapshot(legacyData);
+  const nameOf = legacyPokemonNamer(pokemonDirectory);
+  const legacySnapshot = buildRecordsSnapshot(filteredLegacyData, nameOf);
+  const allLegacySnapshot = buildRecordsSnapshot(legacyData, nameOf);
   const normalizedRosterRows = normalizedRosters(raw, models, pokemonDirectory);
   const finalizedEventIds = new Set(
     models.events
@@ -704,7 +706,7 @@ export function buildNormalizedRecordsProjection(legacyData = {}, raw = {}, poke
       return !finalizedEventIds.has(bracket.eventId);
     }),
   };
-  const legacyRosterSnapshot = buildRecordsSnapshot(rosterLegacyData);
+  const legacyRosterSnapshot = buildRecordsSnapshot(rosterLegacyData, nameOf);
   legacyRosterSnapshot.rosters = fallbackLegacyRosters;
 
   const identity = mergeProfiles(
@@ -822,7 +824,7 @@ export function buildNormalizedRecordsProjection(legacyData = {}, raw = {}, poke
     participations: [...legacyParticipations, ...models.participations],
     placements: [...legacySnapshot.placements, ...models.placements],
     archives,
-    pokemon: buildPokemonStats(rosters, legacyData.champions || []),
+    pokemon: buildPokemonStats(rosters, legacyData.champions || [], nameOf),
     seasons,
     ranking,
     normalized: {

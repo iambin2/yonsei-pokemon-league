@@ -111,7 +111,8 @@ export function buildHallOfFameArtworkLookup(directory) {
   for (const [pokemonId, record] of directory || []) {
     const image = showdownSpriteUrl(record);
     if (!image) continue;
-    for (const candidate of [pokemonId, record?.pokemonId, record?.canonicalName, record?.displayName]) add(candidate, image, record);
+    // the records page asks for a picture by the name on the screen, in any of the three languages (allNames)
+    for (const candidate of [pokemonId, record?.pokemonId, record?.canonicalName, record?.displayName, ...(record?.allNames || [])]) add(candidate, image, record);
   }
   for (const [name, pokemonId] of Object.entries(LEGACY_FORM_IDS)) {
     const record = directory?.get?.(pokemonId);
@@ -130,6 +131,14 @@ export function hallPokemonName(member = {}, lookup) {
     if (record?.localName) return record.localName;
   }
   return member?.name || "";
+}
+
+/* the records' stored names (old parties, typed in Korean) in the reader's language, so an old entry and a new one of the same Pokémon
+   stand on one row in every language; Korean reads them as written and needs no lookup */
+export function legacyPokemonNamer(directory) {
+  if (lang() === "ko" || !directory) return (name) => name;
+  const lookup = buildHallOfFameArtworkLookup(directory);
+  return (name) => hallPokemonName({ name }, lookup);
 }
 
 let artworkLookupPromise = null;

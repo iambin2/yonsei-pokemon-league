@@ -364,7 +364,7 @@ function buildMatchRecords(data) {
   return records;
 }
 
-function buildRosterEntries(data) {
+function buildRosterEntries(data, nameOf) {
   const entries = [];
 
   for (const bracket of data.brackets || []) {
@@ -381,7 +381,7 @@ function buildRosterEntries(data) {
       if (bracket.mode === "team") {
         const teamPlacement = resultMap.get(participant.id) || "participant";
         for (const member of participant.members || []) {
-          const pokemon = parseParty((participant.memberParties || {})[member]);
+          const pokemon = parseParty((participant.memberParties || {})[member]).map((name) => nameOf(name));
           if (!pokemon.length) continue;
           entries.push({
             id: `${bracket.id}:${participant.id}:${member}`,
@@ -394,7 +394,7 @@ function buildRosterEntries(data) {
           });
         }
       } else {
-        const pokemon = parseParty(participant.party);
+        const pokemon = parseParty(participant.party).map((name) => nameOf(name));
         if (!pokemon.length) continue;
         entries.push({
           id: `${bracket.id}:${participant.id}`,
@@ -911,7 +911,7 @@ export function favoritePokemon(rosters) {
     .sort((a, b) => b.entries - a.entries || a.name.localeCompare(b.name, "ko"));
 }
 
-export function buildPokemonStats(rosters, champions) {
+export function buildPokemonStats(rosters, champions, nameOf = (name) => name) {
   const map = new Map();
   const totalEntries = rosters.length;
 
@@ -952,7 +952,7 @@ export function buildPokemonStats(rosters, champions) {
 
   const championMap = new Map();
   for (const champion of champions || []) {
-    for (const pokemon of new Set(parseParty(champion.team))) {
+    for (const pokemon of new Set(parseParty(champion.team).map((name) => nameOf(name)))) {
       if (!championMap.has(pokemon)) championMap.set(pokemon, []);
       championMap.get(pokemon).push({
         name: cleanName(champion.name),
@@ -986,9 +986,10 @@ export function buildPokemonStats(rosters, champions) {
     .sort((a, b) => b.entries - a.entries || a.name.localeCompare(b.name, "ko"));
 }
 
-export function buildRecordsSnapshot(data = {}) {
+/* nameOf: a stored Pokémon name to the reader's language (legacyPokemonNamer); as written when it is not given */
+export function buildRecordsSnapshot(data = {}, nameOf = (name) => name) {
   const matches = buildMatchRecords(data);
-  const rosters = buildRosterEntries(data);
+  const rosters = buildRosterEntries(data, nameOf);
   const participations = buildParticipationRecords(data);
   const placements = buildPlacementHistory(data);
   const names = collectNames(data, placements, matches, participations, rosters);
@@ -1063,7 +1064,7 @@ export function buildRecordsSnapshot(data = {}) {
     participations,
     placements,
     archives,
-    pokemon: buildPokemonStats(rosters, data.champions || []),
+    pokemon: buildPokemonStats(rosters, data.champions || [], nameOf),
     seasons: (data.seasons || []).map((s) => s.name).filter(Boolean).reverse(),
     coverage: {
       appliedBrackets: (data.brackets || []).filter((b) => b?.applied).length,

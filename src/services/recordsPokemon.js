@@ -105,8 +105,8 @@ function localName(baseSpecies, forme, displayName, japanese, language = lang())
 }
 
 /* the Pokémon an address names (?pokemon=), whichever language it was written in: a shared link keeps the words of whoever shared it,
-   and the rows are named in the reader's. Rows come most registered first, so where a Korean name covers several forms, or an old
-   record's Korean row stands beside the localized one, the fuller row answers. A name no record knows is matched as written. */
+   and the rows are named in the reader's. Rows come most registered first, so where one Korean name covers several forms (우파)
+   the fuller row answers. A name no record knows is matched as written. */
 export function findRecordsPokemon(rows, asked, directory) {
   if (!asked) return null;
   const names = new Set([key(asked)]);
