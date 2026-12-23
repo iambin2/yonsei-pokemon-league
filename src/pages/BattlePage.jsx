@@ -603,8 +603,9 @@ function RoomHall({ rooms, onOpen, onMake, onRetry }) {
   // a filter or a search starts the list from its first page
   const pick = set => v => { set(v); setPage(1); };
   const count = n => (rooms ? String(n) : null);
-  const filtered = word || rule !== ALL || format !== ALL || kind !== ALL;
   if (rooms === false) return <ErrorNote action={t("다시 불러오기")} onRetry={onRetry}>{t("방 목록을 불러오지 못했습니다.")}</ErrorNote>;
+  // nothing waiting: the one thing to do, not three zeros and two rows of filters over an empty list (2026-12-23)
+  if (rooms && !rooms.length) return <Empty title={t("기다리는 방이 없습니다.")}><Button variant="main" icon="plus" onClick={onMake}>{t("방 만들기")}</Button></Empty>;
   return <>
     <div className="stack bt-hall-counts">
       <Counter label={t("기다리는 방")} value={count(all.length)} lamp={all.length > 0 ? "sig" : undefined} />
@@ -617,9 +618,7 @@ function RoomHall({ rooms, onOpen, onMake, onRetry }) {
         <span key={label} className="bt-hall-filter"><span className="t12 dim" aria-hidden="true">{label}</span><Chips value={value} onChange={pick(set)} label={label} options={options} /></span>)}
     </div>
     {!rooms ? <Loader />
-      : !list.length ? (filtered
-        ? <Empty title={t("조건에 맞는 방이 없습니다.")} desc={t("검색어나 조건을 바꿔 보세요.")} />
-        : <Empty title={t("기다리는 방이 없습니다.")} />)
+      : !list.length ? <Empty title={t("조건에 맞는 방이 없습니다.")} desc={t("검색어나 조건을 바꿔 보세요.")} />
       : <div className="stack bt-hall-list">
         {shown.map(r => { const secret = r.room === "code";
           return <Row key={r.id} title={t("{0}의 방", [r.p1_name])} line={`${REGULATIONS[r.regulation] || ""} ${formatWord(r.format_id)}, ${ago(r.created_at, now)}`}
@@ -694,7 +693,7 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
           ["tower", t("도전의 탑")],
           admin
             ? ["tournament", t("월드 토너먼트")]
-            : ["tournament", <span className="wt-seg-locked"><Icon n="lock" size={16} />{t("월드 토너먼트")}</span>, { disabled: true }],
+            : ["tournament", <span className="wt-seg-locked"><Icon n="lock" size={16} />{t("월드 토너먼트")}<span className="t12 reg">{t("시험 중")}</span></span>, { disabled: true }],
         ]}
         ariaLabel={t("도전 모드")}
       />
@@ -1676,7 +1675,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
      opens the same sheet */
   const [sheetTip, setSheetTip] = useState(null);
   const [peek, setPeek] = useState(null);
-  const [hint, setHint] = useState(() => { try { return !localStorage.getItem(HINT_KEY); } catch { return false; } });
+  const [hint, setHint] = useState(() => { try { return matchMedia("(pointer: coarse)").matches && !localStorage.getItem(HINT_KEY); } catch { return false; } });
   const hintTurns = useRef(0);
   /* the hint stands through the first choice only (2026-11-18, docs/BATTLE_TRANSITIONS.md T6): over three turns it covered our party's
      strip each turn again, the same words in the same place */
@@ -1839,7 +1838,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
         one count) over its five games, this one lit (2026-11-09: the stair glyph went with the stairs) */}
     {gameAt != null && <span className="pn bt-win bt-win-floor"><span className="bt-win-fig"><Fig value={String(streakFloor(gameAt))} h={40} label={t("{0}층", [streakFloor(gameAt)])} /><span className="bt-win-unit" aria-hidden="true">{t("층")}</span></span><TrackBar at={floorGame(gameAt)} playing={!ended} mini /></span>}
     {/* the turn: a muted dash through the opening (it stood as a big 0), then the figure switches in place and brightens once (Fig) */}
-    {started && <span className="pn bt-win"><Fig value={shownTurn > 0 ? String(Math.min(99, shownTurn)) : ""} h={40} label={shownTurn > 0 ? t("{0}턴", [shownTurn]) : t("턴 시작 전")} /></span>}
+    {started && <span className="pn bt-win"><span className="bt-win-fig"><Fig value={shownTurn > 0 ? String(Math.min(99, shownTurn)) : ""} h={40} label={shownTurn > 0 ? t("{0}턴", [shownTurn]) : t("턴 시작 전")} />{shownTurn > 0 && <span className="bt-win-unit" aria-hidden="true">{t("턴")}</span>}</span></span>}
     {compact && <button type="button" className="pn bt-head-key" onClick={() => setInfoOpen(true)} aria-label={t("정보와 메뉴")} aria-haspopup="dialog"><Icon n="more" size={24} /></button>}
   </div>;
   /* the pick stands until the team preview goes, locked once it is sent (2026-11-09, measured: it vanished in the frame 선출 확정 was
@@ -1994,7 +1993,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
             <button type="button" className="bt-peek-x" onClick={() => setPeek(null)} aria-label={t("설명 닫기")}><Icon n="x" size={20} /></button>
             {tipView(peek)}
           </div>}
-          {hint && choosing && !peek && <div className="bt-hint"><Toast>{t("기술을 길게 누르면 설명을 볼 수 있습니다.")}</Toast></div>}
+          {hint && choosing && !peek && <div className="bt-hint"><Toast>{t("기술을 길게 누르면 설명이 나옵니다.")}</Toast></div>}
           {choosing ? <Choices key={requestKey(view?.turn, request)} request={request} ghost={lastAsked.current} doubles={doubles} res={res} foes={foes} typesAt={typesAt} nameAt={nameAt} monAt={monAt}
             field={moveField} perspective={perspective} onSend={send} setAsk={setAsk} onAim={watch} narrow={narrow} toast={error ? <Toast error>{error}</Toast> : null} screensAt={screensAt} formatId={row.format_id} tournamentMode={Boolean(tournament)} />
             : lockedAsk && <Choices key="locked" locked fresh={!lastAsked.current} request={lockedAsk} doubles={doubles} res={res} foes={foes} typesAt={typesAt} nameAt={nameAt} monAt={monAt}

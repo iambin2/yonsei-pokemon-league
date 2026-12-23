@@ -539,6 +539,8 @@ label:has(input) { cursor: pointer; }
 
 /* ---------- figures (Fig.jsx): a number the page announces, set large in Albert Sans's thin weights, the larger the thinner ---------- */
 .fig { display: block; flex: none; font-size: calc(var(--fig-h) / .72); line-height: var(--fig-h); font-family: var(--font-fig); font-variant-numeric: tabular-nums; letter-spacing: var(--ls-fig); white-space: nowrap; color: var(--lit); }
+/* a 1 is drawn in the middle of a zero's width: large, it is closed up to its neighbours' own air (Fig.jsx; its side bearings are .21 and .25 of the em, every other digit's about .07) */
+.fig-1 { margin: 0 -.17em 0 -.14em; }
 
 /* ---------- press and hover: a finger comes down, scale .976; desktop hover lays the --tint step on a door. Nothing grows. ---------- */
 /* an entry that changes state (lit, dim, decided) changes its words in one tone, whether or not a finger pressed it; nothing on the

@@ -64,7 +64,6 @@ import {
 } from "../services/calculatorCore.js";
 import Button from "../components/common/Button.jsx";
 import { reduced } from "../components/common/motion.js";
-import { useStood } from "../components/common/useStood.js";
 import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 import { lang } from "../i18n/lang.js";
@@ -118,6 +117,7 @@ const STAT_LETTERS = { get hp() { return t("H||a stat's letter"); }, get atk() {
 function Stepper({ value, min, max, onChange, label }) {
   return (
     <div className="calc-stepper" role="group" aria-label={label}>
+      <span className="t12 dim" aria-hidden="true">{t("랭크")}</span>
       <button type="button" className="press" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={t("{0} 내리기", [label])}><Icon n="minus" size={16} /></button>
       <output className={value ? "on" : ""}>{signed(value)}</output>
       <button type="button" className="press" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={t("{0} 올리기||raise a stat", [label])}><Icon n="plus" size={16} /></button>
@@ -133,7 +133,7 @@ function HpBar({ result }) {
   );
 }
 
-/* 고른 기술 하나의 판: 범위를 가는 큰 숫자로 세우고(정수), 정확한 값과 막대와 확정 몇 타를 그 아래에 둔다. */
+/* 고른 기술 하나의 판: 범위를 가는 큰 숫자로 세우고(정수), 대미지와 막대와 확정 몇 타를 그 아래에 둔다. */
 function ResultBoard({ result, detailData }) {
   const [rolls, setRolls] = useState(false);
   const name = moveName(detailData, result.moveId);
@@ -144,7 +144,7 @@ function ResultBoard({ result, detailData }) {
       <div className="calc-board-fig" aria-label={t("대미지 {0}% 에서 {1}%", [result.minPct, result.maxPct])}>
         <Fig value={String(low)} h={84} label={`${low}`} /><span className="calc-board-tilde" aria-hidden="true">~</span><Fig value={String(high)} h={84} label={`${high}`} /><span className="calc-board-unit">%</span>
       </div>
-      <span className="t12 reg dim">{t("{0}% ~ {1}%, 대미지 {2} ~ {3}, 상대 HP {4}", [result.minPct, result.maxPct, result.min, result.max, result.curHP])}{result.curHP !== result.hp ? ` / ${result.hp}` : ""}</span>
+      <span className="t12 reg dim">{t("대미지 {0} ~ {1}, 상대 HP {2}", [result.min, result.max, result.curHP])}{result.curHP !== result.hp ? ` / ${result.hp}` : ""}</span>
       <HpBar result={result} />
       <div className="calc-board-foot">
         <b className="t15">{result.koText}</b>
@@ -262,12 +262,12 @@ function SideCard({ index, side, record, pokemon, detailData, legalItems, displa
               ? <div className="tb-locked-item"><span>{itemName(detailData, lockedItem)}</span><Icon n="lock" size={16} /></div>
               : <PickField label={t("도구")} value={side.item ? itemName(detailData, side.item) : ""} placeholder={t("도구 없음")} onOpen={() => setPicker("item")} />}
           </Cell>
-          <Cell label={t("성격")}>
-            <Dropdown className="tb-dd" value={side.nature} onChange={value => set({ nature: value })} ariaLabel={t("성격")}
-              options={ALIGNMENTS.map(entry => ({ value: entry.id, label: alignmentDisplay(entry) }))} />
-          </Cell>
           <Cell label={t("상태이상")}>
             <Dropdown className="tb-dd" value={side.status} onChange={value => set({ status: value })} ariaLabel={t("상태이상")} options={STATUS_OPTIONS} />
+          </Cell>
+          <Cell label={t("성격")} className="nature">
+            <Dropdown className="tb-dd" value={side.nature} onChange={value => set({ nature: value })} ariaLabel={t("성격")}
+              options={ALIGNMENTS.map(entry => ({ value: entry.id, label: alignmentDisplay(entry) }))} />
           </Cell>
         </div>
 
@@ -404,6 +404,7 @@ function DamageView({ example, sides, setSide, swapSides, field, setField, recor
   );
 }
 
+const SPEED_AROUND = 20;
 function SpeedView({ sides, engines, pokemons, pool, detailData, display, field, openPokemonPicker }) {
   const [basis, setBasis] = useState(0);
   const [spread, setSpread] = useState("max");
@@ -427,7 +428,9 @@ function SpeedView({ sides, engines, pokemons, pool, detailData, display, field,
   const ties = me == null ? 0 : rows.filter(row => row.speed === me).length;
   const meIndex = me == null ? -1 : shown.findIndex(row => row.speed <= me);
   const SIDES = SIDE_NAMES();
-  const full = useStood();
+  /* the list opens round the basis, or at the fastest while there is none; the rest is a key away at either end (2026-12-23: 383 rows) */
+  const [all, setAll] = useState(false);
+  const from = all || q || me == null ? 0 : Math.max(0, (meIndex < 0 ? shown.length : meIndex) - SPEED_AROUND), to = all || q ? shown.length : from + SPEED_AROUND * 2;
 
   const meRow = me == null ? null : (
     <li className="calc-tier inv" ref={meRef} key="me">
@@ -469,7 +472,8 @@ function SpeedView({ sides, engines, pokemons, pool, detailData, display, field,
       <div className="calc-tier-wrap">
         <ListSearch compact className="calc-tier-search" q={query} setQ={setQuery} placeholder={t("포켓몬 검색")} inputProps={{ "aria-label": t("포켓몬 검색"), autoComplete: "off" }} />
         <ol className="calc-tiers">
-          {(full ? shown : shown.slice(0, 16)).map((row, index) => (
+          {from > 0 && <li className="calc-tier-more"><Button variant="second" line onClick={() => setAll(true)}>{t("더 빠른 {0}마리 보기", [from])}</Button></li>}
+          {shown.slice(from, to).map((row, i) => { const index = from + i; return (
             <React.Fragment key={row.pokemon.name}>
               {index === meIndex && meRow}
               <li className={"pn calc-tier" + (me == null ? "" : row.speed > me ? " faster" : row.speed === me ? " tie" : " slower")}>
@@ -479,8 +483,9 @@ function SpeedView({ sides, engines, pokemons, pool, detailData, display, field,
                 <span className="t12 reg dim">{t("종족값 {0}", [row.base])}{me != null && row.speed === me ? `${sep()}${t("동속")}` : ""}</span>
               </li>
             </React.Fragment>
-          ))}
+          ); })}
           {meIndex === -1 && !q && meRow}
+          {to < shown.length && <li className="calc-tier-more"><Button variant="second" line onClick={() => setAll(true)}>{t("더 느린 {0}마리 보기", [shown.length - to])}</Button></li>}
           {!shown.length && <li><Empty title={t("검색 결과가 없습니다.")} /></li>}
         </ol>
       </div>

@@ -22,6 +22,9 @@
 
 .wtp-head:has(+ .wtp-setup-layout) { padding-bottom: 0; box-shadow: none; } /* the party and the set open with rules of their own */
 
+.wtp-head > .counter { flex: none; }
+.wtp-head > .counter .counter-label { white-space: nowrap; }
+
 .wtp-head-meta {
   display: flex;
   align-items: center;
@@ -184,6 +187,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .wtp-draft-row { gap: var(--s3); }
   .wtp-draft-row .streak-stats {
     gap: 0;
   }
@@ -754,6 +758,8 @@
 .wtp-stat-row {
   grid-template-columns: 34px minmax(0, 1fr) auto 52px 36px;
 }
+
+@media (max-width: 639px) { .wtp-stat-row { grid-template-columns: 34px minmax(0, 1fr) auto 52px; } }
 
 .wtp-ev-quick {
   min-width: 34px;

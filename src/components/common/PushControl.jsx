@@ -61,7 +61,7 @@ export function usePush(title, { onGoRecords } = {}) {
   const blocked = mode === "ready" && typeof Notification !== "undefined" && Notification.permission === "denied";
   const say = mode === "install" ? t("아이폰과 아이패드는 Safari의 공유 버튼에서 홈 화면에 추가한 뒤, 그 앱의 알림 화면에서 알림을 켤 수 있습니다.")
     : blocked ? t("브라우저 설정에서 이 사이트의 알림을 허용해 주세요.")
-    : fail || (mode === "ready" ? t("새 공지, 대진표 시작, 내 경기 차례를 이 기기에서 바로 받습니다. 알림 종류는 아래에서 고릅니다.") : "");
+    : fail || (mode === "ready" ? t("새 공지, 대진표 시작, 내 경기 차례를 이 기기에서 바로 받습니다. 켠 뒤에 받을 알림을 고릅니다.") : "");
   const sheet = ask && <Modal title={title} onClose={() => setAsk(false)}>
     {say && <div className="push-ask">
       <p className="pn2 push-note t12 reg dim" role={mode === "install" ? undefined : "alert"}><Icon n="info" size={20} /><span>{say}</span></p>

@@ -282,7 +282,7 @@ export function Toast({ error = false, action, onAction, children }) {
 
 /* Page tabs: words 15 on a 44 line with a hairline under the row; the chosen word is 700, lit, with a 2px line under it. */
 export function TabsLine({ value, onChange, options, label }) {
-  const ref = useSlideLine(value, true);
+  const ref = useSlideLine(value, true, { center: true });
   return (
     <div className="tabsline-frame">
       <div className="tabsline" role="tablist" aria-label={label} ref={ref}>

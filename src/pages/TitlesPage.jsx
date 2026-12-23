@@ -82,6 +82,7 @@ function TitleRows({ medals, desk }) {
   </button>)}</LitBoard>;
 }
 
+const fewNames = names => names.slice(0, 2).join(sep()) + (names.length > 2 ? ` ${t("외 {0}명", [names.length - 2])}` : "");
 /* the medals of one group, in the board's order */
 function groupMedals(group, items, open, champions, partnerMedalOf, ownOpts) {
   const medal = (item, extra) => ({ key: item?.id || extra.key, item, on: holdersOf(item).length > 0, n: holdersOf(item).length, onClick: item ? open(item) : undefined, ...extra });
@@ -97,7 +98,8 @@ function groupMedals(group, items, open, champions, partnerMedalOf, ownOpts) {
   }
   if (group.key === "type") {
     const by = new Map(items.map(item => [typeOfTitle(item.name), item]));
-    return TITLE_TYPES.map(type => medal(by.get(type.id), { key: type.id, name: typeWord(type.id), spec: typeMedal(type.id), label: `${t("{0} 엑스퍼트", [typeWord(type.id)])}${holdersOf(by.get(type.id)).length ? `, ${holdersOf(by.get(type.id)).join(sep())}` : `, ${t("없음")}`}` }));
+    // the seal says the type and the line under it who holds it, so a count alone never stands for the names (2026-12-23)
+    return TITLE_TYPES.map(type => medal(by.get(type.id), { key: type.id, n: 0, sub: fewNames(holdersOf(by.get(type.id))), name: typeWord(type.id), spec: typeMedal(type.id), label: `${t("{0} 엑스퍼트", [typeWord(type.id)])}${holdersOf(by.get(type.id)).length ? `, ${holdersOf(by.get(type.id)).join(sep())}` : `, ${t("없음")}`}` }));
   }
   if (group.key === "region") {
     const by = new Map(items.map(item => [regionOfTitle(item.name), item]));

@@ -144,7 +144,7 @@ export function RunHearts({ lives, was = lives, delay = 0 }) {
 function FloorTrack({ wins, lost = false, playing = false, whole = false }) {
   const floor = whole ? streakFloor(wins) - 1 : streakFloor(wins), at = whole ? STREAK_STEP + 1 : floorGame(wins);
   return <span className="streak-track" role="img" aria-label={t("{0}층, {1}판 가운데 {2}판 이김", [floor, STREAK_STEP, at - 1])}>
-    <Fig value={String(floor)} h={32} label="" />
+    <span className="bt-win-fig"><Fig value={String(floor)} h={32} label="" /><span className="bt-win-unit">{t("층")}</span></span>
     <TrackBar at={at} lost={lost} playing={playing} />
   </span>;
 }
@@ -338,7 +338,7 @@ export function DoorPick({ res, doors, value, onChange, at = 0 }) {
     <div ref={ref} className={"stack streak-door-row" + (doors.length === 1 ? " one" : "")} role="radiogroup" aria-label={t("다음 상대")}>
       {doors.map((d, i) => <button key={d.kind} type="button" role="radio" aria-checked={value === i} onClick={() => onChange(i)}
         className={"streak-door " + (d.kind === "gate" ? "gate" : d.kind === "hard" ? "type-fire" : "type-water") + (value === i ? " on" : "")}>
-        <span className="streak-door-head"><b>{word[d.kind]}</b></span>
+        <span className="streak-door-head"><b>{word[d.kind]}</b>{doors.length > 1 && value === i && <Icon n="check" size={16} />}</span>
         <span className="streak-door-gain" aria-label={d.kind === "even" ? t("보상 없음") : d.kind === "hard" ? t("이기면 교환 승급") : t("이기면 하트 하나와 교환 승급")}>
           <span className="streak-gain-k" aria-hidden="true">{t("보상")}</span>
           {d.kind === "even" ? <span className="streak-gain none">{t("없음")}</span>
@@ -722,7 +722,7 @@ export function tradeRows(res, ours, theirs, party, foes, reach = 0, blocked = [
       if (Array.isArray(made)) can.push(them);
       else if (refused || made === "item") {
         const item = foes.find(f => named(f.species, them.species))?.item;
-        held.push({ ...them, why: refused?.why || t("파티에 {0:subject} 있어 바꿀 수 없습니다.", [itemWord(item)]) });
+        held.push({ ...them, word: refused ? t("교환 불가") : t("같은 도구"), why: refused?.why || t("파티에 {0:subject} 있어 바꿀 수 없습니다.", [itemWord(item)]) });
       }
     }
     return { ...o, can, held };
@@ -758,10 +758,10 @@ export function SwapTable({ rows, chosen, onPick, onInfo = null, up = false }) {
             })}
             {r.held.map(them => <button key={them.species} type="button" className="pn streak-take off" aria-disabled="true" aria-label={t("{0}, 바꿀 수 없음", [them.name])}
               onClick={() => onInfo?.(`swap:foe:${them.species}:${them.why}`)}>
-              <img src={spriteUrl(them.species)} alt="" draggable="false" onError={onSpriteError()} /><b>{them.name}</b>
+              <img src={spriteUrl(them.species)} alt="" draggable="false" onError={onSpriteError()} /><b>{them.word}</b>
             </button>)}
             {/* the places left in a row of fewer than three stand as empty panels, so the board's grid stays whole */}
-            {Array.from({ length: Math.max(0, 3 - r.can.length - r.held.length) }, (_, k) => <span key={`e${k}`} className="pn" />)}
+            {none && !r.held.length ? <span className="pn t12 streak-take-none">{t("바꿀 상대 없음")}</span> : Array.from({ length: Math.max(0, 3 - r.can.length - r.held.length) }, (_, k) => <span key={`e${k}`} className="pn" />)}
           </span>
         </React.Fragment>;
       })}

@@ -13,6 +13,9 @@
 .bk-list { margin-top: var(--s5); }
 .bk-rows, .bk-private-note { margin-top: var(--s5); }
 .bk-rows .row { height: var(--h-row2); }
+/* a decided match in the list: the loser quiet, a small vs between the two names */
+.bk-vs { margin-inline: var(--s2); font-size: var(--t12); font-weight: 400; font-style: normal; color: var(--mute); }
+.bk-lost { font-weight: 400; color: var(--mute); }
 /* the official list: the last winner over the six that won, then one line for every event before it (EventLead, EventRow) */
 .bk-events { margin-top: var(--s8); }
 .bk-lead { display: grid; width: 100%; box-shadow: none; text-align: left; }
@@ -111,6 +114,14 @@
 .bk-ops-keys { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 /* 목록 보기: a round a section, sections apart as the page's sections are */
 .bk-rounds { display: grid; gap: var(--s5); }
+
+/* a phone's rounds over the tree; from 640 the tree shows them itself */
+.bk-jump { min-width: 0; margin-block: 0 var(--s3); }
+.bk-jump > .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.bk-jump > .chips > * { flex: none; }
+@media (min-width: 640px) { .bk-jump { display: none; } }
+/* the next event over the list: one quiet line, since this page is about what was played */
+.bk-ahead { margin-bottom: var(--s8); }
 
 /* ---------- the tree: a section's rounds as columns, heads 12 dim 12 above their matches ---------- */
 .bk-scroll { --bk-gap: 0px; --bk-w: var(--w-col-sm); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter) var(--s5); }

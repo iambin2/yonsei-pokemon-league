@@ -321,11 +321,11 @@ export default function App() {
         {view==="about"&&<AboutPage go={go} data={shown} admin={admin}/>}
         {view==="privacy"&&<PrivacyPage siteConfig={siteConfig} go={go}/>}
         {view==="alerts"&&<AlertsPage go={go} data={shown} admin={admin}/>}
-        {view==="more"&&<MorePage data={shown} go={go} themePref={themePref} onTheme={chooseTheme} contrast={contrast} onToggleContrast={toggleContrast} admin={admin} onAdmin={onAdmin} siteConfig={siteConfig}/>}
+        {view==="more"&&<MorePage data={shown} go={go} themePref={themePref} onTheme={chooseTheme} contrast={contrast} onToggleContrast={toggleContrast} admin={admin}/>}
         {view==="news"&&<NewsPage data={shown} siteFailed={siteFailed} admin={admin} setModal={setModal} save={save} submitForm={submitForm} refresh={refresh} go={go} flash={flash}/>}
         {view==="board"&&<BoardPage data={shown} admin={admin} save={save} flash={flash} go={go}/>}
         {view==="records"&&<RecordsPage data={shown} admin={admin} setModal={setModal} save={save} go={go}/>}
-        {view==="bracket"&&<BracketsPage data={shown} admin={admin} save={save} flash={flash} refresh={refresh}/>}
+        {view==="bracket"&&<BracketsPage data={shown} admin={admin} save={save} flash={flash} refresh={refresh} go={go}/>}
         {view==="builder"&&<TeamBuilderPage go={go} flash={flash} admin={admin}/>}
         {view==="calc"&&<CalculatorPage/>}
         {view==="battle"&&<BattlePage flash={flash} go={go} admin={admin}/>}

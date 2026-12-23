@@ -21,7 +21,7 @@ import { daysUntil } from "../services/dateFormat.js";
 import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 
-function nextEvent(announcements, now = new Date()) {
+export function nextEvent(announcements, now = new Date()) {
   let best = null;
   for (const a of announcements || []) {
     const draft = a?.form?.enabled ? a.form.eventDraft : null;

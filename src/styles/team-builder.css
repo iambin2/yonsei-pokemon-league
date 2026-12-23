@@ -96,6 +96,8 @@
 @media (hover: hover) { .tb-pokemon-row:hover:not(:disabled) .tb-add-mark { color: var(--lit); }
 }
 /* an empty list is its line between the lit rule and a hairline, as every empty place is (board.css .ypl-empty) */
+/* what the six letters of every row mean, said once over the list */
+.tb-legend { margin-top: var(--s3); padding-inline: var(--band); }
 .tb-pool-empty, .tb-library-empty { padding: var(--s5) 0; box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); font-size: var(--t15); line-height: var(--l-read); font-weight: 700; color: var(--lit); }
 .tb-pool-more { padding: var(--s3) 0; display: flex; justify-content: center; }
 
@@ -160,7 +162,8 @@
 /* desktop: a list row is the picture with room around it, the name, its type tags, and the six base stats as one quiet line
    (letter dim, figure lit; the sorted one bold), the total as the row's figure at the right, then + */
 .tb-bst { display: none; }
-@media (min-width: 1100px) {
+/* a phone has the same row (2026-12-23: the letters over the figures made each row 116 tall) */
+@media (max-width: 859px), (min-width: 1100px) {
   /* a row (rebuilt 2026-11-23, the owner: rows of 64 with no padding were "빡빡", the type tags touching the row's top edge): the picture's
      64 with 12 over and under the words, the name at 15 and its type tags on the first line, the six stats on the second as one line of
      letter and figure in equal columns under the whole width, 8 between the lines; the total at the first line's end, + at the right */
@@ -203,13 +206,14 @@
   .tb-page[data-step="pool"] .tb-pokemon-list { max-height: none; overflow: visible; }
   .tb-pokemon-copy strong { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: var(--l15); }
   .tb-pokemon-copy small { display: none; }
-  /* 타입은 이름 아래 한 줄로: 세로로 쌓이던 두 칩이 행을 두 배로 키웠다 */
-  .tb-pokemon-row { grid-template-columns: var(--h-row2) minmax(0, 1fr) 32px; }
-  .tb-pokemon-row > .tb-pic { grid-row: 1 / span 3; }
-  .tb-pokemon-row .tb-pokemon-copy { grid-column: 2; grid-row: 1; align-self: end; }
-  .tb-pokemon-row .tb-types { grid-column: 2; grid-row: 2; align-self: start; }
-  .tb-pokemon-row .tb-base-strip { grid-column: 2 / -1; grid-row: 3; margin-top: var(--s1); } /* 이름의 왼쪽 선에 선다. 타입 칩에서 8: 행의 4 간격 + 4 */
-  .tb-pokemon-row > .tb-add-mark { grid-column: 3; grid-row: 1 / 3; }
+  /* the 18 types on one line a finger slides, cut at the edge so the rest is known: four rows of them stood before the first Pokémon */
+  .tb-pool-panel > .tb-type-grid.has-all { display: flex; overflow-x: auto; scrollbar-width: none; margin-right: calc(var(--gutter) * -1); }
+  .tb-pool-panel > .tb-type-grid > * { flex: 0 0 var(--h-row); }
+  .tb-pool-panel > .tb-type-grid > .all { flex-basis: var(--s21); }
+  .tb-spec { grid-template-columns: minmax(0, 1fr); }
+  /* the six stats take the row's whole width under the +, so three figures never touch the next letter */
+  .tb-pokemon-row > .tb-base-strip { grid-column: 2 / -1; gap: 0 var(--s1); }
+  .tb-pokemon-row > .tb-add-mark { grid-row: 1; }
 }
 
 /* ---------- Showdown-style search: suggestions, condition chips, sort ---------- */

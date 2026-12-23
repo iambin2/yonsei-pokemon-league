@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import ShareHere from "../components/ShareHere.jsx";
 import { Dropdown, Empty, ErrorNote, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Pager, StandTable, siteConfirm, sitePrompt } from "../components/index.js";
-import { BackLink, Bar, Chips, Counter, Mon, Row, SectionHead, Six, SpecRow, TabsLine, TypeMark, useArrival } from "../components/common/Board.jsx";
+import { BackLink, Bar, Chips, Counter, Mon, Row, SectionHead, Six, TabsLine, TypeMark, useArrival } from "../components/common/Board.jsx";
 import TeamSheet, { rosterSheet, useTeamDisplay } from "../components/common/TeamSheet.jsx";
 import { buildRecordsSnapshot, displayRecordMeta, displayTeamName, myMatchRecord } from "../services/recordsAnalytics.js";
 import { formatDate } from "../services/dateFormat.js";
@@ -468,8 +468,9 @@ function TrainerAdmin({ snapshot, profile, data, save, onDone }) {
 /* the Pokémon of a trainer's parties, the most used first: on their sheet, and the first beside their place on the podium */
 function favoritesOf(rosters) {
   const count = new Map();
-  for (const roster of rosters) for (const name of new Set(roster.pokemon || [])) count.set(name, (count.get(name) || 0) + 1);
-  return [...count].map(([name, entries]) => ({ name, entries })).sort((a, b) => b.entries - a.entries || a.name.localeCompare(b.name, "ko"));
+  // a tie goes to the one that comes first in the records, never to the name, which reads otherwise in each language
+  for (const roster of rosters) for (const name of new Set(roster.pokemon || [])) { const c = count.get(name) || { entries: 0, first: count.size }; c.entries += 1; count.set(name, c); }
+  return [...count].map(([name, c]) => ({ name, ...c })).sort((a, b) => b.entries - a.entries || a.first - b.first);
 }
 
 function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = false }) {
@@ -514,12 +515,12 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
         <Counter label={t("우승||Wins")} value={championships} unit={t("회")} h={52} />
         <Counter label={t("준우승||Runner-up count")} value={runnerUps} unit={t("회")} h={52} />
       </div>
-      <SpecRow label={t("4강")} value={t("{0}회", [top4])} />
+      <div className="stack"><Row title={t("4강")} value={<span className="t15 tnum">{t("{0}회", [top4])}</span>} /></div>
       {/* found from 내 기록 찾기: right under what the record holds, the key that makes it the visitor's own */}
       {finding && <TrainerLink profile={profile} lead />}
       <MyRecord snapshot={snapshot} profile={profile} />
-      {snapshot.seasons.length > 0 && <div className="rc-seasons"><Chips label={t("시즌")} value={season} onChange={(value) => { setSeason(value); setHistPage(1); }}
-        options={[["", t("전체 기록")], ...snapshot.seasons.map((name) => [name, displaySeasonLabel(name)])]} /></div>}
+      {snapshot.seasons.length > 0 && <div className="rc-seasons"><Dropdown ariaLabel={t("시즌")} value={season} onChange={(value) => { setSeason(value); setHistPage(1); }}
+        options={[{ value: "", label: t("전체 기록") }, ...snapshot.seasons.map((name) => ({ value: name, label: displaySeasonLabel(name) }))]} /></div>}
       {/* the trainer's titles as the titles page draws them (DESIGN.md "Titles and hall of fame"): their own faces first, a reign by
           its place, then the type and region boards with only what they hold lit, so the empty places show too */}
       <div className="rc-subtabs"><TabsLine value={subTab} onChange={setSubTab} label={t("트레이너 정보")} options={[["overview", t("요약")], ["parties", t("파티와 포켓몬")]]} /></div>
@@ -761,6 +762,8 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [season, setSeason] = useState("");
+  const seasons = [...new Set((snapshot.archives || []).map((row) => row.season).filter(Boolean))].sort((a, b) => b.localeCompare(a, "ko", { numeric: true }));
   // 대회는 여러 개를 함께 펼쳐 비교할 수 있다. 하나를 연다고 다른 것이 닫히지 않는다.
   const [openRounds, setOpenRounds] = useState(() => new Set());
   const selectedTour = category === "all" ? null : tours.find((x) => x.key === category) || otours[0];
@@ -775,6 +778,7 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
   });
 
   const roundMatches = (tour, round) => {
+    if (season && round.season !== season) return false;
     const normalized = query.trim().toLowerCase();
     if (!normalized) return true;
     return [
@@ -820,10 +824,10 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
     });
     const championshipEmphasis = championSeries && r.championshipPhase !== "qualifier";
     // 대회 이름은 다른 화면과 같은 조립 이름("37회 파이컵 팀전 리전 워즈")을 쓴다. 이름이 이미 말한 것은 회색 줄에서 뺀다.
-    // 챔피언스 시리즈는 회차를 쓰지 않는다(트레이너 이력과 같은 규칙). 예전 기록은 회차와 리그로 이름을 짓는다.
+    // 시즌은 장의 머리가 말하므로 줄마다 다시 쓰지 않는다. 챔피언스 시리즈는 회차를 쓰지 않는다(트레이너 이력과 같은 규칙). 예전 기록은 회차와 리그로 이름을 짓는다.
     const rl = championSeries ? "" : r.round || "";
     const title = championSeries ? t("챔피언스 시리즈") : r.eventName || (!rl ? leagueTitle(tour.label) : /^\d+$/.test(String(rl)) ? t("{0}회 {1}", [rl, leagueTitle(tour.label)]) : `${rl} ${leagueTitle(tour.label)}`);
-    const meta = [formatDate(r.date), displaySeasonLabel(r.season), championshipEmphasis && t("챔피언스 시리즈"), r.team && t("팀전"), rule]
+    const meta = [formatDate(r.date), championshipEmphasis && t("챔피언스 시리즈"), r.team && t("팀전"), rule]
       .filter((part, i, all) => part && !title.includes(part) && all.indexOf(part) === i).join(sep());
     const head = <span className="r2-head"><span className="r2-title">{title}</span>{meta && <span className="r2-meta">{meta}</span>}</span>;
     /* 순위마다 한 줄: 왼쪽은 순위의 말(작게, 흐리게), 오른쪽은 이름(우승은 20). 팀전은 팀마다 줄을 나눈다. */
@@ -903,7 +907,7 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
 
   if (!otours.length) return <Empty title={t("대회 기록이 없습니다.")} />;
   // the newest 20 first, then N개 전체 보기 as the trainers' list does; a search shows all it finds (2026-11-23 audit, Q-14)
-  const allShown = showAll || query.trim() !== "";
+  const allShown = showAll || season !== "" || query.trim() !== "";
   const shownRows = allShown ? allRows : allRows.slice(0, stood ? LIST_SHOWN : 4);
 
   /* 59개 대회가 같은 블록으로 이어지지 않도록 시즌마다 장을 나눈다: 굵은 줄 위에 시즌 이름 32와 그 시즌의 대회 수를 가는 큰 숫자로.
@@ -928,13 +932,14 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
   };
 
   return (<>
-    {/* on desktop the search and the kinds stand on one line, the search first (Composing a screen 27); a phone keeps the kinds first */}
+    {/* the search, the kinds and the season in the order the trainers' tab has them (2026-12-23) */}
     <div className="ctl-row rc-tour-tools">
       {/* the search always keeps its place, so picking a kind never moves the chips (2026-11-24, the owner: the search went and the
           chips jumped left). It searches every event: typing goes back to 전체, and picking a kind clears what was typed */}
       <ListSearch q={query} setQ={setQuery} placeholder={t("대회명, 시즌, 룰, 입상자, 포켓몬 검색")} count={selectedTour ? sortRounds(selectedTour.rounds).filter((r) => roundMatches(selectedTour, r)).length : allRows.length} />
       <Chips value={selectedTour ? selectedTour.key : "all"} onChange={setCategory} label={t("대회 종류")}
         options={[["all", t("전체 {0}", [(snapshot.archives || []).length])], ...otours.map((tour) => [tour.key, `${leagueName(tour.label)} ${(tour.rounds || []).length}`])]} />
+      {seasons.length > 1 && <Dropdown value={season} onChange={setSeason} ariaLabel={t("시즌")} options={[{ value: "", label: t("모든 시즌") }, ...seasons.map((s) => ({ value: s, label: displaySeasonLabel(s) }))]} />}
     </div>
 
     {selectedTour ? (() => {
@@ -1066,12 +1071,12 @@ function PokemonSheet({ snapshot, pokemon, rank, backLabel = "", onBack = null, 
           <div className="rc-pk-counts">
             <Counter label={t("채용률")} value={Math.round(pokemon.entryRate)} unit="%" h={52} />
             <div className="stack">
+              {dex && <Row title={t("타입")} value={<span className="rc-pk-types">{dex.types.map((type) => <React.Fragment key={type}>{typeTag(type)}</React.Fragment>)}</span>} />}
               <Row title={t("등록 엔트리")} value={<span className="t15 tnum">{pokemon.entries}{t("회")}</span>} />
               <Row title={t("사용 트레이너")} value={<span className="t15 tnum">{pokemon.trainerCount}{t("명")}</span>} />
               <Row title={t("우승 엔트리")} value={<span className="t15 tnum">{pokemon.wins}{t("회")}</span>} />
             </div>
           </div>
-          {dex && <div className="rc-pk-types">{dex.types.map((type) => <React.Fragment key={type}>{typeTag(type)}</React.Fragment>)}</div>}
         </div>
         <div className="rc-subtabs"><TabsLine value={subTab} onChange={setSubTab} label={t("포켓몬 정보")} options={[["overview", t("개요")], ["builds", t("구성")], ["trainers", t("트레이너")]]} /></div>
         {subTab === "overview" && <>

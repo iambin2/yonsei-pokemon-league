@@ -224,8 +224,8 @@
 .modal-actions {
   position: sticky; bottom: calc((var(--s8) + env(safe-area-inset-bottom, 0px)) * -1 - var(--hair)); z-index: var(--z-raised);
   display: flex;
-  margin: var(--s8) 0 calc((var(--s8) + env(safe-area-inset-bottom, 0px)) * -1);
-  padding: 0 0 calc(var(--pad) + env(safe-area-inset-bottom, 0px));
+  margin: var(--s5) 0 calc((var(--s8) + env(safe-area-inset-bottom, 0px)) * -1);
+  padding: var(--s3) 0 calc(var(--pad) + env(safe-area-inset-bottom, 0px));
   gap: var(--seam); background: var(--ground); box-shadow: inset 0 1px 0 var(--rule);
 }
 .modal-actions .btn { flex: 1 1 0; }

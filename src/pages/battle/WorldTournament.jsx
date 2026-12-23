@@ -323,8 +323,7 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
                   )
                 ) : (
                   <>
-                    <Fig value={String(heroTitles)} h={120} label={t("{0}회 우승", [heroTitles])} />
-                    <span className="t20">{t("우승")}</span>
+                    {heroTitles > 0 ? <><Fig value={String(heroTitles)} h={120} label={t("{0}회 우승", [heroTitles])} /><span className="t20">{t("우승")}</span></> : <b className="t32 mute">{t("없음")}</b>}
                   </>
                 )}
               </span>
@@ -1131,11 +1130,11 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
                   </span>
                   <span className="wtp-gr-cell on">
                     <GimmickEmblem kind="dynamax" size={16} />
-                    <span>{t("전원 가능")}</span>
+                    <span>{t("다이맥스")} {t("전원 가능")}</span>
                   </span>
                   <span className="wtp-gr-cell on">
                     <GimmickEmblem kind="terastallize" size={16} />
-                    <span>{t("전원 가능")}</span>
+                    <span>{t("테라스탈")} {t("전원 가능")}</span>
                   </span>
                 </div>
               );
@@ -1177,7 +1176,7 @@ export function TournamentSetup({ res, run, onConfirm, onBack, onAbort, backLabe
                   onClear={() => patchMember({ item: "" })}
                 />
               </Cell>
-              <Cell label={t("성격")}>
+              <Cell label={t("성격")} className="nature">
                 <Dropdown
                   className="tb-dd"
                   value={curAlignment.id}
@@ -1570,7 +1569,7 @@ export function LiveBracket({ res, run, spec, foe, foeName, foeSub, lang, error,
             </span>
             <div className="wtp-foe-meta">
               <h2 className="t20">{foeName}</h2>
-              <div className="t12 dim">{t(spec.labelKey)} {t("상대")}, {foeSub}</div>
+              <div className="t12 dim">{t("상대")}, {foeSub}</div>
               <div className="wtp-sig-line">
                 <GimmickEmblem kind={foe.signatureGimmick || "mega"} size={16} />
                 <span>{gimmickLabels[foe.signatureGimmick || "mega"]}</span>
@@ -1585,7 +1584,6 @@ export function LiveBracket({ res, run, spec, foe, foeName, foeSub, lang, error,
 
           <div className="wtp-party-head">
             <span className="t12 dim">{t("내 출전 파티")}</span>
-            <Button variant="link" size="sm" onClick={onEditSetup}>{t("세팅 수정")}</Button>
           </div>
           <button type="button" className="wtp-party-bar" onClick={onEditSetup} aria-label={t("내 출전 파티 수정")}>
             {(run.playerTeam || []).map((m, i) => {
@@ -1814,7 +1812,6 @@ export function TournamentReinforce({ res, run, onApply, onSkip, onAbort }) {
 
       <Dock>
         <div className="bt-end-keys">
-          <Button variant="second" onClick={onSkip}>{t("현재 파티 유지")}</Button>
           <Button
             variant="main"
             disabled={!chosen || replaceIdx < 0}
@@ -1822,6 +1819,7 @@ export function TournamentReinforce({ res, run, onApply, onSkip, onAbort }) {
           >
             {t("교체 후 8강 진출")}
           </Button>
+          <Button variant="second" onClick={onSkip}>{t("현재 파티 유지")}</Button>
         </div>
       </Dock>
 

@@ -52,6 +52,8 @@ test("completed bracket opens record application with the supplied save callback
       : name.endsWith("layout/title.js") ? { useItemTitle() {} }
       // the winners' parties are read after the page stands; none are read here
       : name.endsWith("common/useEventWinners.js") ? { useEventWinners() {} }
+      // no next competition is announced here
+      : name.endsWith("HomePage.jsx") ? { nextEvent: () => null }
       : name.endsWith("common/Board.jsx") ? { useArrival: () => ({ current: null }) }
       : {},
   });

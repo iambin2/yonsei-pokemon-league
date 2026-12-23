@@ -12,7 +12,7 @@ import { alertsSeenAt, markAlertsSeen, readInbox } from "../services/announcemen
 import { PUSH_KINDS, inboxDays, kindLabel } from "../services/announcementPushPolicy.js";
 import { t } from "../i18n/t.js";
 
-/* 알림 (?view=alerts, 2026-12-23): 받은 알림이 먼저 날짜별로 서고(데스크톱 709), 이 기기의 스위치와 받을 알림이 그 곁(439), 폰은 아래다. 날마다 작은 회색 머리가 2px 줄 위에 서고, 알림 한 줄은 밝은
+/* 알림 (?view=alerts, 2026-12-23): 받은 알림이 먼저 날짜별로 서고(데스크톱 709), 이 기기의 스위치와 받을 알림이 그 곁(439)에 선다. 폰은 스위치 한 줄이 먼저다. 날마다 작은 회색 머리가 2px 줄 위에 서고, 알림 한 줄은 밝은
    제목, 회색 줄의 종류, 오른쪽 끝의 시각이다. 받은 알림은 지난 7일, 이 기기가 받는 종류(꺼진 기기는 모든 종류)의 알림이다
    (docs/db/push_inbox.sql). 지난번에 본 뒤에 온 줄은 밝고 굵게 서며 회색 줄에 새 알림이 밝게 붙고, 읽은 줄은 흐리게 선다.
    화면에 온 때가 다음 방문의 기준이 된다. 개수를 크게 세워 두지 않는다(Made by people). */
@@ -56,6 +56,7 @@ export default function AlertsPage({ go, data, admin = false }) {
     <section className="alerts">
       <h1 className="page-title">{t("알림")}</h1>
       {push.mode === "none" ? <Empty title={t("알림을 사용할 수 없습니다.")} desc={t("현재 환경에서는 알림 기능이 꺼져 있습니다.")} /> : <>
+        <div className="alerts-set"><PushBoard push={push} /></div>
         {items !== null && <div ref={arrival}>
           <h2 className="t20 alerts-h">{t("받은 알림")}</h2>
           {items === undefined ? <Loader small /> : failed ? <ErrorNote action={t("다시 불러오기")} onRetry={() => { setItems(undefined); setAgain(n => n + 1); }}>{t("알림을 불러오지 못했습니다.")}</ErrorNote>
@@ -69,12 +70,11 @@ export default function AlertsPage({ go, data, admin = false }) {
               ))}</div>
             </section>)}
           {/* a quiet week does not end the page: what the league last said follows it */}
-          {items && items.length < 5 && notices.length > 0 && <section className="alerts-day alerts-notices" aria-labelledby="alerts-notices-h">
+          {items && items.length === 0 && notices.length > 0 && <section className="alerts-day alerts-notices" aria-labelledby="alerts-notices-h">
             <h2 className="t20 alerts-h" id="alerts-notices-h">{t("최근 공지")}</h2>
             <div className="stack opens">{notices.map(a => <NoticeRow key={a.id} a={a} won={eventGroup(winners, a.form?.eventId)} onOpen={() => go("news", { notice: a.id })} />)}</div>
           </section>}
         </div>}
-        <div className="alerts-set"><PushBoard push={push} /></div>
       </>}
     </section>
   );

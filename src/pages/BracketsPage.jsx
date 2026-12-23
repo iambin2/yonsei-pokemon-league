@@ -6,7 +6,7 @@ import { backWith, popHandlers, pushHistory } from "../components/layout/history
 import { formatDate } from "../services/dateFormat.js";
 import { sep, t } from "../i18n/t.js";
 import { Button, Dropdown, Empty, ErrorNote, Field, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Prose, STAGGER, Segmented, siteAlert, siteConfirm, sitePrompt, transition } from "../components/index.js";
-import { BackLink, Bang, Counter, Dock, Lead, Mon, Row, SectionHead, Six, Status, Steps, TabsLine, Toast, useArrival } from "../components/common/Board.jsx";
+import { BackLink, Bang, Chips, Counter, Dock, Lead, Mon, Row, SectionHead, Six, Status, Steps, TabsLine, Toast, useArrival } from "../components/common/Board.jsx";
 import { moment, reduced } from "../components/common/motion.js";
 import { Busy } from "../components/common/Loader.jsx";
 import { dotDate } from "../services/dateFormat.js";
@@ -46,6 +46,7 @@ import { useDetailRoute } from "../components/common/useDetailRoute.js";
 import { useCommunityList } from "../components/common/useCommunityList.js";
 import { useEventWinners } from "../components/common/useEventWinners.js";
 import { follow } from "../components/common/Board.jsx";
+import { nextEvent } from "./HomePage.jsx";
 import { uid } from "../services/textId.js";
 // a bracket's status and a group row's reason as values to compare, said through t() where they are drawn
 const ONGOING="진행 중"; // i18n-keep: 비교하는 값
@@ -718,7 +719,7 @@ function BracketList({ g, nameOf, me=null, battles=[], teamMode=false, startable
       const live=!m.winner&&battle&&battle.status!=="ended";
       const sa=sideScore(m,"a"), sb=sideScore(m,"b");
       const name=pid=>pid?(pid===me?<>{nameOf(pid)}<MeTag/></>:nameOf(pid)):t("대기||TBD");
-      return <Row key={m.id} title={<>{name(a)}, {name(b)}</>} lamp={live} sig={live} onClick={a&&b?()=>setSeen(m):undefined}
+      return <Row key={m.id} title={win?<><span className={win===a?undefined:"bk-lost"}>{name(a)}</span><i className="bk-vs">vs</i><span className={win===b?undefined:"bk-lost"}>{name(b)}</span></>:<>{name(a)}<i className="bk-vs">vs</i>{name(b)}</>} lamp={live} sig={live} onClick={a&&b?()=>setSeen(m):undefined}
         line={win?(m.forfeit?t("{0} 승리, {1} {2}",[nameOf(win),nameOf(lose),lossWord(battle,m)]):t("{0} 승리",[nameOf(win)])):live?t("진행 중"):t("경기 전")}
         value={win&&sa!=null&&sb!=null&&!m.forfeit?<Fig value={`${sa}:${sb}`} h={32} label={t("{0} 대 {1}",[sa,sb])}/>:null}/>;
     })}</div></section>;
@@ -834,7 +835,7 @@ function ElimBoard({ g, nameOf, admin, onPick, teamMode, onOpenTeam, qualifier=f
   // known: both entrants of the next match are named by it; on: it was played and decided (a bye is known but not lit)
   // the line a winner stands on lights: a match played and decided (a bye's winner stays quiet)
   const won=(m,side)=>m.winner===side&&ev.sp(m.a)!==BYE&&ev.sp(m.b)!==BYE;
-  const col=(label,ms,extra)=>({ head:head(label,ms,extra), ms });
+  const col=(label,ms,extra)=>({ label, head:head(label,ms,extra), ms });
   /* a double's end stands on the winners' row: its final, the grand final (and the reset final once it is played for), then 우승, so the
      road a champion takes runs on one line to the name (2026-11-24: the grand final and 우승 stood apart under the losers' rounds) */
   const gfCols=g.kind==="double"&&!qualifier?[col(t("그랜드 파이널"),[g.gf],"t12 gf"),...(g.reset&&g.gf.winner==="b"?[col(t("리셋 결승"),[g.reset],"t12 gf")]:[])]:[];
@@ -845,14 +846,21 @@ function ElimBoard({ g, nameOf, admin, onPick, teamMode, onOpenTeam, qualifier=f
   const n=Math.max(top.length+(champ?1:0),lbCols.length);
   const from=m=>g.reset&&m===g.reset?{ none:true, center:g.gf }:null;
   const section=(cols,extra={})=><SheetSection cols={cols} strip={strip} from={from} card={card} stripOf={stripOf} n={n} won={won} {...extra}/>;
-  return (<div className="bk-scroll" role="region" aria-label={t("대진표")} tabIndex={0}>
+  /* a phone shows two rounds at a time: the rounds' names over the tree say how many there are, which stand now, and go to one (2026-12-23) */
+  const [at,setAt]=useState(0); const scroller=useRef(null);
+  const colsOf=()=>[...(scroller.current?.querySelector(".bk-tree")?.querySelectorAll(":scope > .bk-col2")||[])];
+  const jump=i=>{ const col=colsOf()[i]; if(col) scroller.current.scrollTo({left:col.offsetLeft,behavior:reduced()?"auto":"smooth"}); };
+  const onScroll=()=>{ const w=colsOf()[0]?.offsetWidth; if(w) setAt(Math.round(scroller.current.scrollLeft/w)); };
+  return (<>
+  {top.length>2&&<div className="bk-jump"><Chips label={t("라운드")} value={Math.min(at,top.length-1)} onChange={jump} options={top.map((c,i)=>[i,c.label])}/></div>}
+  <div className="bk-scroll" role="region" aria-label={t("대진표")} tabIndex={0} ref={scroller} onScroll={onScroll}>
   {seen&&<MatchSheet g={g} m={seen} ev={ev} nameOf={nameOf} onClose={()=>setSeen(null)} battle={battleForMatch(battles,seen.id,[ev.sp(seen.a),ev.sp(seen.b)])} startable={startable} eventId={eventId} battles={battles} boutCount={teamMode?boutsOf(seen,ev):0}
     start={seenRound?startOf(seenRound):""} table={schedule?.tables?.get(seen.id)||""} me={me} reportOn={reportOn&&!teamMode} onReported={onReported} need={winsOf(seen.id)}/>}
   {section(top,{champ})}
   {/* 3위 결정전 (third_place_best_of.sql): under the tree, between the semifinal losers, one column of the tree wide */}
   {g.third&&<div className="bk-lb"><div className="bk-lb-h t15">{t("3위 결정전")}</div>{section([{ head:null, ms:[g.third] }],{className:"bk-narrow"})}</div>}
   {g.kind==="double"&&<div className="bk-lb"><div className="bk-lb-h t15">{t("패자조")}</div>{section(lbCols,{className:"bk-narrow"})}</div>}
-  </div>);
+  </div></>);
 }
 
 // 좁은 줄의 날짜(DESIGN.md "Numbers, dates, time"): 09.13 15:50, 날짜와 시각은 한 줄에
@@ -1584,7 +1592,7 @@ function PrivateBrackets({ admin, flash, tabs }){
             {canEdit
               ? <>{!admin&&<Button variant="second" size="sm" onClick={()=>lock(open.id)}>{t("입력 마치기")}</Button>}
                   {!pbHasPicks(open)&&<Button variant="second" size="sm" disabled={busy} onClick={redraw}>{t("다시 추첨")}</Button>}</>
-              : <Button variant="second" size="sm" onClick={askUnlock}>{t("결과 입력")}</Button>}
+              : <Button variant={live?"main":"second"} size="sm" onClick={askUnlock}>{t("결과 입력")}</Button>}
             <Button variant="second" size="sm" disabled={busy} onClick={startEdit}>{t("수정")}</Button>
             {(canEdit||admin)&&<Button variant="second" size="sm" disabled={busy} onClick={del}>{t("삭제")}</Button>}
           </div>
@@ -1594,7 +1602,7 @@ function PrivateBrackets({ admin, flash, tabs }){
           {canEdit
             ? <>{!admin&&<Button variant="second" onClick={()=>lock(open.id)}>{t("입력 마치기")}</Button>}
                 {!pbHasPicks(open)&&<Button variant="second" disabled={busy} onClick={redraw}>{t("다시 추첨")}</Button>}</>
-            : <Button variant="second" onClick={askUnlock}>{t("결과 입력")}</Button>}
+            : <Button variant={live?"main":"second"} onClick={askUnlock}>{t("결과 입력")}</Button>}
           <Button variant="second" onClick={share}>{t("링크 공유")}</Button>
           <Button variant="second" onClick={()=>downloadBracketPng(pngBracket,nameOf)}>{t("대진표 이미지")}</Button>
           {res?.done&&<Button variant="second" onClick={()=>downloadChampionPng(pngBracket,res,nameOf)}>{t("우승 이미지")}</Button>}
@@ -1670,7 +1678,8 @@ function EventRow({ b, live, winner, party, line, end, onOpen, href }){
 }
 
 /* ===== 대진표 메인 ===== */
-export default function BracketsPage({ data, admin, save, flash, refresh }){
+export default function BracketsPage({ data, admin, save, flash, refresh, go }){
+  const ahead=nextEvent(data?.announcements);
   // 다시 들어오면 지난 조회 결과로 바로 그리고, 새 조회가 끝나면 바뀐 경우에만 다시 그린다(관리자는 늘 새 결과만).
   const winners=useEventWinners(data,admin);
   const seenRows=useRef(admin?undefined:peekRead("brackets"));
@@ -1685,12 +1694,11 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
       return rows;
     }catch(error){
       setNormalizedLoadError(readErrorText(error,t("잠시 뒤 다시 시도해 주세요.")));
-      return [];
+      return null;
     }finally{
       if(initial) setNormalizedInitialReady(true);
     }
   };
-  useEffect(()=>{ void loadNormalized({initial:true}); },[]);
   // A deep link is consumed once; afterwards ?eventId= only mirrors the open bracket.
   const requestedEventIdRef=useRef(new URLSearchParams(window.location.search).get("eventId"));
   // Active Event-linked brackets are normalized-only. Completed pre-normalized
@@ -1704,6 +1712,9 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
   const [qr,setQr]=useState(null);
   const [drawId,setDrawId]=useState(null);
   const [deletingId,setDeletingId]=useState(null);
+  /* an address whose bracket the finished read does not hold is said so (2026-12-23): the list used to stand there without a word */
+  const [missing,setMissing]=useState(false);
+  useEffect(()=>{ void loadNormalized({initial:true}).then(rows=>{ if(rows&&requestedEventIdRef.current&&!rows.some(row=>row.bracket?.eventId===requestedEventIdRef.current)) setMissing(true); }); },[]);
   const deletingRef=useRef(false);
   const open=list.find(b=>b.id===openId);
   useItemTitle(open?.name);
@@ -1747,13 +1758,14 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
      (2026-11-16: it was taken off for one render, so the entry under a sheet opened from the link kept no eventId) */
   const openingRef=useRef(null);
   useEffect(()=>{
-    if(!normalizedInitialReady) return;
+    if(!normalizedInitialReady||missing) return;
     if(openingRef.current&&!open) return;
     openingRef.current=null;
     const url=new URL(window.location.href);
     if(open?.eventId) url.searchParams.set("eventId",open.eventId); else url.searchParams.delete("eventId");
     if(url.href!==window.location.href) window.history.replaceState(window.history.state,"",url);
-  },[open?.eventId,normalizedInitialReady]);
+  },[open?.eventId,normalizedInitialReady,missing]);
+  const leaveMissing=()=>{ requestedEventIdRef.current=null; setMissing(false); };
   // Opening a bracket is a history entry, so the phone's back button returns
   // to the list instead of leaving the bracket page.
   const openBracket=(b)=>{
@@ -1769,7 +1781,7 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
   };
   // Back and forward reach the open bracket through App's page transition, in the same render as the view.
   useEffect(()=>{
-    const onPop=()=>{ setOpenId(window.history.state?.bracketId||null); setDrawId(null); };
+    const onPop=()=>{ setOpenId(window.history.state?.bracketId||null); setDrawId(null); leaveMissing(); };
     popHandlers.add(onPop);
     return ()=>{ popHandlers.delete(onPop); };
   },[]);
@@ -1950,6 +1962,10 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
   const changeTab=t=>{ setTab(t); const url=new URL(window.location.href); if(t==="private")url.searchParams.set("tab","private"); else url.searchParams.delete("tab"); url.searchParams.delete("pb"); window.history.replaceState(window.history.state,"",url); };
   const tabsEl=()=><div className="bk-tabs"><TabsLine value={tab} onChange={changeTab} label={t("대진표 종류")} options={[["official",t("공식")],["private",t("사설")]]}/></div>;
   if(tab==="private"&&!open) return <PrivateBrackets admin={admin} flash={flash} tabs={tabsEl()}/>;
+  if(missing&&!open&&!wizard) return (<section className="bk"><div className="bk-open">
+    <BackLink to={t("대진표")} onClick={leaveMissing}/>
+    <Empty title={t("대진표를 찾을 수 없습니다.")} desc={t("아직 만들지 않았거나 주소가 잘못되었습니다.")}/>
+  </div></section>);
   const bracketFormat=(b)=>b.format==="group"?t("조별예선과 본선"):(b.double?t("더블 엘리미네이션"):t("싱글 엘리미네이션"));
   const winnerOf=(b)=>{ const r=b.format==="group"?(b.knockout?elimResult(b.knockout):null):elimResult(b.graph); return r?.done?(b.participants||[]).find(p=>p.id===r.champ)?.name||"":""; };
   const statusTag=(b)=>{ const r=b.format==="group"?(b.knockout?elimResult(b.knockout):null):elimResult(b.graph); if(b.applied||(r&&r.done))return admin?(b.applied?"기록 반영됨":"기록 반영 전"):"종료"; return ONGOING; }; // i18n-keep: 비교하는 값, 관리자만 봄
@@ -1964,6 +1980,8 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
     {!open&&!wizard&&normalizedLoadError&&<ErrorNote action={t("다시 불러오기")} onRetry={()=>void loadNormalized({initial:true})}>{t("대진표를 불러오지 못했습니다. {0}",[normalizedLoadError])}</ErrorNote>}
     {!open&&!wizard&&tabsEl()}
     {!open&&!wizard&&<div className="bk-list" ref={listArrived}>
+      {/* what is coming has no bracket yet, so one line says when it is and opens its notice (2026-12-23) */}
+      {ahead?.dday>0&&go&&<div className="stack bk-ahead"><Row title={ahead.draft.name||ahead.a.title} line={t("다음 대회")} value={t("{0}일 남음",[ahead.dday])} onClick={()=>go("news",{notice:ahead.a.id})}/></div>}
       {!normalizedInitialReady
         ? <Loader/>
         : list.length===0&&!normalizedLoadError&&<Empty title={t("아직 만들어진 대진표가 없습니다.")}/>}

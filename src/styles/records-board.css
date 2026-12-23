@@ -10,13 +10,21 @@
 .rc-tabs { margin-top: var(--s5); }
 .rc-body { margin-top: var(--s5); }
 .rc-list { display: grid; min-width: 0; }
-/* the control rows (board.css .ctl-row): a phone keeps the events' kinds first, on a line of their own */
-.rc-tour-tools > .chips { order: -1; flex: 1 1 100%; }
+/* the control rows (board.css .ctl-row): on a phone the search, then the kinds, which scroll, beside the season */
+.rc-tour-tools > .chips { flex: 1 1 calc(100% - var(--w-col-sm) - var(--s3)); max-width: calc(100% - var(--w-col-sm) - var(--s3)); }
+.rc-tour-tools > .dd { flex: none; width: var(--w-col-sm); margin-left: var(--s3); }
+.rc-seasons .dd { width: var(--w-dd); }
 @media (min-width: 860px) {
-  .rc-tour-tools > .chips { order: 0; flex: none; }
-  .rc-season .dd { width: var(--w-dd); }
+  .rc-tour-tools > .chips { flex: none; max-width: none; }
+  .rc-tour-tools > .dd, .rc-season .dd { width: var(--w-dd); }
 }
+/* a table or a chapter opens with its own 2px rule, so the controls right over it draw none and leave no gap: one line, not two (2026-12-23) */
+:is(.rc-tour-tools, .rc-ctl):has(+ :is(.rc-rounds, .rc-table), + * > .rc-rounds) > :not(.search), .rc-season > .ctl-row > * { box-shadow: none; }
+.rc-ctl + .rc-table { margin-top: 0; }
+@media (min-width: 860px) { :is(.rc-tour-tools, .rc-ctl):has(+ :is(.rc-rounds, .rc-table), + * > .rc-rounds) > .search { box-shadow: none; } }
 .rc-more, .rc-pager { margin-top: var(--s5); }
+/* a place, a name and one number: the reading width, so the eye does not cross the page to a score (Composing a screen 29) */
+.rc-rank { max-width: 709px; }
 /* 내 기록 찾기 (?me=1): a head panel over the search, the account's name at 20 once it has one (inverted once it is approved), one
    dim line of where it stands; under it 내 기록 보기 or a new name as rows. On a trainer's sheet opened from it the link leads
    right under the numbers, its head and the main action joined on the seam */
@@ -93,19 +101,20 @@
   :is(:lang(en), :lang(ja)) .rc-table { grid-template-columns: calc(var(--s13) + var(--s5)) minmax(0, 1fr) repeat(4, calc(var(--s21) + var(--s8) + var(--s1))); }
 }
 
+/* between a tablet and a laptop the figure and the Pokémon share a narrow third: the Pokémon gives way, so the two never touch */
+@media (min-width: 860px) { .rc-pod-mon { width: min(calc(var(--s21) + var(--s13)), 10vw); height: min(calc(var(--s21) + var(--s13)), 10vw); } }
+
 /* the ranking: one season choice, a head strip, rows of 52 (64 with the record line) */
 .rank-tie { margin-top: var(--s2); }
 .rank-more { margin-top: var(--s5); }
 
 /* events: an entry each closed by a hairline, its name and grey line, the placings as lines, the winner's name at 20 */
-.rc-rounds { margin: var(--s5) 0 0; padding: 0; list-style: none; }
+.rc-rounds { margin: 0; padding: 0; list-style: none; }
 /* a season's chapter opens with the 2px lit rule: its name at 32 and its number of events as a thin figure, 52 above it */
 .rc-chapter { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3); margin-top: var(--s13); padding: var(--s5) 0 var(--s3); box-shadow: inset 0 var(--line) 0 var(--lit); }
 .rc-chapter:first-child { margin-top: 0; }
 .rc-chapter-n { display: flex; align-items: flex-end; gap: var(--s1); }
 .rc-chapter-n > .t15 { color: var(--dim); }
-/* the ranking's line score stands 20 under the season choice */
-.rc-rank > .line-score:first-child { margin-top: var(--s5); }
 .round2 { display: grid; padding: var(--s5) 0; content-visibility: auto; contain-intrinsic-size: auto 260px; } /* an event below the view is not laid out until it is near (2026-12-23: the tab held a phone for 450) */
 .r2-main { min-width: 0; }
 /* the party the event was won with, beside its places on a desktop and under them on a phone (2026-12-23) */
@@ -123,6 +132,10 @@
    on the line under its name in the grey of a line */
 .r2-res { display: grid; }
 .r2-line { display: grid; grid-template-columns: var(--s21) minmax(0, 1fr); align-items: baseline; padding: var(--s1) 0; }
+/* a finger's height for a name, taken from the air between the lines, never from the next name */
+.r2-name.rc-name-link { position: relative; min-width: var(--h-control); text-align: left; }
+.r2-name.rc-name-link::after { content: ""; position: absolute; inset: calc(var(--s2) * -1) 0; }
+@media (pointer: coarse) { .r2-line { padding: var(--s2) 0; } }
 /* English places (Runner-up) fill the 84: a gap keeps them off the name */
 :lang(en) .r2-line { column-gap: var(--s3); }
 .r2-rk { font-size: var(--t12); line-height: var(--l12); font-weight: 600; color: var(--dim); white-space: nowrap; }
@@ -151,7 +164,7 @@
 
 /* a trainer or a Pokémon in its sheet */
 .rc-profile { display: grid; min-width: 0; }
-.rc-profile > .rc-counts { margin-top: 0; }
+.rc-profile > .rc-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
 /* 내 전적: the counters and the opponents under the note, joined on the seam as one block */
 .rc-mine-counts { margin-top: var(--s3); }
 /* the grey line 4 under the title (the head's own 12 given back); the rivals' label 12 over them, 8 to the list */
@@ -204,13 +217,13 @@
 
 /* the Pokémon sheet's head (redrawn 2026-11-24): one floor line runs across the sheet, and the rank's thin figure at the left and the
    Pokémon at the right stand on it, the figure 12 over it as every counter's is, the Pokémon's feet on it (its ink, Mon). Under the line
-   the four counters stand on one shared line, no seam between them, two by two on a phone and four across from 860; the types follow. */
+   the four counters stand on one shared line, no seam between them, two by two on a phone and four across from 860; the types are the first of the rows beside them. */
 .rc-pk-top { display: grid; gap: var(--s3); }
 .rc-pk-stage { --floor: 0px; height: 216px; box-shadow: inset 0 -1px 0 var(--rule); }
 .rc-pk-rank { position: absolute; left: 0; bottom: var(--s3); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); }
 .rc-pk-stage .mon { left: auto; right: 0; margin-inline: 0; height: calc(100% - var(--s3)); }
 .rc-pk-counts { display: grid; grid-template-columns: minmax(0, 1fr); }
-.rc-pk-types { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
+.rc-pk-types { display: inline-flex; gap: var(--s3); }
 
 /* the statistics: groups of bars on their tracks, each a label (8 above) and a stack of 44 rows: the name, the bar, the figure.
    The name takes the golden major beside the bar; a stat's name is one short word, so its row gives the bar the room. */
@@ -251,7 +264,7 @@
 .st-main { display: grid; gap: var(--s1); min-width: 0; }
 .st-main > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-main > b { font-weight: 700; }
-.st-live { font-weight: 600; }
+.st-live { margin-left: var(--s2); font-weight: 600; }
 .st-pts { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--s1); white-space: nowrap; }
 .st-n { font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 400; }
 .st-pts.mute .st-n { color: var(--mute); }

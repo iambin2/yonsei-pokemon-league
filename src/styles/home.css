@@ -20,7 +20,8 @@
 .ho-entry.decided::after { height: var(--line); background: var(--lit); }
 /* each word's size is set by its width (useFit); its own leading is the face's, its descender clears the rule */
 .ho-fig { display: flex; align-items: flex-end; width: max-content; padding: .02em 0 .24em; white-space: nowrap; font-family: var(--font-fig); font-weight: 200; line-height: .8; letter-spacing: var(--ls-fig); }
-.ho-fig.heavy { font-weight: 700; }
+/* its é and k stand clear of the line over them */
+.ho-fig.heavy { padding-top: .1em; font-weight: 700; }
 .ho-fig > span { display: block; }
 /* the Wing Y closes League as a mark at the end of a sentence */
 .ho-wing { width: .74em; height: auto; margin: 0 0 .07em .14em; }
@@ -30,7 +31,8 @@
 .ho-champ { color: var(--dim); }
 .ho-champ b { color: var(--lit); font-size: var(--t15); line-height: var(--l15); font-weight: 700; }
 .ho-keys { gap: var(--s2) var(--s8); }
-.ho-key { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; color: var(--lit); font-size: var(--t15); line-height: var(--l15); font-weight: 700; text-align: left; }
+/* a finger's 44 on every width, and a short word ends where the column ends */
+.ho-key { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s2); padding: var(--s3) 0; margin-block: calc(var(--s1) * -1); color: var(--lit); font-size: var(--t15); line-height: var(--l15); font-weight: 700; text-align: left; }
 .ho-key.done { color: var(--dim); }
 .ho-key-sub { color: var(--dim); font-size: var(--t12); line-height: var(--l12); font-weight: 400; }
 @media (hover: hover) { .ho-key:hover { text-decoration: underline; text-underline-offset: 4px; } }

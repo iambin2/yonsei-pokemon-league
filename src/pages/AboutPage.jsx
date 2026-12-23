@@ -17,7 +17,7 @@ import { t } from "../i18n/t.js";
    (Composing a screen 25). */
 // the page's words are read as it is drawn, so they follow the site's language
 const STEPS = () => [
-  { t: t("디스코드 참여"), d: t("대회 소식과 상대를 디스코드에서 만납니다."), cta: t("디스코드 열기") },
+  { t: t("디스코드 참여"), d: t("대회 소식과 상대를 디스코드에서 만납니다.") },
   { t: t("공지에서 신청"), d: t("대회 공지의 신청 버튼으로 참가합니다."), cta: t("공지 보기"), to: "news" },
   { t: t("공식 파티 제출"), d: t("대회 시작 전까지 사이트에서 파티를 제출합니다."), cta: t("팀 빌더 열기"), to: "builder" },
 ];
@@ -76,14 +76,13 @@ export default function AboutPage({ go, data, admin }) {
 
     <section className="ab-sec" aria-labelledby="ab-join">
       <SectionHead id="ab-join" title={t("참가하는 방법")} />
-      {/* each step a door to where it is done */}
+      {/* a step done on this site has the key to it; 디스코드 참여 is the page's own main action, just above */}
       <ol className="opens ab-steps">
         {STEPS().map(s => (
           <li key={s.t} className="pn ab-step">
             <b className="t15">{s.t}</b>
             <p className="read">{s.d}</p>
-            {s.to ? <button type="button" className="ab-go t12" onClick={() => go?.(s.to)}>{s.cta}</button>
-              : <a className="ab-go t12" href={cfg.discordUrl} target="_blank" rel="noreferrer">{s.cta}</a>}
+            {s.to && <Button variant="link" onClick={() => go?.(s.to)}>{s.cta}</Button>}
           </li>
         ))}
       </ol>

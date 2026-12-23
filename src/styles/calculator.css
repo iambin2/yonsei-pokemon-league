@@ -13,7 +13,13 @@
 .calc-toggles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); }
 .calc-toggle { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--h-control); padding: 0 var(--s2); color: var(--dim); font-size: var(--t15); line-height: var(--l15); font-weight: 600; text-align: center; overflow-wrap: anywhere; transition: scale var(--move-press), background-color var(--move-tone), color var(--move-tone); }
 .calc-toggle.inv { color: var(--lit); font-weight: 700; }
-@media (min-width: 640px) { .calc-toggles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* no cell is left alone on the last line: nine stand three by three, and a last one by itself takes its row (COMPOSING.md 28) */
+@media (max-width: 639px) { .calc-toggle:last-child:nth-child(3n + 1) { grid-column: 1 / -1; } }
+@media (min-width: 640px) {
+  .calc-toggles:not(:has(> :nth-child(9):last-child)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .calc-toggle:last-child:nth-child(4n + 1):not(:nth-child(9)) { grid-column: 1 / -1; }
+}
+.calc-tier-more { padding-block: var(--s3); }
 @media (hover: hover) { .calc-toggle.pn:hover { background: var(--tint); color: var(--lit); } }
 
 /* ---------- who faces whom: two places, each Pokémon on its line with its name under it ---------- */
@@ -80,14 +86,14 @@
 .calc-hp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); }
 .calc-hp b { text-align: right; }
 .calc-section { margin-top: 0; }
-.calc-stat-row { display: grid; grid-template-columns: var(--s8) minmax(0, 1fr) var(--h-control) calc(var(--s21) + var(--s5)) var(--h-control); align-items: center; gap: var(--s3); min-height: var(--h-control); }
+.calc-stat-row { display: grid; grid-template-columns: var(--s8) minmax(0, 1fr) var(--h-control) calc(var(--s21) + var(--h-row2)) var(--h-control); align-items: center; gap: var(--s3); min-height: var(--h-control); }
 /* the stat's letter is a key: 0 or 32 in one press */
 .calc-stat-key { align-self: stretch; text-align: left; color: var(--dim); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; transition: scale var(--move-press), color var(--move-tone); }
 .calc-stat-key.on { color: var(--lit); font-weight: 700; text-decoration-color: var(--lit); }
 @media (hover: hover) { .calc-stat-key:hover { color: var(--lit); } }
 .calc-final { justify-self: end; }
 
-.calc-stepper { display: grid; grid-template-columns: var(--h-control) minmax(0, 1fr) var(--h-control); align-items: center; height: var(--h-control); box-shadow: inset 0 -1px 0 var(--rule); }
+.calc-stepper { display: grid; grid-template-columns: minmax(0, 1fr) var(--h-control) var(--s5) var(--h-control); align-items: center; height: var(--h-control); box-shadow: inset 0 -1px 0 var(--rule); }
 .calc-stepper button { display: grid; place-items: center; width: var(--h-control); height: var(--h-control); color: var(--dim); transition: scale var(--move-press), background-color var(--move-tone); }
 @media (hover: hover) { .calc-stepper button:hover:not(:disabled) { background: var(--tint); color: var(--lit); } }
 .calc-stepper button:disabled { color: var(--mute); }
@@ -182,7 +188,8 @@
 @media (max-width: 639px) {
   /* the rank stepper goes to a second line under the bar, so the bar a finger drags keeps its width (2026-11-23 audit, Q-15); H has none */
   .calc-stat-row { grid-template-columns: var(--s8) minmax(0, 1fr) var(--h-control); }
-  .calc-stat-row > :nth-child(4) { grid-column: 2 / -1; justify-self: end; }
+  .calc-stat-row > :nth-child(4) { grid-column: 2 / -1; }
+  .calc-grid > :is(:first-child, .nature) { grid-column: 1 / -1; }
   .calc-stat-row > span:nth-child(4):empty { display: none; }
   .calc-final { display: none; }
   .calc-move-tools { grid-template-columns: 1fr 1fr; }

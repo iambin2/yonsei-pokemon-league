@@ -39,6 +39,8 @@ const BODY_MAX = 8000;
 const NICK_KEY="ypl-board-nick";
 // the board kept 트레이너 as the name of a post left without one: that is the site's word, so it is said in the reader's language
 const nickOf=x=>x?.nick==="트레이너"?t("트레이너"):x?.nick; // i18n-keep: the stored default name, compared
+// a list names who wrote a post, and says nothing of one left under the site's own word
+const named=x=>Boolean(x?.nick)&&x.nick!=="트레이너"; // i18n-keep: the stored default name, compared
 const savedNick=()=>{ try{return localStorage.getItem(NICK_KEY)||"";}catch{return "";} };
 const keepNick=nick=>{ try{ localStorage.setItem(NICK_KEY,nick); }catch{ /* 기억 못 해도 된다 */ } };
 const MINE_KEY="ypl-board-mine";
@@ -110,7 +112,7 @@ function BoardCompose({ onClose, onSubmit, initial=null }){
       <AsAccount as={as}/>
       {!as.on&&<div className="bk-grow2">
         <Field label={t("닉네임")} error={tried&&!nick.trim()&&t("닉네임을 입력해 주세요.")}><input value={nick} onChange={e=>setNick(e.target.value)} placeholder={t("예: 지나가던트레이너")} maxLength={20}/></Field>
-        <Field label={t("수정, 삭제 비밀번호 (선택, 숫자 4자리)")} error={tried&&(pinShort?t("비밀번호는 숫자 4자리로 입력해 주세요."):secretNoPin&&t("관리자 전용 글은 비밀번호가 있어야 다시 볼 수 있습니다."))}><input value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} placeholder={t("예: 1234")} inputMode="numeric"/></Field>
+        <Field label={t("수정, 삭제 비밀번호 (선택, 숫자 4자리)")} error={tried&&(pinShort?t("비밀번호는 숫자 4자리로 입력해 주세요."):secretNoPin&&t("관리자 전용 글은 비밀번호가 있어야 다시 볼 수 있습니다."))}><input value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} inputMode="numeric"/></Field>
       </div>}
       <Field label={t("제목")} error={tried&&!title.trim()&&t("제목을 입력해 주세요.")}><input value={title} onChange={e=>setTitle(e.target.value)} maxLength={60}/></Field>
       <Field label={t("내용")}><textarea value={body} onChange={e=>setBody(e.target.value)} rows={6} maxLength={BODY_MAX}/></Field>
@@ -321,7 +323,7 @@ function FreeBoard({ admin, flash, tabs }){
     </section>);
   }
 
-  const lineFor=p=>{ const d=dotDay(p.createdAt), cc=(p.comments||[]).length; return <>{nickOf(p)}{d&&<>{sep()}<span className="num">{d.day}</span> {d.weekday}</>}{cc>0&&<>{sep()}{t("댓글 {0}",[cc])}</>}</>; };
+  const lineFor=p=>{ const d=dotDay(p.createdAt), cc=(p.comments||[]).length; return <>{named(p)&&<>{nickOf(p)}{d&&sep()}</>}{d&&<><span className="num">{d.day}</span> {d.weekday}</>}{cc>0&&<>{sep()}{t("댓글 {0}",[cc])}</>}</>; };
   return (<section className="bd">
     <h1 className="page-title">{t("게시판")}</h1>
     {tabs}
@@ -446,7 +448,7 @@ export function ShowcaseCompose({ team, kind:initialKind="party", format:initial
       <AsAccount as={as}/>
       {!as.on&&<div className="bk-grow2">
         <Field label={t("닉네임")} error={tried&&!nick.trim()&&t("닉네임을 입력해 주세요.")}><input value={nick} onChange={e=>setNick(e.target.value)} placeholder={t("예: 지나가던트레이너")} maxLength={20}/></Field>
-        <Field label={t("수정, 삭제 비밀번호 (선택, 숫자 4자리)")} error={tried&&pinShort&&t("비밀번호는 숫자 4자리로 입력해 주세요.")}><input value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} placeholder={t("예: 1234")} inputMode="numeric"/></Field>
+        <Field label={t("수정, 삭제 비밀번호 (선택, 숫자 4자리)")} error={tried&&pinShort&&t("비밀번호는 숫자 4자리로 입력해 주세요.")}><input value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))} inputMode="numeric"/></Field>
       </div>}
       <Field label={t("제목")}><input value={title} onChange={e=>setTitle(e.target.value)} placeholder={autoTitle} maxLength={60}/></Field>
       <Field label={t("소개")}><textarea value={body} onChange={e=>setBody(e.target.value)} rows={6} maxLength={BODY_MAX}/></Field>

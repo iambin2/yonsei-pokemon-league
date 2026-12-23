@@ -1282,6 +1282,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
           {/* the types as a board of cells. One type at a time; it is the search's own type condition, so the search chips show it too */}
           <TypeGrid label={t("타입으로 거르기")} value={searchChips.find(chip => chip.kind === "type")?.id || ""} types={typeRows()} all={t("전체 {0}", [eligiblePool.length])}
             onChange={id => setSearchChips(current => [...current.filter(chip => chip.kind !== "type"), ...(id ? [{ kind: "type", id, label: typeName(TYPE_OPTIONS.find(type => type.id === id)) || id }] : [])])} />
+          {lang() !== "en" && <p className="t12 reg dim tb-legend" aria-hidden="true">{STAT_KEYS.map(key => `${STAT_LETTERS[key]} ${STAT_LABELS[key]}`).join(sep())}</p>}
           <div className="ctl-row tb-sort-row">
             <Dropdown className="tb-dd" value={sortId} onChange={setSortId} ariaLabel={t("정렬 기준")} options={BUILDER_SORTS.map(sort => ({ value: sort.id, label: sort.label }))} />
             {/* the order's direction as a square key beside the select on the seam, its arrow the direction (2026-11-23, the owner: a word
@@ -1403,7 +1404,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
                             placeholder={detailStatus === "error" ? t("데이터 연결 안 됨") : !detailData ? t("데이터 불러오는 중") : t("기술 선택")}
                             typeId={championsData.toID(move?.type)} typeLabel={move ? TYPE_KO[move.type] || move.type : ""}
                             disabled={!detailData} onOpen={() => setPicker(index)} onClear={() => setMoveAt(index, "")} />
-                          <span className="t12 reg dim tb-move-meta">{selectedMove ? moveMetadata(detailData, selectedMove) : (learnset.length || !detailData ? "" : t("기술 목록을 불러오지 못했습니다."))}</span>
+                          <span className="t12 reg dim tb-move-meta">{selectedMove ? moveMetadata(detailData, selectedMove).replace(/(?<!,) /g, "\u00a0") : (learnset.length || !detailData ? "" : t("기술 목록을 불러오지 못했습니다."))}</span>
                         </Cell>
                       );
                     })}

@@ -38,24 +38,29 @@ const daysTo = daysUntil;
 const BATTLE={singles:()=>t("싱글 배틀"),doubles:()=>t("더블 배틀")};
 
 /* 대회 공지의 판과 표(DESIGN.md "Notices"): 공지의 대회 정보(eventDraft)만 읽는다. */
+const sameMinute=(a,b)=>/T/.test(String(a))&&/T/.test(String(b))&&new Date(a).getTime()===new Date(b).getTime();
 function eventFacts(a){
   const d=a.form?.eventDraft; if(!d) return null;
   const champions=d.eventType==="champions";
   // each day with its start time (announcementTimes.js); a date written with a time of its own keeps it
   const held=champions?[[t("선발전"),d.qualifierHeldOn??d.heldOn,d.qualifierStartTime],[t("본선"),d.finalHeldOn,d.finalStartTime]]:[["",d.heldOn,d.startTime]];
   const at=(raw,time)=>time&&!/\d{1,2}:\d{2}/.test(String(raw))?`${String(raw).slice(0,10)}T${time}`:raw;
+  const starts=held.map(([k,raw,time])=>({k,at:at(raw,time)})).filter(x=>x.at);
+  const until=when=>{ const s=starts.find(x=>sameMinute(x.at,when)); return s?(s.k?t("{0} 시작||a deadline: when that day starts",[s.k]):t("대회 시작")):formatDate(when,{time:true}); };
   const next=held.map(([k,raw,time])=>({k,raw:at(raw,time),dday:daysTo(raw)})).filter(x=>x.dday!=null&&x.dday>=0).sort((p,q)=>p.dday-q.dday)[0]||null;
+  // the second day leaves out a year the first has just said, and a date never breaks inside itself
+  const first=held.find(([,raw])=>raw), sayDay=(raw,time,i)=>formatDate(at(raw,time),{time:true,...(i&&first?{now:new Date(at(first[1],first[2]))}:{})}).replace(/ /g,"\u00a0");
   const rows=[
     // a row is [label, value, kind]: the sign-up sheet and the upcoming list pick rows by kind, never by the label's words
-    ...held.filter(([,raw])=>raw).map(([k,raw,time])=>[k?t("{0} 일시",[k]):t("일시"),formatDate(at(raw,time),{time:true}),"held"]),
-    ...(a.form?.closesAt?[[t("신청 마감||fact label"),t("{0}까지",[formatDate(a.form.closesAt,{time:true})]),"closes"]]:[]),
+    ...held.filter(([,raw])=>raw).map(([k,raw,time],i)=>[k?t("{0} 일시",[k]):t("일시"),sayDay(raw,time,i),"held"]),
+    // what closes as the event starts says so, instead of writing the same day and time again (2026-12-23)
+    ...(a.form?.closesAt?[[t("신청 마감||fact label"),t("{0}까지",[until(a.form.closesAt)]),"closes"]]:[]),
     ...(BATTLE[d.battleFormat]?[[t("형식"),BATTLE[d.battleFormat]()]]:[]),
-    [t("대진 방식"),t("대진표 생성 시 선택")],
     [t("단위"),d.isTeamEvent?t("팀전"):t("개인전")],
     // 파티 제출은 대회 시작까지다(announcementTimes.js partyDeadlines)
-    ...partyDeadlines(d).map((due,i)=>[champions?(i?t("본선 제출"):t("선발전 제출")):t("파티 제출"),due]).filter(([,due])=>due).map(([k,due])=>[k,t("{0}까지",[formatDate(due,{time:true})])]),
+    ...partyDeadlines(d).map((due,i)=>[champions?(i?t("본선 제출"):t("선발전 제출")):t("파티 제출"),due]).filter(([,due])=>due).map(([k,due])=>[k,t("{0}까지",[until(due)])]),
   ];
-  return {next,rows};
+  return {next,rows,days:held.filter(([,raw])=>raw).map(([,raw],i)=>formatDate(String(raw).slice(0,10),i?{now:new Date(first[1])}:{})),closes:a.form?.closesAt?until(a.form.closesAt):"",atStart:starts.some(x=>sameMinute(x.at,a.form?.closesAt))};
 }
 
 /* 공지의 큰 숫자(연감의 가는 숫자): 작은 이름 아래 대회까지의 날, 신청한 사람. 읽는 중이면(null) 숫자 자리는 흐린 줄표다.
@@ -93,7 +98,7 @@ function NextEvent({ a, facts, onOpen, onCalendar }){
       <p className="t12 dim">{next.k?t("다음 대회, {0}",[next.k]):t("다음 대회")}</p>
       <h2 className="big-name" id="nw-hero-h">{name}</h2>
       <p className="read nw-hero-rest">{lines.join(sep())}</p>
-      {closes&&<p className="t12 dim reg">{open?t("신청 {0}까지",[formatDate(closes,{time:true})]):t("신청 마감")}</p>}
+      {closes&&<p className="t12 dim reg">{open?t("신청은 {0}까지",[facts.closes]):t("신청 마감")}</p>}
     </div>
     <div className="nw-hero-days">{today
       ? <Count label={t("오늘 진행 중")} live value={dotDate(next.raw)?.clock||""} unit={t("시작")}/>
@@ -254,7 +259,8 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
           {next&&(next.dday===0
             ? <Count label={next.k?t("{0} 오늘 진행 중",[next.k]):t("오늘 진행 중")} live value={clock} unit={t("시작")}/>
             : <Count label={t("{0}까지||a countdown's name: days until the event",[next.k||t("대회")])} value={next.dday} unit={t("일||unit after a count of days",[next.dday])}/>)}
-          {counting&&<Count label={t("신청||the count of entrants")} value={applied} unit={t("명||unit after a count of entrants",[applied])}/>}
+          {/* nobody yet is said in 신청 현황 under the notice, not as a 0 at the size of the days left */}
+          {counting&&applied!==0&&<Count label={t("신청||the count of entrants")} value={applied} unit={t("명||unit after a count of entrants",[applied])}/>}
         </div>}
         {facts?.rows.length>0&&<div className={"stack nw-spec"+(next||counting||won.length?" joined":" opens")}>
           {facts.rows.map(([k,v])=><SpecRow key={k} label={k} value={v}/>)}
@@ -320,9 +326,9 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     {upcoming.length>1&&!kw&&<section className="nw-upcoming" aria-labelledby="nw-upcoming-h">
       <SectionHead id="nw-upcoming-h" title={t("다가오는 대회")}/>
       <div className="stack opens">{upcoming.slice(1).map(({a:x,facts})=>{
-        // the day in full, the closing short (a phone's line holds both): its date while it is ahead, 신청 마감 once it has passed
+        // the days and the closing, short enough that a phone's line holds both: 신청 마감 once it has passed, nothing while it is the start itself
         const closes=x.form?.closesAt, closed=closes&&applicationsClosed(x.form);
-        const line=[...facts.rows.filter(row=>row[2]==="held").map(([,v])=>v), closes?(closed?t("신청 마감"):t("신청 {0}까지",[formatDate(closes)])):""].filter(Boolean).join(sep());
+        const line=[...facts.days, closes?(closed?t("신청 마감"):facts.atStart?"":t("신청은 {0}까지",[facts.closes])):""].filter(Boolean).join(sep());
         return <Row key={x.id} title={x.form?.eventDraft?.name||x.title} line={line} onClick={()=>openArticle(x.id)}
           value={<span className="num t15">{facts.next.dday===0?t("오늘"):`D-${facts.next.dday}`}</span>} label={`${x.form?.eventDraft?.name||x.title}, ${line}, ${facts.next.dday===0?t("오늘"):t("{0}일 남음",[facts.next.dday])}`}/>;
       })}</div>
@@ -362,7 +368,8 @@ function PublicResponses({ ann, compact, onRefresh, updatedAt, responsesOverride
   return (<div className={"pr-wrap fold"+(open?" open":"")+(compact?" compact":"")}>
     <button type="button" className="fold-head pr-fold-head" onClick={e=>{e.stopPropagation();setOpen(v=>!v);}}>
       <span className="pr-title">{form.publicTitle||t("현재까지 신청 현황")}</span>
-      <span className="pr-n">{t("{0}명",[resp.length])}</span>
+      {/* on the notice the count already stands as the page's figure over it */}
+      {(compact||resp.length===0)&&<span className="pr-n">{t("{0}명",[resp.length])}</span>}
       <span className="fold-chev" aria-hidden="true"><Icon n="chev" size={16}/></span>
     </button>
     {open&&<FoldOut className="pr-body swap">
@@ -524,7 +531,7 @@ function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onS
         <input id="ff-name" className="in" aria-required="true" aria-invalid={errors.name?true:undefined} aria-describedby={errors.name?"ff-name-error":undefined} type="text" value={registrationName} onChange={e=>{setRegistrationName(e.target.value);setErrors(x=>({...x,name:""}));}} placeholder={t("예: 지나가던트레이너")} autoComplete="name"/>
       </Question>
       <Question id="ff-pin" label={t("제출 비밀번호")} required error={errors.pin}>
-        <input id="ff-pin" className="in" aria-required="true" aria-invalid={errors.pin?true:undefined} aria-describedby={errors.pin?"ff-pin-error":undefined} type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e=>{setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4));setErrors(x=>({...x,pin:""}));}} placeholder={t("예: 1234")}/>
+        <input id="ff-pin" className="in" aria-required="true" aria-invalid={errors.pin?true:undefined} aria-describedby={errors.pin?"ff-pin-error":undefined} type="password" inputMode="numeric" autoComplete="off" placeholder={t("숫자 4자리")} value={pin} onChange={e=>{setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4));setErrors(x=>({...x,pin:""}));}}/>
         {!errors.pin&&<p className="t12 dim reg">{t("파티 제출 때 정한 숫자 4자리를 입력해 주세요. 아직 정하지 않았다면 지금 입력한 번호로 설정됩니다.")}</p>}
       </Question>
     </section>,

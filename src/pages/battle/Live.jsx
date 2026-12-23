@@ -95,7 +95,7 @@ export function LiveCard({ res, row, label, lead = false, onOpen }) {
     <span className="bt-live-head">
       <i className="lamp sig" aria-hidden="true" />
       <span className="bt-live-say"><b>{KIND_WORD()[row.kind] || t("친선")}</b><span>{context(row, label)}</span></span>
-      {turn > 0 && <span className="bt-win"><Fig value={String(Math.min(99, turn))} h={32} label={t("{0}턴", [turn])} /></span>}
+      {turn > 0 && <span className="bt-win"><Fig value={String(Math.min(99, turn))} h={32} label={t("{0}턴", [turn])} /><span className="bt-win-unit" aria-hidden="true">{t("턴")}</span></span>}
     </span>
     {strip(trainerName(row.p2_name), p2, true)}
     {strip(trainerName(row.p1_name), p1, false)}
@@ -110,6 +110,7 @@ export function LiveHall({ res, rows, onOpen, onRetry }) {
   const count = n => (rows ? String(n) : null);
   const labels = useLabels(rows);
   if (rows === false) return <ErrorNote action={t("다시 불러오기")} onRetry={onRetry}>{t("관전할 배틀을 불러오지 못했습니다.")}</ErrorNote>;
+  if (rows && !rows.length) return <Empty title={t("지금 진행 중인 배틀이 없습니다.")} />;
   return <>
     <div className="stack bt-hall-counts">
       <Counter label={t("진행 중")} value={count(all.length)} lamp={all.length > 0 ? "sig" : false} />
@@ -121,9 +122,7 @@ export function LiveHall({ res, rows, onOpen, onRetry }) {
         <span key={label} className="bt-hall-filter"><span className="t12 dim" aria-hidden="true">{label}</span><Chips value={value} onChange={set} label={label} options={options} /></span>)}
     </div>
     {!rows ? <Loader />
-      : !list.length ? (all.length
-        ? <Empty title={t("조건에 맞는 배틀이 없습니다.")} />
-        : <Empty title={t("지금 진행 중인 배틀이 없습니다.")} />)
+      : !list.length ? <Empty title={t("조건에 맞는 배틀이 없습니다.")} />
       : <div className="stack bt-live-list">
         {list.map((r, i) => <LiveCard key={r.id} res={res} row={r} label={labels[r.id]} lead={i === 0 && r.kind === "official"} onOpen={onOpen} />)}
       </div>}

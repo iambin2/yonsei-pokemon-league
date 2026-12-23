@@ -176,15 +176,16 @@
 .ab-step { display: grid; gap: var(--s1); align-content: start; padding-block: var(--s5); }
 
 .ab-step .read, .ab-time .read, .ab-kind .read { margin: 0; color: var(--dim); }
-.ab-go { justify-self: start; display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--h-control); margin-bottom: calc((var(--h-control) - var(--l12)) / -2); font-weight: 700; color: var(--lit); }
+.ab-step:has(> .btn) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s5); }
+.ab-step > :not(.btn) { grid-column: 1; }
+.ab-step > .btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 .ab-sec { margin-top: var(--s13); }
 .ab-sec > .sh { padding-inline: 0; }
 /* the season's flow: four words on one line under the rule, an arrow before every step but the first */
-.ab-flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
+.ab-flow { display: grid; margin: 0; padding: 0; list-style: none; box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
 /* a step longer than its half (Champions Series, チャンピオンズシリーズ) wraps under itself, beside its arrow */
-.ab-flow > li { display: flex; align-items: center; gap: var(--s2); min-width: 0; min-height: var(--h-counter); }
-.ab-flow > li + li::before { content: "→"; font-weight: 400; color: var(--dim); }
-.ab-flow > li:nth-child(3)::before { content: none; }
+.ab-flow > li { display: flex; align-items: center; gap: var(--s2); min-width: 0; min-height: var(--h-row); }
+.ab-flow > li + li { box-shadow: inset 0 1px 0 var(--rule); }
 /* the history: four stops, the current one under the thick rule */
 .ab-times { margin: 0; padding: 0; list-style: none; }
 .ab-time { display: grid; gap: var(--s1); align-content: start; padding-block: var(--s5); }
@@ -199,7 +200,9 @@
   .ab-champs { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--s5); }
   .ab-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s5); }
   .ab-flow { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .ab-flow > li:nth-child(3)::before { content: "→"; }
+  .ab-flow > li { min-height: var(--h-counter); }
+  .ab-flow > li + li { box-shadow: none; }
+  .ab-flow > li + li::before { content: "→"; font-weight: 400; color: var(--dim); }
   .ab-times { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--s5); }
   .ab-two { display: grid; grid-template-columns: minmax(0, 709fr) minmax(0, 439fr); column-gap: var(--s13); }
 }

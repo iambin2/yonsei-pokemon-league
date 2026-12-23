@@ -86,6 +86,7 @@
 /* nothing chosen: the editor's own board switched off (OffEditor), every value muted so the head is the one lit line */
 .tb-editor-off { display: grid; gap: var(--s3); }
 .tb-editor-off .cell > span:not(.cell-label), .tb-editor-off .tb-stat-key, .tb-editor-off .tb-off-num, .tb-editor-off .tb-subhead > b { color: var(--mute); }
+.tb-editor-off .cell { padding-inline: var(--band); }
 .tb-off-num { text-align: right; }
 .tb-editor-head { display: grid; gap: var(--s1); }
 .tb-editor-head h2 { margin: 0; }

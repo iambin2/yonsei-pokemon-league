@@ -114,7 +114,7 @@ export function CupMake({ cup = null, defaultName = "", onClose, onMade }) {
   };
   return <Modal title={editing ? t("등반전 수정") : t("등반전 열기")} onClose={onClose}>
     <Question id="cup-title" label={t("이름")} error={error === NO_TITLE() ? error : ""}>
-      <input id="cup-title" className="in" maxLength={24} autoComplete="off" enterKeyHint="next" value={title} placeholder={t("11월 정모")}
+      <input id="cup-title" className="in" maxLength={24} autoComplete="off" enterKeyHint="next" value={title} placeholder={t("예: 11월 정모")}
         onChange={e => { setTitle(e.target.value); if (error) setError(""); }} />
     </Question>
     <Question id="cup-host-name" label={t("닉네임")} error={error === NO_NAME() ? error : ""}>
@@ -128,7 +128,7 @@ export function CupMake({ cup = null, defaultName = "", onClose, onMade }) {
       <input id="cup-end" className="in" type="datetime-local" value={end} onChange={e => { setEnd(e.target.value); if (error === END_FIRST()) setError(""); }} />
     </Question>
     <Question id="cup-room" label={t("입장")} group><Choice name="cup-room" options={Object.keys(ROOMS).map(choiceWord)} value={choiceWord(room)} onChange={w => setRoom(choiceKey(ROOMS, w))} /></Question>
-    <Question id="cup-limit" label={t("반영")} group><Choice name="cup-limit" options={Object.keys(LIMITS).map(choiceWord)} value={choiceWord(limit)} onChange={w => setLimit(choiceKey(LIMITS, w))} /></Question>
+    <Question id="cup-limit" label={t("순위에 반영할 도전")} group><Choice name="cup-limit" options={Object.keys(LIMITS).map(choiceWord)} value={choiceWord(limit)} onChange={w => setLimit(choiceKey(LIMITS, w))} /></Question>
     {error && !FIELD_ERRORS().includes(error) && <Toast error>{error}</Toast>}
     <div className="modal-actions"><Button variant="second" onClick={onClose}>{t("취소")}</Button><Button variant="main" onClick={make} loading={busy}>{editing ? t("저장") : t("열기")}</Button></div>
   </Modal>;
@@ -274,7 +274,7 @@ export function CupBoard({ id, approved, defaultName = "", onOpen, onBack, onCli
           {!over && left_runs != null && <SpecRow label={t("남은 도전")} value={t("{0}번", [left_runs])} />}
           <SpecRow label={t("시작")} value={when(cup.starts_at)} />
           <SpecRow label={t("마감||Closes")} value={when(cup.ends_at)} />
-          <SpecRow label={t("반영")} value={limitWords(cup.run_limit)} />
+          <SpecRow label={t("순위에 반영할 도전")} value={limitWords(cup.run_limit)} />
           <SpecRow label={t("입장")} value={cup.room === "code" ? t("코드") : t("공개")} />
         </div>}
         {/* the host's acts are used now and then: 44 keys as wide as their words, in one row (Composing 27, 28) */}

@@ -760,7 +760,7 @@ function Clock({ left, mine, held = false }) {
   const share = Math.max(0, Math.min(1, left / CLOCK));
   const tone = held ? " held" : left <= 10 ? " hot" : left <= 30 ? " warm" : "";
   return <div className={"bt-clock" + tone + (mine ? " mine" : "")} role="timer" aria-label={held ? t("시계 멈춤, {0}초 남음", [left]) : (mine ? t("내 선택까지 {0}초", [left]) : t("선택까지 {0}초", [left]))}>
-    <Fig value={String(left)} h={32} label="" />
+    <Fig value={String(left)} h={32} label="" ticks />
     <i aria-hidden="true"><b style={{ "--f": share }} /></i>
   </div>;
 }

@@ -159,6 +159,7 @@
 .cell .dd.open .dd-btn { box-shadow: none; }
 .cell:has(.dd-btn:focus-visible) { outline: var(--line) solid var(--lit); outline-offset: calc(var(--line) * -1); }
 .cell .pick-clear { z-index: var(--z-raised); }
+.cell:has(> .tb-locked-item) { padding-inline: var(--band); }
 .cell .tb-locked-item { min-height: 0; padding: 0; background: none; }
 @media (hover: hover) { .cell:has(.dd-btn:not(:disabled)):hover { background: var(--tint); } }
 
@@ -225,7 +226,7 @@
 .ctl-row > .chips > * { height: auto; min-height: var(--h-row); box-shadow: none; }
 .ctl-row > .chips > ::after { inset: 0; }
 .ctl-row > .dd, .ctl-row > .ctl-grow { flex: 1 1 var(--w-col-sm); width: auto; }
-.ctl-row .dd-btn { height: 100%; box-shadow: none; }
+.ctl-row .dd-btn { height: 100%; box-shadow: none; font-size: var(--t12); line-height: var(--l12); } /* the chips' own size beside it */
 .ctl-row > .btn { flex: none; width: auto; align-self: center; }
 .ctl-row > .btn--main { box-shadow: none; }
 @media (min-width: 860px) {
@@ -272,7 +273,7 @@
 .tabsline-frame { box-shadow: inset 0 -1px 0 var(--rule); }
 .tabsline { display: flex; gap: var(--s8); height: var(--h-control); overflow-x: auto; scrollbar-width: none; }
 /* on a phone 20 apart, so a row that goes on past the screen shows the next word cut at its edge */
-@media (max-width: 859px) { .tabsline { gap: var(--s5); } }
+@media (max-width: 859px) { .tabsline { gap: var(--s5); } .tabsline:has(> :nth-child(6)) { gap: var(--s3); } }
 /* the first and last word's target runs 12 past it like the others': the scroller keeps that room instead of cutting it */
 .tabsline { padding-inline: var(--s3); margin-inline: calc(var(--s3) * -1); }
 .tabsline::-webkit-scrollbar { display: none; }
@@ -414,7 +415,7 @@
 :root[data-contrast="more"] { accent-color: var(--act); caret-color: var(--act); }
 :root[data-contrast="more"] ::selection { background: var(--hl); color: var(--on-lit); }
 :root[data-contrast="more"] :is(.btn.btn--link, .btn.btn--second, .modal-actions .btn:is(.btn--link, .btn--second)):not(.bt-forfeit) { --btn-fg: var(--act); }
-:root[data-contrast="more"] :is(.back, .sh-link, .ho-key:not(.done), .ho-champ, .prose a, .ab-go, .rc-name-link, .bd-act, .ann-link, .bd-del, .wt-speed-btn, .fb-ic, .ed-del, .ed-mv, .ed-x, .fb-addopt, .fb-addq, .site-foot-admin, .admin-dock-desk, .admin-dock-out) { color: var(--act); }
+:root[data-contrast="more"] :is(.back, .sh-link, .ho-key:not(.done), .ho-champ, .prose a, .rc-name-link, .bd-act, .ann-link, .bd-del, .wt-speed-btn, .fb-ic, .ed-del, .ed-mv, .ed-x, .fb-addopt, .fb-addq, .site-foot-admin, .admin-dock-desk, .admin-dock-out) { color: var(--act); }
 :root[data-contrast="more"] :is(.tabsline > button.on, .navlink:is([aria-current="page"], [data-current]), .tab:is([aria-current="page"], [data-current]),
   .seg-track > button[aria-selected="true"], .mi.on, .mi.on .check, .dd-opt.sel, .dd-tick, .pick-row > .check, .bk-bout-win.is-win, .tb-chip, .calc-stat-key.on, .bk-wires .lit) { color: var(--act); }
 :root[data-contrast="more"] :is(.tabsline > button.on, .navlink:is([aria-current="page"], [data-current]), .tab:is([aria-current="page"], [data-current]),

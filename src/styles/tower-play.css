@@ -26,9 +26,10 @@
      doors are compared in place, never one tap apart) */
   .streak-break { gap: var(--seam); }
   .streak-break .streak-trades { grid-template-columns: minmax(0, 1fr) var(--s5) minmax(0, 1fr); }
-  /* on a phone a Pokémon to take is its picture alone, its name read out (and opened by its set over the table once chosen) */
-  .streak-break .streak-take { justify-content: center; padding: 0; }
-  .streak-break .streak-take > b { display: none; }
+  /* on a phone a Pokémon to take is its picture over its name (2026-12-23: the picture alone asked a player to know every one) */
+  .streak-break .streak-take { flex-direction: column; justify-content: center; gap: 0; padding: 0; }
+  .streak-break .streak-take > img { height: var(--h-strip); }
+  .streak-break .streak-take > b { max-width: 100%; -webkit-line-clamp: 1; word-break: break-all; font-weight: 600; }
 }
 @media (min-width: 860px) { .streak-break { padding: 0; } }
 /* the break a run rests on, in three beats (2026-11-18, the owner's draft B, Task 9), one question a beat.
@@ -116,6 +117,7 @@
 .streak-take > img { flex: 0 1 auto; width: var(--h-control); min-width: 0; height: var(--h-control); object-fit: contain; }
 /* a form's longer name (Paldean Tauros (Aqua Breed), Vivillon (Poké Ball Pattern)) takes up to three lines of the row's height before it gives way */
 .streak-take > b { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: var(--t12); line-height: var(--l12); font-weight: 700; }
+.streak-take-none { grid-column: 1 / -1; display: grid; place-items: center; color: var(--mute); }
 .streak-take.off { cursor: default; color: var(--mute); }
 .streak-take.off > img { opacity: var(--opacity-disabled); }
 @media (hover: hover) { .streak-take.pn:not(.off, .on):hover { background: var(--tint); } }
@@ -224,6 +226,7 @@
    있는 건 외곽선이 있으니 부자연스러워"; no filled door). The rule draws in from the door's start edge (420) as it is chosen and retracts
    to it (260) from the door given up. No bar on the edge (2026-11-11, the user: "보통 상대와 강한 상대의 상호작용 버튼 왼쪽의 색깔 줄" removed) */
 .streak-door { --rule-ink: var(--type); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--type); }
+.streak-door:not(.on, .gate) .streak-door-head { color: var(--dim); }
 .streak-door.on::after { transform: none; transition: transform var(--move-light); }
 
 :root[data-contrast="more"] .streak-slot[data-current]::before,
