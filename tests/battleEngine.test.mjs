@@ -2,7 +2,9 @@
 // and a finished battle replayed from its input log to the very same log.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatId, validateTeam, startBattle, loadBattle, choose, forfeit, readout, replay, randomTeam, setPool } from "../supabase/functions/battle/engine.mjs";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { ENGINE, formatId, validateTeam, startBattle, loadBattle, choose, forfeit, readout, replay, randomTeam, setPool } from "../supabase/functions/battle/engine.mjs";
 import { requestKey, slotPasses } from "../src/services/battleLog.js";
 import { explicit, picker } from "./battlePicker.mjs";
 
@@ -17,6 +19,18 @@ const TEAM = [
   set("Sinistcha", "Mental Herb", "Hospitality", ["Matcha Gotcha", "Rage Powder", "Trick Room", "Strength Sap"], "Relaxed", { hp: 32, def: 32, spa: 2 }),
 ];
 const noClock = log => log.split("\n").filter(line => !line.startsWith("|t:|")).join("\n");
+
+// An old node_modules fails elsewhere in ways that read as wrong data or a broken replay (2026-12-23: 0.10.13 stood in for 0.11.2).
+test("the installed engine is the one package.json pins and ENGINE names", () => {
+  const require = createRequire(import.meta.url);
+  const pinned = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).devDependencies;
+  for (const name of ["@pkmn/sim", "@pkmn/mods"]) {
+    // neither package exports its package.json, so the file is read where Node would find the package
+    const file = require.resolve.paths(name).map(dir => `${dir}/${name}/package.json`).find(existsSync);
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).version, pinned[name], `${name} in node_modules is not the pinned one: run npm ci`);
+  }
+  assert.ok(ENGINE.startsWith(`@pkmn/sim@${pinned["@pkmn/sim"]} `), ENGINE);
+});
 
 test("legal teams pass Showdown's validator in both regulations and both formats", () => {
   for (const reg of ["m-c", "m-b"]) for (const kind of ["singles", "doubles"]) {
@@ -94,6 +108,19 @@ test("a battle saved after every turn ends, and its input log replays to the sam
     assert.equal(noClock(again.log), noClock(out.log), `${kind} ${seed}: the replay is the same battle`);
     assert.equal(again.winner, out.winner);
   }
+});
+
+test("a doubles log from before 0.11.2, which wrote a locked move with its target, still replays", () => {
+  const battle = startBattle({ formatid: formatId("m-c", "doubles"), seed: [1, 2, 3, 4], p1: { name: "가", team: TEAM }, p2: { name: "나", team: TEAM } });
+  const play = (p1, p2) => { assert.ok(battle.choose("p1", p1), p1); assert.ok(battle.choose("p2", p2), p2); };
+  play("team 2, 6, 3, 4", "team 5, 6, 3, 4");
+  play("move 3 +1, move 2", "move 4, move 3");
+  assert.equal(battle.p1.active[0].getLockedMove(), "solarbeam", "Solar Beam is charging");
+  play("move 1, move 2", "move 3 +1, move 3");
+  const { log, inputLog } = readout(battle);
+  const old = inputLog.replace(/^>p1 move solarbeam,/m, ">p1 move solarbeam +1,");
+  assert.notEqual(old, inputLog);
+  assert.equal(noClock(readout(replay(old)).log), noClock(log));
 });
 
 test("each player sees their own secrets, spectators see neither", () => {

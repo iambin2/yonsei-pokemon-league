@@ -21,14 +21,15 @@ const MOD_DEX = {
 
 // Since 0.11.2 (smogon/pokemon-showdown e5d26285) the input log writes "move 2" as "move solarbeam". For a locked move
 // (a charging Solar Beam) Showdown takes the number with no target but asks the name for one, so a doubles log stopped
-// replaying. A locked move named is read as its number, as it was chosen.
+// replaying. A locked move named is read as its number, as it was chosen. Before 0.11.2 the log also wrote the target it was
+// locked on ("move solarbeam +1"), which the number refuses, so that is dropped: the lock keeps its own target.
 // ponytail: drop once Showdown reads a locked move's name like its number (tests/battleEngine.test.mjs replay test).
 const chooseMove = Side.prototype.chooseMove;
 Side.prototype.chooseMove = function (moveText, targetLoc, event) {
   const pokemon = this.requestState === "move" && this.active[this.getChoiceIndex()];
   if (pokemon && typeof moveText === "string" && !/^\d+$/.test(moveText) && (pokemon.getLockedMove() || pokemon.getSemiLockedMove())) {
     const slot = pokemon.getMoveRequestData().moves.findIndex(m => m.id === toID(moveText) && !m.target);
-    if (slot >= 0) moveText = String(slot + 1);
+    if (slot >= 0) { moveText = String(slot + 1); targetLoc = 0; }
   }
   return chooseMove.call(this, moveText, targetLoc, event);
 };
