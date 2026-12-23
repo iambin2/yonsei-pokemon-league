@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { missingSections } from "../scripts/check-commit-msg.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname.replace(/^\/(\w:)/, "$1");
-const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8", maxBuffer: Infinity, stdio: ["ignore", "pipe", "ignore"] });
 // the first commit written under the law; everything after it is held to it
 const LAW_SINCE = "9f28607";
 
