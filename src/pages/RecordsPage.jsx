@@ -10,7 +10,7 @@ import { useStood } from "../components/common/useStood.js";
 import { uid } from "../services/textId.js";
 import { buildNormalizedRecordsProjection } from "../services/normalizedRecordsProjection.js";
 import { ALIGNMENTS, STAT_KEYS, STAT_LABELS, TYPE_KO, abilityName, dexRecord, itemName, moveName, natureName, spriteUrl } from "../services/teamBuilderCore.js";
-import { loadRecordsPokemonDirectory } from "../services/recordsPokemon.js";
+import { findRecordsPokemon, loadRecordsPokemonDirectory } from "../services/recordsPokemon.js";
 import { buildHallOfFameArtworkLookup, championOfLabel, generationWord, resolveHallOfFameArtwork } from "../services/hallOfFamePresentation.js";
 import { freshRead, peekRead } from "../services/readCache.js";
 import { buildIndividualPartyPreviewRows, buildTeamPartyPreviewRows, pokemonSamples, sampleUsage, trainerLeague } from "../services/recordsPresentation.js";
@@ -228,8 +228,11 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
       : buildRecordsSnapshot(data),
     [data, normalizedRead.data, pokemonDirectory, language]
   );
+  // pokemonName is the name as it was asked for, in whatever language the address was shared in; the sheet stands on the row it finds
+  const pokemonOf = (name) => findRecordsPokemon(snapshot.pokemon, name, pokemonDirectory);
+  const openMon = useMemo(() => pokemonOf(pokemonName), [snapshot, pokemonName, pokemonDirectory]);
   // the tab names the trainer or the Pokémon open (a trainer's key may be an id: its name is read from the record)
-  useItemTitle(sheet ? profileOf(snapshot, sheet.key)?.name : pokemonName);
+  useItemTitle(sheet ? profileOf(snapshot, sheet.key)?.name : openMon?.name);
 
   const arrived = useArrival(!normalizedRead.loading);
   return (
@@ -252,7 +255,7 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
       {sheet && (() => {
         const profile = profileOf(snapshot, sheet.key);
         const topPrev = prevSheets[prevSheets.length - 1] || null;
-        const backLabel = topPrev ? (topPrev.kind === "pokemon" ? topPrev.name : (profileOf(snapshot, topPrev.key)?.name || topPrev.key)) : "";
+        const backLabel = topPrev ? (topPrev.kind === "pokemon" ? pokemonOf(topPrev.name)?.name || topPrev.name : (profileOf(snapshot, topPrev.key)?.name || topPrev.key)) : "";
         return profile ? (
           <Modal title={profile.name} hint={trainerHint(profile, false)} record action={<ShareHere title={profile.name} />} className="rc-sheet wide" onClose={closeTrainer}>
             {backLabel && <BackLink to={backLabel} onClick={closeTrainer} />}
@@ -263,10 +266,9 @@ export default function RecordsPage({ data, admin, setModal, save, go }) {
         ) : null;
       })()}
       {(() => {
-        const current = pokemonName ? snapshot.pokemon.find((p) => p.name === pokemonName) : null;
         const topPrev = prevSheets[prevSheets.length - 1] || null;
-        const backLabel = topPrev ? (topPrev.kind === "pokemon" ? topPrev.name : (profileOf(snapshot, topPrev.key)?.name || topPrev.key)) : "";
-        return current ? <PokemonSheet key={current.name} snapshot={snapshot} pokemon={current} rank={pokemonRank(snapshot, current)} backLabel={backLabel} onBack={closePokemon} onClose={closePokemon} onParty={setParty} onTrainer={openTrainer} onPokemon={openPokemon} /> : null;
+        const backLabel = topPrev ? (topPrev.kind === "pokemon" ? pokemonOf(topPrev.name)?.name || topPrev.name : (profileOf(snapshot, topPrev.key)?.name || topPrev.key)) : "";
+        return openMon ? <PokemonSheet key={pokemonName} snapshot={snapshot} pokemon={openMon} rank={pokemonRank(snapshot, openMon)} backLabel={backLabel} onBack={closePokemon} onClose={closePokemon} onParty={setParty} onTrainer={openTrainer} onPokemon={openPokemon} /> : null;
       })()}
       {party && <PartySheet open={party} onClose={() => setParty(null)} onTrainer={(name) => { setParty(null); openTrainer(name); }} />}
     </section>

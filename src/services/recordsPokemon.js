@@ -1,5 +1,4 @@
 import { lang } from "../i18n/lang.js";
-import { t } from "../i18n/t.js";
 import { REGULATIONS } from "../data/index.js";
 import { canonicalBaseName, localizedPokemonName, pokemonPoolForRegulation, resolveCanonicalPokemonId } from "./teamBuilderCore.js";
 import { cleanName as clean } from "./textId.js";
@@ -80,22 +79,42 @@ export function resolveRecordsSpriteName(pokemonId, snapshotName, directory) {
   return clean(directory?.get?.(clean(pokemonId))?.canonicalName);
 }
 
-/* the name as the reader's language says it (src/i18n/lang.js): Korean is the built displayName; English and Japanese set the base species'
-   name (Showdown's English, or the Japanese column) in the form words the team builder uses (localizedPokemonName). A form with no
-   words of its own stands after the name in brackets. displayName itself stays Korean: the admin keeps partners' names by it. */
+/* the name as a language says it (src/i18n/lang.js; the reader's own unless another is asked for): Korean is the built displayName;
+   English and Japanese set the base species' name (Showdown's English, or the Japanese column) in the form words the team builder uses
+   (localizedPokemonName). A form with no words of its own stands after the name in brackets. displayName itself stays Korean: the admin
+   keeps partners' names by it. The form words are the catalogs' own, held here too because only the reader's catalog is loaded and an
+   address may name a Pokémon in another language (findRecordsPokemon); tests/recordsPokemonNames.test.mjs keeps the two equal. */
+export const FORM_WORDS = {
+  en: { Mega: "Mega {0} {1}{2}", Alola: "Alolan {0}", Galar: "Galarian {0}", Hisui: "Hisuian {0}", Heat: "Heat {0}", Wash: "Wash {0}", Frost: "Frost {0}", Fan: "Fan {0}", Mow: "Mow {0}", other: "{0} ({1})" },
+  ja: { Mega: "メガ{0}{1}{2}", Alola: "{0}（アローラのすがた）", Galar: "{0}（ガラルのすがた）", Hisui: "{0}（ヒスイのすがた）", Heat: "ヒート{0}", Wash: "ウォッシュ{0}", Frost: "フロスト{0}", Fan: "スピン{0}", Mow: "カット{0}", other: "{0}({1})" },
+};
 const MEGA = /^(?:(F|M)-)?Mega(?:-([XYZ]))?$/;
-const REGIONAL = { Alola: b => t("알로라 {0}", [b]), Galar: b => t("가라르 {0}", [b]), Hisui: b => t("히스이 {0}", [b]) };
-const ROTOM = { Heat: b => t("히트{0}", [b]), Wash: b => t("워시{0}", [b]), Frost: b => t("프로스트{0}", [b]), Fan: b => t("스핀{0}", [b]), Mow: b => t("커트{0}", [b]) };
-function localName(baseSpecies, forme, displayName, japanese) {
-  if (lang() === "ko") return displayName;
-  const base = lang() === "ja" && japanese ? japanese : baseSpecies;
+const REGIONAL = ["Alola", "Galar", "Hisui"];
+const ROTOM = ["Heat", "Wash", "Frost", "Fan", "Mow"];
+function localName(baseSpecies, forme, displayName, japanese, language = lang()) {
+  const words = FORM_WORDS[language];
+  if (!words) return displayName;
+  const base = language === "ja" && japanese ? japanese : baseSpecies;
   if (!base) return displayName;
   if (!forme) return base;
+  const say = (word, extra = "") => words[word].replace(/\{(\d)\}/g, (_, i) => [base, extra][i] || "").replace(/ {2,}/g, " ").trim();
   const mega = MEGA.exec(forme);
-  if (mega) return t("메가{0}{1}{2}", [base, mega[2] || "", ""]).replace(/ {2,}/g, " ").trim();
-  if (REGIONAL[forme]) return REGIONAL[forme](base);
-  if (ROTOM[forme] && baseSpecies === "Rotom") return ROTOM[forme](base);
-  return t("{0} ({1})||form", [base, forme.replace(/-/g, " ")]);
+  if (mega) return say("Mega", mega[2]);
+  if (REGIONAL.includes(forme) || (ROTOM.includes(forme) && baseSpecies === "Rotom")) return say(forme);
+  return say("other", forme.replace(/-/g, " "));
+}
+
+/* the Pokémon an address names (?pokemon=), whichever language it was written in: a shared link keeps the words of whoever shared it,
+   and the rows are named in the reader's. Rows come most registered first, so where a Korean name covers several forms, or an old
+   record's Korean row stands beside the localized one, the fuller row answers. A name no record knows is matched as written. */
+export function findRecordsPokemon(rows, asked, directory) {
+  if (!asked) return null;
+  const names = new Set([key(asked)]);
+  for (const record of directory?.values() || []) {
+    const own = (record.allNames || []).map(key);
+    if (own.includes(key(asked))) own.forEach(name => names.add(name));
+  }
+  return rows.find(row => names.has(key(row.name))) || null;
 }
 
 // 사전은 이름만 쓰므로 822KB 배틀 데이터 대신 데이터 빌드가 미리 잘라 둔 작은 파일(records-pokemon.json, 압축 28KB)을 받는다.
@@ -109,6 +128,9 @@ export async function loadRecordsPokemonDirectory() {
   const rows = JSON.parse(await source);
   return new Map(Object.entries(rows).map(([id, [dexNumber, canonicalName, baseSpecies, forme, displayName, type = "", japanese = ""]]) =>
     // localName is read when it is asked for (and is not one of the entry's own fields), so a directory kept from before a change of
-    // language answers in the new one
-    [id, Object.defineProperty({ pokemonId: id, dexNumber, canonicalName, baseSpecies, forme, displayName, type }, "localName", { get: () => localName(baseSpecies, forme, displayName, japanese) })]));
+    // language answers in the new one; allNames is what the same Pokémon is called in every language
+    [id, Object.defineProperties({ pokemonId: id, dexNumber, canonicalName, baseSpecies, forme, displayName, type }, {
+      localName: { get: () => localName(baseSpecies, forme, displayName, japanese) },
+      allNames: { get: () => [displayName, canonicalName, ...Object.keys(FORM_WORDS).map(language => localName(baseSpecies, forme, displayName, japanese, language))] },
+    })]));
 }
