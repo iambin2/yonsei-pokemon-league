@@ -298,11 +298,11 @@ test("ordinary page switches fade in place without 12px wave lift (Motion, Made 
   assert.ok(lightBody.length > 0, "light() exists in motion.js");
   assert.doesNotMatch(lightBody, /beat\([^)]*,\s*RISE\b/, "light() fades in place; only coverOpen stages an entrance");
 });
-test("no exclamation marks in i18n Korean keys and consistent 포켓몬센터 연세점 spacing (Voice and tone)", () => {
+test("no exclamation marks in i18n Korean keys and consistent 포켓몬 센터 연세점 spacing (Voice and tone)", () => {
   const enKeys = Object.keys(JSON.parse(src("src/i18n/en.json")));
   assert.deepEqual(enKeys.filter(k => /[가-힣a-zA-Z0-9]\s*!/.test(k)), [], "no exclamation marks in site copy");
-  const badSpace = ["index.html", ...SRC.map(rel)].filter(f => src(f).includes("포켓몬 센터 연세점"));
-  assert.deepEqual(badSpace, [], "use 포켓몬센터 연세점 without space");
+  const badSpace = ["index.html", ...SRC.map(rel)].filter(f => src(f).includes("포켓몬센터"));
+  assert.deepEqual(badSpace, [], "write 포켓몬 센터 연세점, with the space");
 });
 test("battle.css keeps every hex colour literal inside :root tokens (Colour and light)", () => {
   const nonRoot = cssDecls(join(STYLES, "battle.css")).filter(d => !d.sel.startsWith(":root") && /#[0-9a-f]{3,8}\b/i.test(d.value));

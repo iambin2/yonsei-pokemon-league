@@ -11,8 +11,9 @@ import { t } from "../i18n/t.js";
 
 /* ============================== ABOUT ==============================
    Draft B, 2026-12-24: the page's own parts (the league's name beside 2023년 5월, the champions, the three steps, the season's flow, the
-   history) hung on one grid of four equal columns. The first column names the part (소개 itself is the first), the other three hold it,
-   so every edge on the page is one of four. A competition is said once: in the flow, or beside the two leagues under it. */
+   history). The opening stands as the hall's does: under 소개 the first event's
+   year and month as the page's one giant figure on a 2px rule, then the league's name, its sentence and the one key. Under it one grid of four
+   equal columns: the first names the part, the other three hold it, so every edge is one of four. A competition is said once: in the flow, or beside the two leagues under it. */
 // the page's words are read as it is drawn, so they follow the site's language
 const STEPS = (discord, go) => [
   { t: t("디스코드 참여"), d: t("대회 소식과 상대를 디스코드에서 만납니다."), cta: t("디스코드 열기"), href: discord },
@@ -36,20 +37,18 @@ export default function AboutPage({ go, data, admin }) {
   const timeline = cfg.aboutTimeline;
   const champions = useChampions(data, admin), [pop, setPop] = useState(null);
   return (<section className="about">
-    <header className="ab-part">
+    <header>
       <h1 className="page-title">{t("소개")}</h1>
-      <div className="ab-body">
-        <p className="big-name ab-name">{t("포켓몬센터 연세점의 배틀 리그")}</p>
-        <div className="ab-under">
-          <div className="ab-say">
-            <p className="t20 reg dim">{t("매월 파이컵을 열고, 학기마다 챔피언을 가립니다.")}</p>
-            <Button variant="main" icon="ext" href={cfg.discordUrl} target="_blank" rel="noreferrer">{t("디스코드 참여")}</Button>
-          </div>
-          <div className="ab-since" role="img" aria-label={t("첫 대회 2023년 5월, 파이컵")}>
-            <span className="t12 dim">{t("첫 대회, 파이컵")}</span>
-            <span className="ab-since-fig" aria-hidden="true"><Fig value="2023" h={84} label="" /><span className="t20">{t("년||after a year's figure")}</span><Fig value="5" h={84} label="" /><span className="t20">{t("월||after the month of a year and month")}</span></span>
-          </div>
+      <div className="ab-since" role="img" aria-label={t("첫 대회 2023년 5월, 파이컵")}>
+        <span className="t12 dim">{t("첫 대회, 파이컵")}</span>
+        <span className="ab-since-fig" aria-hidden="true"><Fig value="2023" h={220} label="" /><span className="t32">{t("년||after a year's figure")}</span><Fig value="5" h={220} label="" /><span className="t32">{t("월||after the month of a year and month")}</span></span>
+      </div>
+      <div className="ab-under">
+        <div className="ab-say">
+          <p className="t32">{t("포켓몬 센터 연세점의 배틀 리그")}</p>
+          <p className="t20 reg dim">{t("매월 파이컵을 열고, 학기마다 챔피언을 가립니다.")}</p>
         </div>
+        <Button variant="main" icon="ext" href={cfg.discordUrl} target="_blank" rel="noreferrer">{t("디스코드 참여")}</Button>
       </div>
     </header>
 

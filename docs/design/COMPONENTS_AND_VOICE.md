@@ -173,9 +173,9 @@ Words are under the law too. Korean, plain and factual: what happens, then what 
 
 **Errors.** What did not happen, then what to do. Never a bare noun (저장 실패), never an error code or a technical word for a visitor.
 
-**Page titles.** What one looks at, an en dash, the brand: `칭호 – YPL`, `38회 파이컵 공지 – YPL`; the home is `YPL, 포켓몬센터 연세점 배틀 리그` (Layout and pages, The tab's title); a hidden battle tab whose choice is awaited reads `선택할 차례 – …`.
+**Page titles.** What one looks at, an en dash, the brand: `칭호 – YPL`, `38회 파이컵 공지 – YPL`; the home is `YPL, 포켓몬 센터 연세점 배틀 리그` (Layout and pages, The tab's title); a hidden battle tab whose choice is awaited reads `선택할 차례 – …`.
 
-**Official names.** A thing is called by its official name: 포켓몬 챔피언스, never 포챔스 or another short form; 포켓몬센터 연세점 (never 포켓몬 센터 연세점); YPL and Yonsei Pokémon League as written. A share preview and a tab title say the name and nothing else.
+**Official names.** A thing is called by its official name: 포켓몬 챔피언스, never 포챔스 or another short form; 포켓몬 센터 연세점 (never 포켓몬센터 연세점; the owner, 2026-12-24); YPL and Yonsei Pokémon League as written. A share preview and a tab title say the name and nothing else.
 
 **No filler.** A line earns its place by saying something the screen does not already show. What reads as written by a machine goes: a sentence that repeats its label or its heading, reassurance (걱정하지 마세요, 간편하게, 손쉽게), a summary of what was just seen, a list of benefits, a line that addresses the reader's feelings. When unsure, the shorter sentence that states the fact wins.
 

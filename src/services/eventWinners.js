@@ -33,12 +33,3 @@ export function eventTitle(name) {
   const m = bare.match(/^(\d+회 파이컵(?: 라이트)?)\s*(.*)$/); // i18n-keep: 저장된 대회 이름의 낱말
   return m ? [m[1], m[2]] : [bare, ""];
 }
-
-/* 이맘때: 지난 해 같은 달에 우승한 이들 가운데 오늘의 한 사람. 날마다 다음 사람으로 넘어가고, 그런 기록이 없는 달은 null */
-export const winDates = won => [...(won || new Map()).values()].filter(w => !w.team && w.date).map(w => ({ date: w.date, name: w.name }));
-export function thisMonthBefore(list, now = new Date()) {
-  const y = now.getFullYear(), m = now.getMonth() + 1;
-  const past = (list || []).map(w => ({ name: w.name, year: +w.date.slice(0, 4), month: +w.date.slice(5, 7) }))
-    .filter(w => w.name && w.month === m && w.year && w.year < y).sort((a, b) => a.year - b.year || a.name.localeCompare(b.name));
-  return past.length ? past[(now.getDate() - 1) % past.length] : null;
-}

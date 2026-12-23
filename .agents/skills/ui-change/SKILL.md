@@ -23,7 +23,7 @@ These come from the site owner and override generic design instincts:
 - A Pokémon stands in a panel on its floor, placed by its ink; it never floats or gets a box. `.stand > .mon` in `board.css` centers horizontally by default — never repeat `left: 0; right: 0; margin-inline: auto;` on `.mon` rules, and never duplicate inherited `tabular-nums`, global `:focus-visible`, dead tokens, or battle/tower/WT shared CSS rules.
 - Things switch on, they do not fly: transform and opacity only, on the four verbs and their lengths in DESIGN.md "Motion". Only `HomePage`'s `coverOpen` stages an entrance; ordinary page switches fade in place without 12px wave lifts. Respect `prefers-reduced-motion`.
 - No AI slop chrome (DESIGN.md "Made by people"): no default `→` arrows on buttons or home keys, no decorative `01/02/03` numbering on non-sequences, at most 1–2 primary hero `<Counter>` figures per sheet/section (supporting counts go in `<Row>`), no scattered hex literals even in `battle.css` (define `--bt-*` tokens in `:root`).
-- Korean copy in active 합니다체: no `"~할 수 있습니다."` padding, no AI sales/inflation words (주목할, 혁신적, 획기적, 탁월한, 심층적, 포괄적, 패러다임), no exclamation marks, no em dashes, no middle-dot (·) separators, straight quotes, and consistent `"포켓몬센터 연세점"`.
+- Korean copy in active 합니다체: no `"~할 수 있습니다."` padding, no AI sales/inflation words (주목할, 혁신적, 획기적, 탁월한, 심층적, 포괄적, 패러다임), no exclamation marks, no em dashes, no middle-dot (·) separators, straight quotes, and consistent `"포켓몬 센터 연세점"`.
 - One visual language for public pages, admin editors and the bracket runtime. Phone-first: check the venue phone before the desktop.
 
 ## After editing

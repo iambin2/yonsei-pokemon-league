@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Primary: members of 포켓몬센터 연세점 (연세대학교 포켓몬스터 동아리) — trainers who play in YPL. They open the site mostly on a phone, both on ordinary days and on tournament day at the venue, to read notices, apply, submit an official party, follow the live bracket, and look up records, rankings, titles, and the hall of fame.
+Primary: members of 포켓몬 센터 연세점 (연세대학교 포켓몬스터 동아리) — trainers who play in YPL. They open the site mostly on a phone, both on ordinary days and on tournament day at the venue, to read notices, apply, submit an official party, follow the live bracket, and look up records, rankings, titles, and the hall of fame.
 
 Secondary: the operating committee (운영위원) using the same site in admin mode to run events end to end; newcomers who arrive from Discord to see what the league is.
 
