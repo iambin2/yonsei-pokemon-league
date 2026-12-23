@@ -8,23 +8,32 @@
    A list-like body (team sheets) lays its groups side by side. */
 /* a notice row is the board's row: the title first (a pinned label in front of it), then one quiet line of date and excerpt */
 /* 한 칸은 본문 너비를 넘지 않는다: 띄어 쓸 곳 없는 긴 주소가 칸을 넓혀 모든 문단이 카드 밖으로 잘리던 것 */
-/* a line runs to its column's edge (DESIGN.md "Type"); the column is the measure */
-.prose { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s8); }
-.prose p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--t15); line-height: var(--l-read); color: var(--lit); }
-/* a paragraph of items (Prose.jsx): each line its own block, an item's marker in a column of its own so its words wrap under its words */
-.prose :is(.prose-li, .prose-line) { display: block; }
-.prose .prose-li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s1); }
-.prose h3 + p { margin-top: calc(var(--s5) - var(--s8)); }
+/* long reading (DESIGN.md "Reading"): one column of 709 at the page's middle, 17/30 on a phone and 18/32 on a desktop, a heading that
+   opens on the 2px rule after a wide space. Every piece is one Prose.jsx draws; nothing in the text is hidden or rewritten. */
+.prose { display: grid; grid-template-columns: minmax(0, 1fr); }
+.prose p, .prose li { overflow-wrap: anywhere; font-size: var(--t17); line-height: var(--l17); color: var(--lit); }
+.prose p { margin-top: var(--s5); }
+.prose p.near { margin-top: var(--s2); }
+.prose .read-h { margin-top: var(--s13); padding-top: var(--s5); font-size: var(--t26); line-height: var(--l26); letter-spacing: var(--ls32); box-shadow: inset 0 var(--line) 0 var(--lit); }
+.prose h3 { margin-top: var(--s8); }
+.prose h3 + :is(p, ul, .prose-grid) { margin-top: var(--s2); }
+.prose .prose-note { font-size: var(--t15); line-height: var(--l-read); color: var(--dim); }
+.prose ul { display: grid; gap: var(--s2); margin: var(--s5) 0 0; padding: 0; list-style: none; }
+.prose li { display: grid; grid-template-columns: var(--s5) minmax(0, 1fr); }
+.prose li:has(> .prose-mk:not(:empty)) { grid-template-columns: var(--s8) minmax(0, 1fr); }
+.prose li.d1 { padding-left: var(--s5); } .prose li.d2 { padding-left: calc(var(--s5) * 2); }
+/* a dash is drawn, a short line on the words' middle, so every item starts on one edge whatever mark the writer typed */
+.prose-mk { color: var(--mute); }
+.prose-mk:empty::before { content: ""; display: block; width: var(--s2); height: 1px; margin-top: calc(var(--l17) / 2); background: var(--mute); }
+.prose > :first-child { margin-top: 0; }
 .prose a { color: var(--lit); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--mute); }
-.prose strong { font-weight: 600; }
-.prose-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--w-col-sm)), 1fr)); gap: var(--seam); }
-.prose-grid p { padding: var(--s3) 0; box-shadow: inset 0 -1px 0 var(--rule); line-height: var(--l-read); }
-.prose-grid p::first-line { font-weight: 600; }
+.prose strong { font-weight: 700; }
+.prose-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--w-col-sm)), 1fr)); gap: var(--seam) var(--s5); margin-top: var(--s5); }
+.prose .prose-grid p { margin: 0; padding: var(--s3) 0; box-shadow: inset 0 -1px 0 var(--rule); white-space: pre-wrap; font-size: var(--t15); line-height: var(--l-read); }
+.prose-grid p::first-line { font-weight: 700; }
 @media (min-width: 860px) {
-  .prose p { font-size: var(--t15); }
-  .prose-grid { grid-template-columns: repeat(auto-fill, minmax(var(--w-dd), 1fr)); }
-  .prose-grid { column-gap: var(--s8); }
-  .prose-grid p { padding-block: var(--s5); }
+  .prose .read-h { margin-top: var(--s21); }
+  .prose h3 { margin-top: var(--s13); }
 }
 
 /* public responses (e.g. live ban list): a fold tile */
@@ -131,7 +140,7 @@
 .pv-toc-row { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--h-control); padding: 0; text-align: left; }
 .pv-toc-row > .num { flex: none; min-width: var(--s13); width: auto; white-space: nowrap; }
 .pv-toc-row > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.pv .nw-body h3 { scroll-margin-top: calc(var(--nav-height) + var(--s5)); }
+.pv .nw-body .read-h { scroll-margin-top: calc(var(--nav-height) + var(--s5)); }
 .pv-act { margin-top: var(--s8); }
 @media (min-width: 860px) {
   .pv { display: grid; grid-template-columns: minmax(0, 709fr) minmax(0, 439fr); column-gap: var(--s13); align-items: start; }
@@ -141,22 +150,28 @@
 }
 
 /* ---------- about (AboutPage.jsx: draft 1C, 2026-11-19, set as the almanac 2026-11-24; moved here from hall.css) ---------- */
-/* the big screen: the league's name, the first event as a thin figure and ↗ 디스코드 참여 in the 709, the next two steps in the 439,
-   the whole opening under one 2px rule */
-.ab-screen { display: grid; margin-top: var(--s5); }
-.ab-lead { display: grid; align-content: start; gap: var(--s3); padding-block: var(--s5) var(--s8); box-shadow: inset 0 -1px 0 var(--rule); }
-.ab-name { margin-top: calc(var(--s2) * -1); font-weight: 700; }
-
-.ab-since { display: grid; gap: var(--s2); margin-top: var(--s5); }
+/* the big screen: the league's name in the page's big type, one sentence and ↗ 디스코드 참여; the first event as a thin figure in the 439 */
+.ab-screen { display: grid; gap: var(--s8); margin-top: var(--s5); }
+.ab-screen > * { min-width: 0; }
+.ab-lead { display: grid; align-content: start; gap: var(--s5); padding-top: var(--s8); }
+.ab-name { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 859px) { :lang(ja) .ab-name { font-size: var(--t32); line-height: var(--l32); } }
+.ab-say { margin: 0; font-size: var(--t20); line-height: var(--l20); color: var(--dim); }
+.ab-facts { align-self: end; }
+.ab-since { display: grid; gap: var(--s2); }
 .ab-since-fig { display: flex; align-items: flex-end; gap: var(--s2); }
 .ab-since-fig > .t20 { margin-right: var(--s3); }
-/* a phone sets the first event at 52 so 2023년 5월 holds its line */
 @media (max-width: 859px) { .ab-since-fig .fig { font-size: calc(var(--s13) / .72); line-height: var(--s13); } }
-.ab-screen > * { min-width: 0; }
-.ab-spec { margin: 0; }
+.ab-spec { margin: var(--s3) 0 0; }
 .ab-spec > div { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); min-height: var(--h-control); }
 .ab-spec dd { margin: 0; font-weight: 700; text-align: right; }
-.ab-lead > .btn--main { margin-top: var(--s5); }
+/* every champion on one line, newest first: the Pokémon that opened the party over the hairline, the generation and the name under it */
+.ab-champs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s8) var(--s3); }
+.ab-champ { display: grid; justify-items: start; gap: var(--s2); min-width: 0; text-align: left; }
+.ab-champ > .stand { width: 100%; aspect-ratio: 1; box-shadow: inset 0 -1px 0 var(--rule); }
+.ab-champ .mon { height: calc(100% - var(--floor)); }
+.ab-champ-gen { display: flex; align-items: flex-end; gap: var(--s1); margin-top: var(--s2); }
+.ab-champ > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ab-steps { margin: 0; padding: 0; list-style: none; }
 .ab-step { display: grid; gap: var(--s1); align-content: start; padding-block: var(--s5); }
 
@@ -179,11 +194,10 @@
 .ab-kind { display: grid; gap: var(--s2); padding-block: var(--s5); }
 .ab-kind-head { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
 @media (min-width: 860px) {
-  /* the big screen split as the home's: the steps on the 439, a hairline between them */
   .ab-screen { grid-template-columns: minmax(0, 1fr) calc((100% - var(--s13)) * 439 / 1148); column-gap: var(--s13); }
-  .ab-lead { box-shadow: none; }
   .ab-lead > .btn--main { width: auto; justify-self: start; }
-  .ab-steps { padding-left: var(--s8); box-shadow: inset 1px 0 0 var(--rule); }
+  .ab-champs { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--s5); }
+  .ab-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s5); }
   .ab-flow { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ab-flow > li:nth-child(3)::before { content: "→"; }
   .ab-times { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--s5); }

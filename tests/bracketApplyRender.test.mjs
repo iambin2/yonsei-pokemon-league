@@ -50,6 +50,8 @@ test("completed bracket opens record application with the supplied save callback
       : name.endsWith("brackets/BracketApply.jsx") ? { __esModule: true, default: function BracketApply() {} }
       : name.endsWith("brackets/BracketWizard.jsx") ? { __esModule: true, default: function BracketWizard() {} }
       : name.endsWith("layout/title.js") ? { useItemTitle() {} }
+      // the winners' parties are read after the page stands; none are read here
+      : name.endsWith("common/useEventWinners.js") ? { useEventWinners() {} }
       : name.endsWith("common/Board.jsx") ? { useArrival: () => ({ current: null }) }
       : {},
   });

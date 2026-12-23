@@ -13,6 +13,26 @@
 .bk-list { margin-top: var(--s5); }
 .bk-rows, .bk-private-note { margin-top: var(--s5); }
 .bk-rows .row { height: var(--h-row2); }
+/* the official list: the last winner over the six that won, then one line for every event before it (EventLead, EventRow) */
+.bk-events { margin-top: var(--s8); }
+.bk-lead { display: grid; width: 100%; box-shadow: none; text-align: left; }
+.bk-lead-k { display: flex; align-items: center; gap: var(--s2); }
+.bk-lead-name { margin-block: var(--s1) var(--s3); overflow-wrap: anywhere; }
+.bk-lead > .t12.reg { margin-top: var(--s1); }
+.bk-lead > .six { margin-top: var(--s5); }
+.bk-event { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s3); align-items: baseline; width: 100%; padding-top: var(--s5); text-align: left; }
+.bk-event-day { grid-area: 1 / 2; }
+.bk-event-what { display: grid; gap: var(--s1); min-width: 0; }
+.bk-event-what > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-event-who { grid-column: 1 / -1; min-width: 0; margin-top: var(--s2); padding-bottom: var(--s3); }
+.bk-event > .six { grid-column: 1 / -1; margin-top: calc(var(--s2) * -1); }
+@media (min-width: 860px) {
+  .bk-events { margin-top: var(--s13); }
+  .bk-event { grid-template-columns: var(--s21) minmax(0, 1fr) var(--w-col-sm) calc(var(--h-row2) * 6); column-gap: var(--s5); align-items: center; min-height: var(--h-counter); padding: 0 var(--band); }
+  .bk-event-day { grid-area: auto; }
+  .bk-event-who { grid-column: auto; margin: 0; padding: 0; }
+  .bk-event > .six { grid-column: auto; align-self: end; margin: 0; }
+}
 
 /* an open bracket: the back link 20 under the bar, the live strip, its name at 20, a grey line */
 .bk-strip { display: flex; align-items: center; gap: var(--s3); min-height: var(--h-strip); margin-top: var(--s5); padding: 0; }
@@ -27,10 +47,10 @@
 /* an odd one out takes the row: with five keys 수정 stood in half a row beside an empty half (2026-11-10) */
 .bk-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .bk-board { display: grid; gap: var(--s8); margin-top: var(--s8); }
-/* the whole tree comes first and its 우승 line names the winner at every width (a phone's swipe stops on it), so the result below
-   keeps the places and the images and does not say 우승 a second time (2026-11-19: a phone named the winner twice) */
+/* the whole tree comes first and its 우승 line names the winner on a desktop, so the result below shows the winner's six beside the
+   places and does not write the name a second time (2026-11-19: a phone named the winner twice) */
 .bk-board > .bk-result { order: 1; }
-.bk-board:has(.bk-champ-node) .bk-winner { display: none; }
+@media (min-width: 860px) { .bk-board:has(.bk-champ-node) .bk-winner:not(.with-six), .bk-board:has(.bk-champ-node) .bk-winner > h2 { display: none; } }
 .bk-board:has(.bk-champ-node) .bk-places { margin-top: 0; }
 /* the decided winner reads at 32: the one fact the whole tree leads to (DESIGN.md "Hierarchy", the named exception) */
 .bk-champ-node b, .bk-winner > h2 { font-size: var(--t32); line-height: var(--l32); letter-spacing: var(--ls32); }
@@ -69,6 +89,11 @@
 
 /* the decided result: 우승 at 32 on its 2px rule, the places as spec rows, the images */
 .bk-winner { display: grid; gap: var(--s1); padding: 0 0 var(--s3); }
+.bk-winner:not(.with-six) { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+.bk-winner.with-six { padding-bottom: 0; }
+@media (min-width: 860px) {
+  .bk-result:has(.with-six) { display: grid; grid-template-columns: minmax(0, 709fr) minmax(0, 439fr); column-gap: var(--s13); align-items: end; }
+}
 .bk-places { margin: var(--seam) 0 0; }
 /* the places open their own section under the tree, each on a hairline */
 .bk-places { box-shadow: inset 0 var(--line) 0 var(--lit); }

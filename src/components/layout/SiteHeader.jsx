@@ -8,7 +8,7 @@ import { t } from "../../i18n/t.js";
 import { accountsEnabled, visitorSignedIn } from "../../services/visitorAuth.js";
 import { useAccount } from "../common/useMe.js";
 import { useSlideLine } from "../common/Board.jsx";
-import { TABS, WIDE_TABS, current, tabOf, useWideNav } from "./Navigation.jsx";
+import { TABS, WIDE_MAIN, WIDE_TABS, current, tabOf, useWideNav } from "./Navigation.jsx";
 import { follow } from "../common/Board.jsx";
 import { viewHref } from "../../services/appRouting.js";
 import { DEFAULT_DISCORD_URL } from "../../services/siteConfig.js";
@@ -98,7 +98,7 @@ export default function SiteHeader({ view, onNavigate, dark, themePref = "dark",
         {(wide ? WIDE_TABS : TABS).map(([key, label]) => key === "more"
           ? <button key={key} type="button" className="navlink" data-tab={key} {...current(cur, key)} aria-haspopup="menu" aria-expanded={moreOpen}
             onClick={e => onMore(e.currentTarget)}>{label}</button>
-          : <a key={key} href={viewHref(key)} className="navlink" data-tab={key} {...current(cur, key)}
+          : <a key={key} href={viewHref(key)} className={"navlink" + (wide && !WIDE_MAIN.includes(key) ? " minor" : "")} data-tab={key} {...current(cur, key)}
             onClick={follow(() => onNavigate(key))}>{key === "bracket" && live && <i className="lamp sig" aria-hidden="true" />}{label}</a>)}
       </nav>
       <AccountButton onNavigate={onNavigate} />
@@ -106,6 +106,7 @@ export default function SiteHeader({ view, onNavigate, dark, themePref = "dark",
       {live
         ? <a href={viewHref("bracket")} className="onair t12" onClick={follow(() => onNavigate("bracket"))} aria-label={t("{0} 진행 중, 대진표 보기", [live.name])}><i className="lamp sig" aria-hidden="true" />{t("진행 중")}</a>
         : null}
+      {wide && <a href={viewHref("alerts")} className="iconbtn" {...current(cur, "alerts")} onClick={follow(() => onNavigate("alerts"))} aria-label={t("알림")}><Icon n="bell" size={24} /></a>}
       <button type="button" className="iconbtn lang-btn" ref={langRef} onClick={() => setLangOpen(o => !o)} aria-label={t("언어, 지금 {0}", [LANGS.find(([key]) => key === siteLang)?.[1] || ""])} aria-haspopup="menu" aria-expanded={langOpen}>
         <Icon n="globe" size={24} />
       </button>

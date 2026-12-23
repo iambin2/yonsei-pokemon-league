@@ -53,9 +53,17 @@ export function applicationsOpen(form, now = new Date()) {
   return !Number.isNaN(at.getTime()) && at > now;
 }
 
-/* a notice's application has closed: it had a closing time and that time has passed */
+/* the event a notice announces is over: the day after its last day has come (a series ends with its final) */
+export function eventOver(form, now = new Date()) {
+  const d = form?.eventDraft;
+  const last = d && dayOf(d.eventType === "champions" ? d.finalHeldOn || d.qualifierHeldOn || d.heldOn : d.heldOn);
+  return Boolean(last) && last < new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+/* a notice's application has closed: its closing time has passed, or, for a notice written before that field existed, the event it
+   announces is over (2026-12-23: 37회 파이컵 and 7회 라이트 still opened a form weeks after they were played) */
 export function applicationsClosed(form, now = new Date()) {
-  if (!form?.closesAt) return false;
-  const at = new Date(form.closesAt);
-  return !Number.isNaN(at.getTime()) && at <= now;
+  if (!form) return false;
+  const at = form.closesAt ? new Date(form.closesAt) : null;
+  return at && !Number.isNaN(at.getTime()) ? at <= now : eventOver(form, now);
 }

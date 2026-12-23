@@ -737,7 +737,9 @@ class Engine {
         a.flipped = actorFlipped(a.own, src);
         resolve();
       };
-      img.onerror = () => resolve();
+      // one more try after a dropped request: without it the Pokémon's place stayed empty for the whole battle
+      let again = true;
+      img.onerror = () => { if (!again || this.disposed) return resolve(); again = false; setTimeout(() => { img.src = `${src}?r=1`; }, 420); };
       setTimeout(resolve, 1500);
     });
     img.src = src;

@@ -180,13 +180,22 @@ export function Mon({ src, small = false, className = "", ...rest }) {
   if (small) src = src.replace("/sprites/pokemon/", "/sprites/pokemon-s/");
   // a picture still loading when its entry lit comes on by tone once it has loaded, instead of popping in (DESIGN.md "Motion")
   const stand = img => { if (!img) return; if (img.complete && img.naturalWidth) standInk(img); else if (img.dataset.late == null) late(img); };
-  const loaded = img => { standInk(img); if (img.dataset.late != null) arrived(img); };
-  return <img className={"mon" + (className ? " " + className : "")} src={src} alt="" decoding="async" {...rest} ref={stand} onLoad={e => loaded(e.currentTarget)} />;
+  const loaded = img => { img.style.visibility = ""; standInk(img); if (img.dataset.late != null) arrived(img); };
+  return <img className={"mon" + (className ? " " + className : "")} src={src} alt="" decoding="async" onError={e => { e.currentTarget.style.visibility = "hidden"; }} {...rest} ref={stand} onLoad={e => loaded(e.currentTarget)} />;
 }
 
 /* ---------- controls (DESIGN.md "Controls") ---------- */
 
 /* A back link: 12 dim with a chevron, naming where it goes. */
+/* a party on one line (DESIGN.md "Where a Pokémon stands"): the six with air under their feet, no names and no boxes. lit: over the 2px
+   rule, three across on a phone; else the small copies on their entry's hairline. wait holds the place while the party is read.
+   from: the beat its first comes on in a moment (motion.js), the rest 60 apart. */
+export function Six({ party = [], lit = false, wait = false, label, from = null }) {
+  if (!party.length && !wait) return null;
+  return <span className={"six" + (lit ? " lit" : "")} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : "true"}>
+    {(wait && !party.length ? Array.from({ length: 6 }, () => ({})) : party).map((m, i) => <span className="stand" key={i} data-m={from == null ? undefined : `rise ${from + i * 60}`}><Mon src={m.img} small={!lit} /></span>)}
+  </span>;
+}
 export function BackLink({ to, onClick }) {
   return <button type="button" className="back t12 dim" onClick={onClick}><Icon n="back" size={16} />{to}</button>;
 }

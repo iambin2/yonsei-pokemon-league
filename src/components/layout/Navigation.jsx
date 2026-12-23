@@ -29,7 +29,10 @@ export const useWideNav = () => useSyncExternalStore(onWide, wideNow, () => fals
 /* the desktop top bar holds all twelve on one line: where English and Japanese run long, the bar takes the shorter word players use
    ("||top bar" keys; Korean reads as before), and the page itself keeps its full name */
 const SHORT = { news: () => t("공지||top bar"), bracket: () => t("대진표||top bar"), champions: () => t("명예의 전당||top bar"), builder: () => t("팀 빌더||top bar"), calc: () => t("계산기||top bar") };
-export const WIDE_TABS = [...TABS.filter(([k]) => k !== "more"), ...MORE_ITEMS].map(row => (SHORT[row[0]] ? liveRow(row[0], SHORT[row[0]], ...row.slice(2)) : row));
+/* the bar has two weights (2026-12-23): what the league is made of first, at 15 and bold, then what is looked up, at 13 and dim. 홈 is the
+   logo and 알림 the bell beside the account, so neither takes a word */
+export const WIDE_MAIN = ["news", "bracket", "records", "battle", "board"];
+export const WIDE_TABS = [...WIDE_MAIN, "titles", "champions", "builder", "calc", "about"].map(k => [...TABS, ...MORE_ITEMS].find(([x]) => x === k)).map(row => (SHORT[row[0]] ? liveRow(row[0], SHORT[row[0]], ...row.slice(2)) : row));
 
 /* 더보기 안의 화면에 있을 때는 더보기 칸이 선택 표시를 받지만, 페이지 자체는 아니므로 aria-current 는 달지 않는다. */
 /* 더보기는 이제 페이지다: 더보기 안의 화면(칭호 등)에 있을 때는 선택 표시만 받고, 더보기 페이지에서는 그 페이지다. */

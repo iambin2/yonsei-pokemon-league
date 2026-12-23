@@ -17,7 +17,7 @@ import Modal from "../../components/common/Modal.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
 import Pager from "../../components/common/Pager.jsx";
 import Fig from "../../components/common/Fig.jsx";
-import { BackLink, Bar, Counter, Dock, Question, Row, SectionHead, SpecRow, Toast } from "../../components/common/Board.jsx";
+import { BackLink, Bar, Counter, Dock, Mon, Question, Row, SectionHead, SpecRow, Toast } from "../../components/common/Board.jsx";
 import StandTable from "../../components/common/StandTable.jsx";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
 import { useBattleName } from "../../components/common/useBattleName.js";
@@ -252,6 +252,8 @@ export function DraftBoard({ res, draft, picks, onPick }) {
     return () => { on = false; };
   }, [gone]);
   useEffect(() => { const row = strip.current; return () => forgetLine(row); }, []);
+  // begun from a page scrolled down to its key, the draft comes up from its own head, not from under the bar (2026-12-23)
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, []);
   // the next place's three are read while this step's stand, so they arrive without a wait
   useEffect(() => { const t = setTimeout(() => readAhead(draft[step + 1]?.map(c => c.species)), DUR.light + DUR.leave); return () => clearTimeout(t); }, [step]);
   useEffect(() => () => clearTimeout(next.current), []);
@@ -789,7 +791,7 @@ function BreakTower({ wins, climbing, again }) {
   }, []);
   return <div ref={ref} className="tw tw-hall" role="img" aria-label={t("다음 판 {0}", [gameWords(wins)])} />;
 }
-export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, standUp, leaveNow = async () => {}, settle = async () => {}, onInfo = null, stage = null, away = false, ours: ourSix = [], theirs: theirSix = [] }) {
+export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, standUp, leaveNow = async () => {}, settle = async () => {}, onInfo = null, stage = null, away = false, mine = [], ours: ourSix = [], theirs: theirSix = [] }) {
   const seat = readSeat(id);
   const board = useBoard(Boolean(seat?.daily));
   // the door to the next game, the even one unless chosen (2026-11-11)
@@ -928,6 +930,10 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
       <span className="streak-result-count" role="img" aria-label={(best ? t("이번 달 내 최고 기록 {0}연승", [shown]) : t("이번 도전 {0}연승", [shown]))}><Fig value={String(shown)} h={84} label="" /><span className="t20">{t("연승||win streak")}</span></span>
       {best && <span className="t12 dim">{t("이번 달 내 최고 기록")}</span>}
       <span className="streak-result-track"><FloorTrack wins={wins} whole={whole} /><RunHearts lives={lives} was={livesWas} delay={DUR.light} /></span>
+      {/* a won game stands on those who won it: the three brought, over the lit rule, a fallen one off (2026-12-23) */}
+      {won && mine.length > 0 && <span className="six lit streak-result-three" style={{ "--n": mine.length }} role="img" aria-label={mine.map(m => nameOf(res, m.species) + (m.out ? t(", 쓰러짐") : "")).join(", ")}>
+        {mine.map(m => <span className="stand" key={m.species}><Mon src={spriteUrl(m.species)} className={m.out ? "out" : ""} /></span>)}
+      </span>}
       {recap && <div className="stack streak-recap" role="group" aria-label={t("상대 파티")}>
         <span className="pn streak-trades-title"><b>{t("상대 파티")}</b></span>
         {recap.map(m => <MonCard key={m.species} res={res} species={m.species} ability={m.ability} item={m.item || null} moves={(m.moves || []).map(name => ({ id: name, pp: "" }))} compact />)}

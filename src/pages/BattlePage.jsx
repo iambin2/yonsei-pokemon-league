@@ -263,6 +263,17 @@ function PartyPick({ teams, teamId, setTeamId, res, onDone }) {
 function NoTeams() {
   return <Button href="?view=builder" className="bt-noteams">{t("팀 빌더 열기")}</Button>;
 }
+/* what is rarely changed, on one line that says how it stands now and opens in place (2026-12-23) */
+function Fold({ title, line, children }) {
+  const [open, setOpen] = useState(false);
+  return <div className="bt-fold">
+    <button type="button" className="pn row row--2" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+      <span className="row-main"><b className="t15">{title}</b><span className="t12 dim reg">{line}</span></span>
+      <span className="row-value"><Icon n="chev" size={16} /></span>
+    </button>
+    {open && <div className="stack bt-fold-body">{children}</div>}
+  </div>;
+}
 // the name is asked on the press, not by a key that will not press: an empty name focuses the field and says why
 // the battle's language (배틀 화면의 언어), each language named in its own words; the label says both, so it is found in either
 function LangQuestion({ id }) {
@@ -281,7 +292,7 @@ const focusName = () => document.getElementById("bt-name")?.focus();
    규정과 파티의 시트(PartyPick). below는 경기장 아래에 서는 것(참가하는 사람의 방 줄과 방 코드). 여는 사람과 참가하는 사람이 같은
    화면을 쓴다.
    foe는 참가하는 쪽에서 본 연 사람의 이름(없으면 foeHint를 흐리게), foeNote는 그 뒤의 흐린 말(컴퓨터의 난이도). */
-function Lobby({ res, teams, teamId, setTeamId, name, setName, nameError = "", foe, foeHint = t("링크로 참가"), foeNote = "", foeWord = "", foeLead = null, doubles, foeSheet = null, below = null, action, tabs, before, after, onEnter }) {
+function Lobby({ res, teams, teamId, setTeamId, name, setName, nameError = "", foe, foeHint = t("링크로 참가"), foeNote = "", foeWord = "", foeLead = null, doubles, foeSheet = null, rules = null, rulesLine = "", below = null, action, tabs, before, after, onEnter }) {
   const team = teams.find(t => t.id === teamId);
   const random = Boolean(team?.random);
   const six = random ? [] : (team?.members || []).map(m => res.detail.pokedex[m.pokemonId]?.name || m.pokemonName);
@@ -300,7 +311,7 @@ function Lobby({ res, teams, teamId, setTeamId, name, setName, nameError = "", f
       {tabs}
       {before}
       <div className="bt-lobby">
-        <div className="bt-lobby-main">
+        <div className={"bt-lobby-main" + (below ? "" : " bt-lobby-tall")}>
           {/* the court for every party (2026-11-06, the user: one look for a random party and a saved team): a random party's leads are
               not drawn yet, so our floor stands empty until they come out. The strips are the menu (2026-11-18, draft B) */}
           <LobbyArena res={res} foe={foe || foeHint} foeMuted={!foe} foeNote={foeNote} foeWord={foeWord} six={six}
@@ -319,9 +330,10 @@ function Lobby({ res, teams, teamId, setTeamId, name, setName, nameError = "", f
         {laid && <div className="bt-lobby-set">
           {foeSheet}
           <PartyPick teams={teams} teamId={teamId} setTeamId={setTeamId} res={res} />
+          {rules && <Fold title={t("형식과 규칙")} line={rulesLine}>{rules}</Fold>}
         </div>}
       </div>
-      {sheet === "foe" && <Modal title={t("상대||Opponent")} onClose={() => setSheet(null)}><div className="stack bt-foepick">{foeSheet}</div></Modal>}
+      {sheet === "foe" && <Modal title={t("상대||Opponent")} onClose={() => setSheet(null)}><div className="stack bt-foepick">{foeSheet}{rules}</div></Modal>}
       {sheet === "party" && <Modal title={t("파티")} onClose={() => setSheet(null)}><PartyPick teams={teams} teamId={teamId} setTeamId={setTeamId} res={res} onDone={() => setSheet(null)} /></Modal>}
     </div>
   );
@@ -769,6 +781,9 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
       {foe === "room" && <Question id="bt-room" label={t("공개||Visibility")} group>
         <Choice name="bt-room" options={ROOMS.map(([, label]) => label)} value={roomRow[1]} onChange={label => setRoom(ROOMS.find(([, l]) => l === label)[0])} />
       </Question>}
+    </>}
+    rulesLine={[FORMATS.find(([key]) => key === format)[1], RULES.find(([key]) => key === inverse)[1], LANGS.find(([key]) => key === lang())?.[1]].join(sep())}
+    rules={<>
       <Question id="bt-format" label={t("형식")} group>
         <Choice name="bt-format" options={FORMATS.map(([, label]) => label)} value={FORMATS.find(([key]) => key === format)[1]} onChange={label => setFormat(FORMATS.find(([, l]) => l === label)[0])} />
       </Question>
@@ -1851,12 +1866,16 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   };
   const speedLabel = (SPEEDS.find(([v]) => v === speed) || SPEEDS[1])[1];
   // the menu (The play screen): what is set once and what leaves, a sheet on a phone and standing open beside the stage on a desktop
-  const menu = <div className="stack bt-menu">
+  const settings = <>
     <Question id="bt-speed" label={t("연출")} group>
       <Choice name="bt-speed" options={SPEEDS.map(([, label]) => label)} value={speedLabel} onChange={label => setSpeedChoice(SPEEDS.find(([, l]) => l === label)[0])} />
     </Question>
     <Row className="bt-sound" title={t("소리")} value={<span className="t15 dim">{sound ? t("켬") : t("끔")}</span>} label={(sound ? t("소리 켬, 음량 조절") : t("소리 끔, 음량 조절"))}
       onClick={() => { setInfoOpen(false); setSoundOpen(true); }} />
+    <LangQuestion id="bt-lang" />
+  </>;
+  const menu = <div className="stack bt-menu">
+    {compact ? settings : <Fold title={t("배틀 설정")} line={[speedLabel, sound ? t("소리 켬") : t("소리 끔"), LANGS.find(([key]) => key === lang())?.[1]].join(sep())}>{settings}</Fold>}
     {(!seat || ended) && (() => {
       const sameName = names.p1 === names.p2;
       const povOpts = sameName ? [`${names.p1} (1P)`, `${names.p2} (2P)`] : [names.p1, names.p2];
@@ -1864,7 +1883,6 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
         <Choice name="bt-pov" options={povOpts} value={povOpts[perspective === "p1" ? 0 : 1]} onChange={who => turnTo(who === povOpts[0] ? "p1" : "p2")} />
       </Question>;
     })()}
-    <LangQuestion id="bt-lang" />
     {/* on a desktop's team preview the stake band stands over the menu already (bt-side), so the menu does not say it twice */}
     {row.kind === "streak" && seat && !ended && (compact || started) && <StreakStake wins={seat.wins ?? 0} lives={seat.lives} line={!compact} />}
     {/* the links' row stands only when it holds a link: empty, it kept a row of the menu's grid and doubled the gap over 기권 (2026-11-23) */}
@@ -1955,6 +1973,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
             </div>}
             {streak ? <StreakEnd id={row.id} won={row.winner === seat?.side} res={res} {...streak} settle={settle} onInfo={setSheetTip}
               stage={stageBox} away={autoplay || cue != null}
+              mine={broughtOf(seat?.side ?? perspective).map(m => ({ species: m.species, out: m.fainted }))}
               ours={(preview[perspective]?.preview || []).map(mon)} theirs={(preview[foe]?.preview || []).map(mon)} /> : tournament ? <Dock><div className={"bt-end-keys" + (revealed ? "" : " wait")}><Button variant="main" onClick={tournament.onContinue}>{!row.winner || row.winner === "tie" ? t("대진표로 돌아가기") : row.winner === seat?.side ? (tournament.isFinal ? t("우승 대관식으로") : t("다음 라운드로")) : t("결과 보기")}</Button></div></Dock> : (rematch || official || leave) && <Dock>
               <div className={"bt-end-keys" + (revealed ? "" : " wait")}>
                 {rematch ? <Button variant="main" icon="refresh" loading={again} onClick={rematch}>{offered ? t("다시하기 수락") : t("다시하기")}</Button>

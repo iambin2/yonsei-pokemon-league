@@ -15,6 +15,8 @@ import { listEventBattles } from "../services/battleService.js";
 import { submissionDue } from "../services/submissionDue.js";
 import { applicationsOpen } from "../services/announcementTimes.js";
 import { readBracketSchedule, roundKeyOf, tableWord } from "../services/bracketSchedule.js";
+import { thisMonthBefore, winDates } from "../services/eventWinners.js";
+import { readStorageJson, writeStorageJson } from "../services/localJson.js";
 import { daysUntil } from "../services/dateFormat.js";
 import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
@@ -49,7 +51,7 @@ const opening = () => firstOpen;
 
 
 /* 지난 대회: 다음 대회가 없는 날의 첫 자리. 기록 화면과 같은 정규 기록 읽기(캐시 "records")에서 찾고, 지난 방문의 답을 첫 그림부터 쓴다. */
-const LAST_KEY = "ypl-home-last";
+const LAST_KEY = "ypl-home-last", MONTHS_KEY = "ypl-home-months";
 const seenLast = () => { try { return JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch { return null; } };
 async function loadLast(admin) {
   const records = await import("../services/normalizedRecordsService.js");
@@ -208,6 +210,14 @@ export default function HomePage({ data, go, admin, siteFailed = false, onRetryS
   }, [!now, data]);
   const lastWait = !now && last === undefined;
   const reigning = champions?.[0] || null;
+  /* 이맘때 (2026-12-23): 지난 해 같은 달의 우승자 한 사람이 날마다 바뀌어 Yonsei의 줄에 선다. 지난 방문에 받아 둔 목록으로 첫 그림부터
+     서고, 그런 기록이 없으면 리그가 시작한 달이 선다. 새 목록은 화면이 선 뒤에 받아 다음 방문에 쓴다 */
+  const [then] = useState(() => thisMonthBefore(readStorageJson(MONTHS_KEY)));
+  useEffect(() => {
+    const timer = setTimeout(() => import("../components/common/useEventWinners.js").then(m => m.readEventWinners(data, admin))
+      .then(won => { if (won.size) writeStorageJson(MONTHS_KEY, winDates(won)); }).catch(error => console.warn("home month read failed", error)), 4000);
+    return () => clearTimeout(timer);
+  }, [data]);
 
   /* 지금 할 일의 키들: 첫 키가 오늘의 일이고, 공지가 늘 끝에 선다 */
   const keys = [];
@@ -239,7 +249,7 @@ export default function HomePage({ data, go, admin, siteFailed = false, onRetryS
       <h1 className="sr-only">Yonsei Pokémon League</h1>
       <div className="ho-entry">
         <span className="ho-fig" aria-hidden="true" data-fit><span>Yonsei</span></span>
-        <span className="ho-fact">{t("2023년 5월부터")}</span>
+        <span className="ho-fact">{then ? t("{0}년 {1}월 우승 {2}", [then.year, then.month, then.name]) : t("2023년 5월부터")}</span>
       </div>
       <div className="ho-entry decided">
         <span className="ho-fig heavy" aria-hidden="true" data-fit><span>Pokémon</span></span>

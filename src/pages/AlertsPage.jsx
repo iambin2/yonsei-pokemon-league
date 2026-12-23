@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Row, useArrival } from "../components/common/Board.jsx";
+import { Mon, Row, useArrival } from "../components/common/Board.jsx";
+import { NoticeRow } from "../components/common/NoticeRows.jsx";
+import { useEventWinners } from "../components/common/useEventWinners.js";
+import { usePostMon } from "../components/common/usePostMon.js";
+import { eventGroup } from "../services/eventWinners.js";
 import ErrorNote from "../components/common/ErrorNote.jsx";
 import Empty from "../components/common/Empty.jsx";
 import Loader from "../components/common/Loader.jsx";
@@ -8,8 +12,7 @@ import { alertsSeenAt, markAlertsSeen, readInbox } from "../services/announcemen
 import { PUSH_KINDS, inboxDays, kindLabel } from "../services/announcementPushPolicy.js";
 import { t } from "../i18n/t.js";
 
-/* 알림 (?view=alerts, 2026-11-24 다시 짬, the owner: "알림창도 가독성이 최악이야. 새로 설계해야 할 것 같아"): 한 단에 페이지 이름,
-   이 기기 알림의 스위치, 받을 알림의 목록, 그리고 받은 알림을 날짜별로. 날마다 작은 회색 머리가 2px 줄 위에 서고, 알림 한 줄은 밝은
+/* 알림 (?view=alerts, 2026-12-23): 받은 알림이 먼저 날짜별로 서고(데스크톱 709), 이 기기의 스위치와 받을 알림이 그 곁(439), 폰은 아래다. 날마다 작은 회색 머리가 2px 줄 위에 서고, 알림 한 줄은 밝은
    제목, 회색 줄의 종류, 오른쪽 끝의 시각이다. 받은 알림은 지난 7일, 이 기기가 받는 종류(꺼진 기기는 모든 종류)의 알림이다
    (docs/db/push_inbox.sql). 지난번에 본 뒤에 온 줄은 밝고 굵게 서며 회색 줄에 새 알림이 밝게 붙고, 읽은 줄은 흐리게 선다.
    화면에 온 때가 다음 방문의 기준이 된다. 개수를 크게 세워 두지 않는다(Made by people). */
@@ -27,7 +30,8 @@ function opener(go) {
   };
 }
 
-export default function AlertsPage({ go }) {
+export default function AlertsPage({ go, data, admin = false }) {
+  const winners = useEventWinners(data, admin), monOf = usePostMon();
   const push = usePush(t("새 소식을 알림으로 받습니다."), { onGoRecords: () => go("records", { tab: "trainer", me: "1" }) });
   const kinds = push.on && push.kinds ? push.kinds.kinds : ALL;
   // undefined while reading, null when push_inbox.sql has not run
@@ -46,13 +50,13 @@ export default function AlertsPage({ go }) {
   }, [push.checked, push.mode, kinds.join(), again]);
   const arrival = useArrival(items !== undefined);
   const open = opener(go);
+  const notices = [...(data?.announcements || [])].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
   const days = items ? inboxDays(items, new Date(), seen.current) : [];
   return (
     <section className="alerts">
       <h1 className="page-title">{t("알림")}</h1>
       {push.mode === "none" ? <Empty title={t("알림을 사용할 수 없습니다.")} desc={t("현재 환경에서는 알림 기능이 꺼져 있습니다.")} /> : <>
-        <div className="alerts-set"><PushBoard push={push} /></div>
-        {items !== null && <div className="alerts-main" ref={arrival}>
+        {items !== null && <div ref={arrival}>
           <h2 className="t20 alerts-h">{t("받은 알림")}</h2>
           {items === undefined ? <Loader small /> : failed ? <ErrorNote action={t("다시 불러오기")} onRetry={() => { setItems(undefined); setAgain(n => n + 1); }}>{t("알림을 불러오지 못했습니다.")}</ErrorNote>
             : !days.length ? <Empty title={t("최근 7일의 알림이 없습니다.")} />
@@ -61,10 +65,16 @@ export default function AlertsPage({ go }) {
               <div className="stack opens">{list.map((item, i) => (
                 <Row key={i} href={item.url} onClick={() => open(item.url)} className={"alerts-row" + (item.unread ? " fresh" : "")}
                   title={item.body} line={<>{kindLabel(item.kind)}{item.unread && <>, <b className="alerts-new">{t("새 알림")}</b></>}</>}
-                  value={<span className="t15 alerts-time">{item.time}</span>} />
+                  value={<>{monOf({ id: item.url + item.body, title: item.body }) && <span className="stand row-mon" aria-hidden="true"><Mon src={monOf({ id: item.url + item.body, title: item.body })} small /></span>}<span className="t12 alerts-time">{item.time}</span></>} />
               ))}</div>
             </section>)}
+          {/* a quiet week does not end the page: what the league last said follows it */}
+          {items && items.length < 5 && notices.length > 0 && <section className="alerts-day alerts-notices" aria-labelledby="alerts-notices-h">
+            <h2 className="t20 alerts-h" id="alerts-notices-h">{t("최근 공지")}</h2>
+            <div className="stack opens">{notices.map(a => <NoticeRow key={a.id} a={a} won={eventGroup(winners, a.form?.eventId)} onOpen={() => go("news", { notice: a.id })} />)}</div>
+          </section>}
         </div>}
+        <div className="alerts-set"><PushBoard push={push} /></div>
       </>}
     </section>
   );

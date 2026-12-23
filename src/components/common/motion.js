@@ -134,6 +134,18 @@ export function coverOpen(root) {
   q(".ho-wing").forEach(el => beat(el, FADE, BEAT * 25, DUR.light * 2));
 }
 
+/* moment: the three times the site stops for someone (DESIGN.md "Motion", The three moments, 2026-12-23): a title won, a party handed in, an
+   event decided. What takes part names its verb and its beat in data-m ("line 0", "rise 260", "seal 100"): the 2px rule draws in, the
+   name rises on it, then the six. Under a second and a fifth, once, and it never holds a key back */
+const SEAL = [{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }];
+export function moment(root) {
+  if (!root?.querySelectorAll || reduced()) return;
+  root.querySelectorAll("[data-m]").forEach(el => {
+    const [verb, at] = el.dataset.m.split(" ");
+    beat(el, { line: DRAW, seal: SEAL }[verb] || RISE, Number(at), verb === "rise" ? DUR.leave : DUR.light);
+  });
+}
+
 /* the line under the chosen word of a row of words (the top bar's pages, page tabs) belongs to the word: it is the word's own ::before,
    exactly the word's width wherever fonts, zoom or the window take it. A change of word only animates it: the new word's line starts
    where the old one stood and settles into place by transform. Nothing is measured once and kept.

@@ -82,6 +82,8 @@ const FIG_SIZE = new RegExp(`^calc\\(\\(?(${S}|var\\(--fig-h\\))( [-+*] (${S}|\\
 const FIG_LINE = new RegExp(`^(${S}|var\\(--fig-h\\)|calc\\((${S}|\\d*\\.?\\d+)( [+*] (${S}|\\d*\\.?\\d+))*\\)|\\.\\d+)$`);
 const SIZE_BRIDGE = /^var\(--(fs-\w+|title|display|hero|fig-[sml])\)$/;
 const LINE_TOKENS = /^(1|inherit|var\(--l(12|15|20|32|-read)\))$/;
+// long reading has a pair of its own, and only Prose.jsx's text wears it (Reading)
+const READING = d => /^\.prose /.test(d.sel) && /^var\(--[tl](17|26)\)$/.test(d.value);
 const LINE_BRIDGE = /^(1\.236em|var\(--lh-\w+\))$/;
 
 // ---------- the law: each rule names its DESIGN.md section ----------
@@ -90,8 +92,8 @@ const RULES = {
   "colour: components read semantic tokens, never primitives (Colour and light)": d => d.file !== "src/styles/tokens.css" && /var\(--(navy(-[123])?|white|mist|haze|amber(-deep)?|paper-[123]|slate(-2)?)\)/.test(d.value),
   "colour: solid only, no gradient (Colour and light)": d => /gradient\(/.test(d.value),
   "space: margin, padding and gap sit on the golden scale (Space)": d => /^(margin|padding|gap|row-gap|column-gap)(-|$)/.test(d.prop) && pxs(d.value).some(n => !SPACE.has(n)),
-  "type: a size is one of the four tokens, a figure's, or the page's name (Type, Figures)": d => d.prop === "font-size" && !SIZE_TOKENS.test(d.value) && !FIG_SIZE.test(d.value) && !(/page-title|-pod/.test(d.sel) && /^var\(--s(13|21)\)$/.test(d.value)),
-  "type: a line is on the 4 grid, from its token or its figure (Type, Figures)": d => d.prop === "line-height" && !LINE_TOKENS.test(d.value) && !FIG_LINE.test(d.value),
+  "type: a size is one of the four tokens, a figure's, or the page's name (Type, Figures)": d => d.prop === "font-size" && !SIZE_TOKENS.test(d.value) && !FIG_SIZE.test(d.value) && !READING(d) && !(/page-title|big-name|-pod/.test(d.sel) && /^var\(--s(13|21)\)$/.test(d.value)),
+  "type: a line is on the 4 grid, from its token or its figure (Type, Figures)": d => d.prop === "line-height" && !LINE_TOKENS.test(d.value) && !FIG_LINE.test(d.value) && !READING(d),
   "type: weights 400 600 700, and a figure's 200 and 300 (Type, Figures)": d => d.prop === "font-weight" && !fontFace(d) && !WEIGHTS.has(d.value) && !(/^(200|300)$/.test(d.value) && /fig|rank|\.num|count|when|board/.test(d.sel)) && !/^(inherit|var\()/.test(d.value),
   "type: tracking is a token (Type)": d => d.prop === "letter-spacing" && !/^(0|inherit|var\(--ls(20|32|-fig|-[a-z0-9]+)\))$/.test(d.value),
   "type: one font stack, Albert Sans first for a figure (Type, Figures)": d => d.prop === "font-family" && !fontFace(d) && !/^(inherit|var\(--font(-fig)?\))$/.test(d.value),
@@ -413,7 +415,7 @@ test("a page title is tier 1: the page's name at 52 / 84, a thing's own title 32
   assert.deepEqual(headings(1).filter(h => !led.has(h.file) && !/\b(t32|page-title)\b/.test(h.cls)).map(h => `${h.file}: ${h.cls}`), []);
 });
 test("a section or sheet title is tier 2, 20; the decided record's one name stands at 32 (Hierarchy)", () => {
-  const off = [2, 3].flatMap(headings).filter(h => !/\bt20\b/.test(h.cls) && !/hof-crown-name|\bchapter\b/.test(h.cls));
+  const off = [2, 3].flatMap(headings).filter(h => !/\bt20\b/.test(h.cls) && !/hof-crown-name|\bchapter\b|\bread-h\b|\bbig-name\b/.test(h.cls));
   assert.deepEqual(off.map(h => `${h.file}: ${h.cls}`), [], "a label over a control is its label, not a heading");
 });
 test("an action is main, second or link (Hierarchy)", () => {

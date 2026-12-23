@@ -1,12 +1,15 @@
-import React, { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Dropdown, Field, Icon, Loader, Modal, Segmented, siteAlert, siteConfirm } from "../components/index.js";
 import { teamToText, textToTeam } from "../services/showdownText.js";
-import { Bang, Bar, Cell, Choice, Dock, Mon, OptionRows, Steps, TabsLine, TypeGrid } from "../components/common/Board.jsx";
+import { Bang, Bar, Cell, Choice, Dock, Mon, OptionRows, SectionHead, Six, Steps, TabsLine, TypeGrid } from "../components/common/Board.jsx";
 import PickerSheet, { PickField } from "../components/common/PickerSheet.jsx";
 import { saveTeamSheetImage } from "../components/teamSheetImage.js";
 import { ShowcaseCompose } from "./BoardPage.jsx";
+import { useCommunityList } from "../components/common/useCommunityList.js";
+import { SHOWCASE_KEY } from "../services/communityStore.js";
 import { STAGGER, place } from "../components/common/motion.js";
+import { useStood } from "../components/common/useStood.js";
 import { dotDate, formatDate } from "../services/dateFormat.js";
 import { readSavedTeams as readStoredTeams } from "../services/battleTeams.js";
 import { useChampionsData } from "../components/common/useChampionsData.js";
@@ -135,6 +138,22 @@ const MOVE_CATEGORY_OPTIONS = () => [
 /* "2026.09.09 – 2026.12.02" → "9월 9일 (수) – 12월 2일 (수)": 날짜는 사이트의 한 표기로 */
 const periodText = period => String(period || "").replace(/\d{4}\.\d{2}\.\d{2}/g, d => formatDate(d));
 
+/* an empty builder opens with parties people really use (the board's 파티 posts), the current regulation's first: one press opens the
+   whole team, sets and all, to change from there */
+function StartParties({ regulationId, onPick }) {
+  const { posts } = useCommunityList(SHOWCASE_KEY);
+  const list = (posts || []).filter(p => p.kind === "party" && REGULATIONS[p.team?.regulationId] && p.team.members?.length >= 4)
+    .sort((a, b) => (b.team.regulationId === regulationId) - (a.team.regulationId === regulationId) || (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 3);
+  if (!list.length) return null;
+  return <section className="tb-start" aria-labelledby="tb-start-h">
+    <SectionHead id="tb-start-h" title={t("실전 파티에서 시작")} />
+    <div className="tb-start-list opens">{list.map(p => <button type="button" className="pn tb-start-one" key={p.id} onClick={() => onPick(p)}>
+      <span className="tb-start-say"><b className="t15">{p.title}</b><span className="t12 dim reg">{[p.nick, REGULATIONS[p.team.regulationId].shortName].filter(Boolean).join(sep())}</span></span>
+      <Six party={p.team.members.map(m => ({ name: m.pokemonName, img: spriteUrl(m.pokemonName) }))} />
+    </button>)}</div>
+  </section>;
+}
+
 export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
   const initialRuleStateRef = useRef(null);
   if (!initialRuleStateRef.current) initialRuleStateRef.current = readInitialRuleState();
@@ -148,8 +167,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
   const [query, setQuery] = useState("");
   const [searchChips, setSearchChips] = useState([]);
   // 359행의 목록은 화면이 선 다음 프레임에 채운다: 누르면 빌더가 바로 서고, 목록 자리에서 바쁨 칸이 돌다가 켜진다.
-  const [poolShown, setPoolShown] = useState(false);
-  useEffect(() => { const id = requestAnimationFrame(() => startTransition(() => setPoolShown(true))); return () => cancelAnimationFrame(id); }, []);
+  const poolShown = useStood();
   const [suggestIndex, setSuggestIndex] = useState(0);
   const [searchFocused, setSearchFocused] = useState(false);
   const [sortId, setSortId] = useState("name");
@@ -1141,6 +1159,8 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
         <TabsLine value={step} onChange={changeStep} label={t("팀 빌더 단계")} options={[["rules", t("규정")], ["pool", t("포켓몬 선택||step")], ["team", t("팀 구성")]]} />
       </div>
 
+      {!team.length && !eventId && hydrated && <StartParties regulationId={regulationId} onPick={post => requestTeamChange({ kind: "load", saved: normalizeSavedTeam({ ...post.team, name: String(post.title || "").slice(0, 40), schemaVersion: TEAM_SCHEMA_VERSION, id: makeUid("saved"), createdAt: post.createdAt, updatedAt: post.createdAt }) })} />}
+
       {/* desktop: the rules are two cells in one row; the option rows with their periods stay on a phone's 규정 step */}
       <div className="cells tb-rules-line">
         <Cell label={`${t("레귤레이션")}${eventId ? t(" (대회 기준)") : ""}`}>
@@ -1192,6 +1212,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
           pinNeeded={!admin}
           onSubmit={submitCurrentTeam}
           justSubmitted={justSubmitted}
+          party={team.map(member => ({ name: member.pokemon?.name || "", img: spriteUrl(member.pokemon?.name || member.pokemonName) }))}
           onAgain={() => { setJustSubmitted(false); setSubmissionPin(""); }}
           revisions={submissionRevisions}
         />

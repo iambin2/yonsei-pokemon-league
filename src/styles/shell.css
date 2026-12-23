@@ -65,12 +65,15 @@
   /* the chosen word's line stays the word's own width, inside the room around it */
   /* the line is the word's width, but never under 20: a one-letter word (홈) keeps a line the eye reads as a line, centred on it */
   .navlinks .navlink:is([aria-current="page"], [data-current])::before { left: min(var(--s3), calc(50% - var(--s5) / 2)); right: min(var(--s3), calc(50% - var(--s5) / 2)); }
-  .navlink:is([aria-current="page"], [data-current]) { color: var(--lit); font-weight: 700; }
-  /* English and Japanese keys run longer than Korean: their twelve stand 4 from each side instead of 12, so the account key keeps its words
-     beside them at 1440 even on event day, when the live mark and its word stand there too (measured 2026-12-01: at 12 nothing was left
-     over; at 8 the account key read "S…" and "ログイ…" on event day) */
-  html:is(:lang(en), :lang(ja)) .navlink { padding: 0 var(--s1); }
-  .navlink[aria-expanded="true"] { color: var(--lit); }
+  .navlink:is([aria-current="page"], [data-current]) { font-weight: 700; }
+  /* English and Japanese keys run longer than Korean: their ten stand 8 from each side instead of 12, so the account key keeps its words
+     beside them at 1440 even on event day, when the live mark and its word stand there too (2026-12-23: two words fewer and the second five at 13) */
+  html:is(:lang(en), :lang(ja)) .navlink { padding: 0 var(--s2); }
+  .navlink:not(.minor) { font-weight: 700; color: var(--dim); }
+  .navlink.minor { font-size: var(--t12); line-height: var(--l12); }
+  .navlink:not(.minor) + .minor { margin-left: var(--s3); }
+  .navlink:is([aria-current="page"], [data-current], [aria-expanded="true"]) { color: var(--lit); }
+  .iconbtn[aria-current="page"] { align-self: stretch; height: auto; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
   @media (hover: hover) { .navlink:hover { color: var(--lit); } }
 }
 

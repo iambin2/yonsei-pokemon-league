@@ -40,10 +40,7 @@
 .lead-date { display: flex; align-items: flex-end; gap: var(--s1); }
 .lead-date > .fig + span { margin-right: var(--s2); }
 .lead-lamp { display: flex; align-items: center; gap: var(--s2); }
-/* a notice's lead: the title at 20, its date (and 새 글, lit) as the grey line 4 under it (Space) */
-.nt-lead { gap: var(--s1); }
 .lead-title + .reg { margin-top: calc(var(--s1) - var(--s3)); }
-.nt-lead > .lead-title + .reg { margin-top: 0; }
 .lead-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 700; }
 
 /* ---------- the live strip: 44, the amber lamp and the event, 대진표 → at the right; 20 above the page's first line ---------- */
@@ -66,12 +63,24 @@
 /* a cell that opens a select keeps its words inside it the same way */
 .cell:has(.dd-btn) { padding-inline: var(--band); }
 
-/* ---------- where a Pokémon stands: in a panel, its ink's feet on the floor band's top edge (Mon, inkCentre.js standInk) ---------- */
+/* ---------- where a Pokémon stands: over its entry's line with air under its feet, placed by its ink (Mon, inkCentre.js standInk) ---------- */
 .stand { --floor: 24%; position: relative; overflow: hidden; }
 /* the floor is a place, not a band: nothing is painted under a Pokémon (2026-11-03). A band with words keeps them; an empty one
-   shrinks to 4 so the picture takes the cell. Only a chosen name band lights. */
+   is the air between the feet and the line, 8 over a hairline (--foot) and 12 or 20 over a lit rule (.lit), so the picture takes the
+   cell and never sits on the line (2026-12-23, the owner: "흰색 밑줄이 포켓몬과 너무 빠짝 붙어 있어 불편해 보인다"). */
 .floor { position: absolute; left: 0; right: 0; bottom: 0; height: var(--floor); }
-.stand:has(> .floor:empty) { --floor: var(--s1); }
+.stand:has(> .floor:empty) { --floor: var(--foot); }
+/* a party on one line, the site's one way to show a six: no names, no boxes (Board.jsx Six). lit: it stands over a 2px rule */
+.six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); min-width: 0; padding-bottom: var(--foot); }
+.six > .stand { --floor: 0px; display: block; aspect-ratio: 1; overflow: visible; }
+.six .mon { height: 100%; }
+.six.lit { padding-bottom: calc(var(--foot-lit) + var(--line)); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+@media (max-width: 859px) { .six.lit { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s3); } }
+/* one small Pokémon at a row's end, on the row's own line */
+.row-mon { --floor: var(--foot); display: block; width: var(--h-row2); height: var(--h-row2); }
+.row-mon > .mon { height: calc(100% - var(--floor)); }
+/* over a name's band the line is the band's own: the same air stands between the feet and it (a battle's team strip keeps its own) */
+.stand:where(:not(.bt-rm):has(> .floor:not(:empty))) > .mon { bottom: calc(var(--floor) + var(--foot)); }
 .mon { position: absolute; bottom: var(--floor); aspect-ratio: 1; object-fit: contain; object-position: 50% 100%; }
 .stand > .mon { left: 0; right: 0; margin-inline: auto; }
 /* a picture that arrived before the others of its group waits unseen for them (Board.jsx Mon) */
@@ -313,12 +322,11 @@
 /* a switch that cannot be pressed keeps its track and steps its square down one tone */
 :disabled .sw i { background: var(--rule); }
 /* 받을 알림 on the alerts page: a 12 label over the 2px rule, then a row of 64 for each kind, its name lit at 15/700 over its group, the
-   check at the row's end; two columns from 860 */
+   check at the row's end */
 .push-group { margin-top: var(--s8); }
 .push-label { padding: 0 var(--band) var(--s3); }
 .push-kind .row-main > b { font-weight: 700; }
 .push-kind:disabled .box { background: var(--tint); }
-@media (min-width: 860px) { .push-board { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s8); } }
 
 /* ---------- errors and empty (DESIGN.md "Errors and empty"): the ! square and a sentence, then one way out ---------- */
 .error-note { display: grid; gap: var(--s3); padding: var(--pad) 0; }
@@ -395,8 +403,8 @@
 
 /* ---------- a page's name (the almanac, 2026-11-24): the page title set as the records draft sets 기록, 52 on a phone and 84 on desktop.
    A thing opened inside a page (a notice, a post, a bracket) keeps its title at 32. ---------- */
-.page-title { font-size: var(--s13); line-height: calc(var(--s13) + var(--s2)); font-weight: 700; letter-spacing: var(--ls32); }
-@media (min-width: 860px) { .page-title { font-size: var(--s21); line-height: calc(var(--s21) + var(--s2)); } }
+.page-title, .big-name { font-size: var(--s13); line-height: calc(var(--s13) + var(--s2)); font-weight: 700; letter-spacing: var(--ls32); }
+@media (min-width: 860px) { .page-title, .big-name { font-size: var(--s21); line-height: calc(var(--s21) + var(--s2)); } }
 
 /* ---------- 고대비 (tokens.css, DESIGN.md "Colour and light"): the platform's high-contrast convention in the board's own parts. Words
    and section rules stay the ink; everything a finger can act on or that is chosen takes --act (yellow on black, the link blue on white):

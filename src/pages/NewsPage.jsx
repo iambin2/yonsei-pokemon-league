@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Fig from "../components/common/Fig.jsx";
-import { BackLink, Chips, Choice, Counter, Dock, OptionRows, Question, Row, SectionHead, SpecRow, Toast } from "../components/common/Board.jsx";
+import { BackLink, Chips, Choice, Counter, Dock, Mon, OptionRows, Question, Row, SectionHead, Six, SpecRow, Toast } from "../components/common/Board.jsx";
 import { light } from "../components/common/motion.js";
 import Button from "../components/common/Button.jsx";
 import { isNewNotice, markNoticeSeen } from "../components/common/seenNotices.js";
-import { NoticeLead, NoticeRow } from "../components/common/NoticeRows.jsx";
+import { NoticeRow } from "../components/common/NoticeRows.jsx";
+import { useEventWinners } from "../components/common/useEventWinners.js";
+import { eventGroup, eventTitle, lastGroup } from "../services/eventWinners.js";
 import { Dropdown, Empty, ErrorNote, FoldOut, Icon, ListSearch, Loader, Modal, Pager, Prose, siteAlert, siteConfirm, transition } from "../components/index.js";
 import { backWith, popHandlers, pushHistory } from "../components/layout/history.js";
 import { daysUntil, dotDate, formatDate } from "../services/dateFormat.js";
 import { downloadText } from "../services/recordsExport.js";
-import { applicationsClosed, partyDeadlines } from "../services/announcementTimes.js";
+import { applicationsClosed, eventOver, partyDeadlines } from "../services/announcementTimes.js";
 import { calendarFile, calendarFileOf, noticeDays } from "../services/calendarFile.js";
 import { shareLink } from "../services/communityStore.js";
 import { GoogleMark } from "../components/layout/SiteHeader.jsx";
@@ -64,6 +66,40 @@ function Count({ label, value, unit, live=false }){
     <span className="t12 dim nw-count-label">{live&&<i className="lamp sig" aria-hidden="true"/>}{label}</span>
     <span className="nw-count-fig"><Fig value={lit?String(value):""} h={136} label={lit?t("{0}{1}||a number and its unit",[value,unit]):""}/><span className="t20">{unit}</span></span>
   </div>;
+}
+const LEAGUE_WON={master:()=>t("마스터 리그 우승"),rookie:()=>t("루키 리그 우승")};
+const wonLabel=w=>LEAGUE_WON[w.division]?.()||t("우승");
+/* the last event as the page's opening (the owner's draft B, 2026-12-23): its name at the page name's size, then who won each league
+   with the Pokémon that led the party, each on the lit rule and each a door to its bracket */
+function LastEvent({ won, go }){
+  const [name,rest]=eventTitle(won[0].event);
+  return <section className="nw-hero" aria-labelledby="nw-hero-h">
+    <p className="t12 dim">{t("지난 대회")}{sep()}{formatDate(won[0].date)}</p>
+    <h2 className="big-name" id="nw-hero-h">{name}</h2>
+    {rest&&<p className="t20 reg nw-hero-rest">{rest}</p>}
+    <div className={"nw-won"+(won.length>1?" two":"")}>{won.map(w=><button type="button" className="nw-winner" key={w.eventId} onClick={()=>go("bracket",{eventId:w.eventId})} aria-label={t("{0} {1}, 대진표 보기",[wonLabel(w),w.name])}>
+      <span className="nw-winner-who"><span className="t12 dim">{wonLabel(w)}</span><b className="t32">{w.name}</b></span>
+      {w.party[0]&&<span className="stand" aria-hidden="true"><Mon src={w.party[0].img}/></span>}
+    </button>)}</div>
+  </section>;
+}
+/* the next event as the page's opening: its name, its day and closing, the days left as the page's figure, and the way in */
+function NextEvent({ a, facts, onOpen, onCalendar }){
+  const [name,rest]=eventTitle(a.form?.eventDraft?.name||a.title), {next}=facts, today=next.dday===0;
+  const closes=a.form?.closesAt, open=a.form?.enabled&&!applicationsClosed(a.form);
+  const lines=[...facts.rows.filter(row=>row[2]==="held").map(([,v])=>v),rest,BATTLE[a.form?.eventDraft?.battleFormat]?.()].filter(Boolean);
+  return <section className="nw-hero next" aria-labelledby="nw-hero-h">
+    <div>
+      <p className="t12 dim">{next.k?t("다음 대회, {0}",[next.k]):t("다음 대회")}</p>
+      <h2 className="big-name" id="nw-hero-h">{name}</h2>
+      <p className="read nw-hero-rest">{lines.join(sep())}</p>
+      {closes&&<p className="t12 dim reg">{open?t("신청 {0}까지",[formatDate(closes,{time:true})]):t("신청 마감")}</p>}
+    </div>
+    <div className="nw-hero-days">{today
+      ? <Count label={t("오늘 진행 중")} live value={dotDate(next.raw)?.clock||""} unit={t("시작")}/>
+      : <Count label={t("{0}까지||a countdown's name: days until the event",[next.k||t("대회")])} value={next.dday} unit={t("일||unit after a count of days",[next.dday])}/>}</div>
+    <div className="nw-hero-keys"><Button variant="main" onClick={onOpen}>{open?formButton(a.form):t("공지 보기")}</Button><Button variant="second" onClick={onCalendar}>{t("캘린더에 추가")}</Button></div>
+  </section>;
 }
 /* 공지: 목록에서 제목을 누르면 본문 화면으로 넘어간다. 신청은 공지 위에 서는 한 장이고, 파티 제출은 팀 빌더로 간다.
    연 공지는 주소(?notice=)와 기록 한 칸에 남는다. */
@@ -124,6 +160,8 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
   const href=(u)=>/^https?:\/\//.test(u)?u:"https://"+u;
   const all=[...data.announcements].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(a.date<b.date?1:-1));
   const {q,setQ,kw,page:cur,pages,setPage,filtered:list,shown}=useSearchPagination(all,(a,kw)=>[a.title,a.body,a.date].some(t=>String(t||"").toLowerCase().includes(kw)),PAGE_SIZE);
+  const winners=useEventWinners(data,admin);
+  const wonOf=x=>eventGroup(winners,x.form?.eventId);
   const respAnn=respId?data.announcements.find(a=>a.id===respId):null;
   const resetPin=async(row)=>{
     if(!(await siteConfirm({title:"제출 비밀번호 초기화",body:`${row.registrationName}의 제출 비밀번호를 지웁니다. 다음 제출 때 새로 정하며, 제출한 파티는 그대로 남습니다.`,confirmLabel:"초기화"})))return; // i18n-keep: 관리자만 봄
@@ -181,14 +219,16 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     const counting=applied!=null||Boolean(a.form?.enabled&&a.form?.eventId&&(admin||(a.form.fields||[]).some(f=>f.public)));
     const clock=next?.dday===0?dotDate(next.raw)?.clock:"";
     // 주 행동은 하나다: 신청을 받으면 참가 신청, 아니면 파티 제출. 나머지는 패널 버튼으로 선다.
-    const submits=[
+    const submits=eventOver(a.form)?[]:[
       ...(a.form?.eventId&&a.form?.eventDraft?.eventType!=="champions"?[[t("파티 제출"),a.form.eventId]]:[]),
       ...(championshipSubmission?.isChampionship?[[t("선발전 파티 제출"),championshipSubmission.qualifierEvent.id],[t("본선 파티 제출"),championshipSubmission.finalEvent.id]]:[]),
     ];
     const open=hasForm&&!applicationsClosed(a.form);
+    // a played event's notice leads to what came of it, never to a form or a party no one can send any more
+    const over=eventOver(a.form), won=over?wonOf(a):[];
     // 신청을 받는 동안은 이미 신청한 사람이 같은 자리에서 답을 고친다. 다시 신청하면 다른 사람으로 들어간다.
     const editable=open&&Boolean(a.form.eventId);
-    const main=open?[formButton(a.form),()=>openForm(a.id,false)]:submits[0]?[submits[0][0],()=>openBuilder(submits[0][1])]:hasForm?[t("신청 마감"),null]:null;
+    const main=open?[formButton(a.form),()=>openForm(a.id,false)]:submits[0]?[submits[0][0],()=>openBuilder(submits[0][1])]:won.length?[t("대진표 보기"),()=>go("bracket",{eventId:won[0].eventId})]:over?null:hasForm?[t("신청 마감"),null]:null;
     const seconds=open?submits:submits.slice(1);
     const others=all.filter(x=>x.id!==a.id).slice(0,5);
     /* 링크 공유 and 캘린더에 추가 (2026-11-22): the home-screen app has no address bar to copy, and a player kept the day by hand */
@@ -207,13 +247,16 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
         <h1 className="t32 nw-title" data-vt={"n-"+a.id}>{a.title}</h1>
       </header>
       <aside className="nw-aside">
+        {won.length>0&&<div className="nw-result">{won.map(w=><button type="button" className="nw-result-one" key={w.eventId} onClick={()=>go("bracket",{eventId:w.eventId})} aria-label={t("{0} {1}, 대진표 보기",[wonLabel(w),w.name])}>
+          <span className="t12 dim">{wonLabel(w)}</span><b className="t32">{w.name}</b><Six party={w.party} lit/>
+        </button>)}</div>}
         {(next||counting)&&<div className="opens nw-counts">
           {next&&(next.dday===0
             ? <Count label={next.k?t("{0} 오늘 진행 중",[next.k]):t("오늘 진행 중")} live value={clock} unit={t("시작")}/>
             : <Count label={t("{0}까지||a countdown's name: days until the event",[next.k||t("대회")])} value={next.dday} unit={t("일||unit after a count of days",[next.dday])}/>)}
           {counting&&<Count label={t("신청||the count of entrants")} value={applied} unit={t("명||unit after a count of entrants",[applied])}/>}
         </div>}
-        {facts?.rows.length>0&&<div className={"stack nw-spec"+(next||counting?" joined":" opens")}>
+        {facts?.rows.length>0&&<div className={"stack nw-spec"+(next||counting||won.length?" joined":" opens")}>
           {facts.rows.map(([k,v])=><SpecRow key={k} label={k} value={v}/>)}
         </div>}
         {/* two ranks of keys (Composing a screen 28): what an entrant does next as 52 keys, what is used now and then as a row of 44;
@@ -237,7 +280,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
         </div>}
         {others.length>0&&<section className="nw-others" aria-labelledby="nw-others">
           <SectionHead id="nw-others" title={t("다른 공지")}/>
-          <div className="stack opens">{others.map(x=><NoticeRow key={x.id} a={x} onOpen={()=>openArticle(x.id)}/>)}</div>
+          <div className="stack opens">{others.map(x=><NoticeRow key={x.id} a={x} won={wonOf(x)} onOpen={()=>openArticle(x.id)}/>)}</div>
         </section>}
       </aside>
       <div className="nw-main">
@@ -262,6 +305,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     downloadText(`${t("YPL 대회 일정")}.ics`,ics,"text/calendar;charset=utf-8");
   };
 
+  const last=upcoming.length?[]:lastGroup(winners);
   return (<section className="nw">
     <header className="nw-head">
       <h1 className="page-title">{t("공지")}</h1>
@@ -269,11 +313,13 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
         {admin&&<Button variant="link" onClick={()=>setModal({type:"ann"})}>공지 작성</Button>} {/* // i18n-keep: 관리자만 봄 */}
       </span>
     </header>
-    {/* the search stands first, so typing in it never moves it (2026-11-23 audit, Q-08) */}
+    {upcoming.length>0?<NextEvent a={upcoming[0].a} facts={upcoming[0].facts} onOpen={()=>openArticle(upcoming[0].a.id)} onCalendar={allToCalendar}/>
+      :last.length>0?<LastEvent won={last} go={go}/>:!winners&&<div className="nw-hero wait" aria-hidden="true"/>}
+    {/* the search heads the list, and what is over it stays while it is typed in, so typing never moves it (2026-11-23 audit, Q-08) */}
     <div className="nw-search"><ListSearch q={q} setQ={setQ} placeholder={t("공지 제목과 내용 검색")} count={list.length}/></div>
-    {upcoming.length>0&&!kw&&<section className="nw-upcoming" aria-labelledby="nw-upcoming-h">
-      <SectionHead id="nw-upcoming-h" title={t("다가오는 대회")} link={t("캘린더에 추가")} onLink={allToCalendar}/>
-      <div className="stack opens">{upcoming.map(({a:x,facts})=>{
+    {upcoming.length>1&&!kw&&<section className="nw-upcoming" aria-labelledby="nw-upcoming-h">
+      <SectionHead id="nw-upcoming-h" title={t("다가오는 대회")}/>
+      <div className="stack opens">{upcoming.slice(1).map(({a:x,facts})=>{
         // the day in full, the closing short (a phone's line holds both): its date while it is ahead, 신청 마감 once it has passed
         const closes=x.form?.closesAt, closed=closes&&applicationsClosed(x.form);
         const line=[...facts.rows.filter(row=>row[2]==="held").map(([,v])=>v), closes?(closed?t("신청 마감"):t("신청 {0}까지",[formatDate(closes)])):""].filter(Boolean).join(sep());
@@ -284,12 +330,12 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     {list.length===0?(kw
       ? <>
         <Empty className="search-none" title={t("맞는 공지가 없습니다.")}/>
-        {all.length>0&&<section className="nw-recent"><SectionHead title={t("최근 공지")}/><div className="stack opens nw-list">{all.slice(0,3).map(a=><NoticeRow key={a.id} a={a} onOpen={()=>openArticle(a.id)}/>)}</div></section>}
+        {all.length>0&&<section className="nw-recent"><SectionHead title={t("최근 공지")}/><div className="stack opens nw-list">{all.slice(0,3).map(a=><NoticeRow key={a.id} a={a} won={wonOf(a)} onOpen={()=>openArticle(a.id)}/>)}</div></section>}
       </>
       /* the notices could not be read (the seed stands in for the site's copy): a failed read, not an empty list (T-110) */
       : siteFailed ? <ErrorNote action={t("다시 불러오기")} onRetry={refresh}>{t("공지를 불러오지 못했습니다.")}</ErrorNote>
       : <Empty title={t("등록된 공지가 없습니다.")}/>)
-    : <div className="stack opens nw-list">{shown.map((a,i)=>i===0&&cur===1&&!kw?<NoticeLead key={a.id} a={a} onOpen={()=>openArticle(a.id)}/>:<NoticeRow key={a.id} a={a} onOpen={()=>openArticle(a.id)}/>)}</div>}
+    : <div className="stack opens nw-list">{shown.map(a=><NoticeRow key={a.id} a={a} won={wonOf(a)} onOpen={()=>openArticle(a.id)}/>)}</div>}
     <div className="nw-pager"><Pager page={cur} pages={pages} onGo={setPage}/></div>
     {modals}
   </section>);

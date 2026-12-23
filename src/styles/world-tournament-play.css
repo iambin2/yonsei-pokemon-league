@@ -20,6 +20,8 @@
   box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
 }
 
+.wtp-head:has(+ .wtp-setup-layout) { padding-bottom: 0; box-shadow: none; } /* the party and the set open with rules of their own */
+
 .wtp-head-meta {
   display: flex;
   align-items: center;
@@ -88,7 +90,7 @@
 }
 
 .wtp-pick-stand .mon {
-  height: calc(100% - var(--floor) - var(--s1));
+  height: calc(100% - var(--floor) - var(--s2));
   }
 
 .wtp-pick-id {
@@ -309,7 +311,7 @@
 }
 
 .wtp-foe-stand .mon {
-  height: calc(100% - var(--floor) - var(--s1));
+  height: calc(100% - var(--floor) - var(--s2));
   }
 
 .wtp-foe-meta {
@@ -349,7 +351,7 @@
 }
 
 .wtp-party-mon .mon {
-  height: calc(100% - var(--floor) - var(--s1));
+  height: calc(100% - var(--floor) - var(--s2));
   }
 
 .wtp-slot-ace {
@@ -453,7 +455,7 @@
 }
 
 .wtp-vs-mon .mon {
-  height: calc(100% - var(--floor) - var(--s1));
+  height: calc(100% - var(--floor) - var(--s2));
   }
 
 .wtp-vs-foe-q {
@@ -638,7 +640,7 @@
 }
 
 .wtp-hist-mon .mon {
-  height: calc(100% - var(--floor) - var(--s1));
+  height: calc(100% - var(--floor) - var(--s2));
   }
 
 .wtp-hist-who {

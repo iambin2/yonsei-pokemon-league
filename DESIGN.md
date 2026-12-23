@@ -7,6 +7,7 @@ scale:
   base: 4
   space: [4, 8, 12, 20, 32, 52, 84]
   type: [12, 15, 20, 32]
+  reading: { phone: [17/30, 26/36], desktop: [18/32, 32/40], column: 709 }
   figure: [32, 40, 84, 120, 240]
   weights: [400, 600, 700]
   figure-weights: { "84 and up": 200, "40 and up": 300, under: 400 }
@@ -47,7 +48,7 @@ YPL is the league's official record, read on a phone at the venue between matche
 - **Emphasis is size, weight and the rule, not colour.** One hue, navy. The decided thing is lit, larger and over a thick rule; the rest is dim or muted. Amber marks what is live and nothing else.
 - **Type and rules, not boxes.** No surface, no radius, no shadow, no blur, no glow. What separates is space and a hairline; what opens a section is a 2px rule.
 - **The big number is the voice.** A figure the page announces (a rank, a generation, the days to an event, a score) is set large and thin, as an almanac sets its standing figures. Everything read in a line is type.
-- **It arrives; it does not fly.** Only the home's single `coverOpen` stages a rise entrance; ordinary arrivals and page switches fade cleanly in place over 160ms, and nothing that stands moves again.
+- **It arrives; it does not fly.** Only the home's single `coverOpen` and the three moments (a winner decided, a title won, a party submitted; Motion) stage a rise; ordinary arrivals and page switches fade cleanly in place over 160ms, and nothing that stands moves again.
 - **One ratio decides.** Space, type, heights, splits and time all come from phi.
 - **Clean, simple, refined.** When a screen feels busy the fix is to take away, never to add a layer (the owner, 2026-11-24: "깔끔하고 심플하고 세련되고 숫자를 크게 쓰는").
 - **Made by people.** Nothing on the site may read as made by a machine (Made by people).
@@ -64,7 +65,7 @@ On 2026-11-24 the owner said the home, the league's cover, is the site at its be
 6. A screen that still looks like a mock-up is not shown as done ("여전히 프로토타입 느낌이 강해. 최고의 역량으로 심미성을 극대화해봐"). Every joint gets the finish of the whole (Composing a screen 23).
 7. When the look changes, it changes on every screen, the admin, the battle and 도전의 탑 included ("단 하나도 빠짐 없이 전부 … 모든 것을 샅샅이 뒤져").
 8. Numbers are set large and everything else stays quiet ("깔끔하고 심플하고 세련되고 숫자를 크게 쓰는").
-9. The cover's first open (`coverOpen`) is the site's only staged scene. Every other screen lights in the ordinary way (Motion).
+9. The cover's first open (`coverOpen`) is the only staged entrance; the three moments (Motion) are played once, when they happen. Every other screen lights in the ordinary way (Motion).
 10. A form should hold the tenth season without a new layout. The hall of fame became a lineage for this reason ("계속 챔피언이 쌓일테니까"): a new champion adds a line.
 
 ### Adding a feature
@@ -112,7 +113,7 @@ A number is written once; other chapters name the token and its job. History goe
 |---|---|---|
 | Rules | a hairline closes an entry, a 2px rule opens a section or marks the decided one | 1, 2 |
 | Space | 4 times a Fibonacci number | 4, 8, 12, 20, 32, 52, 84 |
-| Type | four sizes, each line on the 4 grid | 12/16, 15/20, 20/28, 32/40; reading paragraphs 15/24 |
+| Type | four sizes, each line on the 4 grid | 12/16 (13/20 on a desktop), 15/20, 20/28, 32/40; an explanation 15/24; long reading on its own pair, 17/30 and 26/36 (18/32 and 32/40 on a desktop) |
 | Figure | the height of a figure's digits, set in Albert Sans at font-size height / .72; 200 from 84, 300 from 40, 400 under | 32 and up, each height set from the space tokens: 32, 40 and 52 in a line or a counter, 84 and 120 for a block's figure, 136 to 356 for the one figure a page stands on (the podium, the hall's generation, 404) |
 | Height | a strip, the touch floor, a row, a two-line row, a counter | 32, 44, 52, 64, 84 |
 | Split | 1.618 to 1 | the champion's text and picture (132 to 216), the desktop columns (709 and 439 in 1200), a counter to a row (84 to 52) |
@@ -133,8 +134,8 @@ Outside the law on purpose: the 44 a finger needs; the 1 and 2px lines (the hair
 | 1 Page | the page's name (기록, 공지, 대진표, 배틀); a thing's own title when it opens in the page's place (a notice, a post, a bracket) | the name `.page-title`, 52 on a phone and 84 on desktop, 700, lit; a thing's own title 32/40, 700 | `h1`, one a page |
 | 2 Section | a section's or a sheet's title; the one name an entry exists for (a lead notice, the current champion, a placing's winner) | 20/28, 700, lit | `h2` for a section, `h3` for a sheet, none for a name in an entry |
 | 3 Row | a row's title, a name in a list, a button's word, a field's value, a tab | 15/20, 700 (titles, buttons) or 600 (fields, tabs) | `h4` only for an entry's own title |
-| 4 Reading | a body, an explanation | 15/24, 400 | `p` |
-| 5 Label | a label, a grey line, a unit, a hint | 12/16 (15/20 on desktop), 600 a label, 400 a grey line, dim | never a heading: a label over a control is its label |
+| 4 Reading | a notice's, a post's or a policy's body; an explanation in the interface | 17/30 (18/32 on desktop); an explanation 15/24, 400 | `p`, drawn by `Prose.jsx` |
+| 5 Label | a label, a grey line, a unit, a hint | 12/16 (13/20 on desktop), 600 a label, 400 a grey line, dim | never a heading: a label over a control is its label |
 
 - **One tier, one look.** No fifth size, no colour, no weight outside the tier's. A tier's size is never borrowed to lift something: emphasis inside a tier is light (lit, then dim, then muted) and, for the one decided, current or chosen thing of a group, the decided look (Emphasis).
 - **Two exceptions, both named.** A page led by a figure has its figure as tier 0: on 404 the `h1` is the figure's caption, 20 on a phone and 32 on desktop; the home is led by the league's name set as three figures, and its `h1` is that name for the screen reader alone (The cover is the standard). The decided record's one name, the reigning champion on the hall's crown and a bracket's winner on its 우승 line, stands at 32: the record exists for it.
@@ -255,9 +256,9 @@ An 8px amber square (`--signal`) beside a word, for what is live now and nothing
 
 ## Where a Pokémon stands
 
-**A Pokémon always stands with its feet on a line.** The line is the entry's hairline (or the 2px rule for the chosen one); nothing is painted under it and it never gets a box.
+**A Pokémon always stands over a line, with air under its feet.** The line is the entry's hairline (or the 2px rule for the chosen one); nothing is painted under it and it never gets a box.
 
-- The picture's feet touch the line, measured on the picture's ink (`inkCentre.js` reads each sprite's alpha once), not on its box. Where a name stands under the picture, the name's line is the floor; where none does, the floor shrinks to 4 and the picture takes the cell. `.stand > .mon` in `board.css` centers horizontally by default (`left: 0; right: 0; margin-inline: auto;`); screens never repeat centering rules on `.mon`, and only named directional exceptions (such as `.rc-pk-stage .mon` or `.bt-info-hero > .mon.bt-info-mon`) override `left`/`right`/`margin-inline`.
+- The air is `--foot`, 8, over a hairline and `--foot-lit`, 12 on a phone and 20 on a desktop, over a 2px lit rule, the same for every Pokémon on the site (2026-12-23, the owner, of a six set on the lit rule: "흰색 밑줄이 포켓몬과 너무 빠짝 붙어 있어 불편해 보인다"). It is measured from the picture's ink (`inkCentre.js` reads each sprite's alpha once), not from its box. Where a name stands under the picture, the name's band is the floor; where none does, the floor is the air alone and the picture takes the cell. `.stand > .mon` in `board.css` centers horizontally by default (`left: 0; right: 0; margin-inline: auto;`); screens never repeat centering rules on `.mon`, and only named directional exceptions (such as `.rc-pk-stage .mon` or `.bt-info-hero > .mon.bt-info-mon`) override `left`/`right`/`margin-inline`.
 - A party of six is six pictures on one line; a chosen member's name is decided.
 - Sprites are transparent; no plate, glow, outline or shadow is added behind them. The battle stage's floor reflection is the one picture under a sprite, and only there.
 
@@ -271,13 +272,24 @@ Albert Sans for Latin and digits, Freesentation for Korean, Noto Sans JP for Jap
 | Thing's title | 32/40, tracking -.02em | 700 | a thing opened in the page's place: a notice, a post, a bracket, a form |
 | Section and sheet title | 20/28, tracking -.01em | 700 | YPL 시즌 3 순위, 역대 챔피언, an event's name |
 | Row title, button, field | 15/20 | 700 titles and buttons, 600 fields and tabs | a notice row, a name, 이번 대회 신청 |
-| Reading | 15/24 | 400 | a notice body, an explanation |
-| Label and grey line | 12/16 on a phone, 15/20 on desktop | 600 labels, 400 grey lines | 다음 대회까지, 6대, YPL 시즌 2 우승, units |
+| Long reading | 17/30 on a phone, 18/32 on desktop; its heading 26/36 and 32/40, 700 | 400 | a notice's, a post's and a policy's body (Reading) |
+| Explanation | 15/24 | 400 | a sentence in the interface, a comment |
+| The page's one decided name | `.big-name`: 52/60 on a phone, 84/92 on desktop | 700 | the last winner on 대진표, the reigning champion |
+| Label and grey line | 12/16 on a phone, 13/20 on desktop | 600 labels, 400 grey lines | 다음 대회까지, 6대, YPL 시즌 2 우승, units |
 | Figure in a list | 15 or 20, tabular, Albert Sans | 400 (a zero muted) | points, ranks, a table's 우승 준우승 4강, base stat totals |
 
-The page name is the one size outside the four: it is set on the space series (52 and 84), not borrowed for anything else (`tests/designLaw.test.mjs` allows it only on `.page-title` and the records' podium). Desktop is read from further away, so at 860 and up the label and grey line step up to 15/20 (one change to `--t12` and `--l12`); there they part from row titles by weight and light alone, which is the almanac's emphasis anyway. What matters stands bold: 700 for titles, names and figures. A title stands first; nothing small sits above a title except a page's back link and a notice's date line. A long title holds two lines and ends in an ellipsis.
+The page name is the one size outside the four: it is set on the space series (52 and 84), and one thing a page may share it: the decided name the page exists to say, once a page (`tests/designLaw.test.mjs` allows it only on `.page-title`, `.big-name` and the records' podium). On a desktop the label and grey line are 13/20 (`--t12`, `--l12`). They stood at 15 until 2026-12-23, as large as the row titles over them, and a page of rows read as one grey field; a size of their own gives the page its order back, and what is read at length steps up instead. What matters stands bold: 700 for titles, names and figures. A title stands first; nothing small sits above a title except a page's back link and a notice's date line. A long title holds two lines and ends in an ellipsis.
 
 **A line runs to its column.** A line of words breaks where its column ends or where its sentence ends, never earlier: no measure narrower than the column, and no hand-placed break in the site's own copy. There is no exception. `tests/designLaw.test.mjs` holds both. Reading is the one kind of text with a widest measure: see Typesetting.
+
+## Reading
+
+A notice, a post and a policy are read from the first line to the last, so they are set as a book is, not as an interface is (2026-12-23, the owner: "긴 글을 읽을 때 가독성이 매우 떨어진다"). `Prose.jsx` draws every one of them.
+
+- **One column of 709 at the page's middle**, its title, its body and its comments on the same edges.
+- **17/30 on a phone, 18/32 on a desktop.** A paragraph stands 20 from the next, a line that follows a line 8.
+- **A heading opens on the 2px rule** after 52 (84 on a desktop), 26/36 (32/40), so a long text shows its parts to a thumb that is scrolling. A small heading is 20, after 32 (52).
+- **The structure is read, never added.** People paste their writing as it is; `prosePresentation.js` finds the headings (`#`, `◎`, `【 】`, a short line led by a pictograph), the lists and their depth, the small headings and the source line that are already there. No letter, link or line of the writer's is dropped, hidden or rewritten.
 
 ## Typesetting
 
@@ -344,7 +356,7 @@ Distances are measured on rendered ink at 390 and 1440, within 1px.
 | between sections | 52 |
 | an entry's first ink to the column's edge | 0: it starts where the rule over it starts |
 | an entry's ink to its hairline | 12 or more |
-| a Pokémon's feet to its line | 0 |
+| a Pokémon's feet to its line | 8 over a hairline; 12 (phone) or 20 (desktop) over a 2px rule |
 | a figure's baseline to its unit's baseline | 0 |
 | the longest band without ink inside an entry | 40 at most |
 | the bottoms of two columns side by side | 0 apart |
@@ -395,7 +407,7 @@ See [docs/design/COMPONENTS_AND_VOICE.md](docs/design/COMPONENTS_AND_VOICE.md#vo
 - Do not draw a number as a segment display, a dial or a pip row; do not set a reading number as a figure, a figure under 32, or a decimal in a figure.
 - Do not give a Pokémon a box of its own or let it float: it stands on its line.
 - Do not blur, glow, gradient, sheen or grain anything.
-- Do not move what stands: no sliding pages, no rolling or counting digits, no bouncing cards, and no 12px wave lift on ordinary page switches. Only the home's single `coverOpen` stages an entrance, ordinary screen switches fade cleanly in place over 160ms, and the battle stage moves by its own rules (Battle); nothing else travels.
+- Do not move what stands: no sliding pages, no rolling or counting digits, no bouncing cards, and no 12px wave lift on ordinary page switches. Only the home's single `coverOpen` stages an entrance and only the three moments (Motion) rise, ordinary screen switches fade cleanly in place over 160ms, and the battle stage moves by its own rules (Battle); nothing else travels.
 - Do not animate a shadow, filter, clip, mask or background; move transform and opacity on a picture already drawn.
 - Do not use View Transitions snapshots or copy the page for a transition.
 - Do not put a small label above a title, or repeat one fact twice on a screen.

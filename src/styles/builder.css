@@ -8,6 +8,23 @@
 .tb-page.sec, .calc-page.sec { gap: var(--s5); }
 .tb-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s5); }
 .tb-steps, .calc-tabs { margin-bottom: 0; }
+/* 실전 파티에서 시작: one line a party on a phone (its words, then its six), three beside each other on a desktop */
+.tb-start-one { display: grid; grid-template-columns: minmax(0, 1fr) 204px; column-gap: var(--s3); align-items: end; width: 100%; min-height: var(--h-row2); padding-inline: var(--band); text-align: left; }
+.tb-start-say { display: grid; gap: var(--s1); align-self: center; min-width: 0; }
+.tb-start-say > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a phone gives the party's name the whole line and stands who and the six under it */
+@media (max-width: 859px) {
+  .tb-start-one { row-gap: var(--s1); padding-top: var(--s3); }
+  .tb-start-say { display: contents; }
+  .tb-start-say > b { grid-column: 1 / -1; }
+  .tb-start-say > span { align-self: center; }
+}
+@media (max-width: 859px) { .tb-page[data-step="rules"] .tb-start, .tb-start-one:nth-child(3), .tb-page:has(.tb-start) .tb-pool-six { display: none; } }
+@media (min-width: 860px) {
+  .tb-start > .sh { padding-inline: 0; }
+  .tb-start-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s8); }
+  .tb-start-one { grid-template-columns: minmax(0, 1fr); row-gap: var(--s3); padding: var(--s5) 0 0; }
+}
 
 /* the Pokémon to pick: entries on hairlines, the picture, the name and its types, the stats, + */
 /* rows keep their content height inside the scrolling list: a fixed-height grid would squeeze them and clip the stats */
@@ -21,7 +38,7 @@
 .tb-team-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); }
 .tb-mon { --floor: var(--h-row); position: relative; display: block; width: 100%; aspect-ratio: auto; height: calc(var(--h-row2) + var(--h-strip)); text-align: left; }
 .tb-mon.empty { display: grid; place-items: center; color: var(--mute); }
-.tb-mon .mon { height: calc(100% - var(--floor) - var(--s1)); }
+.tb-mon .mon { height: calc(100% - var(--floor) - var(--s2)); }
 .tb-mon-remove { position: absolute; top: 0; right: 0; z-index: var(--z-raised); display: grid; place-items: center; width: var(--h-control); height: var(--h-control); color: var(--dim); opacity: 0; transition: scale var(--move-press), opacity var(--move-tone); }
 /* the × is the slot's sibling (a button never holds a button), so the cell that holds both is what it hangs from */
 .tb-mon-cell { position: relative; }
@@ -34,7 +51,7 @@
 @media (max-width: 859px) {
   .tb-pool-six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--seam); margin-bottom: var(--s5); }
   .tb-pool-six > .pn { height: var(--h-row2); }
-  .tb-pool-six .mon { height: calc(100% - var(--floor) - var(--s1)); }
+  .tb-pool-six .mon { height: calc(100% - var(--floor) - var(--s2)); }
   .tb-pool-slot { display: grid; place-items: center; color: var(--mute); }
 }
 

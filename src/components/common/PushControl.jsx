@@ -78,21 +78,21 @@ export function usePush(title, { onGoRecords } = {}) {
 /* SwitchRow imported from ./Board.jsx */
 
 /* 알림 화면의 설정(2026-11-24, 다시 짬): 이 기기의 스위치 한 줄, 그 아래 받을 알림의 목록. 한 줄이 한 종류로, 이름이 15/700으로 밝고 묶음
-   이름이 회색 줄이며, 줄 끝의 네모가 받는지를 말한다(켜지면 채워지고 표시). 데스크톱은 두 단이다.
-   꺼진 기기의 줄은 모두 비어 서 있고 누르면 켜는 시트가 뜬다. 계정이 없는 기기의 개인 알림도 비어 서 있고 누르면 이유를 말한다. */
+   이름이 회색 줄이며, 줄 끝의 네모가 받는지를 말한다(켜지면 채워지고 표시). 꺼진 기기에는 스위치만 선다(2026-12-23): 고를 것이 없는 목록은 보이지 않는다.
+   계정이 없는 기기의 개인 알림도 비어 서 있고 누르면 이유를 말한다. */
 export function PushBoard({ push }) {
   const { mode, on, busy, press, sheet, kinds, pressKind } = push;
   if (mode === "none") return null;
-  const board = !on || kinds;
+  const board = on && kinds;
   return <>
-    <div className="stack opens"><SwitchRow label={t("이 기기 알림")} checked={on} disabled={busy} onChange={press} /></div>
+    <div className="stack opens"><SwitchRow label={t("이 기기 알림")} hint={on ? undefined : t("켜면 받을 알림을 고릅니다.")} checked={on} disabled={busy} onChange={press} /></div>
     {board && <div className="push-group">
       <p className="t12 dim push-label">{t("받을 알림")}</p>
-      <div className="stack opens push-board">
+      <div className="stack opens">
         {PUSH_KINDS.map(k => {
-          const lit = on && kinds.kinds.includes(k.kind) && (!k.personal || kinds.linked);
+          const lit = kinds.kinds.includes(k.kind) && (!k.personal || kinds.linked);
           return <button type="button" key={k.kind} role="checkbox" aria-checked={lit} disabled={busy} className="pn row row--2 push-kind"
-            onClick={on ? () => pressKind(k) : press}>
+            onClick={() => pressKind(k)}>
             <span className="row-main"><b className="t15">{k.label}</b><span className="t12 dim reg">{k.group}</span></span>
             <span className={"box" + (lit ? " on" : "")} aria-hidden="true">{lit && <Icon n="check" size={16} />}</span>
           </button>;

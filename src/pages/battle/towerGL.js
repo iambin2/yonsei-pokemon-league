@@ -89,6 +89,16 @@ function viewAt(kind, s, m, top) {
       focal: 1.5, shift: 0,
     };
   }
+  /* the break's last beat (Streak.jsx BreakTower): no climbers' line beside it, and often a tall frame, so the tower comes to the middle,
+     as wide as the frame, and the camera looks up from the next door with the floor near the doors under it (2026-12-23: on a phone it
+     stood small at the left with 150 empty under it) */
+  if (m.brk) {
+    const tall = Math.min(1, Math.max(0, (1.54 - asp) / .7)), back = 1 + (narrow - 1) * .42;
+    return {
+      eyeX: -3.70 * back + (bx - 0.1) * 0.05, eyeY: f === 0 ? 0.34 : yFloor - 0.08, eyeZ: 9.25 * back,
+      tgtX: (bx - 0.1) * 0.04, tgtY: yFloor + 2.2 + 1.6 * tall, tgtZ: -0.25, focal: 1.40, shift: 0,
+    };
+  }
   const isFirst = f === 0;
   const liftY = isFirst ? (m.phone ? 1.72 : 1.88) : (m.phone ? 2.18 : 2.28);
   return {

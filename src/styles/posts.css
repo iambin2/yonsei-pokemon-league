@@ -9,6 +9,25 @@
 .bd-list { margin-top: var(--s5); }
 .bd-list .row { height: var(--h-row2); }
 .bd-pager { margin-top: var(--s5); }
+.bd-lead { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--s21) + var(--s5)); column-gap: var(--s5); align-items: end; width: 100%; padding: var(--s5) var(--band) 0; text-align: left; }
+.bd-lead:not(:has(> .stand)) { grid-template-columns: minmax(0, 1fr); }
+.bd-lead-say { display: grid; gap: var(--s2); min-width: 0; padding-bottom: var(--s5); }
+.bd-lead-title { font-size: var(--t20); line-height: var(--l20); letter-spacing: var(--ls20); overflow-wrap: anywhere; }
+.bd-lead-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.bd-lead > .stand { --floor: 0px; aspect-ratio: 1; margin-bottom: var(--foot); overflow: visible; }
+.bd-lead .mon { height: 100%; }
+@media (max-width: 859px) {
+  /* a phone's title takes the whole line, the words and the Pokémon share the next */
+  .bd-lead-say { display: contents; }
+  .bd-lead-say > * { grid-column: 1; }
+  .bd-lead-say > .bd-lead-title { grid-column: 1 / -1; margin-bottom: var(--s2); }
+  .bd-lead-say > .t12 { margin-block: var(--s2) var(--s5); }
+  .bd-lead > .stand { grid-column: 2; grid-row: 2 / span 2; }
+}
+@media (min-width: 860px) {
+  .bd-lead { grid-template-columns: minmax(0, 709px) 204px; justify-content: space-between; }
+  .bd-lead-title { font-size: var(--t32); line-height: var(--l32); letter-spacing: var(--ls32); }
+}
 
 /* a party or a sample in the list: the records' party row. The title and its grey line, then the pictures; on desktop the six stand
    at the right in 64 cells; a sample's one picture leads its row */
@@ -77,9 +96,10 @@
 @media (min-width: 860px) {
   .bd-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .bd-bar { grid-template-columns: minmax(0, 1.618fr) repeat(2, minmax(0, 1fr)); }
-  /* every post (2026-11-24, the owner: the words and the comments sat shut in a 439 and a 709 for nothing): the body, the writer's
-     words and the comments run the whole 1200, the comment form one line */
-  :is(.bd-free, .bd-art) .bd-cform-grid:not(.as) { grid-template-columns: minmax(0, 1fr) minmax(0, .618fr) minmax(0, 2.618fr) auto; grid-template-areas: "nick pin body key"; }
+  /* a team post's comments run the page's width with its settings, the comment form one line */
+  .bd-art .bd-cform-grid:not(.as) { grid-template-columns: minmax(0, 1fr) minmax(0, .618fr) minmax(0, 2.618fr) auto; grid-template-areas: "nick pin body key"; }
+  /* long reading stands in one column of 709 at the page's middle (DESIGN.md "Reading", 2026-12-23): a free post whole, a team post's words */
+  .bd-free, .bd-art > .bd-body { max-width: 709px; margin-inline: auto; }
   /* a sample: the Pokémon 439 and its set 709 from one top line to one foot */
   .sc-one { grid-template-columns: minmax(0, 439fr) minmax(0, 709fr); column-gap: var(--s13); align-items: start; }
 }

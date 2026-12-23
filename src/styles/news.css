@@ -8,6 +8,7 @@
 .nw-tools { display: flex; align-items: baseline; gap: var(--s5); }
 /* a page title stands 20 over what follows it (Space: a page title to what follows it), and the search heads the list; 다가오는 대회 is a group, 32 */
 .nw-search { margin-top: var(--s5); }
+.nw-hero + .nw-search { margin-top: var(--s13); }
 .nw-upcoming { margin-top: var(--s8); }
 .nw-list { margin-top: var(--s5); }
 .nw-list .row { height: var(--h-row2); }
@@ -16,8 +17,38 @@
 /* 새 글 stands in the grey line after the date, lit and 700, never a mark (NoticeRows.jsx; the home's notices too; 2026-11-24, the owner:
    at the row's far end it read stranded) */
 .nt-new { font-weight: 700; color: var(--lit); white-space: nowrap; }
-/* the first notice of the list is the issue's lead entry: its title at 32 on desktop, as a contents entry of the almanac */
-@media (min-width: 860px) { .nw-list > .nt-lead { padding-block: var(--s8); } .nw-list > .nt-lead .lead-title { font-size: var(--t32); line-height: var(--l32); letter-spacing: var(--ls32); } }
+/* the page's opening (NewsPage LastEvent, NextEvent): the next event, or the last one and who won it */
+.nw-hero { margin-top: var(--s8); }
+.nw-hero .big-name { margin-top: var(--s1); overflow-wrap: anywhere; }
+.nw-hero-rest { margin-top: var(--s2); }
+.nw-hero-rest + .t12 { margin-top: var(--s1); }
+.nw-hero.wait { height: calc(var(--s21) * 4); }
+.nw-won, .nw-result { display: grid; gap: var(--s5); margin-top: var(--s5); }
+.nw-winner { display: grid; grid-template-columns: minmax(0, 1fr) var(--w-col-sm); column-gap: var(--s3); align-items: end; padding-bottom: calc(var(--foot-lit) + var(--line)); text-align: left; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+.nw-winner-who { display: grid; gap: var(--s1); min-width: 0; }
+.nw-winner-who > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-winner > .stand { --floor: 0px; aspect-ratio: 1; overflow: visible; }
+.nw-winner .mon { height: 100%; }
+@media (max-width: 859px) {
+  /* two leagues stand side by side, each name under its Pokémon, so the notices stay in the first screen */
+  .nw-won.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nw-won.two > .nw-winner { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); }
+  .nw-won.two .stand { order: -1; width: calc(var(--s21) + var(--s5)); }
+  .nw-won.two .nw-winner { padding-bottom: calc(var(--s3) + var(--line)); }
+}
+.nw-hero-days { margin-top: var(--s5); }
+.nw-hero-keys { display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--seam); }
+/* a played event's notice opens with its winners and the six each won with */
+.nw-result { order: 1; gap: var(--s8); margin-top: var(--s8); }
+.nw-result-one { display: grid; text-align: left; }
+.nw-result-one > .six { margin-top: var(--s3); }
+@media (hover: hover) { :is(.nw-winner, .nw-result-one):hover { background: var(--tint); } }
+@media (min-width: 860px) {
+  .nw-hero { margin-top: var(--s13); }
+  .nw-won { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; column-gap: var(--s8); }
+  .nw-hero.next { display: grid; grid-template-columns: minmax(0, 709fr) minmax(0, 439fr); column-gap: var(--s13); align-items: end; }
+  .nw-hero-keys { grid-column: 1 / -1; }
+}
 /* 다가오는 대회's days left read as a figure at the entry's end */
 .nw-upcoming .row-value > .num { font-family: var(--font-fig); font-size: var(--t20); line-height: var(--l20); font-weight: 400; letter-spacing: var(--ls-fig); }
 .nw-pager { margin-top: var(--s5); }
@@ -82,10 +113,11 @@
 .nw-done { display: flex; align-items: flex-start; gap: var(--s3); padding-block: var(--s5); }
 .nw-done p { margin-top: var(--s1); }
 
-/* desktop: one column on the whole 1200 (2026-11-24, the owner: the 709 and the held 439 beside it felt shut in). The head, the
-   counters, the spec three to a row, every key as one bar (the main one 1.618 wide, as a party post's), the body, then 다른 공지 */
+/* desktop: one reading column of 709 at the page's middle (DESIGN.md "Reading", 2026-12-23), nothing held beside it. The head, the
+   winners or the counters, the spec two to a row, every key as one bar (the main one 1.618 wide, as a party post's), the body, then 다른 공지 */
 @media (min-width: 860px) {
-  .nw-spec { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nw-art { max-width: 709px; margin-inline: auto; }
+  .nw-spec { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s8); }
   .nw-keys { order: 3; display: flex; flex-wrap: wrap; gap: var(--seam); margin-top: var(--s8); }
   .nw-keys > .nw-apply, .nw-keys > .nw-utils { display: contents; }
   .nw-keys .btn { flex: 1 1 calc(var(--s21) + var(--s8)); height: var(--h-row); min-width: 0; }

@@ -1,7 +1,7 @@
-import React, { memo, useEffect, useMemo, useState } from "react";
+import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/index.js";
-import { Bang, Bar, Cell, Choice, Mon, Steps, TypeMark, TypeMarks } from "../../components/common/Board.jsx";
-import { place } from "../../components/common/motion.js";
+import { Bang, Bar, Cell, Choice, Mon, Six, Steps, TypeMark, TypeMarks } from "../../components/common/Board.jsx";
+import { moment, place } from "../../components/common/motion.js";
 import { formatDate } from "../../services/dateFormat.js";
 import { championsData, getSubmissionWriteGate } from "../../services/index.js";
 import { STAT_KEYS, STAT_LABELS, TYPE_KO, typeName, dexRecord, moveName, speciesIdentity, spriteUrl, onSpriteError } from "../../services/teamBuilderCore.js";
@@ -211,6 +211,20 @@ export function ValidationPanel({ result, regulationName, cupRuleSummary, teamLe
 /* Party submission: three steps on one panel, 팀 고르기, 확인, 제출. The team is the one in the builder; 확인 finds the
    registration by name; 제출 writes a new numbered submission that is never deleted. The steps only show where the visitor
    stands: every check and write is the same call as before. */
+/* the party is in: the six that were handed in stand on the lit rule over the word (a moment, motion.js) */
+function Submitted({ party, until }) {
+  const box = useRef(null);
+  useLayoutEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest" });
+    moment(box.current);
+  }, []);
+  return <div className="tb-submitted" role="status" ref={box}>
+    <Six party={party} lit from={0} />
+    <b className="t32" data-m="rise 620">{t("파티를 제출했습니다.")}</b>
+    <span className="t15 dim" data-m="rise 700">{t("이 파티가 지금의 공식 파티입니다.")}{until ? ` ${t("{0}까지 다시 제출하면 바뀝니다.", [formatDate(until, { time: true })])}` : ""}</span>
+  </div>;
+}
+
 export function OfficialSubmissionPanel({
   eventId,
   eventContext,
@@ -233,6 +247,7 @@ export function OfficialSubmissionPanel({
   pinNeeded,
   onSubmit,
   justSubmitted,
+  party = [],
   onAgain,
   revisions = [],
 }) {
@@ -271,10 +286,7 @@ export function OfficialSubmissionPanel({
       {blocked ? <ul className="tb-blocked">{errors.slice(0, 8).map((message, index) => <li className="error" key={`b-${index}`}><Bang />{message}</li>)}</ul>
         : <Steps labels={[t("팀 고르기"), t("확인||review step"), t("제출")]} at={at} />}
 
-      {justSubmitted ? <div className="inv tb-submitted" role="status">
-        <Icon n="check" size={20} />
-        <span><b className="t15">{t("제출했습니다.")}</b><span className="t12 reg">{t("이 파티가 지금의 공식 파티입니다.")}</span></span>
-      </div> : null}
+      {justSubmitted ? <Submitted party={party} until={eventContext?.submission_target_at} /> : null}
       {blocked ? null : justSubmitted ? <Button type="button" variant="second" onClick={onAgain}>{t("다시 제출")}</Button> : <>
         <p className={"tb-step-line t12" + (passed ? "" : " off")}>{passed ? <><Icon n="check" size={16} />{t("지금 팀이 규정을 통과했습니다.")}</> : t("팀을 구성해 규정을 통과하면 제출됩니다.")}</p>
         <div className="q tb-sub-field">

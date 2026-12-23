@@ -6,7 +6,7 @@ import { t } from "../../i18n/t.js";
 export default function ListSearch({ q, setQ, placeholder, count, compact = false, className = "", inputRef, inputProps = {} }) {
   const input = (
     <>
-      <Icon n="search" size={compact ? 16 : 20} />
+      {compact ? <span className="search-input-icon"><Icon n="search" size={20} /></span> : <Icon n="search" size={20} />}
       <input
         ref={inputRef}
         value={q}

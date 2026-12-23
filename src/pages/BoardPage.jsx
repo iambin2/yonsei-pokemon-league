@@ -14,8 +14,10 @@ import { DRAFT_STORAGE_KEY, INCOMING_TEAM_KEY, normalizeDraft, onSpriteError, sp
 import { readSavedTeams } from "../services/battleTeams.js";
 import { handoverReady, takeBoardDraft } from "../services/battleService.js";
 import Button from "../components/common/Button.jsx";
-import { BackLink, Chips, Choice, Dock, Mon, Row, SectionHead, TabsLine } from "../components/common/Board.jsx";
+import { BackLink, Chips, Choice, Dock, Mon, Row, SectionHead, TabsLine, follow } from "../components/common/Board.jsx";
 import { dotDate } from "../services/dateFormat.js";
+import { usePostMon } from "../components/common/usePostMon.js";
+import { inlineOf, proseOf } from "../services/prosePresentation.js";
 
 const dotDay=dotDate;
 import TeamSheet, { SampleCase, sheetOf, useTeamDisplay } from "../components/common/TeamSheet.jsx";
@@ -271,6 +273,9 @@ function Comments({ comments=[], onAdd, onEdit, onDel, second=false, admin=false
   </>);
 }
 
+// the first paragraph that says something: a greeting of a few words is passed over when a longer one follows
+const firstWords=body=>{ const ps=proseOf(body).filter(x=>x.kind==="p"); return inlineOf((ps.find(x=>x.text.length>=30)||ps[0])?.text||"").map(x=>x.text).join(""); };
+
 /* 게시판: 공지와 같은 문법. 목록에서 글을 누르면 본문 화면으로 넘어가고, 누른 제목이 본문 제목 자리로 이어진다(I2).
    연 글은 주소(?post=)와 기록 한 칸에 남는다. 댓글과 삭제는 본문 화면에 모은다. */
 function FreeBoard({ admin, flash, tabs }){
@@ -278,6 +283,7 @@ function FreeBoard({ admin, flash, tabs }){
   const accountName=accountNameOf(useAccount());
   const all=[...(posts||[])].sort((a,b)=>(a.createdAt<b.createdAt?1:-1));
   const {q,setQ,kw,page:cur,pages,setPage,filtered:list,shown}=useSearchPagination(all,(p,kw)=>[p.title,p.body,p.nick].some(t=>String(t||"").toLowerCase().includes(kw)),PAGE_SIZE);
+  const monOf=usePostMon();
   const [article,openPost,closePost]=useDetailRoute({param:"post",sharedPrefix:"b-"});
   // 끝난 배틀의 게시판에 공유가 넘긴 초안이 있으면 글쓰기를 그 초안으로 연다(battleService.js)
   // (an effect, not the state initializer: StrictMode calls an initializer twice and the second would find it already taken)
@@ -315,6 +321,7 @@ function FreeBoard({ admin, flash, tabs }){
     </section>);
   }
 
+  const lineFor=p=>{ const d=dotDay(p.createdAt), cc=(p.comments||[]).length; return <>{nickOf(p)}{d&&<>{sep()}<span className="num">{d.day}</span> {d.weekday}</>}{cc>0&&<>{sep()}{t("댓글 {0}",[cc])}</>}</>; };
   return (<section className="bd">
     <h1 className="page-title">{t("게시판")}</h1>
     {tabs}
@@ -325,11 +332,18 @@ function FreeBoard({ admin, flash, tabs }){
       {!loadError&&posts&&list.length===0&&(kw
         ? <Empty title={t("검색 결과가 없습니다.")}/>
         : <Empty title={t("아직 글이 없습니다.")}/>)}
-      {shown.map(p=>{ const cc=(p.comments||[]).length; const d=dotDay(p.createdAt);
-        return <Row key={p.id} title={<span data-vt={"b-"+p.id}>{p.title||p.body||t("(제목 없음)")}</span>}
-          line={<>{nickOf(p)}{d&&<>{sep()}<span className="num">{d.day}</span> {d.weekday}</>}</>}
+      {/* the newest post opens the list (the owner's draft B, 2026-12-23): its title at the size of a thing's title, the first words of it,
+          and the Pokémon it talks about; every other post says who, when and how many answered, with its own Pokémon at the row's end */}
+      {shown.map((p,i)=>{ const mon=monOf(p), title=p.title||p.body||t("(제목 없음)"), href=viewHref("board",{post:p.id});
+        const secret=p.secret&&<span className="t12 bd-secret">{t("관리자 전용")}</span>;
+        if(i===0&&cur===1&&!kw){ const say=p.title&&p.body?firstWords(p.body):"";
+          return <a key={p.id} className="pn bd-lead" href={href} onClick={follow(()=>openPost(p.id))}>
+            <span className="bd-lead-say"><b className="bd-lead-title" data-vt={"b-"+p.id}>{title}</b>{say&&<span className="read dim bd-lead-words">{say}</span>}<span className="t12 dim reg">{lineFor(p)}</span>{secret}</span>
+            {mon&&<span className="stand" aria-hidden="true"><Mon src={mon}/></span>}
+          </a>; }
+        return <Row key={p.id} title={<span data-vt={"b-"+p.id}>{title}</span>} line={lineFor(p)} onClick={()=>openPost(p.id)} href={href}
           /* a post for the operators says so in lit words at the row's end (2026-11-24, the owner: 눈에 잘 띄게) */
-          value={p.secret||cc>0?<span className="bd-ends">{p.secret&&<span className="t12 bd-secret">{t("관리자 전용")}</span>}{cc>0&&<span className="t12 dim">{t("댓글 {0}",[cc])}</span>}</span>:undefined} onClick={()=>openPost(p.id)} href={viewHref("board",{post:p.id})}/>;})}
+          value={secret||mon?<span className="bd-ends">{secret}{mon&&<span className="stand row-mon" aria-hidden="true"><Mon src={mon} small/></span>}</span>:undefined}/>;})}
     </div>
     <div className="bd-pager"><Pager page={cur} pages={pages} onGo={setPage}/></div>
     {compose&&<BoardCompose initial={typeof compose==="object"?compose:null} onClose={()=>setCompose(false)} onSubmit={addPost}/>}

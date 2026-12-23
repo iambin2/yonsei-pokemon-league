@@ -97,7 +97,7 @@ export default function ChampionsPage({ data, admin, setModal, normTeam = normal
       <div className="hof-crown-who">
         <span className="hof-crown-top"><span className="t15 dim">{t("현 챔피언")}</span>{plate(reigning, wide ? 356 : 136, "t32")}</span>
         <span className="hof-crown-end">
-          <h2 className="t32 hof-crown-name">{reigning.name}</h2>
+          <h2 className="big-name hof-crown-name">{reigning.name}</h2>
           <span className="t15 dim">{title(reigning)}</span>
           <span className="hof-crown-act">
             {go && <Button variant="link" size="lg" onClick={() => go("records", { trainer: reigning.name })}>{t("{0} 기록 보기", [reigning.name])}</Button>}

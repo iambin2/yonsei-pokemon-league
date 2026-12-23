@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import ShareHere from "../components/ShareHere.jsx";
 import { Dropdown, Empty, ErrorNote, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Pager, StandTable, siteConfirm, sitePrompt } from "../components/index.js";
-import { BackLink, Bar, Chips, Counter, Mon, Row, SectionHead, SpecRow, TabsLine, TypeMark, useArrival } from "../components/common/Board.jsx";
+import { BackLink, Bar, Chips, Counter, Mon, Row, SectionHead, Six, SpecRow, TabsLine, TypeMark, useArrival } from "../components/common/Board.jsx";
 import TeamSheet, { rosterSheet, useTeamDisplay } from "../components/common/TeamSheet.jsx";
 import { buildRecordsSnapshot, displayRecordMeta, displayTeamName, myMatchRecord } from "../services/recordsAnalytics.js";
 import { formatDate } from "../services/dateFormat.js";
 import { replaceQueryParams, useQueryTab } from "../components/common/useQueryState.js";
+import { useStood } from "../components/common/useStood.js";
 import { uid } from "../services/textId.js";
 import { buildNormalizedRecordsProjection } from "../services/normalizedRecordsProjection.js";
 import { ALIGNMENTS, STAT_KEYS, STAT_LABELS, TYPE_KO, abilityName, dexRecord, itemName, moveName, natureName, spriteUrl } from "../services/teamBuilderCore.js";
@@ -361,8 +362,11 @@ function TrainerView({ snapshot, onOpen, finding = false }) {
         {tops.length > 0 && <div className="rc-podium">
           {tops.map((trainer) => {
             const tag = tagsOf(trainer), place = ranked.indexOf(trainer) + 1;
+            const used = profileOf(snapshot, trainer.key || trainer.name)?.rosters || [], most = favoritesOf(season ? used.filter((r) => r.season === season) : used)[0];
+            const mon = most && pictureOf(most.name, snapshot.pokemon.find((p) => p.name === most.name)?.spriteName);
             return <button type="button" key={trainer.key || trainer.name} className="rc-pod" onClick={open(trainer)} aria-label={say(trainer, tag, place)}>
               <Fig value={String(place)} h={150} className="rc-pod-rank" label={t("{0}위", [place])} />
+              {mon && <span className="stand rc-pod-mon" aria-hidden="true"><Mon src={mon} /></span>}
               <b className="rc-pod-name rc-name">{trainer.name}{mineTag(tag)}</b>
               <span className="rc-pod-line" aria-hidden="true">{rich(t("{0}점, 우승 {1}, 준우승 {2}, 4강 {3}"), [<b key="p">{trainer.points}</b>, <b key="w">{trainer.wins}</b>, <b key="r">{trainer.runnerUps}</b>, <b key="s">{trainer.top4}</b>])}</span>
             </button>;
@@ -461,6 +465,13 @@ function TrainerAdmin({ snapshot, profile, data, save, onDone }) {
   </section>;
 }
 
+/* the Pokémon of a trainer's parties, the most used first: on their sheet, and the first beside their place on the podium */
+function favoritesOf(rosters) {
+  const count = new Map();
+  for (const roster of rosters) for (const name of new Set(roster.pokemon || [])) count.set(name, (count.get(name) || 0) + 1);
+  return [...count].map(([name, entries]) => ({ name, entries })).sort((a, b) => b.entries - a.entries || a.name.localeCompare(b.name, "ko"));
+}
+
 function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = false }) {
   const [season, setSeason] = useState("");
   const [histPage, setHistPage] = useState(1);
@@ -479,15 +490,7 @@ function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = f
   const championships = countablePlacements.filter((p) => p.placement === "win").length;
   const runnerUps = countablePlacements.filter((p) => p.placement === "ru").length;
   const top4 = countablePlacements.filter((p) => p.placement === "sf").length;
-  const favoriteMap = new Map();
-  for (const roster of rosters) {
-    for (const pokemon of new Set(roster.pokemon || [])) {
-      favoriteMap.set(pokemon, (favoriteMap.get(pokemon) || 0) + 1);
-    }
-  }
-  const favorites = [...favoriteMap.entries()]
-    .map(([name, entries]) => ({ name, entries }))
-    .sort((a, b) => b.entries - a.entries || a.name.localeCompare(b.name, "ko"));
+  const favorites = favoritesOf(rosters);
 
   /* 챔피언 칩과 칭호 목록이 같은 항목을 각각 그리고 있었다.
      (예: "초대 챔피언"이 champions 에서 한 번, titles 에서 또 한 번)
@@ -733,6 +736,7 @@ function CountList({ items, sprites, onOpen }) {
 /* ============================== TOURNAMENT ARCHIVE ============================== */
 
 function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onName }) {
+  const stood = useStood();
   const legacyTours = data.tournaments || [];
   const archiveKeys = [...new Set((snapshot.archives || []).map((row) => row.tournamentKey).filter(Boolean))];
   const keys = [
@@ -807,6 +811,7 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
     const rule = displayRecordMeta(r.rule);
     const partyRows = r.team ? buildTeamPartyPreviewRows(r) : buildIndividualPartyPreviewRows(r);
     const toggleable = r.source === "normalized" && partyRows.length > 0;
+    const won = !r.team && partyRows.find((row) => row.placement === "win" && row.roster?.pokemon?.length);
     const expanded = openRounds.has(key);
     const toggle = () => setOpenRounds((current) => {
       const next = new Set(current);
@@ -853,11 +858,12 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
       ["sf", t("4강"), (r.sf || []).map((nm, k) => ({ names: nm ? [displayTeamName(nm)] : [], members: (r.sfMembers || [])[k] }))],
     ]);
     return (
-      <li className={"pn round2" + (championshipEmphasis ? " champ" : "")} key={key}>
+      <li className={"pn round2" + (championshipEmphasis ? " champ" : "") + (won ? " with-six" : "")} key={key}>
         <div className="r2-main">
           {head}
           {!r.team && individualResults()}
           {r.team && teamResults()}
+          {won && <button type="button" className="r2-six" onClick={() => onParty({ roster: won.roster })} aria-label={t("{0} 파티 보기, {1}||person", [won.name, won.roster.pokemon.join(sep())])}><Six party={rosterParty(won.roster)} /></button>}
           {/* one way to open the parties for every event: a line that names what it opens */}
           {toggleable && (
             <button type="button" className="records-round-toggle" aria-expanded={expanded} onClick={toggle}>
@@ -898,7 +904,7 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
   if (!otours.length) return <Empty title={t("대회 기록이 없습니다.")} />;
   // the newest 20 first, then N개 전체 보기 as the trainers' list does; a search shows all it finds (2026-11-23 audit, Q-14)
   const allShown = showAll || query.trim() !== "";
-  const shownRows = allShown ? allRows : allRows.slice(0, LIST_SHOWN);
+  const shownRows = allShown ? allRows : allRows.slice(0, stood ? LIST_SHOWN : 4);
 
   /* 59개 대회가 같은 블록으로 이어지지 않도록 시즌마다 장을 나눈다: 굵은 줄 위에 시즌 이름 32와 그 시즌의 대회 수를 가는 큰 숫자로.
      시즌이 없는 옛 기록은 연도로 묶는다. items 는 이미 최신순이다. */

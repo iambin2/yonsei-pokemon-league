@@ -347,7 +347,7 @@ export function drawTower(el, st, coming = false) {
   const k = doorOf(st);
   el.tower = {
     canvas,
-    m: { W, H, hall, phone: W < 520 },
+    m: { W, H, hall, phone: W < 520, brk: Boolean(el.closest(".streak-break")) },
     st: { ...st },
     theme: themeOf(),
     pal: paletteOf(),

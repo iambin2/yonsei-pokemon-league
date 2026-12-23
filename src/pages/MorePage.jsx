@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { THEMES } from "../components/layout/themes.js";
-import { Choice, Row, SwitchRow } from "../components/common/Board.jsx";
+import { Choice, Mon, Row, SwitchRow } from "../components/common/Board.jsx";
 import Icon from "../components/common/Icon.jsx";
 import { resolveSiteConfig } from "../services/siteConfig.js";
 import { alertsSeenAt, readInbox, readPushKinds } from "../services/announcementPush.js";
 import { PUSH_KINDS, unreadCount } from "../services/announcementPushPolicy.js";
 import { viewHref } from "../services/appRouting.js";
+import { useChampions } from "../components/common/useChampions.js";
+import { useCommunityList } from "../components/common/useCommunityList.js";
+import { usePostMon } from "../components/common/usePostMon.js";
+import { FREE_BOARD_KEY } from "../services/communityStore.js";
 import AccountKeys from "../components/AccountKeys.jsx";
 import { useAccount } from "../components/common/useMe.js";
 import { formatDate } from "../services/dateFormat.js";
@@ -17,12 +21,12 @@ import { useLang } from "../i18n/useLang.js";
 import { LANGS, setLang } from "../i18n/lang.js";
 
 /* 더보기 (DESIGN.md "Bars and navigation"): 탭 바에 없는 화면을 묶음 제목 아래 같은 줄로 두고,
-   그 아래에 설정(테마)과 관리자 로그인을 둔다. 알림 화면은 함께하기의 첫 줄이고, 새 알림이 있으면 그 말이 켜진다. 줄은 52, 오른쪽 끝에 → 또는 바깥으로 나가는 표시. */
+   그 아래에 설정(테마)과 관리자 로그인을 둔다. 자주 쓰는 함께하기가 먼저이고, 줄마다 그 뒤에 무엇이 있는지(가장 새 글, 현 챔피언)를 회색 줄로 말한다. 새 알림이 있으면 그 말이 켜진다. 줄은 64, 오른쪽 끝에 → 또는 바깥으로 나가는 표시. */
 // read as drawn, in the site's language; the first of each group is its key
 const GROUPS = () => [
-  ["records", t("기록||Records"), [["titles", t("칭호")], ["champions", t("명예의 전당")]]],
-  ["together", t("함께하기"), [["alerts", t("알림")], ["board", t("게시판")], ["builder", t("팀 빌더")], ["battle", t("배틀")], ["calc", t("계산기")]]],
-  ["league", t("리그"), [["about", t("소개")], ["privacy", t("개인정보처리방침")]]],
+  ["together", t("함께하기"), [["battle", t("배틀"), t("컴퓨터, 친구, 도전의 탑")], ["board", t("게시판")], ["builder", t("팀 빌더"), t("파티를 짜고 대회에 제출")], ["calc", t("계산기"), t("대미지, 스피드, 상성")], ["alerts", t("알림"), t("공지와 내 경기를 이 기기로")]]],
+  ["records", t("기록||Records"), [["champions", t("명예의 전당")], ["titles", t("칭호"), t("챔피언, 타입, 지방, 파트너")]]],
+  ["league", t("리그"), [["about", t("소개"), t("리그의 역사와 참가하는 방법")], ["privacy", t("개인정보처리방침")]]],
 ];
 
 
@@ -86,12 +90,21 @@ function MyAccount({ go, account, fresh }) {
   </div>;
 }
 
-export default function MorePage({ go, themePref, onTheme, contrast = false, onToggleContrast, admin, onAdmin, siteConfig }) {
+export default function MorePage({ data, go, themePref, onTheme, contrast = false, onToggleContrast, admin, onAdmin, siteConfig }) {
   const cfg = resolveSiteConfig(siteConfig);
   const fresh = useNewAlerts();
   const account = useAccount();
   const own = accountsEnabled() && Boolean(account);
   const language = useLang();
+  // the doors say what stands behind them today: the newest post, the reigning champion and the Pokémon that opened the party
+  const reigning = useChampions(data, admin)[0];
+  const { posts } = useCommunityList(FREE_BOARD_KEY);
+  const newest = [...(posts || [])].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))[0];
+  const monOf = usePostMon();
+  const [climber, setClimber] = useState(null);
+  useEffect(() => { let on = true; readStreakBoard().then(rows => on && setClimber(rows?.[0] || null), () => {}); return () => { on = false; }; }, []);
+  const pictures = { board: monOf(newest), champions: reigning?.party[0]?.img };
+  const today = { ...(climber && { battle: t("이번 달 도전의 탑 1위 {0}, {1}연승", [climber.trainer_name, climber.wins]) }), board: newest && (newest.title || newest.body || "").slice(0, 60), champions: reigning && `${reigning.label} ${reigning.name}` };
   return (
     <section className="more">
       <h1 className="page-title">{t("더보기")}</h1>
@@ -100,7 +113,8 @@ export default function MorePage({ go, themePref, onTheme, contrast = false, onT
         <div className="more-group" key={group}>
           <p className="t12 dim more-label">{label}</p>
           <div className="stack opens">
-            {items.filter(([key]) => !(own && key === "alerts")).map(([key, text]) => <Row key={key} title={text} value={<>{key === "alerts" && fresh && <span className="t12 more-new">{t("새 알림")}</span>}<Icon n="chevr" size={20} /></>} onClick={() => go(key)} href={viewHref(key)} />)}
+            {items.filter(([key]) => !(own && key === "alerts")).map(([key, text, about]) => <Row key={key} title={text} line={today[key] || about || (key in today ? READING : undefined)}
+              value={<>{pictures[key] && <span className="stand row-mon" aria-hidden="true"><i className="floor" /><Mon src={pictures[key]} small /></span>}{key === "alerts" && fresh && <span className="t12 more-new">{t("새 알림")}</span>}<Icon n="chevr" size={20} /></>} onClick={() => go(key)} href={viewHref(key)} />)}
             {group === "league" && <Row title={t("디스코드 참여")} value={<Icon n="ext" size={20} />} href={cfg.discordUrl} target="_blank" rel="noopener noreferrer" />}
           </div>
         </div>

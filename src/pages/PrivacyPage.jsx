@@ -69,7 +69,7 @@ export default function PrivacyPage({ siteConfig, go }) {
     return { articles: list, text: [policy.intro, ...list.map(a => `# ${t("제{0}조({1})", [a.n, a.name])}\n${a.body}`)].join("\n\n") };
   }, [cfg.discordUrl, effective, language]);
   const body = React.useRef(null);
-  const goTo = i => body.current?.querySelectorAll("h3")[i]?.scrollIntoView({ block: "start" });
+  const goTo = i => body.current?.querySelectorAll(".read-h")[i]?.scrollIntoView({ block: "start" });
   return (
     <section className="nw pv">
       <h1 className="page-title">{t("개인정보처리방침")}</h1>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applicationsClosed, applicationsOpen, missingAnnouncementTimes } from "../src/services/announcementTimes.js";
+import { applicationsClosed, applicationsOpen, eventOver, missingAnnouncementTimes } from "../src/services/announcementTimes.js";
 
 const now = new Date(2026, 10, 3, 15, 0);
 const linked = { linked: true, eventType: "pokecup", heldOn: "2026-11-07" };
@@ -24,6 +24,15 @@ test("applications are open only before a stated closing time", () => {
   assert.equal(applicationsOpen({ enabled: true }, now), false);
   assert.equal(applicationsClosed({ enabled: true, closesAt: "2026-11-03T12:00" }, now), true);
   assert.equal(applicationsClosed({ enabled: true }, now), false);
+  assert.equal(applicationsClosed({ enabled: true, eventDraft: { ...linked, heldOn: "2026-10-04" } }, now), true, "an old notice with no closing time closes once its event is over");
+  assert.equal(applicationsClosed({ enabled: true, eventDraft: { ...linked, heldOn: "2026-11-03" } }, now), false, "and not on the day itself");
+});
+
+test("an event is over the day after its last day", () => {
+  assert.equal(eventOver({ eventDraft: { heldOn: "2026-11-02" } }, now), true);
+  assert.equal(eventOver({ eventDraft: { heldOn: "2026-11-03" } }, now), false);
+  assert.equal(eventOver({ eventDraft: { eventType: "champions", qualifierHeldOn: "2026-10-25", finalHeldOn: "2026-11-08" } }, now), false, "a series ends with its final");
+  assert.equal(eventOver({}, now), false);
 });
 
 test("a scheduled notice stays hidden until its time, and one without a time is out at once", async () => {

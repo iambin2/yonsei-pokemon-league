@@ -40,6 +40,13 @@
 .bt-lobby { display: grid; gap: var(--s5); }
 .bt-lobby-main, .bt-lobby-set { display: grid; gap: var(--s5); align-content: start; min-width: 0; }
 .bt-lobby-set .q + .q { margin-top: 0; }
+/* who the battle is with is the choice the rest follow from: its words stand at 20 (2026-12-23) */
+.q:has(> #bt-foe-label) .choice-opt { min-height: var(--h-row); font-size: var(--t20); line-height: var(--l20); }
+/* the rarely changed settings, folded to the line that says how they stand */
+.bt-fold { box-shadow: inset 0 1px 0 var(--rule); }
+.bt-fold .row-value { transition: rotate var(--move-tone); }
+.bt-fold > [aria-expanded="true"] .row-value { rotate: 180deg; }
+.bt-fold-body { gap: var(--s5); padding-top: var(--s5); }
 /* the party's questions (규정, the rule's parties, 저장한 팀) stand apart as the 상대 sheet's do, in the sheet and beside the court */
 .bt-partypick { gap: var(--s5); }
 .bt-lobby-main > .dock { margin-top: 0; }
@@ -580,14 +587,13 @@
 .bt-result-mons > img { width: var(--h-strip); height: var(--h-strip); object-fit: contain; }
 .bt-result-mons > img.out { filter: grayscale(1); opacity: .32; }
 @media (max-width: 859px) {
-  /* on a phone the band keeps the message window's height: the two sides' Pokémon on one line, ours first, the names left to the
-     strips over and under the court, which carry them */
+  /* on a phone the band says the result alone: the strips over and under the court already carry each side's Pokémon, fallen ones grey
+     (2026-12-23: the same six stood twice, unnamed) */
   .bt-say.bt-result { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
-  .bt-result-main > b { font-size: var(--t20); }
-  .bt-result-sides { grid-auto-flow: column; justify-content: start; gap: var(--s5); }
-  .bt-result-side > small { display: none; }
-  .bt-result-mons > img { width: var(--s8); height: var(--s8); }
+  .bt-say.bt-result > .bt-result-sides { display: none; }
 }
+/* a desktop has the room to say it as the page's names are said */
+@media (min-width: 860px) { .bt-say.bt-result .bt-result-main > b { font-size: var(--s13); line-height: 1; } }
 @media (prefers-reduced-motion: reduce) { .bt-say.bt-result { animation: none; } }
 @media (min-width: 860px) { .bt-say > p { font-size: var(--t20); line-height: var(--l20); } }
 
@@ -932,9 +938,14 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 .bt-stagebox:has(> .bt-preview) { justify-content: flex-start; }
 /* where what is chosen runs longer than a small phone (the team preview at 667, a run's swap), the deck stays at the window's foot */
 @media (max-width: 859px) { .bt-deck { position: sticky; bottom: 0; z-index: 8; background: var(--ground); } }
-/* the lobby on a phone: the court at 16 to 9, so the first screen ends on a whole question and never on one half under the dock
-   (DESIGN.md "Battle", Opening and waiting; 2026-11-09: 난이도 stood cut by the dock at 844) */
-@media (max-width: 859px) { .bt-lobby-arena > .bs-stage { aspect-ratio: 16 / 9; } }
+/* the lobby on a phone: the court takes the room left over the name's line and the dock, up to a square, so the first screen ends on
+   a whole line and never on one half under the dock (DESIGN.md "Battle", Opening and waiting; 2026-12-23: at 16 to 9 a fifth of the
+   screen stood empty at 844). 510 is everything else on that screen, 150 the least a court reads at. A room
+   joined or waited in keeps 16 to 9: its code and its rows stand under the court */
+@media (max-width: 859px) {
+  .bt-lobby-arena > .bs-stage { aspect-ratio: 16 / 9; }
+  .bt-lobby-tall > .bt-lobby-arena > .bs-stage { aspect-ratio: auto; height: clamp(150px, 100dvh - 510px, 100vw - 40px); }
+}
 /* on a desktop the lobby's key stands right under the court and what it cannot say (a toast) under it, so the key is in the first
    window at 900 (2026-11-09: 연승 도전's 구글 로그인 stood under the window's edge behind its note) */
 @media (min-width: 860px) {

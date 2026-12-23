@@ -6,8 +6,8 @@ import { backWith, popHandlers, pushHistory } from "../components/layout/history
 import { formatDate } from "../services/dateFormat.js";
 import { sep, t } from "../i18n/t.js";
 import { Button, Dropdown, Empty, ErrorNote, Field, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Prose, STAGGER, Segmented, siteAlert, siteConfirm, sitePrompt, transition } from "../components/index.js";
-import { BackLink, Bang, Counter, Dock, Lead, Mon, Row, SectionHead, Status, Steps, TabsLine, Toast, useArrival } from "../components/common/Board.jsx";
-import { reduced } from "../components/common/motion.js";
+import { BackLink, Bang, Counter, Dock, Lead, Mon, Row, SectionHead, Six, Status, Steps, TabsLine, Toast, useArrival } from "../components/common/Board.jsx";
+import { moment, reduced } from "../components/common/motion.js";
 import { Busy } from "../components/common/Loader.jsx";
 import { dotDate } from "../services/dateFormat.js";
 import { addChampionshipQualifierManualRegistration, applyEventRecord, recommendChampionshipDirectEntrants, resetSubmissionPin, revertEventRecord, championsData, fetchPlayerChampionRosters, fetchRegistrationFinalRosters, buildChampionshipRecordApplyCompletionOptions, buildNormalizedRuntimeCreateAttempt, buildNormalizedSingleCreateAttempt, championshipEventPickerLabel, confirmEventTeamsForBracket, createChampionshipAdvancement, createNormalizedBracketRuntime, deleteNormalizedBracketRuntime, deleteNormalizedSingleBracketRuntime, ensureChampionshipHallOfFameEntry, listChampionshipManualParticipantCandidates, fetchNormalizedBracketRuntime, fetchNormalizedSingleBracketRuntime, readBracketMatchStamp, getEvent, sitePlayed, getEventRecordContext, getIndividualPlacementPointPolicy, inspectEventParticipantIdentities, lastPlacementPoints, isRecordApplyCompletionConfirmed, listChampionshipQualifierDirectSelectionIds, listEventRegistrationSubmissionStatuses, listEventRegistrations, listNormalizedBracketRuntimes, loadPrivateAnswers, listSubmissionEvents, preflightChampionshipFinalBracket, rollbackEventParticipantIdentityChanges, setChampionshipQualifierDirectSelections, setNormalizedSingleBracketWinner, readMatchOutcomes, readEntryDepartures, setEntryDeparture, readMatchPicks, setMatchPicks, fetchRegistrationLatestRosters, replaceBracketEntrant, readEventCheckins, readMatchReports, setBracketRules, bracketRulesReady, matchOutcomeMoreReady, setNormalizedMatchOutcome, syncNormalizedBracketMatches, validateEventParticipantEntries, validateEventTeamEntries } from "../services/index.js";
@@ -44,6 +44,8 @@ import BracketApply from "./brackets/BracketApply.jsx";
 import { SheetWires, computeSheetRects, useSheetGeo } from "../components/common/sheetGeometry.jsx";
 import { useDetailRoute } from "../components/common/useDetailRoute.js";
 import { useCommunityList } from "../components/common/useCommunityList.js";
+import { useEventWinners } from "../components/common/useEventWinners.js";
+import { follow } from "../components/common/Board.jsx";
 import { uid } from "../services/textId.js";
 // a bracket's status and a group row's reason as values to compare, said through t() where they are drawn
 const ONGOING="진행 중"; // i18n-keep: 비교하는 값
@@ -797,7 +799,7 @@ function SheetSection({ cols, strip=0, from, card, stripOf, champ=null, n, won, 
       <div className="bk-col-body" style={{height:layout.totalH}}>
         <div className="bk-mpos bk-champ-pos" style={{top:(lastY-BK_CHAMP_H)+"px"}}>
           {champ.name
-            ? <div className="bk-champ-node"><b className="t15">{champ.name}</b></div>
+            ? <div className="bk-champ-node"><b className="t15" data-m="rise 300">{champ.name}</b></div>
             : <div className="bk-champ-node wait"><span className="t12">{t("결승이 끝나면 켜집니다.")}</span></div>}
         </div>
       </div>
@@ -971,7 +973,22 @@ function GroupStageBoard({b,admin,busy,run,nameOf,battles,startable,refresh}){
   </div>;
 }
 
-function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false, refreshNormalized, onNormalizedReverted, data, save }){
+/* the event is decided while its bracket is open: the winner's name and six come on once, as a moment (motion.js). A bracket opened
+   after that simply stands. Whoever entered the last result is brought to it (enters); a watcher's page never moves by itself */
+function useDecided(decided, ready, enters){
+  const board=useRef(null), was=useRef(null), now=Boolean(decided);
+  useLayoutEffect(()=>{
+    if(!ready){ was.current=null; return; }
+    if(was.current===false&&now){
+      if(enters) board.current?.querySelector(".bk-winner")?.scrollIntoView({block:"center",behavior:reduced()?"auto":"smooth"});
+      moment(board.current);
+    }
+    was.current=now;
+  },[now,ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  return board;
+}
+
+function BracketBoard({ b, won=null, admin, flash, onApply, deleting=false, readOnly=false, refreshNormalized, onNormalizedReverted, data, save }){
   const nameOf=(pid)=>{ const p=(b.participants||[]).find(x=>x.id===pid); return p?p.name:pid; };
   const teamMode=b.mode==="team";
   const locked=!!b.applied||deleting||readOnly;
@@ -1273,10 +1290,13 @@ function BracketBoard({ b, admin, flash, onApply, deleting=false, readOnly=false
       flash(`기록 반영을 취소하지 못했습니다. 바뀐 내용은 없습니다. ${error?.message||"원인을 확인하지 못했습니다."}`); // i18n-keep: 관리자만 봄
     }
   };
-  return (<div className="bk-board">
+  const board=useDecided(res?.done&&championshipEvent?.championship_phase!=="qualifier",!b.eventId||Boolean(championshipEvent),admin);
+  const champParty=!res?.done||teamMode?[]:won?.party?.length?won.party:(parties?.get(res.champ)||[]);
+  return (<div className="bk-board" ref={board}>
     {readOnly&&admin&&<p className="bk-hint">이미 끝난 과거 대진표입니다. 볼 수만 있고 수정, 삭제, 기록 반영은 할 수 없습니다.</p>}{/* // i18n-keep: 관리자만 봄 */}
     {res&&res.done&&championshipEvent?.championship_phase!=="qualifier"&&<section className="bk-result" aria-labelledby="bk-champ-name">
-      <div className="inv bk-winner"><span className="t12">{t("우승")}</span><h2 className="t20" id="bk-champ-name">{nameOf(res.champ)}</h2></div>
+      <div className={"bk-winner"+(champParty.length?" with-six":"")}><span className="t12 dim" data-m="rise 260">{t("우승")}</span><h2 className="t20" id="bk-champ-name" data-m="rise 300">{nameOf(res.champ)}</h2>
+        <Six party={champParty} lit from={560}/></div>
       {/* 날짜와 참가 수는 바로 위 대회 머리에 있다. 여기에는 결과만 한 번. */}
       {(res.ru||(res.sf&&res.sf.length>0))&&<Places res={res} nameOf={nameOf}/>}
       <div className="bk-cb-actions">
@@ -1485,6 +1505,7 @@ function PrivateBrackets({ admin, flash, tabs }){
   const open=openId?(list||[]).find(b=>b.id===openId):null;
   useItemTitle(open?.name);
   const canEdit=Boolean(open&&(admin||unlocked.has(open.id)));
+  const board=useDecided(open&&elimResult(open.graph)?.done,Boolean(open),canEdit);
   const nameOf=pid=>open?.participants?.find(p=>p.id===pid)?.name||pid;
 
   const openBracket=(b,{draw=false}={})=>{ setDrawId(draw?b.id:null); openRoute(b.id); };
@@ -1583,9 +1604,9 @@ function PrivateBrackets({ admin, flash, tabs }){
       </header>
       {drawId===open.id
         ? <BracketDraw b={open} onDone={()=>setDrawId(null)}/>
-        : <div className="bk-board">
+        : <div className="bk-board" ref={board}>
             {res?.done&&<section className="bk-result" aria-labelledby="pb-champ-name">
-              <div className="inv bk-winner"><span className="t12">{t("우승")}</span><h2 className="t20" id="pb-champ-name">{nameOf(res.champ)}</h2></div>
+              <div className="bk-winner"><span className="t12 dim" data-m="rise 260">{t("우승")}</span><h2 className="t20" id="pb-champ-name" data-m="rise 300">{nameOf(res.champ)}</h2></div>
               {(res.ru||(res.sf&&res.sf.length>0))&&<Places res={res} nameOf={nameOf}/>}
             </section>}
             <ElimBoard g={open.graph} nameOf={nameOf} admin={canEdit&&!busy} onPick={pick} seedOf={pid=>{const i=open.participants.findIndex(x=>x.id===pid);return open.order==="input"&&i>=0?i+1:null;}}/>
@@ -1624,9 +1645,34 @@ function BracketRow({ b, vt, live, line, end, onOpen, href, lead=false }){
     value={live?<Status live>{t("진행 중")}</Status>:end?<Status>{end}</Status>:d?<Status><span className="num">{d.day}<span className="wd">{d.weekday}</span></span></Status>:null}/>;
 }
 
+/* the official list (the owner's draft B, 2026-12-23): the last winner is what the page says first, the name at the page name's size over
+   the event and the six that won it on the lit rule; every event under it is one line of the league's history, its day, its name, who won
+   and with what. An event still being played leads by its own name with the lamp, and has no winner yet. */
+function EventLead({ b, live, winner, party, wait, line, onOpen, href }){
+  const d=dotDate(b.createdAt), day=d&&<><span className="num">{d.day}</span> {d.weekday}</>;
+  const El=href?"a":"button";
+  return <El className="pn bk-lead" {...(href?{href}:{type:"button"})} onClick={follow(onOpen)} aria-label={[winner?t("지난 대회 우승"):t("진행 중"),winner,b.name,line].filter(Boolean).join(sep())}>
+    <span className="t12 dim bk-lead-k">{live&&<i className="lamp sig" aria-hidden="true"/>}{live?t("진행 중"):winner?t("지난 대회 우승"):t("지난 대회")}</span>
+    {winner?<><b className="big-name bk-lead-name">{winner}</b><b className="t15" data-vt={"b-"+b.id}>{b.name}</b></>:<b className="t32 bk-lead-name" data-vt={"b-"+b.id}>{b.name}</b>}
+    <span className="t12 dim reg">{[line,day].filter(Boolean).map((x,i)=><React.Fragment key={i}>{i>0&&sep()}{x}</React.Fragment>)}</span>
+    {!live&&<Six party={party} wait={wait} lit/>}
+  </El>;
+}
+function EventRow({ b, live, winner, party, line, end, onOpen, href }){
+  const d=dotDate(b.createdAt);
+  const El=href?"a":"button";
+  return <El className="pn bk-event" {...(href?{href}:{type:"button"})} onClick={follow(onOpen)} aria-label={[b.name,line,live?t("진행 중"):winner&&t("우승 {0}",[winner]),end].filter(Boolean).join(sep())}>
+    <span className="t12 dim bk-event-day">{d&&<><span className="num">{d.day}</span> {d.weekday}</>}</span>
+    <span className="bk-event-what"><b className="t15" data-vt={"b-"+b.id}>{b.name}</b><span className="t12 dim reg">{[line,end].filter(Boolean).join(sep())}</span></span>
+    <span className="bk-event-who">{live?<Status live>{t("진행 중")}</Status>:<b className="t20">{winner}</b>}</span>
+    <Six party={party}/>
+  </El>;
+}
+
 /* ===== 대진표 메인 ===== */
 export default function BracketsPage({ data, admin, save, flash, refresh }){
   // 다시 들어오면 지난 조회 결과로 바로 그리고, 새 조회가 끝나면 바뀐 경우에만 다시 그린다(관리자는 늘 새 결과만).
+  const winners=useEventWinners(data,admin);
   const seenRows=useRef(admin?undefined:peekRead("brackets"));
   const [normalizedBrackets,setNormalizedBrackets]=useState(()=>(seenRows.current||[]).map(row=>row.bracket));
   const [normalizedLoadError,setNormalizedLoadError]=useState("");
@@ -1909,7 +1955,7 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
   const statusTag=(b)=>{ const r=b.format==="group"?(b.knockout?elimResult(b.knockout):null):elimResult(b.graph); if(b.applied||(r&&r.done))return admin?(b.applied?"기록 반영됨":"기록 반영 전"):"종료"; return ONGOING; }; // i18n-keep: 비교하는 값, 관리자만 봄
   const ongoing=b=>statusTag(b)===ONGOING;
   const countOf=b=>b.mode==="team"?t("{0}팀",[(b.participants||[]).length]):t("{0}명",[(b.participants||[]).length]);
-  const lineOf=(b)=>[countOf(b), b.mode==="team"?t("팀전"):"", bracketFormat(b), !ongoing(b)&&winnerOf(b)?t("우승 {0}",[winnerOf(b)]):""].filter(Boolean).join(sep());
+  const lineOf=(b)=>[countOf(b), b.mode==="team"?t("팀전"):"", bracketFormat(b)].filter(Boolean).join(sep());
   return (<section className="bk">
     {!open&&!wizard&&<header className="bk-head">
       <h1 className="page-title">{t("대진표")}</h1>
@@ -1921,8 +1967,9 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
       {!normalizedInitialReady
         ? <Loader/>
         : list.length===0&&!normalizedLoadError&&<Empty title={t("아직 만들어진 대진표가 없습니다.")}/>}
-      {list.length>0&&<div className="stack bk-rows">{list.map((b,i)=><BracketRow key={b.id} b={b} lead={i===0} vt={"b-"+b.id} live={ongoing(b)}
-        line={lineOf(b)} end={admin&&!ongoing(b)?statusTag(b):null} onOpen={()=>openBracket(b)} href={b.eventId?viewHref("bracket",{eventId:b.eventId}):undefined}/>)}</div>}
+      {list.length>0&&<div className="stack bk-events">{list.map((b,i)=>{ const live=ongoing(b), won=winners?.get(b.eventId||b.id), Part=i===0?EventLead:EventRow;
+        return <Part key={b.id} b={b} live={live} winner={live?"":winnerOf(b)||won?.name||""} party={live?[]:won?.party} wait={!winners&&Boolean(b.eventId)}
+          line={lineOf(b)} end={admin&&!live?statusTag(b):null} onOpen={()=>openBracket(b)} href={b.eventId?viewHref("bracket",{eventId:b.eventId}):undefined}/>; })}</div>}
     </div>}
     {open&&!wizard&&(()=>{ const openRes=open.format==="group"?(open.knockout?elimResult(open.knockout):null):elimResult(open.graph);
       const openName=pid=>{ const p=(open.participants||[]).find(x=>x.id===pid); return p?p.name:pid; };
@@ -1948,7 +1995,7 @@ export default function BracketsPage({ data, admin, save, flash, refresh }){
         <MyMatchKey b={open} main className="bk-mine-phone"/>
         {open.eventId&&<div className="stack bk-actions bk-share"><Button variant="second" onClick={async()=>{ const r=await shareLink({view:"bracket",eventId:open.eventId},open.name); if(r==="copied")flash(t("주소를 복사했습니다.")); }}>{t("링크 공유")}</Button><Button variant="second" onClick={()=>setQr({name:open.name,url:communityUrl({view:"bracket",eventId:open.eventId})})}>QR</Button></div>}
       </header>
-       {drawId===open.id ? <BracketDraw b={open} onDone={()=>setDrawId(completeNormalizedBracketDraw())}/> : <BracketBoard b={open} admin={admin} flash={flash} readOnly={open.readOnly} refreshNormalized={loadNormalized} onNormalizedReverted={loadNormalized} data={data} save={save} deleting={deletingId===open.id} onApply={(b,res,opts)=>setApply({b,res,...opts})}/>}
+       {drawId===open.id ? <BracketDraw b={open} onDone={()=>setDrawId(completeNormalizedBracketDraw())}/> : <BracketBoard b={open} won={winners?.get(open.eventId||open.id)||null} admin={admin} flash={flash} readOnly={open.readOnly} refreshNormalized={loadNormalized} onNormalizedReverted={loadNormalized} data={data} save={save} deleting={deletingId===open.id} onApply={(b,res,opts)=>setApply({b,res,...opts})}/>}
       {/* a delete that cannot be undone stands last, after everything the bracket shows */}
       {/* only while it can act: a recorded bracket is undone first, from 반영 취소 in its operators' block (2026-11-24) */}
       {!open.readOnly&&admin&&!open.applied&&<div className="stack bk-actions bk-delete"><Button variant="second" loading={deletingId===open.id} onClick={()=>del(open)}>{t("삭제")}</Button></div>}

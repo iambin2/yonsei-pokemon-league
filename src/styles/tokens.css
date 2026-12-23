@@ -398,9 +398,11 @@
   --font: "Albert Sans", "Freesentation", "YPL Noto JP", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   /* space is 4 times a Fibonacci number; a token is named for its number. The seam is the one gap between panels. */
   --seam: 2px; --s1: 4px; --s2: 8px; --s3: 12px; --s5: 20px; --s8: 32px; --s13: 52px; --s21: 84px;
-  /* four sizes, each line on the 4 grid; reading paragraphs take 15/24 */
+  /* four sizes, each line on the 4 grid; a sentence in the interface takes 15/24 */
   --t12: .75rem; --t15: .9375rem; --t20: 1.25rem; --t32: 2rem;
   --l12: 16px; --l15: 20px; --l20: 28px; --l32: 40px; --l-read: 24px;
+  /* long reading has a size of its own (a notice, a post, a policy): 17/30 and its heading 26/36, a desktop 18/32 and 32/40 (DESIGN.md "Reading") */
+  --t17: 1.0625rem; --t26: 1.625rem; --l17: 30px; --l26: 36px;
   --ls20: -.01em; --ls32: -.02em;
   /* figures (Fig.jsx): Albert Sans first, tightened; their size is the digits' height over .72 */
   --font-fig: "Albert Sans", var(--font); --ls-fig: -.04em;
@@ -411,6 +413,8 @@
   --gutter: var(--s5); --pad: var(--s3); --content: 1200px; --sheet-w: 576px;
   /* the room a door keeps inside its own lit face on each side (board.css): a phone's 12, a desktop's 20 */
   --band: var(--s3);
+  /* the air under a Pokémon's feet: over a hairline, and over a 2px lit rule, which reads heavier (DESIGN.md "Where a Pokémon stands") */
+  --foot: var(--s2); --foot-lit: var(--s3);
   --nav-height: 56px; --tab-height: 64px; --admin-height: 40px;
   --opacity-disabled: .382;
   --z-raised: 1; --z-sticky: 10; --z-header: 20; --z-modal: 40; --z-popover: 50; --z-toast: 60; --z-skip: 80;
@@ -420,11 +424,12 @@
   --move-press: var(--t-press) var(--ease-out); --move-tone: var(--t-tone) var(--ease-out);
   --move-leave: var(--t-leave) var(--ease-in); --move-light: var(--t-light) var(--ease-out);
 }
-/* desktop is read from further away: the label and grey line step up to 15/20 and part from row titles by weight and light (DESIGN.md "Type") */
+/* the label and grey line keep a size of their own on a desktop too, 13/20: at 15 they stood as large as the row titles over them and the
+   page lost its order (2026-12-23). Long reading steps up, since a desktop is read from further away (DESIGN.md "Type", "Reading") */
 /* between a phone and the desktop (a tablet, a phone on its side) the phone's board stands as one 576 column on the ground,
    with the bars, the dock and the footer on the same lines, instead of a phone stretched to the window (DESIGN.md "Space") */
 @media (min-width: 640px) and (max-width: 859px) { :root { --content: var(--sheet-w); } }
-@media (min-width: 860px) { :root { --nav-height: 64px; --tab-height: 0px; --pad: var(--s5); --band: var(--s5); --t12: var(--t15); --l12: var(--l15); } }
+@media (min-width: 860px) { :root { --nav-height: 64px; --tab-height: 0px; --pad: var(--s5); --band: var(--s5); --foot-lit: var(--s5); --t12: .8125rem; --l12: 20px; --t17: 1.125rem; --l17: 32px; --t26: var(--t32); --l26: var(--l32); } }
 
 @media (min-resolution: 2dppx) { :root { --hair: .5px; } }
 

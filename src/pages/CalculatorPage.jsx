@@ -64,6 +64,7 @@ import {
 } from "../services/calculatorCore.js";
 import Button from "../components/common/Button.jsx";
 import { reduced } from "../components/common/motion.js";
+import { useStood } from "../components/common/useStood.js";
 import { sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 import { lang } from "../i18n/lang.js";
@@ -80,16 +81,23 @@ const MOVE_SORTS = () => [
 const toID = championsData.toID;
 const signed = value => value > 0 ? `+${value}` : String(value);
 
+/* a first visit opens on a real matchup instead of two empty places (the owner's draft, 2026-12-23): it says what the page does at a
+   glance. It is an example until the first change, and is never kept as the visitor's own. */
+const exampleSides = () => [
+  normalizeSide({ name: "Garchomp-Mega", ability: "Sand Force", item: "garchompite", nature: "jolly", sp: { hp: 2, atk: 32, spe: 32 }, moves: ["earthquake"] }),
+  normalizeSide({ name: "Metagross-Mega", ability: "Tough Claws", item: "metagrossite", nature: "jolly", sp: { hp: 2, atk: 32, spe: 32 }, moves: ["bulletpunch"] }),
+];
 function readStored() {
   try {
     const raw = JSON.parse(localStorage.getItem(CALC_STORAGE_KEY) || "null");
+    if (!raw?.sides?.some(side => side?.name)) return { tab: ["speed", "dex"].includes(raw?.tab) ? raw.tab : "damage", sides: exampleSides(), field: normalizeField(raw?.field), example: true };
     return {
       tab: ["damage", "speed", "dex"].includes(raw?.tab) ? raw.tab : "damage",
       sides: [normalizeSide(raw?.sides?.[0]), normalizeSide(raw?.sides?.[1])],
       field: normalizeField(raw?.field),
     };
   } catch {
-    return { tab: "damage", sides: [emptySide(), emptySide()], field: emptyField() };
+    return { tab: "damage", sides: exampleSides(), field: emptyField(), example: true };
   }
 }
 
@@ -176,7 +184,8 @@ function MovePicks({ side, pokemon, detailData, onChange }) {
       <div className="cells calc-moves">
         {side.moves.map((id, index) => {
           const move = detailData?.moves?.[id];
-          return <Cell key={index} label={t("기술 {0}", [index + 1])}><PickField label={t("기술 {0}", [index + 1])} value={id ? moveName(detailData, id) : ""} placeholder={t("기술 선택")}
+          // a phone shows the filled slots and the next empty one, two at least (calculator.css .spare)
+          return <Cell key={index} className={!id && index >= Math.max(2, side.moves.filter(Boolean).length + 1) ? "spare" : ""} label={t("기술 {0}", [index + 1])}><PickField label={t("기술 {0}", [index + 1])} value={id ? moveName(detailData, id) : ""} placeholder={t("기술 선택")}
             typeId={toID(move?.type)} typeLabel={move ? TYPE_KO[move.type] : ""} onOpen={() => setSlot(index)}
             onClear={() => setMoves(side.moves.map((m, i) => i === index ? "" : m))} /></Cell>;
         })}
@@ -319,7 +328,7 @@ function FieldCard({ field, onChange }) {
   );
 }
 
-function DamageView({ sides, setSide, swapSides, field, setField, records, pokemons, engines, detailData, legalItems, display, openPokemonPicker }) {
+function DamageView({ example, sides, setSide, swapSides, field, setField, records, pokemons, engines, detailData, legalItems, display, openPokemonPicker }) {
   const [editing, setEditing] = useState(0);
   const [chosenMoves, setChosenMoves] = useState([null, null]);
   const dirRef = useRef(null);
@@ -340,7 +349,8 @@ function DamageView({ sides, setSide, swapSides, field, setField, records, pokem
   const missingSide = from => (!pokemons[from] ? from : !pokemons[1 - from] ? 1 - from : null);
   return (
     <>
-      <p className="t12 dim reg">{t("{0} 규정", [REGULATION.shortName])}</p>
+      <p className="t12 dim reg">{t("{0} 규정", [REGULATION.shortName])}{example && `${sep()}${t("예시입니다. 포켓몬이나 기술을 누르면 바뀝니다.")}`}</p>
+      <div className="calc-bout">
       <div className="stack calc-versus">
         {[0, 1].map(index => (
           <div key={index} className="calc-vs-slot">
@@ -368,6 +378,7 @@ function DamageView({ sides, setSide, swapSides, field, setField, records, pokem
           </DirectionResults>
         ))}
       </div>}
+      </div>
 
       <section className="calc-sec" aria-labelledby="calc-field-h"><SectionHead id="calc-field-h" title={t("배틀 조건")} /><FieldCard field={field} onChange={setField} /></section>
 
@@ -416,6 +427,7 @@ function SpeedView({ sides, engines, pokemons, pool, detailData, display, field,
   const ties = me == null ? 0 : rows.filter(row => row.speed === me).length;
   const meIndex = me == null ? -1 : shown.findIndex(row => row.speed <= me);
   const SIDES = SIDE_NAMES();
+  const full = useStood();
 
   const meRow = me == null ? null : (
     <li className="calc-tier inv" ref={meRef} key="me">
@@ -457,7 +469,7 @@ function SpeedView({ sides, engines, pokemons, pool, detailData, display, field,
       <div className="calc-tier-wrap">
         <ListSearch compact className="calc-tier-search" q={query} setQ={setQuery} placeholder={t("포켓몬 검색")} inputProps={{ "aria-label": t("포켓몬 검색"), autoComplete: "off" }} />
         <ol className="calc-tiers">
-          {shown.map((row, index) => (
+          {(full ? shown : shown.slice(0, 16)).map((row, index) => (
             <React.Fragment key={row.pokemon.name}>
               {index === meIndex && meRow}
               <li className={"pn calc-tier" + (me == null ? "" : row.speed > me ? " faster" : row.speed === me ? " tie" : " slower")}>
@@ -591,7 +603,9 @@ export default function CalculatorPage() {
   const initial = useMemo(readStored, []);
   /* the tab stands in the address as the records' does, so a reload and a shared link open on it; the last one used is the fallback */
   const [tab, setTab] = useQueryTab("tab", ["damage", "speed", "dex"], initial.tab);
-    const [sides, setSides] = useState(initial.sides);
+  const [sides, putSides] = useState(initial.sides);
+  const [example, setExample] = useState(Boolean(initial.example));
+  const setSides = next => { setExample(false); putSides(next); };
   const [field, setField] = useState(initial.field);
   const [dexName, setDexName] = useState(initial.sides[0].name);
   const { detailData, detailStatus, koreanNames, retry } = useChampionsData();
@@ -602,8 +616,8 @@ export default function CalculatorPage() {
 
   
   useEffect(() => {
-    try { localStorage.setItem(CALC_STORAGE_KEY, JSON.stringify({ tab, sides, field })); } catch { /* 저장소가 없으면 이번 방문에만 기억한다 */ }
-  }, [tab, sides, field]);
+    try { localStorage.setItem(CALC_STORAGE_KEY, JSON.stringify({ tab, sides: example ? [] : sides, field })); } catch { /* 저장소가 없으면 이번 방문에만 기억한다 */ }
+  }, [tab, sides, field, example]);
 
   const legalItems = useMemo(() => detailData ? championsData.legalItems(detailData, REGULATION.id) : [], [detailData]);
   const pool = useMemo(() => detailData ? pokemonPoolForRegulation(REGULATION, detailData, legalItems) : [], [detailData, legalItems]);
@@ -683,7 +697,7 @@ export default function CalculatorPage() {
         <ErrorNote onRetry={retry}>{t("포켓몬 데이터를 불러오지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.")}</ErrorNote>
       ) : loading ? <Loader /> : (
         <div className="calc-swap" key={tab}>
-          {tab === "damage" && <DamageView sides={sides} setSide={setSide} swapSides={swapSides} field={field} setField={setField} records={records} pokemons={pokemons} engines={engines}
+          {tab === "damage" && <DamageView example={example} sides={sides} setSide={setSide} swapSides={swapSides} field={field} setField={setField} records={records} pokemons={pokemons} engines={engines}
             detailData={detailData} legalItems={legalItems} display={display} openPokemonPicker={setPicker} />}
           {tab === "speed" && <SpeedView sides={sides} engines={engines} pokemons={pokemons} pool={pool} detailData={detailData} display={display} field={field} openPokemonPicker={setPicker} />}
           {tab === "dex" && <DexView pokemon={poolByName.get(dexName) || null} detailData={detailData} display={display} openPicker={() => setPicker("dex")} onUse={useInCalculator} />}

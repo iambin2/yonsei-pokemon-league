@@ -28,7 +28,7 @@ export function useSheetGeo(ref, deps = []) {
 
 export function computeSheetRects(geo, layout, { won, champ = null, inset = 12 }) {
   const rects = [];
-  const H = (x0, x1, y, lit) => rects.push(lit ? { x: x0, y: y - 1, w: x1 - x0, h: 2, lit } : { x: x0, y, w: x1 - x0, h: 1, lit });
+  const H = (x0, x1, y, lit) => rects.push(lit ? { x: x0, y: y - 1, w: Math.max(0, x1 - x0), h: 2, lit } : { x: x0, y, w: Math.max(0, x1 - x0), h: 1, lit });
   const V = (x, y0, y1, lit) => rects.push(lit ? { x: x - 2, y: y0 - 1, w: 2, h: y1 - y0 + 2, lit } : { x: x - 1, y: y0, w: 1, h: y1 - y0 + 1, lit });
   layout.slots.forEach((col, c) => {
     const g = geo[c];

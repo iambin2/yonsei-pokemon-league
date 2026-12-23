@@ -54,11 +54,15 @@
    phone, three columns parted by hairlines on a desktop, the first name at 52); then the almanac table, small dim column heads over a
    2px lit rule and rows of 52 closed by hairlines: the place muted, the name, the three counts in Albert Sans at 20, a zero muted. */
 .rc-podium { display: grid; margin-top: var(--s3); }
-.rc-pod { display: grid; grid-template-columns: var(--s21) minmax(0, 1fr); grid-template-areas: "rank name" "rank line"; align-items: end; column-gap: var(--s3); width: 100%; padding: var(--s5) 0; text-align: left; box-shadow: inset 0 -1px 0 var(--rule); }
+.rc-pod { display: grid; grid-template-columns: var(--s21) minmax(0, 1fr) auto; grid-template-areas: "rank name mon" "rank line mon"; align-items: end; column-gap: var(--s3); width: 100%; padding: var(--s5) 0; text-align: left; box-shadow: inset 0 -1px 0 var(--rule); }
 .rc-pod-rank.fig { grid-area: rank; font-size: calc((var(--s21) - var(--s3)) / .72); line-height: .74; letter-spacing: var(--ls-fig); }
 .rc-pod-name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t32); line-height: var(--l32); font-weight: 700; letter-spacing: var(--ls32); }
 .rc-pod-line { grid-area: line; font-size: var(--t15); line-height: var(--l15); font-weight: 400; color: var(--dim); }
 .rc-pod-line > b { font-family: var(--font-fig); font-weight: 600; color: var(--lit); }
+/* the Pokémon they have used most, at the entry's end on a phone and beside the place on a desktop, its feet on the figure's */
+.rc-pod-mon { --floor: 0px; grid-area: mon; display: block; width: var(--h-row2); height: var(--h-row2); overflow: visible; }
+@media (max-width: 859px) { .rc-pod-line { font-size: var(--t12); line-height: var(--l12); } }
+.rc-pod-mon > .mon { height: 100%; }
 .rc-me { margin-left: var(--s2); }
 @media (hover: hover) { :is(.rc-pod, .rc-tr):hover .rc-name { text-decoration: underline; text-decoration-thickness: var(--hair); text-underline-offset: 4px; } }
 .rc-table { display: grid; grid-template-columns: var(--s13) minmax(0, 1fr) repeat(4, var(--s13)); margin-top: var(--s5); }
@@ -80,9 +84,10 @@
 .rc-n.mute { color: var(--mute); }
 @media (min-width: 860px) {
   .rc-podium { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .rc-pod { grid-template-columns: minmax(0, 1fr); grid-template-areas: "rank" "name" "line"; align-items: start; row-gap: var(--s2); padding: var(--s8) var(--s8) var(--s8) 0; box-shadow: none; }
+  .rc-pod { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "rank mon" "name name" "line line"; align-items: start; row-gap: var(--s2); padding: var(--s8) var(--s8) var(--s8) 0; box-shadow: none; }
   .rc-pod + .rc-pod { padding-left: var(--s8); box-shadow: inset 1px 0 0 var(--rule); }
   .rc-pod-rank.fig { font-size: calc((var(--s21) + var(--s13) + var(--s3) + var(--seam)) / .72); margin-bottom: var(--s5); }
+  .rc-pod-mon { align-self: end; width: calc(var(--s21) + var(--s13)); height: calc(var(--s21) + var(--s13)); margin-bottom: var(--s5); }
   .rc-pod:first-child .rc-pod-name { font-size: var(--s13); line-height: calc(var(--s13) + var(--s2)); }
   .rc-table { grid-template-columns: var(--s13) minmax(0, 1fr) repeat(4, calc(var(--s21) + var(--s8) + var(--s1))); }
   :is(:lang(en), :lang(ja)) .rc-table { grid-template-columns: calc(var(--s13) + var(--s5)) minmax(0, 1fr) repeat(4, calc(var(--s21) + var(--s8) + var(--s1))); }
@@ -101,8 +106,16 @@
 .rc-chapter-n > .t15 { color: var(--dim); }
 /* the ranking's line score stands 20 under the season choice */
 .rc-rank > .line-score:first-child { margin-top: var(--s5); }
-.round2 { display: grid; padding: var(--s5) 0; }
+.round2 { display: grid; padding: var(--s5) 0; content-visibility: auto; contain-intrinsic-size: auto 260px; } /* an event below the view is not laid out until it is near (2026-12-23: the tab held a phone for 450) */
 .r2-main { min-width: 0; }
+/* the party the event was won with, beside its places on a desktop and under them on a phone (2026-12-23) */
+.r2-six { display: block; width: 100%; margin-top: var(--s3); }
+@media (min-width: 860px) {
+  .with-six > .r2-main { display: grid; grid-template-columns: minmax(0, 709fr) minmax(0, 439fr); column-gap: var(--s13); }
+  .with-six > .r2-main > * { grid-column: 1 / -1; }
+  .with-six > .r2-main > :is(.r2-head, .r2-res) { grid-column: 1; }
+  .with-six > .r2-main > .r2-six { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin-top: 0; }
+}
 .r2-head { display: grid; gap: var(--s1); margin-bottom: var(--s3); }
 .r2-title { font-size: var(--t15); line-height: var(--l15); font-weight: 700; }
 .r2-meta { font-size: var(--t12); line-height: var(--l12); color: var(--dim); }
@@ -150,6 +163,7 @@
 .rc-subtabs { margin-top: var(--s8); }
 .rc-place-val { display: inline-flex; align-items: center; gap: var(--s1); color: var(--dim); }
 .rc-sec { margin-top: var(--s13); min-width: 0; }
+.rc-profile > .rc-sec { content-visibility: auto; contain-intrinsic-size: auto 600px; }
 .rc-sec:has(> .rc-mons) > .sh { padding-inline: 0; }
 /* the operators' link requests above the trainer list: a panel of facts and, joined by the seam, 거절 and 승인 at 1 to 1.618 */
 .rc-linkreq { margin: var(--s5) 0 var(--s8); }

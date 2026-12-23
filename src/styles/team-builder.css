@@ -39,8 +39,8 @@
 .tb-step-line { display: flex; align-items: flex-start; gap: var(--s2); color: var(--lit); }
 .tb-step-line .ic, .tb-step-line .bang { flex: none; }
 .tb-step-line.off { color: var(--dim); }
-.tb-submitted { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) 0; }
-.tb-submitted > span { display: grid; gap: var(--s1); }
+.tb-submitted { display: grid; gap: var(--s1); max-width: 709px; }
+.tb-submitted > .six { margin-bottom: var(--s3); }
 
 /* ---------- layout ---------- */
 /* the rule card and the two panels are one tool: they keep the panels' own gap, not a section's */
@@ -69,7 +69,7 @@
 /* the picture cell is a 64 square centred on the row, the Pokémon standing on its floor inside it: a taller row (name, tags and the
    stats under them) never leaves the picture low with an empty cell above it */
 .tb-pic { --floor: calc(var(--h-row2) * .24); align-self: center; height: var(--h-row2); }
-.tb-pic .mon { height: calc(100% - var(--floor) - var(--s1)); }
+.tb-pic .mon { height: calc(100% - var(--floor) - var(--s2)); }
 /* 359마리를 다 그리되 화면 밖의 행은 그리기를 미룬다: 긴 목록도 스크롤이 가볍다 */
 .tb-pokemon-row { flex: none; content-visibility: auto; contain-intrinsic-size: auto 80px; }
 /* base stats under the name, one column per stat (H A B C D S 합); the sorted one reads brighter and heavier */

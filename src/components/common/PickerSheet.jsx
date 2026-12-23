@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon.jsx";
 import ListSearch from "./ListSearch.jsx";
 import Modal from "./Modal.jsx";
+import { useStood } from "./useStood.js";
 import { t } from "../../i18n/t.js";
 
 /* 긴 목록에서 하나를 고르는 시트(M6의 긴 목록판): 검색 하나와 같은 모양의 행(제목, 회색 한 줄, 오른쪽 값).
@@ -11,6 +12,7 @@ import { t } from "../../i18n/t.js";
    group: 이웃한 행끼리 같은 묶음 이름이면 그 위에 이름을 한 번 적는다(계산기의 내 팀, 전체). */
 const compact = text => String(text || "").toLowerCase().replace(/\s+/g, "");
 /* 최근 고른 것: recentKey가 있으면 고른 값을 이 브라우저에 여섯까지 기억하고, 검색 전 맨 위에 그림으로 세운다. */
+const FIRST_ROWS = 24;
 const RECENT_MAX = 6;
 export function rememberRecent(list, value) { return [value, ...(list || []).filter(v => v !== value)].slice(0, RECENT_MAX); }
 const readRecent = key => { try { const list = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(list) ? list : []; } catch { return []; } };
@@ -25,6 +27,8 @@ export default function PickerSheet({ title, placeholder, items, selected, onPic
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(-1);
   const listRef = useRef(null);
+  // the sheet rises with the rows its first view holds; the rest fill in behind it (one press on 400 rows held a phone for 270)
+  const full = useStood();
   const shown = useMemo(() => {
     const q = compact(query);
     if (!q) return items;
@@ -78,7 +82,7 @@ export default function PickerSheet({ title, placeholder, items, selected, onPic
         ))}</div>
       </div>}
       <div className="pick-list" id="pick-list" role="listbox" aria-label={title} ref={listRef}>
-        {shown.map((item, index) => [
+        {(full ? shown : shown.slice(0, FIRST_ROWS)).map((item, index) => [
           item.group && item.group !== shown[index - 1]?.group && shown.some(other => other.group !== item.group) && <p key={`group-${item.group}`} role="presentation" className="t12 dim pick-group">{item.group}</p>,
           <button type="button" key={item.value || "none"} id={`pick-opt-${index}`} role="option" aria-selected={item.value === selected} disabled={item.disabled}
             className={"pick-row" + (item.value === selected ? " sel" : "") + (index === cursor ? " cursor" : "")} onClick={() => pick(item)}>
