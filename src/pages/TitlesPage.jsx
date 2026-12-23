@@ -115,12 +115,15 @@ function groupMedals(group, items, open, champions, partnerMedalOf, ownOpts) {
   return items.map(item => medal(item, { key: item.name, name: titleWord(item.name), spec: ownMedal(item, ownOpts), label: `${titleWord(item.name)}${holdersOf(item).length ? `, ${holdersOf(item).join(sep())}` : `, ${t("없음")}`}` }));
 }
 
+/* a title's name as its sheet and the browser's tab say it. A champion's medal and a trainer's sheet say 1대 챔피언; the record keeps
+   its own name (초대 챔피언) */
+const sheetTitle = ({ group, item, partner }) => partner ? t("파트너 {0}||a partner title named by its Pokémon", [partnerName(partner.pokemon)]) : group.key === "champion" ? championOfLabel(item.name) : titleWord(item.name);
+
 /* 칭호의 시트: 그 칭호의 메달과 조건, 주인 수, 주인을 받은 순서대로. 이름을 누르면 그 트레이너의 기록. */
 /* 파트너 메달은 포켓몬 하나에 그 트레이너들이 함께 서므로, 시트의 주인은 그 트레이너들이다(partner: { pokemon, trainers }). 메달은 다른 칭호와 같이 선다. */
 function TitleSheet({ group, item, spec, partner, fresh = false, go, onClose }) {
   const holders = partner ? partner.trainers : holdersOf(item);
-  // a champion's medal and a trainer's sheet say 1대 챔피언; the record keeps its own name (초대 챔피언)
-  const title = partner ? t("파트너 {0}||a partner title named by its Pokémon", [partnerName(partner.pokemon)]) : group.key === "champion" ? championOfLabel(item.name) : titleWord(item.name);
+  const title = sheetTitle({ group, item, partner });
   // a title just won is a moment (motion.js): its seal comes on, the rule draws in, and its name rises over it
   const face = useRef(null);
   useLayoutEffect(() => { if (fresh) moment(face.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -148,7 +151,7 @@ export default function TitlesPage({ data, admin, setModal, go }) {
   // the group and the medal open are in the address (?tab=, ?title=), so a reload or a shared link opens the same medal
   const [openKey, setOpenKey] = useState(() => { const asked = param("tab"); return groups.some(x => x.key === asked) ? asked : groups.length ? groups[0].key : null; });
   const [sheet, setSheet] = useState(null);
-  useItemTitle(sheet ? (sheet.partner ? t("파트너 {0}||a partner title named by its Pokémon", [partnerName(sheet.partner.pokemon)]) : titleWord(sheet.item?.name)) : null);
+  useItemTitle(sheet ? sheetTitle(sheet) : null);
   const choose = key => { setOpenKey(key); setParams({ tab: key, title: null }); };
   const close = () => { setSheet(null); setParams({ title: null }); };
   const partnerMedalOf = usePartnerMedal();
