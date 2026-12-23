@@ -322,7 +322,9 @@ export function OfficialSubmissionPanel({
             inputMode="numeric"
             autoComplete="off"
           />
-          {latestSubmission && <p className="t12 reg dim">{t("처음 제출할 때 정한 비밀번호입니다. 잊었다면 운영진에게 문의해 주세요.")}</p>}
+          <p className="t12 reg dim">{latestSubmission
+            ? t("신청하거나 처음 제출할 때 정한 비밀번호입니다. 잊었다면 운영진에게 문의해 주세요.")
+            : t("신청할 때 정한 비밀번호입니다. 구글 계정으로 신청했다면 지금 정해 주세요.")}</p>
         </div>}
         {ready && <Button type="button" variant="main" icon="check" onClick={onSubmit} loading={submissionBusy} disabled={submissionBusy || (pinNeeded && submissionPin.length !== 4)}>
           {latestSubmission ? t("다시 제출") : t("파티 제출")}

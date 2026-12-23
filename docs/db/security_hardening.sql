@@ -266,62 +266,7 @@ $$;
 revoke all on function public.decide_player_link(uuid, boolean) from public, anon;
 grant execute on function public.decide_player_link(uuid, boolean) to authenticated;
 
--- ============================================================================
--- 3. 웹 푸시 구독 테이블 도배 방지 (총 행 수 및 분당 신규 등록 상한)
--- ============================================================================
-create or replace function public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_exists boolean;
-begin
-  perform pg_advisory_xact_lock(hashtext('push_sub_write'));
-  select exists (select 1 from public.push_subscriptions s where s.endpoint = p_endpoint) into v_exists;
-  if not v_exists then
-    if (select count(*) from public.push_subscriptions) >= 5000 then
-      raise exception using errcode = 'P0001', message = '알림 구독 저장 공간이 가득 찼습니다.';
-    end if;
-    if (select count(*) from public.push_subscriptions s where s.created_at > now() - interval '1 minute') >= 30 then
-      raise exception using errcode = 'P0001', message = '요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.';
-    end if;
-  end if;
-  insert into public.push_subscriptions (endpoint, p256dh, auth)
-  values (p_endpoint, p_p256dh, p_auth)
-  on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth;
-end;
-$$;
-revoke all on function public.save_push_subscription(text, text, text) from public;
-grant execute on function public.save_push_subscription(text, text, text) to anon, authenticated;
-
--- ============================================================================
--- 4. CPU 배틀 학습용 최소 권한 읽기 RPC (service_role 대체용)
--- ============================================================================
-create or replace function public.read_cpu_battles_batch(p_offset integer default 0, p_limit integer default 1000)
-returns table (format_id text, input_log text)
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_limit integer := greatest(1, least(coalesce(p_limit, 1000), 1000));
-  v_offset integer := greatest(0, coalesce(p_offset, 0));
-begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role'
-     and not ypl_schema_validation.is_ypl_admin() then
-    raise exception using errcode = '42501', message = '권한이 없습니다.';
-  end if;
-  return query
-  select c.format_id, c.input_log
-    from public.cpu_battles c
-   order by c.created_at asc
-   limit v_limit offset v_offset;
-end;
-$$;
-revoke all on function public.read_cpu_battles_batch(integer, integer) from public, anon;
-grant execute on function public.read_cpu_battles_batch(integer, integer) to authenticated, service_role;
+-- 3과 4(알림 구독 상한, CPU 배틀 학습용 읽기)는 security_followup.sql이 바로잡아 옮겨 갔다. 이 파일을 다시 실행했다면 그 파일도 실행한다.
 
 commit;
 

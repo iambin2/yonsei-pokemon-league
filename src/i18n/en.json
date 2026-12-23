@@ -952,7 +952,6 @@
   "신청할 때 쓴 이름": "The name you registered with",
   "신청자 확인": "Find entry",
   "{0}님의 신청을 확인했습니다.": "Found {0}'s entry.",
-  "처음 제출할 때 정한 비밀번호입니다. 잊었다면 운영진에게 문의해 주세요.": "The PIN you set on your first submission. If you forgot it, contact the organizers.",
   "파티 제출": "Submit team",
   "제출 기록": "Submissions",
   "{0}회차": "Revision {0}",
@@ -1464,7 +1463,6 @@
   "제자": "Pupil",
   "제출 비밀번호를 숫자 4자리로 입력해 주세요.": "Enter a 4-digit submission PIN.",
   "구글 계정으로 신청한 내역입니다. 구글 로그인 후 수정해 주세요.": "This registration was submitted with a Google account. Sign in with Google to edit it.",
-  "제출 비밀번호가 설정되지 않아 불러올 수 없습니다. 운영진에게 문의해 주세요.": "No submission PIN is set for this registration. Contact the operators for help.",
   "주인 {0}명": {
     "one": "{0} holder",
     "other": "{0} holders"
@@ -1860,7 +1858,7 @@
   "개인정보의 처리 목적": "Purposes of processing",
   "운영진은 다음의 목적을 위하여 개인정보를 처리하며, 목적이 변경되는 경우에는 사전에 사이트 공지로 알립니다.\n1. 대회 운영: 참가 신청 접수, 리그 배정, 대진 편성, 경기 결과 및 기록 관리\n2. 참가자 식별: 구글 계정과 트레이너 이름의 연결, 동명이인의 구분\n3. 사이트 배틀과 도전의 탑 제공: 대전 진행, 관전과 리플레이, 공식 경기 결과의 대진표 반영, 순위 표시\n4. 컴퓨터 상대의 개선: 컴퓨터와의 배틀 기록을 이름 없이 학습에 사용\n5. 알림 발송: 알림 수신을 신청한 이용자에 한하며, 이용자가 고른 종류(공지, 대회 일정, 내 경기, 게시판 새 글과 내 글의 댓글, 도전의 탑)만 보냄\n6. 기록의 보존과 정정: 대회 기록의 변경 내역 보관과 백업": "The organizers process personal information for the following purposes and will announce any change of purpose in advance in a site notice.\n1. Running tournaments: taking entries, assigning leagues, drawing brackets, and keeping match results and records\n2. Identifying entrants: linking Google accounts to trainer names, and telling apart trainers with the same name\n3. Site battles and the Challenge Tower: running battles, watching and replays, putting official match results on the bracket, and showing rankings\n4. Improving the computer opponent: using records of battles against the computer, without names, for training\n5. Sending alerts: only to users who signed up for them, and only the kinds they chose (notices, tournament schedule, my matches, new board posts and comments on my posts, the Challenge Tower)\n6. Keeping and correcting records: keeping the change history of tournament records, and backups",
   "처리하는 개인정보의 항목": "Personal information processed",
-  "1. 참가 신청: 참가자 이름, 신청서 응답 항목\n2. 공식 파티 제출: 제출한 파티 정보, 제출 비밀번호\n3. 구글 계정 연결(선택): 구글 계정의 이메일 주소, 이름, 계정 식별자\n4. 게시판 이용: 작성자 이름, 게시글 내용, 게시글 비밀번호\n5. 알림 수신(선택): 브라우저 알림 구독 정보, 고른 알림 종류, 구글 계정으로 로그인한 경우 계정 식별자\n6. 사이트 배틀: 배틀에 쓴 이름, 파티, 대전 중의 선택(리플레이), 공식 경기의 엔트리와 제출본, 구글 계정으로 로그인한 경우 계정 식별자\n7. 컴퓨터 배틀(이름 없이): 파티, 대전 중의 선택, 난이도\n8. 구글 계정에 저장한 팀(선택)\n9. 도전의 탑(선택): 트레이너 이름, 도전의 연승 기록과 그 배틀\n10. 운영 기록: 대회 기록을 바꾼 운영진 계정, 시각, 바뀌기 전후의 값": "1. Entries: entrant name, answers to the application form\n2. Official team submission: the submitted team, the submission PIN\n3. Google account link (optional): the Google account's email address, name and account identifier\n4. Board use: author name, post content, post PIN\n5. Alerts (optional): browser push subscription, chosen alert kinds, and the account identifier if signed in with Google\n6. Site battles: the name used in battle, team, choices made during battle (replay), entries and submissions for official matches, and the account identifier if signed in with Google\n7. Computer battles (without names): team, choices made during battle, difficulty\n8. Teams saved to a Google account (optional)\n9. Challenge Tower (optional): trainer name, the challenge's win streak and its battles\n10. Operation records: the organizer account that changed a tournament record, the time, and the values before and after",
+  "1. 참가 신청: 참가자 이름, 신청서 응답 항목, 제출 비밀번호\n2. 공식 파티 제출: 제출한 파티 정보, 제출 비밀번호\n3. 구글 계정 연결(선택): 구글 계정의 이메일 주소, 이름, 계정 식별자\n4. 게시판 이용: 작성자 이름, 게시글 내용, 게시글 비밀번호\n5. 알림 수신(선택): 브라우저 알림 구독 정보, 고른 알림 종류, 구글 계정으로 로그인한 경우 계정 식별자\n6. 사이트 배틀: 배틀에 쓴 이름, 파티, 대전 중의 선택(리플레이), 공식 경기의 엔트리와 제출본, 구글 계정으로 로그인한 경우 계정 식별자\n7. 컴퓨터 배틀(이름 없이): 파티, 대전 중의 선택, 난이도\n8. 구글 계정에 저장한 팀(선택)\n9. 도전의 탑(선택): 트레이너 이름, 도전의 연승 기록과 그 배틀\n10. 운영 기록: 대회 기록을 바꾼 운영진 계정, 시각, 바뀌기 전후의 값": "1. Entries: entrant name, answers to the application form, submission PIN\n2. Official team submission: the submitted team, the submission PIN\n3. Google account link (optional): the Google account's email address, name and account identifier\n4. Board use: author name, post content, post PIN\n5. Alerts (optional): browser push subscription, chosen alert kinds, and the account identifier if signed in with Google\n6. Site battles: the name used in battle, team, choices made during battle (replay), entries and submissions for official matches, and the account identifier if signed in with Google\n7. Computer battles (without names): team, choices made during battle, difficulty\n8. Teams saved to a Google account (optional)\n9. Challenge Tower (optional): trainer name, the challenge's win streak and its battles\n10. Operation records: the organizer account that changed a tournament record, the time, and the values before and after",
   "개인정보의 처리 및 보유 기간": "Processing and retention periods",
   "1. 대회 기록(트레이너 이름, 경기 결과, 순위, 공식 파티): 리그 기록 보존을 위하여 사이트 운영 기간 동안 보유\n2. 참가 신청 및 게시판 정보: 삭제 요청 시 또는 사이트 운영 종료 시까지 보유\n3. 구글 계정 연결 정보: 연결 해제 또는 삭제 요청 시까지 보유\n4. 알림 구독 정보: 알림 수신 해제 시까지 보유. 보낼 알림의 대기열은 7일 뒤 삭제\n5. 사이트 배틀: 끝난 배틀은 사이트 운영 기간 동안 보유. 아무도 들어오지 않은 대기 방은 하루, 멈춘 친선 배틀은 이틀 뒤 삭제\n6. 도전의 탑의 배틀: 지난달보다 오래되면 삭제. 연승 기록과 각 달 1위 도전의 리플레이는 사이트 운영 기간 동안 보유\n7. 컴퓨터 배틀: 최대 2만 판까지 보유\n8. 구글 계정에 저장한 팀과 도전의 탑 기록: 계정 삭제 시까지 보유\n9. 운영 기록: 사이트 운영 기간 동안 보유\n10. 백업: 모든 정보를 매주 암호화하여 90일 동안 보관": "1. Tournament records (trainer name, match results, rankings, official teams): kept while the site runs, to preserve the league's records\n2. Entries and board information: kept until a deletion request or until the site closes\n3. Google account link information: kept until unlinked or a deletion request\n4. Alert subscriptions: kept until alerts are turned off; the queue of alerts to send is deleted after 7 days\n5. Site battles: finished battles are kept while the site runs; waiting rooms nobody joined are deleted after a day, and stalled casual battles after two days\n6. Challenge Tower battles: deleted once older than last month; win streak records and the replay of each month's first-place challenge are kept while the site runs\n7. Computer battles: up to 20,000 battles are kept\n8. Teams saved to a Google account and Challenge Tower records: kept until the account is deleted\n9. Operation records: kept while the site runs\n10. Backups: all information is encrypted every week and kept for 90 days",
   "개인정보의 공개": "Disclosure of personal information",
@@ -1975,7 +1973,6 @@
   "알림을 사용할 수 없습니다.": "Notifications unavailable.",
   "현재 환경에서는 알림 기능이 꺼져 있습니다.": "Notifications are turned off in this environment.",
   "타입 상성이 반대로 적용됩니다.": "Type matchups are reversed.",
-  "파티 제출 때 정한 숫자 4자리": "4-digit PIN set when submitting your team",
   "댓글을 삭제했습니다.": "Comment deleted.",
   "보고를 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.": "Couldn't save your report. Try again in a moment.",
   "규정 위반은 없지만 팀 세팅이 아직 끝나지 않았습니다.": "No rule violations, though the team setup is not finished yet.",
@@ -1985,7 +1982,6 @@
   "{0}개 진행 중": "{0} live",
   "체크인을 처리하지 못했습니다.": "Couldn't complete check-in.",
   "새로고침하지 못했습니다.": "Couldn't refresh.",
-  "파티 제출 때 정한 숫자 4자리를 입력해 주세요. 아직 정하지 않았다면 지금 입력한 번호로 설정됩니다.": "Enter the 4-digit PIN from your team submission. If you haven't set one yet, the digits you enter now will be saved as your PIN.",
   "수집 항목": "What we collect",
   "신청자 이름과 응답, 제출 파티, 선택한 구글 계정과 알림 정보": "Applicant name and answers, submitted team, and optional Google account and notification info",
   "사용 목적": "How it is used",
@@ -2157,5 +2153,14 @@
   "더 느린 {0}마리 보기": "Show {0} slower Pokémon",
   "{0} 시작||a deadline: when that day starts": "Start of {0}",
   "대회 시작": "Tournament starts",
-  "신청은 {0}까지": "Apply by {0}"
+  "신청은 {0}까지": "Apply by {0}",
+  "신청하거나 처음 제출할 때 정한 비밀번호입니다. 잊었다면 운영진에게 문의해 주세요.": "The PIN you set when you entered or first submitted. If you forgot it, ask the staff.",
+  "신청할 때 정한 비밀번호입니다. 구글 계정으로 신청했다면 지금 정해 주세요.": "The PIN you set when you entered. If you entered with Google, choose one now.",
+  "구글 계정으로 불러오기": "Load with Google",
+  "신청하거나 파티를 제출할 때 정한 숫자 4자리입니다.": "The 4 digits you set when you entered or submitted your team.",
+  "신청 수정과 파티 제출에 쓰는 숫자 4자리입니다.": "4 digits, used to edit your entry and submit your team.",
+  "이 구글 계정으로 접수된 신청이 없습니다.": "There is no entry under this Google account.",
+  "아직 제출 비밀번호가 없습니다. 팀 빌더에서 파티를 제출하면 그때 입력한 숫자 4자리가 비밀번호가 됩니다.": "This entry has no PIN yet. Submit a team in the team builder, and the 4 digits you enter there become its PIN.",
+  "참가자 이름||one entrant": "Participant name",
+  "참가자||one entrant": "Participant"
 }

@@ -8,8 +8,8 @@
    - `application_edit_gate`가 PIN 미설정 신청 건을 `no_pin`으로 차단(fail-closed)하고, 구글 계정 신청 건에 `auth.uid()` 검증을 강제한다.
    - `apply_event_with_pin` RPC가 신규 신청과 PIN 등록을 원자적으로 처리한다.
    - `admin_audit_logs` 테이블과 `log_admin_action` 함수가 생성된다.
-   - `save_push_subscription`에 5,000건 상한 및 분당 30건 등록 제한이 적용된다.
-2. Supabase Dashboard > Database > Security Advisor(`supabase db lint`)를 열어 경고 항목이 없는지 확인한다.
+2. 이어서 [docs/db/security_followup.sql](db/security_followup.sql)을 실행한다. `save_push_subscription`의 중복 정의를 없애고 총 1,000건 및 분당 30건 등록 제한을 적용하며, 진행 중인 배틀 목록의 인덱스를 만든다.
+3. Supabase Dashboard > Database > Security Advisor(`supabase db lint`)를 열어 경고 항목이 없는지 확인한다.
 
 ## 2. Supabase Edge Functions 상태 확인
 

@@ -69,7 +69,7 @@ const dbUrl = `data:text/javascript;base64,${Buffer.from(dbSource).toString("bas
 const source = readFileSync(servicePath, "utf8")
   .replace('import { supa as client } from "../storage.js";', 'const client={schema:()=>globalThis.__leagueIntakeTestDb};')
   // the account's application goes through the visitor's connection, which these tests never open
-  .replace('import { applyWithAccount } from "./visitorAuth.js";', 'const applyWithAccount=()=>{throw new Error("no account in this test");};')
+  .replace('import { applyWithAccount, asVisitor } from "./visitorAuth.js";', 'const applyWithAccount=()=>{throw new Error("no account in this test");};const asVisitor=async()=>request=>request;')
   .replace('from "./normalizedDb.js"', `from "${dbUrl}"`)
   .replace(/export \{[^}]*\} from "\.\/normalizedParticipantService\.js";/, "")
   .replaceAll("import.meta.env", '({VITE_YPL_DATA_SCHEMA:"ypl_schema_validation"})')

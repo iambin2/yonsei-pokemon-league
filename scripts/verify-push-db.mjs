@@ -477,6 +477,30 @@ try {
     assert.equal((await one("select origin from public.push_subscriptions where endpoint = $1", [EP("custom-ok")])).origin, "https://league.pokeyonsei.com");
   });
 
+  // docs/db/security_followup.sql: production had both overloads (security_hardening.sql brought the 3-argument one back), limits on the dead one
+  await pg.exec(`create or replace function public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text) returns void language sql as 'select null::void';
+    create or replace function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
+    grant execute on function auth.jwt() to anon, authenticated, service_role;
+    create or replace function ypl_schema_validation.is_ypl_admin() returns boolean language sql stable as 'select false';
+    alter table public.battles add column if not exists updated_at timestamptz default now();
+    create table public.cpu_battles (format_id text, input_log text, created_at timestamptz default now());
+    insert into public.cpu_battles values ('f', 'log');`);
+  const followup = readFileSync("docs/db/security_followup.sql", "utf8");
+  await pg.exec(followup); await pg.exec(followup);
+  await check("one save_push_subscription is left, and it holds the per-minute limit without stopping a device already saved", async () => {
+    assert.equal((await q("select 1 from pg_proc where proname = 'save_push_subscription'")).length, 1);
+    await q("update public.push_subscriptions set created_at = now() - interval '1 hour'");
+    for (let n = 0; n < 30; n++) await save(`burst-${n}`);
+    await assert.rejects(save("burst-30"), /요청이 너무 많습니다/);
+    await save("burst-0");
+    await pg.exec("reset role");
+  });
+  await check("the CPU battle reader answers service_role and refuses a visitor", async () => {
+    const read = async role => { await pg.exec(`reset role; set role ${role}`); await q("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ role })]); return q("select * from public.read_cpu_battles_batch()"); };
+    assert.equal((await read("service_role")).length, 1);
+    await assert.rejects(read("authenticated"), /권한이 없습니다/);
+  });
+
   console.log(`\n${checks} checks passed`);
 } catch (error) {
   console.error(`FAIL: ${error.message}`);

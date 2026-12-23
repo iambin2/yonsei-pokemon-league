@@ -2,7 +2,7 @@ import { getData, setData, supa } from "../storage.js";
 import { readAll } from "./pagedRead.js";
 import { PIN_DENIED, applyLocalWrite, assembleCommunityItems, newCommunityId } from "./communityItems.js";
 export { newCommunityId };
-import { visitorToken } from "./visitorAuth.js";
+import { asVisitor } from "./visitorAuth.js";
 import { t } from "../i18n/t.js";
 
 /* 방문자가 자유롭게 쓰는 공간(자유게시판, 샘플과 파티 소개글, 사설 대진표)은 community_items 표에 행 단위로 둔다.
@@ -21,7 +21,6 @@ export const readErrorText = (error, fallback) => (/[가-힣]/.test(error?.messa
    the read goes on without it and the account option stays hidden (accountWriting) */
 let accountColumn = null;
 export const accountWriting = () => accountColumn === true;
-const asVisitor = async () => { const token = await visitorToken().catch(() => null); return builder => (token ? builder.setHeader("Authorization", `Bearer ${token}`) : builder); };
 
 export async function readCommunity(key) {
   if (!BOARD_OF[key]) throw new Error(`알 수 없는 저장 키: ${key}`); // i18n-keep: 개발자만 보는 코드 오류

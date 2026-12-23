@@ -19,7 +19,7 @@
     "i18n:keys": "node scripts/i18n-keys.mjs",
     "data:fill-samples": "node scripts/fill-missing-samples.mjs",
     "bench:cpu": "node scripts/cpu-benchmark.mjs",
-    "verify:db": "node scripts/verify-league-intake-db.mjs && node scripts/verify-push-db.mjs && node scripts/verify-streak-db.mjs && node scripts/verify-team-bouts-db.mjs && node scripts/verify-tower-cups-db.mjs && node scripts/verify-battle-records-db.mjs && node scripts/verify-change-log-db.mjs && node scripts/verify-account-self-db.mjs && node scripts/verify-match-outcome-more-db.mjs && node scripts/verify-handover-features-db.mjs && node scripts/verify-autonomous-ops-db.mjs && node scripts/verify-announcement-responses-db.mjs",
+    "verify:db": "node scripts/verify-league-intake-db.mjs && node scripts/verify-push-db.mjs && node scripts/verify-streak-db.mjs && node scripts/verify-team-bouts-db.mjs && node scripts/verify-tower-cups-db.mjs && node scripts/verify-battle-records-db.mjs && node scripts/verify-change-log-db.mjs && node scripts/verify-account-self-db.mjs && node scripts/verify-match-outcome-more-db.mjs && node scripts/verify-handover-features-db.mjs && node scripts/verify-autonomous-ops-db.mjs && node scripts/verify-announcement-responses-db.mjs && node scripts/verify-application-edit-db.mjs",
     "backup": "node scripts/backup-data.mjs",
     "restore:plan": "node scripts/restore-backup.mjs",
     "regulation:rollover": "node scripts/rollover-regulation.mjs"

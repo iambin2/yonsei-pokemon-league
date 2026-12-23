@@ -11,7 +11,7 @@ import {
   loadPlayerNames,
   newDatabaseId as databaseUuid,
 } from "./normalizedDb.js";
-import { applyWithAccount } from "./visitorAuth.js";
+import { applyWithAccount, asVisitor } from "./visitorAuth.js";
 import { lowerPlacements } from "./bracketLowerPlacements.js";
 import {
   NORMALIZED_BRACKET_RUNTIME_SOURCE,
@@ -802,23 +802,25 @@ export async function submitEventApplication({
   registrationName,
   registrationData = {},
   account = false,
+  pin = "",
 }) {
   const typed = String(registrationName || "").trim();
   if (!eventId) throw new Error(t("이 신청서에 연결된 대회가 없습니다."));
-  // 구글 계정으로 하는 신청 (docs/db/player_accounts.sql): 이름과 선수는 계정이 정한다
-  if (account) {
-    return applyWithAccount(eventId, registrationData).catch(error => {
-      if (error.code === "23505") throw Object.assign(new Error(t("이미 신청된 참가자입니다. 내용을 고치려면 공지의 신청 수정을 이용해 주세요.")), { code: "YPL_ALREADY_REGISTERED" });
-      throw error;
-    });
-  }
-  if (!typed) throw new Error(t("참가자 이름을 입력해 주세요."));
+  if (!account && !typed) throw new Error(t("참가자 이름을 입력해 주세요."));
   if (typed.length > 100) throw new Error(t("이름은 100자 안으로 입력해 주세요."));
 
   const event = await getEvent(eventId);
   if (!event) throw new Error(t("연결된 대회를 찾을 수 없습니다."));
   const intakeEvents = await getLeagueIntakeEvents(event);
-  if (!intakeEvents.some(row => row.status === "open" && !row.record_applied_at)) throw new Error(t("현재 참가 신청을 받고 있는 대회가 아닙니다."));
+  // 공지는 마스터에 걸려 있다: 마스터가 끝났어도 루키가 열려 있으면 그 대회로 보낸다. DB는 받은 대회가 열려 있는지부터 보고 리그를 배정한다.
+  const target = intakeEvents.find(row => row.status === "open" && !row.record_applied_at);
+  if (!target) throw new Error(t("현재 참가 신청을 받고 있는 대회가 아닙니다."));
+  const duplicate = () => Object.assign(new Error(t("이미 신청된 참가자입니다. 내용을 고치려면 공지의 신청 수정을 이용해 주세요.")), { code: "YPL_ALREADY_REGISTERED" });
+
+  // 구글 계정으로 하는 신청 (docs/db/player_accounts.sql): 이름과 선수는 계정이 정한다
+  if (account) {
+    return applyWithAccount(target.id, registrationData).catch(error => { throw error.code === "23505" ? duplicate() : error; });
+  }
 
   // 기존 선수와 표기만 다르면 그 선수의 이름으로 신청한다. DB의 이름 확인과 신청 정책이 정확한 표기를 요구한다.
   const player = await findExistingApplicantPlayer(typed);
@@ -833,24 +835,16 @@ export async function submitEventApplication({
 
   if (existingError) fail(existingError, t("기존 신청 여부를 확인하지 못했습니다."));
 
-  const duplicate = () => Object.assign(new Error(t("이미 신청된 참가자입니다. 내용을 고치려면 공지의 신청 수정을 이용해 주세요.")), { code: "YPL_ALREADY_REGISTERED" });
   if (existing) throw duplicate();
 
-  const now = new Date().toISOString();
-
-  const { data, error } = await db()
-    .from("event_registrations")
-    .insert({
-      event_id: event.id,
-      player_id: player?.id || null,
-      registration_name: name,
-      registration_data: registrationData || {},
-      registration_source: "application",
-      registered_at: now,
-      updated_at: now,
-    })
-    .select()
-    .single();
+  // 신청과 제출 비밀번호를 한 번에 저장한다 (docs/db/security_hardening.sql). 비밀번호 없이 저장하면 본인도 신청을 고칠 수 없다.
+  const { data, error } = await client.rpc("apply_event_with_pin", {
+    p_event_id: target.id,
+    p_player_id: player?.id || null,
+    p_registration_name: name,
+    p_registration_data: registrationData || {},
+    p_pin: pin,
+  });
 
   // 위 확인과 저장 사이에 같은 이름이 먼저 들어온 경우다. DB의 고유 제약이 막는다.
   if (error?.code === "23505") throw duplicate();
@@ -859,34 +853,42 @@ export async function submitEventApplication({
   return data;
 }
 
-/* 신청 수정 (docs/db/application_edit.sql): 이름으로 신청을 찾고, 제출 비밀번호로 본인임을 보인 뒤 답을 바꾼다.
-   아직 비밀번호가 없으면 처음 불러올 때 입력한 숫자 4자리가 그 신청의 제출 비밀번호가 된다. */
-export async function openEventApplication({ eventId, registrationName, pin }) {
+/* 신청 수정 (docs/db/application_edit.sql, security_hardening.sql의 application_edit_gate): 본인임을 보인 뒤 답을 바꾼다.
+   구글 계정과 이어진 신청은 그 계정의 로그인만 통과하므로 두 요청 모두 로그인한 방문자로 보낸다. 나머지는 신청할 때 정한 제출 비밀번호다.
+   playerId: 로그인한 계정의 선수. 계정의 이름과 신청한 이름의 표기가 달라져도 그 선수의 신청을 찾는다. */
+export async function openEventApplication({ eventId, registrationName, pin = "", playerId = null }) {
   const event = await getEvent(eventId);
   if (!event) throw new Error(t("연결된 대회를 찾을 수 없습니다."));
   const intakeEvents = await getLeagueIntakeEvents(event);
   const { data, error } = await db()
     .from("event_registrations")
-    .select("id, registration_name, registration_source")
+    .select("id, event_id, player_id, registration_name, registration_source")
     .in("event_id", intakeEvents.map(row => row.id))
     .eq("registration_source", "application");
   if (error) fail(error, t("신청 정보를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요."));
-  const selected = selectSubmissionRegistration(data || [], registrationName);
-  if (!selected) throw new Error(t("이 이름으로 접수된 신청이 없습니다. 신청할 때 쓴 이름을 입력해 주세요."));
+  // 루키 우승 뒤 마스터에도 신청한 선수는 신청이 둘이다: 아직 신청을 받는 대회의 것이 고칠 신청이다
+  const open = new Set(intakeEvents.filter(row => row.status === "open" && !row.record_applied_at).map(row => row.id));
+  const pick = rows => (playerId && rows.find(row => row.player_id === playerId)) || selectSubmissionRegistration(rows, registrationName);
+  const selected = pick((data || []).filter(row => open.has(row.event_id))) || pick(data || []);
+  if (!selected) throw new Error(playerId
+    ? t("이 구글 계정으로 접수된 신청이 없습니다.")
+    : t("이 이름으로 접수된 신청이 없습니다. 신청할 때 쓴 이름을 입력해 주세요."));
 
-  const { data: rows, error: openError } = await db().rpc("open_event_application", {
+  const signed = await asVisitor();
+  const { data: rows, error: openError } = await signed(db().rpc("open_event_application", {
     p_registration_id: selected.id, p_registration_name: selected.registration_name, p_pin: pin,
-  });
+  }));
   if (openError) fail(openError, t("신청을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요."));
   const row = Array.isArray(rows) ? rows[0] : rows;
   if (row?.denied) throw new Error(submissionDenied(row.denied) || t("신청을 불러오지 못했습니다."));
   return { id: selected.id, registrationName: selected.registration_name, answers: row?.answers || {} };
 }
 
-export async function editEventApplication({ registrationId, registrationName, answers, pin }) {
-  const { data, error } = await db().rpc("edit_event_application", {
+export async function editEventApplication({ registrationId, registrationName, answers, pin = "" }) {
+  const signed = await asVisitor();
+  const { data, error } = await signed(db().rpc("edit_event_application", {
     p_registration_id: registrationId, p_registration_name: registrationName, p_answers: answers || {}, p_pin: pin,
-  });
+  }));
   if (error) fail(error, t("신청을 수정하지 못했습니다. 잠시 뒤 다시 시도해 주세요."));
   if (data) throw new Error(submissionDenied(data) || t("신청을 수정하지 못했습니다."));
 }
@@ -1125,7 +1127,7 @@ const submissionDenied = code => ({
   wrong_pin: t("제출 비밀번호가 일치하지 않습니다. 잊었다면 운영진에게 초기화를 요청해 주세요."),
   locked: t("비밀번호를 여러 번 틀려 15분 동안 잠겼습니다. 운영진이 바로 풀어 줄 수 있습니다."),
   account_required: t("구글 계정으로 신청한 내역입니다. 구글 로그인 후 수정해 주세요."),
-  no_pin: t("제출 비밀번호가 설정되지 않아 불러올 수 없습니다. 운영진에게 문의해 주세요."),
+  no_pin: t("아직 제출 비밀번호가 없습니다. 팀 빌더에서 파티를 제출하면 그때 입력한 숫자 4자리가 비밀번호가 됩니다."),
 })[code];
 
 export async function submitEventTeamSnapshot({

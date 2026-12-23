@@ -155,7 +155,7 @@ const lastLine = new Map();
 // a row that never redraws for a change of word and may share its name with another on the page (a Segmented choice) keeps itself as its key
 const lineKey = row => (row.hasAttribute("data-own-line") ? row : row.getAttribute("aria-label") || row);
 export function slideLine(row) {
-  const cur = row?.querySelector(':scope > :is([aria-current="page"], [data-current], [aria-selected="true"])');
+  const cur = [...(row?.children || [])].find(el => el.matches('[aria-current="page"], [data-current], [aria-selected="true"]'));
   if (!cur) return false;
   // measured from the line itself (its ::before), wherever the stylesheet places it inside the word's room
   const line = getComputedStyle(cur, "::before");

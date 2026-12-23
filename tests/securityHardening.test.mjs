@@ -75,9 +75,11 @@ test("security_hardening.sql closes pre-PIN hijacking and enforces audit logs an
   assert.match(sql, /create policy admin_audit_logs_read on public\.admin_audit_logs\s+for select to authenticated/);
   assert.doesNotMatch(sql, /create policy [^;]* on public\.admin_audit_logs\s+for (insert|update|delete)/i);
 
-  assert.match(sql, /create or replace function public\.save_push_subscription/);
-  assert.match(sql, /5000/);
-  assert.match(sql, /interval '1 minute'/);
+  // one save_push_subscription only, the one the site calls, and the limits are in it (scripts/verify-push-db.mjs runs them)
+  assert.doesNotMatch(sql, /function public\.save_push_subscription/);
+  const followup = read("docs/db/security_followup.sql");
+  assert.match(followup, /drop function if exists public\.save_push_subscription\(text, text, text\);/);
+  assert.match(followup, /interval '1 minute'/);
 });
 
 test("Edge Functions shared CORS helper restricts origin allowlist and sets Vary: Origin", () => {

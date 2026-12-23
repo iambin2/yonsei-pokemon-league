@@ -253,6 +253,7 @@ export default function App() {
           eventId:form.eventId,
           registrationName:payload?.registrationName||"",
           account:payload?.account===true,
+          pin:payload?.pin||"",
           registrationData:{
             answers:answers||{},
             announcementId:annId,

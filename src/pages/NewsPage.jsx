@@ -188,7 +188,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
   useEffect(()=>{ if(!article||a||sought===article) return; if(!refresh){ setSought(article); return; }
     Promise.resolve(refresh()).catch(()=>{}).then(()=>setSought(article)); },[article,Boolean(a)]);
   // back from Google sign-in that started on a form: the same form opens again (after the reset above)
-  useEffect(()=>{ const id=takePendingForm(); if(id&&id===article) setFill(id); },[]);
+  useEffect(()=>{ const form=takePendingForm(); if(form?.id&&form.id===article){ setEditing(Boolean(form.edit)); setFill(form.id); } },[]);
   const modals=<>
     {respAnn&&<FormResponsesModal ann={respAnn} responsesOverride={respAnn.form?.eventId?(eventResponses[respAnn.id]||[]):null} onClose={()=>setRespId(null)} onDeleteResp={respAnn.form?.eventId?null:delResp} onDeleteRegistration={respAnn.form?.eventId?delRegistration:null} onResetPin={respAnn.form?.eventId?resetPin:null}/>}
   </>;
@@ -397,7 +397,8 @@ function PublicResponses({ ann, compact, onRefresh, updatedAt, responsesOverride
 
 
 /* ===== 참가 신청: 공지 위에 서는 한 장. 신청은 화면 아래에 붙은 한 버튼이고, 빠진 답은 그 칸 아래에서 알린다. ===== */
-/* 신청 수정(edit)은 같은 한 장이다: 먼저 이름과 제출 비밀번호로 자기 신청을 불러오고(held), 그 답이 채워진 질문을 고쳐 보낸다.
+/* 신청 수정(edit)은 같은 한 장이다: 먼저 자기 신청을 불러오고(held), 그 답이 채워진 질문을 고쳐 보낸다. 본인 확인은 구글 계정이면
+   그 로그인으로 끝나 바로 불러오고, 이름으로 한 신청이면 이름과 제출 비밀번호다.
    이름은 선수와 리그를 정하므로 고치지 않는다. */
 function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onSubmit, onOpen, edit=false }){
   const form=ann.form||{}; const fields=form.fields||[];
@@ -411,8 +412,8 @@ function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onS
   const [pin,setPin]=useState(""); const [held,setHeld]=useState(null);
   /* 구글 계정 (docs/db/player_accounts.sql): 희망자만 쓴다. 계정에 승인된 트레이너 이름(owned)이 있으면 이름 칸 없이 그 이름으로
      신청하고, 없으면 이름으로 신청하면서 그 이름을 계정의 이름으로 정한다(기록이 있는 이름은 운영진이 본인인지 확인한 뒤 이어진다).
-     표가 없으면(SQL 실행 전) 아무것도 보이지 않는다. */
-  const accountForm=Boolean(form.eventId)&&!edit;
+     신청 수정도 같은 계정으로 본인임을 보인다: 계정과 이어진 신청은 서버가 그 계정의 로그인만 받는다. */
+  const accountForm=Boolean(form.eventId);
   const [acct,setAcct]=useState({ready:false,signedIn:false,row:null});
   useEffect(()=>{
     if(!accountForm) return undefined;
@@ -430,22 +431,26 @@ function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onS
   // signing out from the top bar turns the form back to a named application
   useEffect(()=>{ const sync=()=>{ if(!visitorSignedIn()) setAcct(a=>({...a,signedIn:false,row:null})); }; window.addEventListener(VISITOR_EVENT,sync); return ()=>window.removeEventListener(VISITOR_EVENT,sync); },[]);
   const owned=acct.row?.status==="approved"?acct.row:null;
+  // 로그인한 계정을 읽는 동안: 이름과 비밀번호 칸을 세웠다가 거두지 않는다
+  const checking=accountForm&&!acct.ready&&visitorSignedIn();
   const signOut=()=>{ signOutVisitor(); setAcct({ready:true,signedIn:false,row:null}); };
   // 신청 수정은 공지 아래쪽에서 열린다: 한 장과 그 단계마다 맨 위에서 시작한다
   useLayoutEffect(()=>{ window.scrollTo(0,0); },[held,done]);
   const title=edit?t("신청 수정"):formButton(form);
   const find=async()=>{
     const next={};
-    if(!registrationName.trim()) next.name=t("참가자 이름을 입력해 주세요.");
-    if(!/^\d{4}$/.test(pin)) next.pin=t("제출 비밀번호를 숫자 4자리로 입력해 주세요.");
+    if(!owned&&!registrationName.trim()) next.name=t("참가자 이름을 입력해 주세요.");
+    if(!owned&&!/^\d{4}$/.test(pin)) next.pin=t("제출 비밀번호를 숫자 4자리로 입력해 주세요.");
     setErrors(next); setFailed("");
     const first=Object.keys(next)[0];
     if(first){ document.getElementById(`ff-${first}`)?.focus(); return; }
     setBusy(true);
-    const found=await onOpen({registrationName:registrationName.trim(),pin}); setBusy(false);
+    const found=await onOpen(owned?{registrationName:owned.requested_name,playerId:owned.player_id}:{registrationName:registrationName.trim(),pin}); setBusy(false);
     if(typeof found==="string"){ setFailed(found); return; }
     setAns(found.answers||{}); setHeld(found);
   };
+  // 계정이 본인 확인이므로 더 물을 것이 없다: 신청 수정을 열거나 로그인하고 돌아오면 바로 불러온다
+  useEffect(()=>{ if(edit&&owned&&!held) find(); },[owned?.requested_name]);
   // 같은 이름의 기록: 이름 칸을 떠나면 읽고, 기록이 있으면 그 기록을 보이고 본인인지 묻는다. 동명이인은 다음 글자의 이름(이제빈 B)으로
   // 신청해 남의 기록에 합쳐지지 않는다. 읽지 못하면 묻지 않고 예전처럼 신청한다(DB가 이름 하나에 선수 한 명을 지킨다).
   const [record,setRecord]=useState(null); const [who,setWho]=useState(""); const [alias,setAlias]=useState("");
@@ -460,6 +465,7 @@ function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onS
   const useName=n=>{ setRegistrationName(n); setWho(""); setErrors(x=>({...x,name:"",who:""})); const key=playerNameKey(n); latest.current=key; lookup(n).then(r=>{ if(latest.current===key) setRecord(r&&{key,...r}); }); };
   useLayoutEffect(()=>{ if(shown) light(recordRef.current); },[shown?.key]);
   const set=(id,v)=>{ setAns(a=>({...a,[id]:v})); setErrors(e=>({...e,[id]:""})); };
+  const person=form.eventId&&!edit;
   const submit=async()=>{
     const next={}; const typed=tidyApplicantName(registrationName);
     if(form.eventId&&!edit&&!owned&&!typed) next.name=t("참가자 이름을 입력해 주세요.");
@@ -468,6 +474,7 @@ function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onS
     const looked=form.eventId&&!edit&&!owned&&typed?await lookup(typed):null;
     const found=looked?.player?looked:null;
     if(found){ latest.current=playerNameKey(typed); setRecord({key:latest.current,...found}); if(!who) next.who=t("본인인지 선택해 주세요."); }
+    if(person&&!owned&&!/^\d{4}$/.test(pin)) next.pin=t("제출 비밀번호를 숫자 4자리로 입력해 주세요.");
     for(const f of fields){ if(f.required){ const v=ans[f.id]; const empty=Array.isArray(v)?v.length===0:!String(v||"").trim(); if(empty) next[f.id]=t("‘{0}’ 항목에 답해 주세요.",[f.label||t("질문")]); } }
     // 막 읽은 기록의 본인 확인이 그려진 뒤에 그 칸으로 간다
     flushSync(()=>setErrors(next));
@@ -486,11 +493,11 @@ function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onS
     // 수정은 질문마다 답을 보낸다: 비운 답도 빈 값으로 가야 예전 답이 남지 않는다
     const ok=await onSubmit(edit
       ? {registrationId:held.id,registrationName:held.registrationName,pin,answers:{...ans,...Object.fromEntries(fields.filter(f=>ans[f.id]==null).map(f=>[f.id,f.type==="multi"?[]:""]))}}
-      : {registrationName:name,answers:ans,account:viaAccount}); setBusy(false);
+      : {registrationName:name,answers:ans,account:viaAccount,pin}); setBusy(false);
     if(typeof ok==="string"){ setFailed(ok); return; }
     if(ok===false){ setFailed(t("신청 저장을 확인하지 못했습니다.")); return; }
     if(!edit) try{ sessionStorage.removeItem(draftKey); }catch{ /* 없음 */ }
-    setAlias(name===typed?"":name); setDone(true);
+    setAlias(edit||name===typed?"":name); setDone(true);
   };
   const required=form.eventId||fields.some(f=>f.required);
   /* 한 장의 틀(DESIGN.md "Notices", 2026-11-06): 공지와 같은 두 단. 머리(돌아가기, 제목 32, 회색 줄 하나), 옆 단에 대회의 사실(일시, 신청 마감,
@@ -521,43 +528,44 @@ function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onS
     act:<>{onOpenBuilder&&<Button variant="second" onClick={onOpenBuilder}>{t("파티 제출")}</Button>}<Button variant="main" onClick={onBack}>{t("공지 보기")}</Button></>,
     children:<div className="opens nw-done"><Icon n="check" size={20}/><div><b className="t15">{edit?t("신청을 수정했습니다."):t("신청을 접수했습니다.")}</b>{alias&&<p className="t12 reg">{t("{0} 이름으로 접수했습니다.",[alias])}</p>}</div></div>,
   });
+  // 참가자는 대회 신청에서만 따로 선다(계정, 이름, 같은 이름의 기록). 운영진의 질문은 신청 내용 한 섹션이다.
+  /* 구글 계정 칸: 로그인 전, 계정의 이름으로 신청, 로그인했지만 이름이 아직 계정의 것이 아닌 때. 줄 하나에 설명 한 줄. */
+  const accountRow=accountForm&&acct.ready&&<Question id="ff-account" label={t("구글 계정")} group>
+    <div className="stack">{!acct.signedIn
+      ? <Row title={edit?t("구글 계정으로 불러오기"):t("구글 계정으로 신청")}
+          value={<Button variant="second" size="sm" onClick={()=>signInWithGoogle("",undefined,{id:ann.id,edit})}><GoogleMark/>{t("구글 로그인")}</Button>}/>
+      : <Row title={owned?owned.requested_name:acct.row?.email||t("구글 계정으로 로그인했습니다.")} line={owned?owned.email||undefined:acct.row?.status==="pending"?t("본인 확인 중"):undefined}
+          value={<Button variant="link" onClick={signOut}>{t("로그아웃")}</Button>}/>}</div>
+    {!edit&&acct.signedIn&&<p className="t12 dim reg">{owned?null
+      :acct.row?.status==="pending"?t("운영진의 본인 확인이 끝나면 구글 계정으로 신청됩니다. 이번 신청은 이름으로 접수됩니다.")
+      :t("신청하면 입력한 이름이 이 계정의 트레이너 이름으로 등록됩니다. 기존 기록이 있는 이름은 운영진의 본인 확인 후 연결됩니다.")}</p>}
+  </Question>;
+  const pinField=hint=><Question id="ff-pin" label={t("제출 비밀번호")} required error={errors.pin}>
+    <input id="ff-pin" className="in" aria-required="true" aria-invalid={errors.pin?true:undefined} aria-describedby={errors.pin?"ff-pin-error":undefined} type="password" inputMode="numeric" autoComplete="off" placeholder={t("숫자 4자리")} value={pin} onChange={e=>{setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4));setErrors(x=>({...x,pin:""}));}}/>
+    {!errors.pin&&<p className="t12 dim reg">{hint}</p>}
+  </Question>;
   if(edit&&!held) return sheet({
     toast:failed&&<Toast error action={t("다시 시도")} onAction={find}>{failed}</Toast>,
-    act:<><Button variant="main" onClick={find} loading={busy}>{t("신청 불러오기")}</Button>
-</>,
+    act:<Button variant="main" onClick={find} loading={busy||checking}>{t("신청 불러오기")}</Button>,
     children:<section className="nw-form-sec" aria-labelledby="ff-who-h">
       <SectionHead id="ff-who-h" title={t("본인 확인")}/>
-      <Question id="ff-name" label={t("참가자 이름")} required error={errors.name}>
+      {accountRow}
+      {!owned&&!checking&&<><Question id="ff-name" label={t("참가자 이름||one entrant")} required error={errors.name}>
         <input id="ff-name" className="in" aria-required="true" aria-invalid={errors.name?true:undefined} aria-describedby={errors.name?"ff-name-error":undefined} type="text" value={registrationName} onChange={e=>{setRegistrationName(e.target.value);setErrors(x=>({...x,name:""}));}} placeholder={t("예: 지나가던트레이너")} autoComplete="name"/>
       </Question>
-      <Question id="ff-pin" label={t("제출 비밀번호")} required error={errors.pin}>
-        <input id="ff-pin" className="in" aria-required="true" aria-invalid={errors.pin?true:undefined} aria-describedby={errors.pin?"ff-pin-error":undefined} type="password" inputMode="numeric" autoComplete="off" placeholder={t("숫자 4자리")} value={pin} onChange={e=>{setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4));setErrors(x=>({...x,pin:""}));}}/>
-        {!errors.pin&&<p className="t12 dim reg">{t("파티 제출 때 정한 숫자 4자리를 입력해 주세요. 아직 정하지 않았다면 지금 입력한 번호로 설정됩니다.")}</p>}
-      </Question>
+      {pinField(t("신청하거나 파티를 제출할 때 정한 숫자 4자리입니다."))}</>}
     </section>,
   });
-  // 참가자는 대회 신청에서만 따로 선다(계정, 이름, 같은 이름의 기록). 운영진의 질문은 신청 내용 한 섹션이다.
-  const person=form.eventId&&!edit;
   return sheet({
     line:[held?t("{0}님의 신청입니다. 이름을 바꾸려면 운영진에게 문의해 주세요.",[held.registrationName]):""].filter(Boolean).join(" "),
     toast:failed&&<Toast error action={t("다시 시도")} onAction={submit}>{failed}</Toast>,
-    act:<><Button variant="main" icon="check" onClick={submit} loading={busy}>{edit?t("수정||save an edited entry"):t("신청||send an entry")}</Button>
+    act:<><Button variant="main" icon="check" onClick={submit} loading={busy||checking}>{edit?t("수정||save an edited entry"):t("신청||send an entry")}</Button>
 </>,
     children:<>
     {person&&<section className="nw-form-sec" aria-labelledby="ff-who-h">
-      <SectionHead id="ff-who-h" title={t("참가자")}/>
-      {/* 구글 계정 칸: 로그인 전, 계정의 이름으로 신청, 로그인했지만 이름이 아직 계정의 것이 아닌 때. 줄 하나에 설명 한 줄. */}
-      {accountForm&&acct.ready&&<Question id="ff-account" label={t("구글 계정")} group>
-        <div className="stack">{!acct.signedIn
-          ? <Row title={t("구글 계정으로 신청")}
-              value={<Button variant="second" size="sm" onClick={()=>signInWithGoogle("",undefined,ann.id)}><GoogleMark/>{t("구글 로그인")}</Button>}/>
-          : <Row title={owned?owned.requested_name:acct.row?.email||t("구글 계정으로 로그인했습니다.")} line={owned?owned.email||undefined:acct.row?.status==="pending"?t("본인 확인 중"):undefined}
-              value={<Button variant="link" onClick={signOut}>{t("로그아웃")}</Button>}/>}</div>
-        {acct.signedIn&&<p className="t12 dim reg">{owned?null
-          :acct.row?.status==="pending"?t("운영진의 본인 확인이 끝나면 구글 계정으로 신청됩니다. 이번 신청은 이름으로 접수됩니다.")
-          :t("신청하면 입력한 이름이 이 계정의 트레이너 이름으로 등록됩니다. 기존 기록이 있는 이름은 운영진의 본인 확인 후 연결됩니다.")}</p>}
-      </Question>}
-      {form.eventId&&!edit&&!owned&&<Question id="ff-name" label={t("참가자 이름")} required error={errors.name}>
+      <SectionHead id="ff-who-h" title={t("참가자||one entrant")}/>
+      {accountRow}
+      {!owned&&!checking&&<Question id="ff-name" label={t("참가자 이름||one entrant")} required error={errors.name}>
         <input id="ff-name" className="in" aria-required="true" aria-invalid={errors.name?true:undefined} aria-describedby={errors.name?"ff-name-error":undefined} type="text" value={registrationName} onChange={e=>{ if(playerNameKey(e.target.value)!==playerNameKey(registrationName)) setWho(""); setRegistrationName(e.target.value);setErrors(x=>({...x,name:"",who:""}));}} onBlur={checkName} autoComplete="name"/>
       </Question>}
       {similar.length>0&&<Question id="ff-similar" label={t("비슷한 이름의 기록")} group>
@@ -582,6 +590,7 @@ function FormPage({ ann, responsesOverride=null, onBack, onOpenBuilder=null, onS
           ]}/>
         </Question>
       </div>}
+      {!owned&&!checking&&pinField(t("신청 수정과 파티 제출에 쓰는 숫자 4자리입니다."))}
     </section>}
     {(fields.length>0||!form.eventId)&&<section className="nw-form-sec" aria-labelledby="ff-ans-h">
       <SectionHead id="ff-ans-h" title={t("신청 내용")}/>

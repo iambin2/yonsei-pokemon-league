@@ -73,10 +73,13 @@ Log every file added after 2026-11-22 in the table below.
 | `tower_cups_manage.sql` | 2026-11-28 | Owner-applied in prod; verified locally via `verify-tower-cups-db.mjs` (`tower_cup_update`, `tower_cup_delete`, pre-start guest guard) |
 | `tower_cups_nickname.sql` | 2026-11-28 | Owner-applied in prod; verified locally via `verify-tower-cups-db.mjs` (`tower_cup_join` custom nickname, pending-user guest lookup) |
 | `tower_cups_host_and_code.sql` | 2026-11-28 | Owner-applied in prod; verified locally via `verify-tower-cups-db.mjs` (host nickname, code cups listed, 1000-9999 4-digit codes) |
-| `tower_cups_leader.sql` | Not yet (run after `tower_cups_host_and_code.sql`) | Verified locally via `verify-tower-cups-db.mjs` (`tower_cups` lists `leader_name`, `leader_wins`). Until it runs the list's grey line stays the host's |
+| `push_origin.sql` | 2026-12-03 | Read-only check 2026-12-24: the 4-argument `save_push_subscription` and the `origin` column are live |
+| `tower_cups_leader.sql` | Superseded | `tower_open_guest.sql` carries the same `leader_name` and `leader_wins`; do not run it afterwards |
 | `autonomous_ops.sql` | 2026-12-19 | Owner-applied in prod; verified locally via `verify-autonomous-ops-db.mjs` (friendly >180d log trim, `cpu_battles` FIFO + housekeeping, `ypl_audit.change_log` TTL, `system_health()` telemetry, `pg_cron` schedules) |
 | `announcement_responses.sql` | 2026-12-19 | Owner-applied in prod; verified locally via `verify-announcement-responses-db.mjs` (separates non-event `form.responses` out of `site_data.ypl_data_v4` with idempotent backfill) |
 | `tower_open_guest.sql` | 2026-12-20 | Owner-applied in prod; verified locally via `verify-tower-cups-db.mjs` (nickname + guest token across Tower climb, Tower Cups create/manage/join, and World Tournament leaderboard) |
+| `security_hardening.sql` | 2026-12-20 | Read-only check 2026-12-24: every function body matches. Its push and CPU reader sections moved to `security_followup.sql` |
+| `security_followup.sql` | Not yet (run after `security_hardening.sql`) | Verified locally via `verify-push-db.mjs`. One `save_push_subscription` with its limits, the active-battles index, the CPU battle reader's role check |
 
 ## Schema snapshot
 

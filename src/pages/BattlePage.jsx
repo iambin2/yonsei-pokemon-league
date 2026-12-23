@@ -1093,7 +1093,7 @@ function OfficialSeat({ eventId, nodeKey, res, onOpen }) {
             <input id="bt-pin" className="in" type="password" inputMode="numeric" autoComplete="off" maxLength={4} enterKeyHint="go" value={pin}
               onChange={e => { setPin(e.target.value.replace(/[^0-9]/g, "").slice(0, 4)); if (error) setError(""); }}
               onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} placeholder={t("숫자 4자리")} />
-            <p className="t12 dim reg">{t("파티 제출 때 정한 숫자 4자리")}</p>
+            <p className="t12 dim reg">{t("신청하거나 파티를 제출할 때 정한 숫자 4자리입니다.")}</p>
           </Question>
           <Dock toast={error ? <Toast error>{error}</Toast> : null}>
             <Button variant="main" onClick={submit} loading={busy} disabled={!ready}>{open ? t("경기 들어가기") : t("경기 시작")}</Button>

@@ -84,7 +84,8 @@ export function captureVisitorSession() {
 }
 
 // back: where Google returns (the trainer's sheet, so the link is asked for as soon as the visitor is back)
-export async function signInWithGoogle(linkName = "", back = window.location.href.split("#")[0], form = "") {
+// form: the notice whose form the visitor left, { id, edit }, so 신청 and 신청 수정 each open again as they were
+export async function signInWithGoogle(linkName = "", back = window.location.href.split("#")[0], form = null) {
   if (!enabled()) return;
   write(PENDING, linkName ? { name: linkName } : null);
   write(PENDING_FORM, form || null);
@@ -113,7 +114,7 @@ export function signOutVisitor() {
 
 export const visitorSignedIn = () => Boolean(read(STORE));
 export const takePendingLink = () => { const p = read(PENDING); write(PENDING, null); return p?.name || ""; };
-export const takePendingForm = () => { const id = read(PENDING_FORM); write(PENDING_FORM, null); return id || ""; };
+export const takePendingForm = () => { const form = read(PENDING_FORM); write(PENDING_FORM, null); return form; };
 
 export async function token() {
   const s = read(STORE);
@@ -131,6 +132,12 @@ export async function token() {
 // the signed-in visitor's access token (refreshed when due), or null: account teams and battles (accountTeams.js, storage.js callFunction)
 export const visitorToken = () => (visitorSignedIn() ? token() : Promise.resolve(null));
 setAccountToken(visitorToken);
+/* a PostgREST request sent as the signed-in visitor: `const signed = await asVisitor(); signed(supa.rpc(...))`. A function comes back, not the
+   request, because awaiting a PostgREST builder sends it. Signed out, or with no token to be had, it goes as the anonymous key. */
+export const asVisitor = async () => {
+  const bearer = await visitorToken().catch(() => null);
+  return request => (bearer ? request.setHeader("Authorization", `Bearer ${bearer}`) : request);
+};
 
 async function rest(path, { method = "GET", body, auth = true, profile = null } = {}) {
   const bearer = auth ? await token() : null;
@@ -144,19 +151,11 @@ async function rest(path, { method = "GET", body, auth = true, profile = null } 
   return json;
 }
 
-/* the feature stands only once docs/db/player_accounts.sql has run: an anonymous read of the table is refused when it exists,
-   and answers that there is no such table when it does not */
-let ready = null;
-const READY = "ypl-accounts-ready";
-export function accountsReady() {
-  if (!enabled()) return Promise.resolve(false);
-  return ready ||= rest("player_accounts?select=auth_user_id&limit=1", { auth: false })
-    .then(() => true, error => error.status === 401 || error.status === 403 || error.code === "42501")
-    .then(ok => { write(READY, ok ? 1 : null); return ok; });
-}
-/* what the last visit's probe answered, at once: a screen that stands an account block starts from it, so the block is in the first
-   frame and never arrives a round trip later, pushing what was already drawn (2026-11-10: the trainer list dropped 192) */
-export const accountsKnown = () => enabled() && read(READY) === 1;
+/* docs/db/player_accounts.sql has run (2026-11-06), so the accounts stand wherever there is a database. Until 2026-12-24 every visit asked
+   with an anonymous read made to be refused: a 401 in each visitor's console and some 185 errors a day in the database's log, and one
+   dropped request took the account's block off the screen until a reload */
+export const accountsReady = () => Promise.resolve(enabled());
+export const accountsKnown = enabled;
 
 // this visitor's own account: { requested_name, status, player_id, email } or null. approved: the name is theirs alone
 /* 셀프 체크인 (docs/db/handover_features.sql, 2026-11-22, the owner's draft 6 A): the account's state for the day's events, and with
