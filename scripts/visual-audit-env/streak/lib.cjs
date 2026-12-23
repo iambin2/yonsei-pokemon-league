@@ -48,8 +48,10 @@ const battleId = page => new URL(page.url()).searchParams.get("id");
 async function play(page, { side = 1, log = () => {}, max = 120, stop = "" } = {}) {
   await page.waitForSelector(".bt-pick, .bt-move, .bt-sw", { timeout: 40000 });
   if (side != null) await weak(battleId(page), side);
+  // our own side weakened changes the request the screen holds, which the function then refuses as stale: the page reads it again
+  if (side === 0) { await page.reload(); await page.waitForSelector(".bt-pick, .bt-move, .bt-sw", { timeout: 40000 }); }
   for (let i = 0; i < max; i++) {
-    if (side != null && i % 3 === 2) await weak(battleId(page), side).catch(() => {});
+    if (side === 1 && i % 3 === 2) await weak(battleId(page), side).catch(() => {});
     const s = await page.evaluate(stop => {
       const vis = el => el && el.getBoundingClientRect().width > 0;
       if (document.querySelector(".streak-result, .streak-break-head, .bt-end-keys")) return "end";

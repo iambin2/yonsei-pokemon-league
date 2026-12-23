@@ -8,7 +8,7 @@ extra = '''
 // ---- letter p: what the screens under audit also read (rooms, rematch, records, tower history, cups); a file that fails is named, not fatal
 await pg.exec(`create table if not exists public.push_outbox (id bigint generated always as identity primary key, dedup text not null unique, kind text not null,
   auth_user_id uuid, title text not null, body text not null, url text not null, created_at timestamptz not null default now(), taken_at timestamptz);`);
-for (const f of (process.env.EXTRA || "battle_rooms,battle_rematch,cpu_battles,tower_history,tower_cups").split(",")) {
+for (const f of (process.env.EXTRA || "battle_rooms,battle_rematch,cpu_battles,tower_history,tower_cups,tower_cups_guest,tower_cups_manage,tower_cups_nickname,tower_cups_host_and_code,tower_cups_leader,tower_open_guest").split(",")) {
   try { await pg.exec(readFileSync(file("docs/db/" + f + ".sql"), "utf8")); console.log("sql ok", f); } catch (e) { console.log("sql FAILED", f, e.message.slice(0, 200)); await pg.exec("rollback").catch(() => {}); }
 }
 '''

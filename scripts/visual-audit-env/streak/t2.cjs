@@ -44,7 +44,7 @@ const PLAN = (process.argv[2] || "W,W,L,W,W,W,W,L,L,L,L").split(",");
     const over = await page.evaluate(() => Boolean(document.querySelector(".streak-tower")));
     if (over) { await snap("TWR-08", "over", { full: true }); break; }
     const wins = await page.evaluate(() => document.querySelector(".streak-result-count")?.getAttribute("aria-label") || "");
-    const won = /승리 연승/.test(await text()); if (won !== (want === "W")) log("outcome differs from plan", want);
+    const won = /승리 (\d+ )?연승/.test(await text()); if (won !== (want === "W")) log("outcome differs from plan", want);
     const tag = won ? (keeper ? "result-floor" : "result-win") : "result-loss";
     await snap(won ? "TWR-07" : "TWR-08", tag, { full: true });
     await page.click("button:text-is('다음')").catch(() => log("no 다음")); await page.waitForTimeout(1400);
