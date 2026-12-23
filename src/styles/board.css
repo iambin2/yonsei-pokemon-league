@@ -415,7 +415,7 @@
 :root[data-contrast="more"] { accent-color: var(--act); caret-color: var(--act); }
 :root[data-contrast="more"] ::selection { background: var(--hl); color: var(--on-lit); }
 :root[data-contrast="more"] :is(.btn.btn--link, .btn.btn--second, .modal-actions .btn:is(.btn--link, .btn--second)):not(.bt-forfeit) { --btn-fg: var(--act); }
-:root[data-contrast="more"] :is(.back, .sh-link, .ho-key:not(.done), .ho-champ, .prose a, .rc-name-link, .bd-act, .ann-link, .bd-del, .wt-speed-btn, .fb-ic, .ed-del, .ed-mv, .ed-x, .fb-addopt, .fb-addq, .site-foot-admin, .admin-dock-desk, .admin-dock-out) { color: var(--act); }
+:root[data-contrast="more"] :is(.back, .sh-link, .ho-key:not(.done), .ho-champ, .prose a, .rc-name-link, .bd-act, .ann-link, .bd-del, .wt-speed-btn, .fb-ic, .ed-del, .ed-mv, .ed-x, .fb-addopt, .fb-addq, .site-foot-admin, .site-foot-dc, .admin-dock-desk, .admin-dock-out) { color: var(--act); }
 :root[data-contrast="more"] :is(.tabsline > button.on, .navlink:is([aria-current="page"], [data-current]), .tab:is([aria-current="page"], [data-current]),
   .seg-track > button[aria-selected="true"], .mi.on, .mi.on .check, .dd-opt.sel, .dd-tick, .pick-row > .check, .bk-bout-win.is-win, .tb-chip, .calc-stat-key.on, .bk-wires .lit) { color: var(--act); }
 :root[data-contrast="more"] :is(.tabsline > button.on, .navlink:is([aria-current="page"], [data-current]), .tab:is([aria-current="page"], [data-current]),

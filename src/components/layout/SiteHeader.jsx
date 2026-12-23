@@ -8,7 +8,7 @@ import { t } from "../../i18n/t.js";
 import { accountsEnabled, visitorSignedIn } from "../../services/visitorAuth.js";
 import { useAccount } from "../common/useMe.js";
 import { useSlideLine } from "../common/Board.jsx";
-import { TABS, WIDE_MAIN, WIDE_TABS, current, tabOf, useWideNav } from "./Navigation.jsx";
+import { TABS, WIDE_TABS, current, tabOf, useWideNav } from "./Navigation.jsx";
 import { follow } from "../common/Board.jsx";
 import { viewHref } from "../../services/appRouting.js";
 import { DEFAULT_DISCORD_URL } from "../../services/siteConfig.js";
@@ -98,7 +98,7 @@ export default function SiteHeader({ view, onNavigate, dark, themePref = "dark",
         {(wide ? WIDE_TABS : TABS).map(([key, label]) => key === "more"
           ? <button key={key} type="button" className="navlink" data-tab={key} {...current(cur, key)} aria-haspopup="menu" aria-expanded={moreOpen}
             onClick={e => onMore(e.currentTarget)}>{label}</button>
-          : <a key={key} href={viewHref(key)} className={"navlink" + (wide && !WIDE_MAIN.includes(key) ? " minor" : "")} data-tab={key} {...current(cur, key)}
+          : <a key={key} href={viewHref(key)} className="navlink" data-tab={key} {...current(cur, key)}
             onClick={follow(() => onNavigate(key))}>{key === "bracket" && live && <i className="lamp sig" aria-hidden="true" />}{label}</a>)}
       </nav>
       <AccountButton onNavigate={onNavigate} />
