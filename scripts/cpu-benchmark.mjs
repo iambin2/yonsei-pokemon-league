@@ -18,6 +18,7 @@ import { execFileSync, fork } from "node:child_process";
 import { cpus } from "node:os";
 import { rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_REGULATION_ID } from "../src/data/teamBuilderRegulations.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => (a.startsWith("--") ? [a.slice(2), all[i + 1]] : null)).filter(Boolean));
 const ROOT = new URL("../", import.meta.url);
@@ -31,7 +32,7 @@ if ("worker" in args || process.argv.includes("--worker")) {
   const { Dex } = await import("@pkmn/sim");
   const B = await import(new URL("src/services/battleCpu.js", ROOT));
   const A = job.base === "quick" ? null : await import(new URL(job.baseFile, ROOT));
-  const formatid = formatId("m-c", job.kind);
+  const formatid = formatId(DEFAULT_REGULATION_ID, job.kind);
   // a third of the attacking Pokémon trade their item for a Choice item, at most one of each a party
   const spiced = (team, rnd) => {
     const used = new Set(team.map(m => m.item));
@@ -134,7 +135,7 @@ let players = null;
 if (parties === "players") {
   const { fetchRecords, playerParty } = await import("./learn-cpu-sets.mjs");
   const { formatId } = await import(new URL("supabase/functions/battle/engine.mjs", ROOT));
-  const formatid = formatId("m-c", kind);
+  const formatid = formatId(DEFAULT_REGULATION_ID, kind);
   const seen = new Set();
   players = (await fetchRecords()).filter(r => r.format_id === formatid).map(r => playerParty(r.input_log))
     .filter(t => t && t.length >= 3 && !seen.has(JSON.stringify(t)) && seen.add(JSON.stringify(t)));

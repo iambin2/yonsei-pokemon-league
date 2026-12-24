@@ -10,6 +10,7 @@ import { execFileSync, fork } from "node:child_process";
 import { cpus } from "node:os";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_REGULATION_ID } from "../src/data/teamBuilderRegulations.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => (a.startsWith("--") ? [a.slice(2), all[i + 1]] : null)).filter(Boolean));
 const ROOT = new URL("../", import.meta.url);
@@ -18,7 +19,7 @@ if (process.argv.includes("--worker")) {
   const job = await new Promise(resolve => process.once("message", resolve));
   const { formatId, startBattle, randomTeam } = await import(new URL("supabase/functions/battle/engine.mjs", ROOT));
   const C = await import(new URL(job.file, ROOT));
-  const formatid = formatId("m-c", "singles");
+  const formatid = formatId(DEFAULT_REGULATION_ID, "singles");
   for (const pair of job.pairs) {
     let n = pair * 7919 + 1;
     const rnd = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
