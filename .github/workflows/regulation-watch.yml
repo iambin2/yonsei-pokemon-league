@@ -6,7 +6,7 @@ name: Watch and auto-rollover regulation
 #   2. Refreshes Showdown/PokeAPI data, Korean battle info, Korean item/move/Mega Stone names, and move-fx animations
 #   3. Updates src/data/regulations.json with exact live Champions learnsets
 #   4. Generates role-aware sample sets for new Pokémon and upgrades existing sets for newly unlocked items/Megas
-#   5. Measures all sample sets from zero via self-play simulation and rebuilds 6 balanced 도전의 탑 tiers
+#   5. Measures all sample sets from zero via self-play simulation and rebuilds 도전의 탑's six usage tiers
 #   6. Fetches any missing PokeOS sprites/cries and recomputes ink/loudness metrics
 #   7. Runs npm run build:battle, npm test, and npm run build
 #   8. Opens a PR, squash-merges it to main, and invokes deploy.yml + functions.yml via workflow_call

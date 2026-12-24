@@ -840,7 +840,7 @@ const actions: Record<string, (body: Record<string, any>, again?: boolean, req?:
         // a refused pair is named, so the screen marks that column off and keeps the others (2026-11-09)
         const pair = { give: String(one.give), take: String(one.take) };
         if (swapped === "missing") refuse(409, "바꿀 포켓몬을 찾지 못했습니다. 다시 골라 주세요.", { pair });
-        if (swapped === "tier") refuse(409, Number(run?.offer?.reach) ? "한 급 위까지만 바꿀 수 있습니다." : "힘이 같은 급의 포켓몬끼리만 바꿀 수 있습니다.", { pair });
+        if (swapped === "tier") refuse(409, Number(run?.offer?.reach) ? "사용률 순위가 한 구간 위인 포켓몬까지만 바꿀 수 있습니다." : "사용률 순위가 같은 구간인 포켓몬끼리만 바꿀 수 있습니다.", { pair });
         if (swapped === "clash") refuse(409, "같은 포켓몬이 둘이 되어 바꿀 수 없습니다.", { pair });
         if (swapped === "item") refuse(409, "파티에 같은 도구가 있어 바꿀 수 없습니다.", { pair });
         party = swapped;

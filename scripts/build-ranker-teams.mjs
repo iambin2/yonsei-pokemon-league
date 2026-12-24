@@ -1,6 +1,6 @@
 // Builds src/data/ranker-teams.json: the top singles teams of the ladder, which 도전의 탑's foe builders learn their shapes, pairs and
 // kinds from (docs/BATTLE_STREAK.md 15장, towerBuild.mjs). Then scripts/rate-species.mjs --tiers writes src/data/tower-tiers.json, the
-// six strength tiers of the sample sets of the species they bring (the draft and the swaps read them, 14장; by set since 19장).
+// tower's six tiers by ladder usage (21장).
 //
 // Source: バトルデータベース チャンピオンズ (champs.pokedb.tokyo) open data, the season's top 1000 singles teams as six species and
 // their items. Its terms allow programmatic download and ask an app with many users to keep the files on its own server, never fetch

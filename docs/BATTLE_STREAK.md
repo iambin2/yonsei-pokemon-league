@@ -510,6 +510,8 @@ Specified in `DESIGN.md` "Battle" under 도전의 탑 `등반전`.
 
 ## 19. Per-set tiers and stronger gatekeepers (2026-11-19)
 
+*Superseded by chapter 21 (2026-12-24): tiers follow ladder usage and gatekeepers have no set leader.*
+
 User feedback: "포켓몬 샘플에 큰 변화가 있었으니, 티어를 포켓몬 단위가 아니라 샘플 단위로 새로 측정하고, 수문장의 파티도 수문장답게 아주 강력한 구성으로 나오게 고쳐줘", "수문장의 파티가 수문장답지 않은 경우가 많아. 오히려 그 전의 파티가 훨씬 강해 보여", and "리더인(배경이 흰색으로 표시되는) 포켓몬도 메가진화 포켓몬이 아니야".
 
 Root causes:
@@ -576,3 +578,36 @@ When the site moved from YPL Scoreboard to YPL League Almanac, recorded frames s
 - Darkness from walking through a tower door never animates layout when transitioning into the next stage; it mounts directly at the stage rect, transforms from the old rect (translate + scale), and clears over 680 ms.
 - The amber mark on the tab's active-run row shows only while a match is live, never while paused between matches.
 - Under reduced motion, everything mounts in place with tone transitions only.
+
+## 21. Usage tiers, no gatekeeper leader (2026-12-24)
+
+User feedback: "도전의 탑 티어가 제대로 작동하기 어려운 것 같으니, 그냥 포켓몬 챔피언스 사용률 순위로 구분해줘. 그게 제일 직관적일 것 같아", "5층마다 출현하는 메가진화 포켓몬을 강조해주는 시스템이 있는데 그거 그냥 없애도 될 것 같아", "이미 수문장은 더 높은 난이도가 적용되니까. 그걸로 충분하다고 생각해".
+
+What was wrong with the measured tiers of chapter 19, on the Regulation M-D sets:
+
+- The table held 268 of 411 sets and only 110 of them had been measured in games. The rest inherited their species' average.
+- Tier and usage barely agreed (correlation 0.22). Archaludon, Mimikyu, Gengar and Aegislash (all top 30) stood in the last tier, Malamar (201st) and Audino (219th) in the first two.
+- 19 of 156 species stood in two tiers, which no player could foresee.
+
+Rules now:
+
+- A tier is 25 ranks of the ladder's singles usage: 1 to 25, 26 to 50, 51 to 75, 76 to 100, 101 to 125, then 126 and below. It belongs to the species, whichever set it holds. A form that only looks different (Maushold-Four, Polteageist-Antique) stands with its base.
+- `src/data/tower-tiers.json` maps species id to tier, written by `node scripts/rate-species.mjs --tiers` from the usage order of `random-sets.json`. No games are played for it.
+- The draft offers three from each tier and names the tier over the cards (사용률 1~25위). Trades keep their rule: same tier, or one up after a gatekeeper or a strong door.
+- The draft and the foes share one pool, all 295 species. The ranker-only pool (`towerPool`) is gone.
+- Every foe has one species from each tier, so every row of the trade table has a match in the same tier. This replaces the rating sum (`PLAN`/`BAND` target).
+- A gatekeeper's six are built like any other's. Only its computer is stronger, one step up. No Mega is forced, put first, brought against the computer's choice (`withLeader`) or lit on the team preview. Megas come as in any party.
+- Ordinary computer battles still balance by `species-power.json` (`randomTeam`).
+
+Floor 1 against a random draft played by the full computer (local PC, 100 ms/move, PC under load):
+
+| Opponent | Draft-side win rate | Chapter 19 |
+|---|---|---|
+| Normal (폴리곤) | 71.5% ± 5.1 (295 games) | 78.0% |
+| Gatekeeper, six from the first three tiers (tried, dropped) | 48.5% ± 5.7 (295 games) | |
+| Gatekeeper, the same plan as every foe (폴리곤2) | 63.3% ± 4.8 (381 games) | 52.7% |
+
+- Floor 1 clear rate (one loss allowed) works out at about 41%, against about 46% in chapter 19 and 14.6's target. With the stronger six it fell to about 34%, and it ran against the user's word that the harder computer is enough, so it was dropped.
+- If a week live shows floor 1 too hard, lower the first step of `STREAK_STEPS` rather than the parties.
+
+A run already going keeps the foes it was offered. Deploy order: battle function, then site.

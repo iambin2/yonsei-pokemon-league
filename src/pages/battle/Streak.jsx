@@ -26,7 +26,7 @@ import { currentStreakGame, keepStreakDraft, keepStreakResume, keepStreakStart, 
 import { readBattleName } from "../../services/battleIdentity.js";
 import { hasGuestToken, pickStreakDraft, readDailyBoard, readMyStreakRuns, readStreakBoard, readTowerMonthTops, resumeStreakRun, startStreakRun } from "../../services/visitorAuth.js";
 import { formatDate } from "../../services/dateFormat.js";
-import { STREAK_LIVES, STREAK_STEP, floorGame, gameWords, named, streakFloor, streakMaster, swapParty, swapTier } from "../../services/streak.js";
+import { STREAK_LIVES, STREAK_STEP, floorGame, gameWords, named, streakFloor, streakMaster, swapParty, swapTier, tierWords } from "../../services/streak.js";
 import { NameError, NameField, nameOf } from "./Stage.jsx";
 import { DUR, EASE_IN, EASE_OUT, STAGGER, climb, forgetLine, place, reduced, slideLine, tone } from "../../components/common/motion.js";
 import { ALIGNMENTS, STAT_KEYS, calculatedStat, onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
@@ -294,7 +294,7 @@ export function DraftBoard({ res, draft, picks, onPick }) {
   // a short window (layout.js) gives the draft the window in two columns, as the battle has it (tower-play.css)
   const layout = useLayout();
   return <section className="streak-draft" data-layout={layout} aria-labelledby="streak-draft-title">
-    <div ref={head} className="pn streak-trades-title"><b id="streak-draft-title">{t("파티 고르기")}</b><span className="t12 dim">{done} / {draft.length}</span></div>
+    <div ref={head} className="pn streak-trades-title"><b id="streak-draft-title">{t("파티 고르기")}</b><span className="t12 dim">{tierWords(step)}</span><span className="t12 dim">{done} / {draft.length}</span></div>
     <div className="stack streak-party" ref={strip}>
       {draft.map((_, k) => {
         const sp = picks[k], shut = !sp && k > reached;
@@ -372,8 +372,7 @@ export function StreakStake({ wins, lives = null, line = false }) {
 }
 
 /* the stake on a run's team preview (DESIGN.md 연승 도전, Floors and the stake, 2026-11-09): a band over the foe's six, the game and
-   the streak riding on it, decided on a gatekeeper's game (its 2px lit rule drawing in from the left), where the gatekeeper's cell
-   among the six takes the rule with it (battle.css) */
+   the streak riding on it, decided on a gatekeeper's game (its 2px lit rule drawing in from the left) */
 export function StreakBand({ wins, lives = null }) {
   const master = streakMaster(wins), band = useRef(null);
   heldLives = lives;
@@ -901,11 +900,9 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
     const anims = [...el.children, keysRef.current].filter(can).map(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_IN, fill: "forwards" }));
     setTimeout(() => { flushSync(() => setBeat(next)); anims.forEach(x => x.cancel()); leaving.current = false; }, DUR.leave - STAGGER.row);
   };
-  /* ours in tier order, strongest first, each its row; theirs in tier order within a row (SwapTable). A tier is a sample set's (19장),
-     read off the whole sets the function sends (seat.own, seat.beaten) where it sends them, else off the species */
-  const setOf = (list, m) => list?.find(s => named(s.species, m.species)) || m;
-  const byTier = (list, sets) => [...list].sort((a, b) => (swapTier(setOf(sets, a)) ?? 9) - (swapTier(setOf(sets, b)) ?? 9));
-  const ours = byTier(ourSix, seat?.own), theirs = byTier(theirSix, seat?.beaten);
+  // ours in tier order (streak.js swapTier, by usage), the most used first, each its row; theirs in tier order within a row (SwapTable)
+  const byTier = list => [...list].sort((a, b) => swapTier(a) - swapTier(b));
+  const ours = byTier(ourSix), theirs = byTier(theirSix);
   // every won game offers its trade, a gatekeeper's too: the party a run started with goes all the way up (2026-11-10)
   const swapping = resting && won && ours.length === 6 && theirs.length === 6;
   // after a gatekeeper or a strong door the trade reaches a tier up: theirs one tier stronger for ours (13장)

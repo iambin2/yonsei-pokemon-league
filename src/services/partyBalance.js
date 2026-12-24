@@ -80,10 +80,5 @@ export function tierOf(formatid, species, set = null) {
   return i < 0 ? TIERS - 1 : i;
 }
 export const balanced = formatid => Boolean(table(formatid));
-// a measured set's share by its key (setKey), the median when it was not measured; null when nothing for the format is measured
-export function keyRating(formatid, key) {
-  const t = table(formatid);
-  return t ? (t.sets?.get(key) ?? lookup(t.rating, String(key).split("|")[0]) ?? t.median) : null;
-}
 // whether the format's sample sets were measured one by one (19장): then a tier holds sets, not species
 export const bySet = formatid => Boolean(table(formatid)?.sets);

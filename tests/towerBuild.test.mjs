@@ -3,8 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BUILDER_NAMES, OFFENCE, roleOf, towerFoe, wholePool } from "../supabase/functions/battle/towerBuild.mjs";
 import { validateTeam } from "../supabase/functions/battle/engine.mjs";
-import { STREAK_BAN, STREAK_FORMAT_ID, seeded } from "../src/services/streak.js";
-import { ratingOf } from "../src/services/partyBalance.js";
+import { STREAK_BAN, STREAK_FORMAT_ID, seeded, swapTier } from "../src/services/streak.js";
 
 test("every set of the pool has a main role, and no main role is empty", () => {
   const count = {};
@@ -13,9 +12,9 @@ test("every set of the pool has a main role, and no main role is empty", () => {
   for (const role of ["setup", "physical", "special", "bulky", "support"]) assert.ok(count[role] >= 10, `${role}: ${count[role]}`);
 });
 
-test("the foes are many and alike in strength: 4000 parties, a thousand of each builder (15.7)", () => {
+test("the foes are many and of one plan: 4000 parties, a thousand of each builder (15.7)", () => {
   const random = seeded("tower-foes"), N = 4000, pool = wholePool().length;
-  const times = new Map(), seen = new Set(), shares = {};
+  const times = new Map(), seen = new Set();
   let twice = 0;
   for (let i = 0; i < N; i++) {
     const builder = BUILDER_NAMES[i % BUILDER_NAMES.length];
@@ -29,15 +28,13 @@ test("the foes are many and alike in strength: 4000 parties, a thousand of each 
     if (seen.has(key)) twice++;
     seen.add(key);
     for (const m of team) times.set(m.species, (times.get(m.species) || 0) + 1);
-    (shares[builder] ||= []).push(team.reduce((s, m) => s + ratingOf(STREAK_FORMAT_ID, m.species, m), 0));
+    assert.deepEqual(team.map(m => swapTier(m.species)).sort(), [0, 1, 2, 3, 4, 5], "one of each usage tier (21장)");
   }
   const mean = (N * 6) / pool, most = Math.max(...times.values());
   assert.ok(times.size >= 250, `${times.size} of ${pool} species came`);
   // Weather-setter roles stay small as regulation pools grow (265 -> 290+ species), so allow up to 4.5x mean.
   assert.ok(most <= mean * 4.5, `the most drawn came ${most} times, the mean ${mean.toFixed(1)}`);
   assert.ok(twice <= N * 0.001, `${twice} parties came twice`);
-  const means = Object.values(shares).map(list => list.reduce((s, x) => s + x, 0) / list.length);
-  assert.ok(Math.max(...means) - Math.min(...means) <= 0.1, `the builders' mean shares ${means.map(m => m.toFixed(3))}`);
 });
 
 test("a foe has an attacker, and a run seldom shows a species twice (15.6)", () => {

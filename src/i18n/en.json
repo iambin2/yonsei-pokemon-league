@@ -2157,6 +2157,8 @@
   "팀전은 이 점수를 팀원 수로 나누고, 진행자가 깔끔한 점수로 조정합니다.": "In a team event the points are divided by the size of the team, and the host adjusts them to a round number.",
   "챔피언스 시리즈의 점수는 누적 랭킹에만 들어갑니다.": "Champions Series points count only toward the all-time ranking.",
   "루키 리그와 파이컵 라이트는 점수가 없습니다.": "The Rookie League and PY-CUP Lite award no points.",
+  "사용률 {0}~{1}위": "Usage rank {0} to {1}",
+  "사용률 {0}위부터": "Usage rank {0} and below",
   "상대가 보인 기술": "Moves the foe has shown",
   "기술 칸 아래 막대는 상대의 남은 HP에서 이 기술이 깎는 몫입니다. 밝은 곳은 확실히, 흐린 곳은 운이 좋으면 깎습니다.": "The bar at the foot of a move is the share of the foe's remaining HP it takes. The bright part is certain, the dim part depends on luck.",
   "메가진화하고 무엇을 할까?": "Mega Evolve and do what?",

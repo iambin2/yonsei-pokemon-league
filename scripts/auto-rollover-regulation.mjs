@@ -149,7 +149,7 @@ async function main() {
   run(npmCmd, ["run", "data:fill-samples", "--", "--reg", info.nextId, "--inherit", prevId]);
   run(process.execPath, ["scripts/upgrade-regulation-sets.mjs", "--reg", info.nextId]);
 
-  // 5. Measure all sample sets (existing + new) from scratch via self-play simulation and rebuild 6 balanced tower tiers
+  // 5. Measure all sample sets (existing + new) from scratch via self-play simulation, and rebuild the tower's six tiers by usage
   const simOut = fileURLToPath(new URL(`species-games-${info.nextId}-singles.jsonl`, ROOT));
   const simGames = String(process.env.ROLLOVER_SIM_GAMES || 3000);
   const simMs = String(process.env.ROLLOVER_SIM_MS || 10);

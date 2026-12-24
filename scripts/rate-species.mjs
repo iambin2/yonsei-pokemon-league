@@ -8,10 +8,10 @@
 //   node scripts/rate-species.mjs --fit games.jsonl [more.jsonl ...]      writes src/data/species-power.json (that format's part)
 //     [--lambda 2] [--prior --prior-scale 0.5]: set games are fitted with --prior --lambda 200 (19장)
 //   node scripts/rate-species.mjs --check games.jsonl                     how well the current numbers foretell those games
-//   node scripts/rate-species.mjs --tiers                                 writes src/data/tower-tiers.json from the numbers on disk
-//     (도전의 탑's draft rows and its trades, BATTLE_STREAK.md 19장): every sample set of the species the ladder's top teams bring
-//     (src/data/ranker-teams.json), under the tower's ban, by its measured share into six of equal size. Run it in a process of its own
-//     after --fit (a process keeps the numbers it read when it started); build-ranker-teams.mjs runs it
+//   node scripts/rate-species.mjs --tiers                                 writes src/data/tower-tiers.json, 도전의 탑's six tiers
+//     (its draft rows, its foes and its trades, BATTLE_STREAK.md 21장): the species of the tower's regulation by their ranked usage
+//     (the singles of src/data/random-sets.json), 25 ranks a tier, the last from 126th. No game is played for it: run it whenever the
+//     sample sets are rebuilt; build-ranker-teams.mjs runs it
 //
 // --play appends one line a game, so a run can be stopped and continued, and runs on any number of files.
 import { fork } from "node:child_process";
@@ -103,25 +103,18 @@ if (args.worker) {
   const mean = share.reduce((a, b) => a + b, 0) / share.length, sd = Math.sqrt(perPair.reduce((s, x) => s + (x - mean) ** 2, 0) / Math.max(1, perPair.length - 1));
   console.log(`the first party scored ${(100 * mean).toFixed(1)}% ± ${(196 * sd / Math.sqrt(perPair.length)).toFixed(1)} over ${share.length} games`);
 } else if (args.tiers) {
-  const { fairPool } = await import(new URL("supabase/functions/battle/engine.mjs", ROOT));
-  const { STREAK_BAN, STREAK_FORMAT_ID, STREAK_REGULATION } = await import(new URL("src/services/streak.js", ROOT));
-  const { ratingOf, setKey, TIERS } = await import(new URL("src/services/partyBalance.js", ROOT));
+  const { STREAK_REGULATION, TIER_RANKS } = await import(new URL("src/services/streak.js", ROOT));
   const { Dex, toID } = await import("@pkmn/sim");
-  const manifest = JSON.parse(readFileSync(new URL("src/data/regulations.json", ROOT), "utf8"));
-  const ranker = JSON.parse(readFileSync(new URL("src/data/ranker-teams.json", ROOT), "utf8"));
-  const brought = new Set(ranker.teams.flatMap(t => t.team.map(m => m.species)));
-  // Include newly added species of the active regulation immediately so 도전의 탑 features them before ranker files arrive.
-  for (const raw of manifest.regulations[STREAK_REGULATION]?.addedPokemon || []) {
-    const clean = String(raw).replace(/\s*\[Battle Bond\]$/i, "-Bond").replace(/\s*\[(.+?)(?:\s+Form)?\]$/i, "-$1");
-    const sp = Dex.species.get(toID(clean));
-    if (sp.exists) brought.add(sp.name);
+  const pool = JSON.parse(readFileSync(new URL("src/data/random-sets.json", ROOT), "utf8"))[STREAK_REGULATION].singles;
+  const tiers = {};
+  [...pool].sort((a, b) => b.usage - a.usage).forEach((e, i) => { tiers[toID(e.species)] = Math.min(5, Math.floor(i / TIER_RANKS)); });
+  // a form that only looks different has no rank of its own in the statistics: it stands with its base
+  for (const { species } of pool) {
+    const form = Dex.species.get(species), base = Dex.species.get(form.baseSpecies), of = s => JSON.stringify([s.baseStats, s.types]);
+    if (form.name !== base.name && toID(base.name) in tiers && of(form) === of(base)) tiers[toID(species)] = Math.min(tiers[toID(species)], tiers[toID(base.name)]);
   }
-  const units = fairPool(STREAK_FORMAT_ID, STREAK_BAN).filter(e => brought.has(e.species))
-    .flatMap(e => e.sets.filter(set => !set.ypl).map(set => ({ key: setKey(e.species, set), share: ratingOf(STREAK_FORMAT_ID, e.species, set) })));
-  units.sort((a, b) => b.share - a.share || a.key.localeCompare(b.key));
-  const tiers = Object.fromEntries(units.map((u, i) => [u.key, Math.floor((i * TIERS) / units.length)]));
   writeFileSync(new URL("src/data/tower-tiers.json", ROOT), JSON.stringify(tiers).replace(/,"/g, ',\n"') + "\n");
-  console.log(`${units.length} sets of ${brought.size} species in ${TIERS} tiers`);
+  console.log(`${pool.length} species of ${STREAK_REGULATION} in six tiers by usage`);
 } else if (args.fit || args.check) {
   const files = argv.filter(a => a.endsWith(".jsonl")); // the games; the other words are flags and their values
   const games = files.flatMap(f => readFileSync(f, "utf8").split("\n").filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } })); // a line a running --play is still writing stays out

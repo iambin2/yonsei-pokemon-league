@@ -1,13 +1,13 @@
 /* 도전의 탑의 상대 파티 (docs/BATTLE_STREAK.md 15장): 랭커 구축은 상대 그 자체가 아니라 짜는 법의 교본이다. 랭커 구축 433개를 역할로
    읽어 틀, 핵심 짝, 유형을 배우고, 랜덤 풀 전체(금지 목록을 뺀 m-c 싱글)에서 판마다 서로 다르게 짜는 빌더 넷 가운데 하나로 여섯을
    짠다. 역할 안에서 종은 같은 무게로 뽑히고(세트가 많은 종이 더 나오지 않는다), 한 도전에서 이미 본 종은 거의 다시 나오지 않는다.
-   세기는 몫의 합으로 맞춘다(partyBalance.js): 어느 빌더가 뽑혀도 같고, 층의 세기는 컴퓨터의 계단이 맡는다(streak.js STREAK_STEPS). */
+   파티는 사용률 급마다 하나씩이라(streak.js swapTier, 21장) 어느 빌더가 뽑혀도 드래프트 파티와 같은 급으로 서고, 층의 세기는
+   컴퓨터의 계단이 맡는다(streak.js STREAK_STEPS). */
 import { Dex } from "@pkmn/sim";
 import { dexFor, fairPool, itemOf, shuffled, validateTeam, weighted } from "./engine.mjs";
-import { MEGA_STONE, STREAK_BAN, STREAK_FORMAT_ID } from "../../../src/services/streak.js";
-import { BAND, PLAN, ratingOf, setKey, tierOf } from "../../../src/services/partyBalance.js";
+import { MEGA_STONE, STREAK_BAN, STREAK_FORMAT_ID, swapTier } from "../../../src/services/streak.js";
+import { PLAN } from "../../../src/services/partyBalance.js";
 import RANKER from "../../../src/data/ranker-teams.json" with { type: "json" };
-import TOWER_TIERS from "../../../src/data/tower-tiers.json" with { type: "json" };
 
 const dex = dexFor(STREAK_FORMAT_ID);
 const TYPES = dex.types.names();
@@ -15,23 +15,12 @@ const TYPES = dex.types.names();
 /* ---------- the tower's sets, as the draft and the foes take them (14.4) ---------- */
 export const LOCKS = /^Choice (Band|Specs|Scarf)$/;
 export const statusMove = set => set.moves.some(m => Dex.moves.get(m).category === "Status");
-// the whole random pool under a ban (15장: the foes' material), and the sets of the ladder's species in it (14장: the draft's; the
-// tiers hold sets since 19장, so an entry keeps only its sets the tiers name)
-// The tower is practice on measured sets: a set the weekly learning added (ypl) is never measured, so it stays out of the draft, the
-// tiers and the foes and plays only in the computer's ordinary battles (2026-11-24: four learned sets doubled their measured twins and
-// broke the six even tiers, and the rest tipped the foes' spread past its bound)
+// the whole random pool under a ban, for the draft and the foes alike (21장). A set the weekly learning added (ypl) stays out and plays
+// only in the computer's ordinary battles: the tower keeps to the sample sets (2026-11-24)
 const wholes = new Map();
 export function wholePool(ban = STREAK_BAN) {
   if (!wholes.has(ban)) wholes.set(ban, fairPool(STREAK_FORMAT_ID, ban).map(e => ({ ...e, sets: e.sets.filter(set => !set.ypl) })).filter(e => e.sets.length));
   return wholes.get(ban);
-}
-const pools = new Map();
-export function towerPool(ban = STREAK_BAN) {
-  if (!pools.has(ban)) {
-    const tiered = wholePool(ban).map(e => ({ ...e, sets: e.sets.filter(set => setKey(e.species, set) in TOWER_TIERS) })).filter(e => e.sets.length);
-    pools.set(ban, new Map(tiered.map(e => [e.species, e])));
-  }
-  return pools.get(ban);
 }
 /* a sample set of the species that holds the item: one that carries it, by weight, or else one that can (never a Mega set for an item
    that is not its stone, never a status move under a Choice item). No item: a set that is not a Mega's. null when
@@ -138,60 +127,32 @@ function learn() {
 export const towerLesson = learn;
 
 /* ---------- building (15.5, 15.6) ---------- */
-// a set's measured share (19장: each sample set its own)
-const shareOf = (species, set) => ratingOf(STREAK_FORMAT_ID, species, set);
-// the strength a foe aims at: the mean share of a party with one of each tier, as randomTeam's balanced parties aim at
-let aim = null;
-function target() {
-  if (aim !== null) return aim;
-  const sums = Array(6).fill(0), counts = Array(6).fill(0);
-  for (const e of wholePool()) for (const set of e.sets) { const t = tierOf(STREAK_FORMAT_ID, e.species, set); sums[t] += shareOf(e.species, set); counts[t]++; }
-  aim = PLAN.reduce((s, t) => s + sums[t] / Math.max(1, counts[t]), 0);
-  return aim;
-}
-
-/* the gatekeeper's (2026-11-19, 19장, 사용자: "수문장의 파티가 수문장답게 아주 강력한 구성으로", "리더 포켓몬이 메가진화 포켓몬으로"):
-   its leader, the first of its six and the one the team preview lights, is a Mega from the strongest sets (GATE_LEAD tiers of the
-   whole pool), and the other five come only from the stronger half (GATE_REST tiers) and hold no Mega Stone, so the leader is the
-   Mega. Of the parties its builder makes, the strongest legal one stands (no aim, no BAND). The computer brings the leader
-   (streakEngine.mjs computerTurns) */
-export const GATE_LEAD = 2, GATE_REST = 3;
-let gateSets = null;
-function gate() {
-  if (gateSets) return gateSets;
-  const lead = new Set(), rest = new Set();
-  for (const e of wholePool()) for (const set of e.sets) {
-    const t = tierOf(STREAK_FORMAT_ID, e.species, set);
-    if (set.mega && t < GATE_LEAD) lead.add(set);
-    if (!set.mega && t < GATE_REST) rest.add(set);
-  }
-  gateSets = { lead, rest };
-  return gateSets;
-}
-
-// a party being built: its members ({ species, set, item, role }), the base species and the items held. allow: the sets it may take
-function party(random, seen, allow = null) {
-  return { random, seen, allow, members: [], bases: new Set(), items: new Set(), hazards: random() < learn().hazards };
+/* a party being built: its members ({ species, set, item, role }), the base species and the items held. open: the tiers of its places
+   still empty, one of each (streak.js swapTier) as the draft gives the player, a gatekeeper's too (21장: only its computer is stronger) */
+function party(random, seen) {
+  return { random, seen, open: [...PLAN], members: [], bases: new Set(), items: new Set(), hazards: random() < learn().hazards };
 }
 const SEEN_WEIGHT = 0.05;
 /* one more member whose set meets want(role) and holds an item the party does not (a set is whole, its own item with it, 2026-11-18;
-   Mega Stones may be many): every species that has such a set weighs the same (a species seen in this run 0.05), and among its
-   fitting sets by the set's own weight. false when none fits, or fewer than few species do */
+   Mega Stones may be many): each tier still open weighs the same and each species of it that has such a set (a species seen in this
+   run 0.05), and among its fitting sets by the set's own weight. false when none fits, or fewer than few species do */
 function add(p, want, few = 1) {
   if (p.members.length >= 6) return false;
   const options = [];
   for (const entry of wholePool()) {
-    const base = dex.species.get(entry.species).baseSpecies;
-    if (p.bases.has(base)) continue;
-    const sets = entry.sets.filter(set => (!p.allow || p.allow.has(set)) && want(roleOf(entry.species, set)) && !p.items.has(itemOf(set)));
-    if (sets.length) options.push({ entry, base, sets, weight: p.seen.has(entry.species) ? SEEN_WEIGHT : 1 });
+    const base = dex.species.get(entry.species).baseSpecies, tier = swapTier(entry.species);
+    if (p.bases.has(base) || !p.open.includes(tier)) continue;
+    const sets = entry.sets.filter(set => want(roleOf(entry.species, set)) && !p.items.has(itemOf(set)));
+    if (sets.length) options.push({ entry, base, tier, sets, weight: p.seen.has(entry.species) ? SEEN_WEIGHT : 1 });
   }
   if (options.length < few) return false;
-  const { entry, base, sets } = weighted(options, p.random);
+  const heads = options.reduce((n, o) => { n[o.tier] = (n[o.tier] || 0) + 1; return n; }, {});
+  const { entry, base, tier, sets } = weighted(options.map(o => ({ ...o, weight: o.weight / heads[o.tier] })), p.random);
   const set = weighted(sets, p.random), item = itemOf(set);
   p.members.push({ species: entry.species, set, item, role: roleOf(entry.species, set) });
   p.bases.add(base);
   p.items.add(item);
+  p.open.splice(p.open.indexOf(tier), 1);
   return true;
 }
 /* add, trying the wants in turn (the narrowest first). A want only a handful of species meet gives way to the next while there is a
@@ -268,30 +229,16 @@ export const BUILDERS = {
 };
 export const BUILDER_NAMES = Object.keys(BUILDERS);
 
-const TRIES = 40, GATE_TRIES = 12;
-/* a foe of 도전의 탑: a builder drawn alike from the four, then parties of it until one is legal and its six shares lie within BAND of
-   the aim (the closest legal one after TRIES). seen: species this run has been shown (none on a daily run, 15.6). keeper: the floor's
-   gatekeeper (19장): a Mega leader first, the rest from the stronger half, the strongest of GATE_TRIES */
-export function towerFoe(random = Math.random, seen = [], builder = pick(BUILDER_NAMES, random), keeper = false) {
+const TRIES = 40;
+/* a foe of 도전의 탑: a builder drawn alike from the four, then parties of it until one is legal. seen: species this run has been shown
+   (none on a daily run, 15.6) */
+export function towerFoe(random = Math.random, seen = [], builder = pick(BUILDER_NAMES, random)) {
   const known = new Set(seen);
-  let best = null, bestGap = Infinity;
-  for (let tries = 0; tries < (keeper ? GATE_TRIES : TRIES); tries++) {
-    let p;
-    if (keeper) {
-      const { lead, rest } = gate();
-      p = party(random, known, lead);
-      if (!add(p, any)) continue;
-      p.allow = rest;
-    } else p = party(random, known);
+  for (let tries = 0; tries < TRIES; tries++) {
+    const p = party(random, known);
     if (!BUILDERS[builder](p)) continue;
-    const sum = p.members.reduce((s, m) => s + shareOf(m.species, m.set), 0);
-    const gap = keeper ? -sum : Math.abs(sum - target());
-    if (gap >= bestGap && best) continue;
     const team = p.members.map(m => member(m.species, m.set, m.item));
-    if (validateTeam(STREAK_FORMAT_ID, team)) continue;
-    best = team; bestGap = gap;
-    if (!keeper && gap <= BAND) break;
+    if (!validateTeam(STREAK_FORMAT_ID, team)) return { team, builder };
   }
-  if (!best) throw new Error(`the ${builder} builder made no legal party`);
-  return { team: best, builder };
+  throw new Error(`the ${builder} builder made no legal party`);
 }

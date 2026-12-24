@@ -20,7 +20,7 @@ const PLAN = (process.argv[2] || "W,W,L,W,W,W,W,L,L,L,L").split(",");
   for (let k = 0; k < 6; k++) {
     await page.evaluate(() => { const p = document.querySelector(".streak-draft-row .streak-pick"); (p.querySelector(".streak-pick-stats") || p.querySelector("button")).click(); });
     await page.waitForTimeout(1500);
-    if (k === 0) { const done = await page.evaluate(() => document.querySelector(".streak-trades-title .t12")?.textContent); log("after first pick", done);
+    if (k === 0) { const done = await page.evaluate(() => document.querySelector(".streak-trades-title .t12:last-child")?.textContent); log("after first pick", done);
       if (/^0/.test(done)) { await page.evaluate(() => document.querySelector(".streak-draft-row .streak-pick button").click()); await page.waitForTimeout(1500); } }
     if (k === 2) await snap("TWR-05", "draft-3");
   }
@@ -33,7 +33,7 @@ const PLAN = (process.argv[2] || "W,W,L,W,W,W,W,L,L,L,L").split(",");
     await page.waitForFunction(was => new URL(location.href).searchParams.get("id") && new URL(location.href).searchParams.get("id") !== was, last, { timeout: 60000 });
     last = battleId(page); log("game", n, want, last);
     await page.waitForSelector(".bt-pick", { timeout: 60000 }); await page.waitForTimeout(3000);
-    const keeper = await page.evaluate(() => Boolean(document.querySelector(".keeper, [class*=keeper]")));
+    const keeper = await page.evaluate(() => Boolean(document.querySelector(".streak-band.inv")));
     if (n === 1) await snap("U-TWR-play", "pick");
     if (keeper) await snap("U-TWR-play", "pick-keeper"); log("keeper", keeper);
     let turn = false;

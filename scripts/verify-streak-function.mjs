@@ -172,7 +172,7 @@ try {
       const reach = gatekeeper ? 1 : 0, gap = foe => swapTier(prev[0]) - swapTier(foe);
       const other = beaten.find(foe => !(gap(foe) >= 0 && gap(foe) <= reach));
       if (other) await assert.rejects(call({ action: "streakNext", id: seat.id, token: seat.token, swap: { give: prev[0].species, take: other.species } }),
-        e => e.status === 409 && /같은 급|한 급 위/.test(e.message), "a swap across tiers is refused");
+        e => e.status === 409 && /같은 구간|한 구간 위/.test(e.message), "a swap across tiers is refused");
       await assert.rejects(call({ action: "streakNext", id: seat.id, token: seat.token, swap: [{ give: prev[0].species, take: beaten[0].species }, { give: prev[1].species, take: beaten[1].species }] }),
         e => e.status === 409 && /한 마리/.test(e.message), "two swaps at once are refused");
       for (const foe of beaten.filter(f => swapTier(f) === swapTier(prev[0]))) {

@@ -644,7 +644,7 @@ async function run() {
       }
       if (!sets?.length) continue;
 
-      const usage = Math.max(0.0001, Number((1 / (rank + 5)).toFixed(4)));
+      const usage = Math.max(0.0001, Number((1 / (rank + 5)).toFixed(6)));
       newEntries.push({
         species,
         usage: parsedBySpecies.has(species) ? usage : (ex?.usage ?? 0.0001),

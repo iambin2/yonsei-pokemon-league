@@ -17,7 +17,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(14, 19), ...a);
   for (let k = 0; k < 6; k++) {
     await page.evaluate(() => { const p = document.querySelector(".streak-draft-row .streak-pick"); (p.querySelector(".streak-pick-stats") || p.querySelector("button")).click(); });
     await page.waitForTimeout(1500);
-    if (k === 0) { const done = await page.evaluate(() => document.querySelector(".streak-trades-title .t12")?.textContent); if (/^0/.test(done || "")) { await page.evaluate(() => document.querySelector(".streak-draft-row .streak-pick button").click()); await page.waitForTimeout(1500); } }
+    if (k === 0) { const done = await page.evaluate(() => document.querySelector(".streak-trades-title .t12:last-child")?.textContent); if (/^0/.test(done || "")) { await page.evaluate(() => document.querySelector(".streak-draft-row .streak-pick button").click()); await page.waitForTimeout(1500); } }
   }
   await page.waitForTimeout(1200); await capture(page, "twr-2-draft-done");
   await page.click(".bt-end-keys button:has-text('출발')");

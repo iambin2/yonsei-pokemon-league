@@ -103,7 +103,7 @@ Run this after a `포켓몬 챔피언스` season ends to update the top-team dat
 node scripts/build-ranker-teams.mjs
 ```
 
-The script automatically fetches published season files within `SEASON_RANGE` and skips unreleased seasons. It updates `src/data/ranker-teams.json` and `src/data/tower-tiers.json`; run tests, commit, and deploy. If the upstream site disappears, the site continues running on the committed data.
+The script automatically fetches published season files within `SEASON_RANGE` and skips unreleased seasons. It updates `src/data/ranker-teams.json` (and rewrites `src/data/tower-tiers.json`, which follows the usage order of `random-sets.json`); run tests, commit, and deploy. If the upstream site disappears, the site continues running on the committed data.
 
 ## Regulation updates
 
@@ -157,8 +157,9 @@ Specialized rebuild and snapshot scripts (kept here rather than in `CLAUDE.md` d
 npm run backup -- [output-dir]  # read-only Supabase snapshot (one JSON per table)
 npm run data:champions          # rebuild src/data/champions-data.json from Showdown + PokeAPI
 STATS_CACHE=<dir> node scripts/tune-sets.mjs  # M-C sample sets: ladder (random-sets.ladder.json) -> random-sets.json; then curate-sets.mjs and render-sample-sets.mjs
-node scripts/rate-species.mjs --play --draw sets --games 6000 --out g.jsonl  # measure sample set win share (docs/BATTLE_STREAK.md 19장), then --fit g.jsonl -> species-power.json, and --tiers -> tower-tiers.json
-node scripts/build-ranker-teams.mjs  # rebuild ranker-teams.json and tower-tiers.json from champs.pokedb.tokyo (docs/BATTLE_STREAK.md 14장)
+node scripts/rate-species.mjs --play --draw sets --games 6000 --out g.jsonl  # measure sample set win share (docs/BATTLE_STREAK.md 19장), then --fit g.jsonl -> species-power.json (ordinary computer battles)
+node scripts/rate-species.mjs --tiers  # tower-tiers.json: 도전의 탑's six tiers by ladder usage, 25 ranks each (docs/BATTLE_STREAK.md 21장); rerun after random-sets.json is rebuilt
+node scripts/build-ranker-teams.mjs  # rebuild ranker-teams.json from champs.pokedb.tokyo (docs/BATTLE_STREAK.md 14장)
 node scripts/check-sets.mjs     # validate sample sets (enforced by tests/sampleSets.test.mjs)
 npm run data:cpu-learn          # blend players' parties into src/data/random-sets.json (run weekly by learn-cpu-sets.yml)
 npm run data:battle-info        # rebuild src/data/battle-info-ko.json (official Korean move/ability/item text)

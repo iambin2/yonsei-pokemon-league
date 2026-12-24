@@ -4,7 +4,6 @@
 import { LEVELS } from "./cpuLevels.js";
 import MANIFEST from "../data/regulations.json" with { type: "json" };
 import TOWER_TIERS from "../data/tower-tiers.json" with { type: "json" };
-import { keyRating, ratingOf, setKey } from "./partyBalance.js";
 import { t } from "../i18n/t.js";
 import { toID as id } from "./textId.js";
 
@@ -122,23 +121,17 @@ export const named = (species, shown) => id(species) === id(shown) || (String(sh
    그대로 온다(2026-11-18, 사용자: "도구 중복 불가 때문에 의미 없어지는 샘플이 너무 많아"): 예전에는 나가는 포켓몬의 도구를 넘겨받아
    기술과 맞지 않는 세트가 되었다. 메가스톤은 여럿이어도 된다(같은 날, 엔진이 한 판에 한 번만 진화시킨다). 화면은 이긴 판 뒤
    상대 여섯의 세트를 받으므로(배틀 함수 beaten) 같은 함수로 누르기 전에 된다, 안 된다를 그린다. 서버는 그 뒤 검증기로 한 번 더 본다 */
-/* 2026-11-11 (14장): 급은 탑의 풀(랭커 구축에 나온 종) 안에서 나눈 것이다(src/data/tower-tiers.json). 풀 밖의 종(15장부터 상대가
-   데려오는 종, 예전 도전의 파티)은 잰 몫(partyBalance.js ratingOf)으로 그 급의 경계(급마다 가장 낮은 몫)에 끼워 넣는다(사용자가 고름).
-   2026-11-19 (19장, 사용자: "포켓몬 단위로 구분하지 말고, 샘플 단위로 티어를 측정"): 급은 샘플 세트마다다. 표의 열쇠는 세트의 열쇠
-   (partyBalance.js setKey)이고, 같은 종의 두 세트가 다른 급에 설 수 있다. m: 파티의 한 마리({ species, item, moves }) 또는 종 이름.
-   종 이름뿐이면(세트를 보내지 않는 예전 함수) 그 종 세트들의 평균 몫으로 읽는다 */
-let floors = null;
-function tierByShare(species, set) {
-  floors ||= Array.from({ length: 6 }, (_, t) => Math.min(...Object.keys(TOWER_TIERS).filter(k => TOWER_TIERS[k] === t).map(k => keyRating(STREAK_FORMAT_ID, k))));
-  const share = ratingOf(STREAK_FORMAT_ID, species, set);
-  const t = share === null ? -1 : floors.findIndex(f => share >= f);
-  return t < 0 ? floors.length - 1 : t;
-}
+/* 급 (2026-12-24, 21장, 사용자: "그냥 포켓몬 챔피언스 사용률 순위로 구분해줘. 그게 제일 직관적일 것 같아"): 랭크배틀 사용률 순위를
+   스물다섯씩 끊는다. 0급은 1위에서 25위, 마지막 5급은 126위부터다. 표(src/data/tower-tiers.json, 종의 아이디마다 급)는
+   scripts/rate-species.mjs --tiers가 샘플 풀의 사용률 순서로 쓴다. 같은 종은 어느 세트든 한 급이다. 예전(14, 19장)에는 컴퓨터끼리 붙여
+   잰 몫으로 세트마다 나누었다. m: 파티의 한 마리({ species }) 또는 종 이름. 표에 없는 종은 마지막 급 */
+export const TIER_RANKS = 25;
 export function swapTier(m) {
-  const set = m && typeof m === "object" && m.moves?.length ? m : null;
   const species = typeof m === "string" ? m : m?.species;
-  return (set && TOWER_TIERS[setKey(species, set)]) ?? tierByShare(species, set);
+  return TOWER_TIERS[id(species)] ?? TOWER_TIERS[id(base(species))] ?? 5;
 }
+// a tier's ranks in words, the draft's rows
+export const tierWords = tier => (tier < 5 ? t("사용률 {0}~{1}위", [tier * TIER_RANKS + 1, (tier + 1) * TIER_RANKS]) : t("사용률 {0}위부터", [tier * TIER_RANKS + 1]));
 export const MEGA_STONE = /^(?!Eviolite$).+ite( [XYZ])?$/;
 /* reach (2026-11-11, 13장 승급): 수문장이나 강한 상대를 이긴 판의 교환은 한 급 위까지 닿는다(1). 그 밖에는 같은 급끼리(0). 아래로
    내려가는 교환은 받지 않는다 */
