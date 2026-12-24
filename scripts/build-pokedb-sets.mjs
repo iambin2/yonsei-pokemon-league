@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 import { Dex, toID } from "@pkmn/sim";
 import * as champions from "@pkmn/mods/champions";
 import { formatId, setPool, validateTeam } from "../supabase/functions/battle/engine.mjs";
-import { faults, hpAt50 } from "./check-sets.mjs";
+import { faults, hpAt50, misspent } from "./check-sets.mjs";
 import { ALLY_ONLY, idleMoves } from "./setFit.mjs";
 
 const ROOT = new URL("../", import.meta.url);
@@ -288,6 +288,7 @@ function isLegal(formatid, species, set, kind) {
   }]);
   if (errs) return false;
   if (faults(species, set, kind).length > 0) return false;
+  if (kind === "singles" && misspent(set).length > 0) return false;
   const it = dex.items.get(set.items[0]);
   const mega = it.megaStone?.[species];
   const fitAb = mega ? dex.species.get(mega).abilities[0] : set.ability;

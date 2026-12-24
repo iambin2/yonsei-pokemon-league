@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { faults } from "../scripts/check-sets.mjs";
+import { faults, misspent } from "../scripts/check-sets.mjs";
 import { RANKER_OVERRIDES_MD } from "../scripts/ranker-overrides-md.mjs";
 import { DEFAULT_REGULATION_ID } from "../src/data/teamBuilderRegulations.js";
 
@@ -15,6 +15,7 @@ test("every active and m-c sample set makes sense", () => {
   for (const reg of new Set([DEFAULT_REGULATION_ID, "m-c"])) {
     for (const kind of ["singles", "doubles"]) for (const e of sets[reg][kind]) for (const s of e.sets) {
       const f = faults(e.species, s, kind);
+      if (kind === "singles" && reg === DEFAULT_REGULATION_ID) f.push(...misspent(s));
       if (f.length) bad.push(`${reg} ${kind} ${e.species} [${s.items[0]}: ${s.moves.join(", ")}]: ${f.join("; ")}`);
     }
   }
@@ -30,6 +31,14 @@ test("the checks catch what they are for", () => {
   // Belly Drum sets must have even level-50 HP (Azumarill base HP 100 -> 175 + evHP, so evHP=26 is 201 odd, evHP=27 is 202 even)
   assert.ok(faults("Azumarill", { items: ["Sitrus Berry"], moves: ["Belly Drum", "Aqua Jet", "Play Rough", "Liquidation"], ability: "Huge Power", nature: "Adamant", evs: { hp: 26, atk: 31, def: 9 } }).length);
   assert.deepEqual(faults("Azumarill", { items: ["Sitrus Berry"], moves: ["Belly Drum", "Aqua Jet", "Play Rough", "Liquidation"], ability: "Huge Power", nature: "Adamant", evs: { hp: 27, atk: 31, def: 8 } }), []);
+  // points against the nature, the item or the plan; and a berry move without its berry
+  assert.equal(misspent({ items: ["Focus Sash"], moves: ["Trick Room"], nature: "Adamant", evs: { hp: 32, spe: 32 } }).length, 3);
+  assert.deepEqual(misspent(set(["Leftovers"], ["Trick Room"])), []);
+  assert.ok(faults("Simisear", set(["Focus Sash"], ["Belch", "Flamethrower"], "Gluttony")).length);
+  // Rapid Spin's Speed is something to pass, and so are Superpower's drops under Contrary, but not without it
+  assert.deepEqual(faults("Tatsugiri", set(["Leftovers"], ["Rapid Spin", "Baton Pass", "Surf"], "Storm Drain")), []);
+  assert.deepEqual(faults("Malamar", set(["Leftovers"], ["Superpower", "Baton Pass"], "Contrary")), []);
+  assert.ok(faults("Malamar", set(["Leftovers"], ["Superpower", "Baton Pass"], "Suction Cups")).length);
   // a player's set as scripts/learn-cpu-sets.mjs reads it has one item, not a list (that threw from 2026-11-09 to 11-23)
   assert.ok(faults("Klefki", { item: "Life Orb", moves: ["Thunder Wave", "Spikes", "Reflect", "Light Screen"], ability: "Prankster" }).length);
 });

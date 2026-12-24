@@ -1,6 +1,7 @@
 // Curated Regulation M-D (Season M-9) ranker & archetype overrides for flagship meta Pokemon
 // (Japanese ladder top archetypes + Korean ranker archetypes such as 눈파티).
-// Singles: the 80 most used species of Season M-9, whole builds set by hand from articles and statistics (docs/SAMPLE_SETS.md 6장).
+// Singles: the 80 most used species of Season M-9, whole builds set by hand from articles and statistics, and below them 60 whose
+// one build had parts that worked against each other (docs/SAMPLE_SETS.md 6장).
 // Every override is validated by build-pokedb-sets.mjs through validateTeam(), faults(), and idleMoves().
 export const RANKER_OVERRIDES_MD = {
   singles: {
@@ -429,6 +430,187 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 0.52, ability: "Dragon's Maw", items: ["Choice Scarf"], moves: ["Dragon Energy", "Draco Meteor", "Earth Power", "Dragon Pulse"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
       { weight: 0.30, ability: "Dragon's Maw", items: ["Choice Scarf"], moves: ["Dragon Energy", "Earth Power", "Hyper Beam", "Ancient Power"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
       { weight: 0.18, ability: "Dragon's Maw", items: ["Choice Specs"], moves: ["Dragon Energy", "Draco Meteor", "Earth Power", "Dragon Pulse"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    // below 80th: one build a species, its most used, with the parts that worked against each other put right
+    Dragalge: [
+      { weight: 1, ability: "Adaptability", items: ["Dragalgite"], moves: ["Draco Meteor", "Flip Turn", "Toxic", "Sludge Bomb"], nature: "Sassy", evs: { hp: 32, def: 2, spd: 32 }, mega: true },
+    ],
+    Tatsugiri: [
+      { weight: 1, ability: "Storm Drain", items: ["Tatsugirinite"], moves: ["Surf", "Draco Meteor", "Rapid Spin", "Baton Pass"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 }, mega: true },
+    ],
+    "Tatsugiri-Droopy": [
+      { weight: 1, ability: "Storm Drain", items: ["Tatsugirinite"], moves: ["Surf", "Draco Meteor", "Rapid Spin", "Baton Pass"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 }, mega: true },
+    ],
+    "Tatsugiri-Stretchy": [
+      { weight: 1, ability: "Storm Drain", items: ["Tatsugirinite"], moves: ["Surf", "Draco Meteor", "Rapid Spin", "Baton Pass"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 }, mega: true },
+    ],
+    Sableye: [
+      { weight: 1, ability: "Prankster", items: ["Leftovers"], moves: ["Encore", "Foul Play", "Will-O-Wisp", "Recover"], nature: "Impish", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Araquanid: [
+      { weight: 1, ability: "Water Bubble", items: ["Sitrus Berry"], moves: ["Mirror Coat", "Liquidation", "Sticky Web", "Leech Life"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
+    ],
+    Scolipede: [
+      { weight: 1, ability: "Speed Boost", items: ["Focus Sash"], moves: ["Baton Pass", "Protect", "Swords Dance", "Earthquake"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Incineroar: [
+      { weight: 1, ability: "Intimidate", items: ["Sitrus Berry"], moves: ["Flare Blitz", "Parting Shot", "Darkest Lariat", "Will-O-Wisp"], nature: "Impish", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Victreebel: [
+      { weight: 1, ability: "Chlorophyll", items: ["Victreebelite"], moves: ["Strength Sap", "Giga Drain", "Sucker Punch", "Sludge Bomb"], nature: "Rash", evs: { hp: 32, spa: 32, spe: 2 }, mega: true },
+    ],
+    Emboar: [
+      { weight: 1, ability: "Reckless", items: ["Emboarite"], moves: ["Flare Blitz", "Sucker Punch", "Drain Punch", "Slack Off"], nature: "Adamant", evs: { hp: 32, atk: 32, spd: 2 }, mega: true },
+    ],
+    Toucannon: [
+      { weight: 1, ability: "Skill Link", items: ["Sitrus Berry"], moves: ["Beak Blast", "Bullet Seed", "Rock Blast", "Encore"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
+    ],
+    Slowbro: [
+      { weight: 1, ability: "Regenerator", items: ["Slowbronite"], moves: ["Slack Off", "Scald", "Iron Defense", "Body Press"], nature: "Bold", evs: { hp: 32, def: 32, spd: 2 }, mega: true },
+    ],
+    Vaporeon: [
+      { weight: 1, ability: "Water Absorb", items: ["Leftovers"], moves: ["Scald", "Wish", "Protect", "Calm Mind"], nature: "Bold", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    "Basculegion-F": [
+      { weight: 1, ability: "Adaptability", items: ["Choice Specs"], moves: ["Shadow Ball", "Ice Beam", "Surf", "Aqua Jet"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Houndstone: [
+      { weight: 1, ability: "Fluffy", items: ["Leftovers"], moves: ["Last Respects", "Shadow Sneak", "Will-O-Wisp", "Play Rough"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
+    ],
+    Arcanine: [
+      { weight: 1, ability: "Intimidate", items: ["Rocky Helmet"], moves: ["Morning Sun", "Will-O-Wisp", "Flare Blitz", "Extreme Speed"], nature: "Impish", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Eelektross: [
+      { weight: 1, ability: "Levitate", items: ["Eelektrossite"], moves: ["Flamethrower", "Thunderbolt", "Dragon Pulse", "Giga Drain"], nature: "Modest", evs: { hp: 32, def: 2, spa: 32 }, mega: true },
+    ],
+    Talonflame: [
+      { weight: 1, ability: "Flame Body", items: ["Rocky Helmet"], moves: ["Roost", "Taunt", "Will-O-Wisp", "Brave Bird"], nature: "Jolly", evs: { hp: 32, def: 2, spe: 32 } },
+    ],
+    "Sirfetch’d": [
+      { weight: 1, ability: "Scrappy", items: ["Leek"], moves: ["Leaf Blade", "First Impression", "Meteor Assault", "Close Combat"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Cofagrigus: [
+      { weight: 1, ability: "Mummy", items: ["Leftovers"], moves: ["Will-O-Wisp", "Body Press", "Hex", "Iron Defense"], nature: "Bold", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Regigigas: [
+      { weight: 1, ability: "Slow Start", items: ["Leftovers"], moves: ["Protect", "Earthquake", "Crush Grip", "Knock Off"], nature: "Adamant", evs: { hp: 32, atk: 32, spe: 2 } },
+    ],
+    Sharpedo: [
+      { weight: 1, ability: "Speed Boost", items: ["Focus Sash"], moves: ["Protect", "Crunch", "Destiny Bond", "Ice Fang"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Glaceon: [
+      { weight: 1, ability: "Snow Cloak", items: ["Assault Vest"], moves: ["Freeze-Dry", "Ice Shard", "Mirror Coat", "Mud Shot"], nature: "Modest", evs: { hp: 32, def: 2, spa: 32 } },
+    ],
+    Noivern: [
+      { weight: 1, ability: "Frisk", items: ["Choice Specs"], moves: ["Draco Meteor", "Flamethrower", "Air Slash", "U-turn"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Hawlucha: [
+      { weight: 1, ability: "Unburden", items: ["Hawluchanite"], moves: ["Swords Dance", "High Jump Kick", "Brave Bird", "Stone Edge"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 }, mega: true },
+    ],
+    Roserade: [
+      { weight: 1, ability: "Natural Cure", items: ["Focus Sash"], moves: ["Sludge Bomb", "Shadow Ball", "Leaf Storm", "Dazzling Gleam"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Steelix: [
+      { weight: 1, ability: "Sturdy", items: ["Steelixite"], moves: ["Earthquake", "Body Press", "Heavy Slam", "Stealth Rock"], nature: "Impish", evs: { hp: 32, def: 32, spd: 2 }, mega: true },
+    ],
+    Seviper: [
+      { weight: 1, ability: "Infiltrator", items: ["Choice Scarf"], moves: ["Gunk Shot", "Final Gambit", "Switcheroo", "Earthquake"], nature: "Jolly", evs: { hp: 32, atk: 2, spe: 32 } },
+    ],
+    Forretress: [
+      { weight: 1, ability: "Sturdy", items: ["Rocky Helmet"], moves: ["Stealth Rock", "Volt Switch", "Body Press", "Toxic Spikes"], nature: "Relaxed", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Abomasnow: [
+      { weight: 1, ability: "Snow Warning", items: ["Abomasite"], moves: ["Blizzard", "Ice Shard", "Giga Drain", "Earth Power"], nature: "Quiet", evs: { hp: 32, def: 2, spa: 32 }, mega: true },
+    ],
+    Malamar: [
+      { weight: 1, ability: "Contrary", items: ["Malamarite"], moves: ["Superpower", "Knock Off", "Baton Pass", "Psycho Cut"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 }, mega: true },
+    ],
+    Emolga: [
+      { weight: 1, ability: "Motor Drive", items: ["Rocky Helmet"], moves: ["Encore", "Nuzzle", "Roost", "Air Slash"], nature: "Bold", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Flareon: [
+      { weight: 1, ability: "Guts", items: ["Toxic Orb"], moves: ["Flare Blitz", "Superpower", "Play Rough", "Quick Attack"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Leafeon: [
+      { weight: 1, ability: "Chlorophyll", items: ["Life Orb"], moves: ["Swords Dance", "Leaf Blade", "Play Rough", "Knock Off"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Pincurchin: [
+      { weight: 1, ability: "Electric Surge", items: ["Terrain Extender"], moves: ["Rising Voltage", "Memento", "Sucker Punch", "Spikes"], nature: "Quiet", evs: { hp: 32, spa: 32, spd: 2 } },
+    ],
+    "Rotom-Fan": [
+      { weight: 1, ability: "Levitate", items: ["Rocky Helmet"], moves: ["Air Slash", "Volt Switch", "Will-O-Wisp", "Thunderbolt"], nature: "Bold", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Avalugg: [
+      { weight: 1, ability: "Sturdy", items: ["Rocky Helmet"], moves: ["Body Press", "Recover", "Iron Defense", "Mirror Coat"], nature: "Impish", evs: { hp: 32, atk: 2, def: 32 } },
+    ],
+    "Avalugg-Hisui": [
+      { weight: 1, ability: "Sturdy", items: ["Quick Claw"], moves: ["Mountain Gale", "Mirror Coat", "Earthquake", "Stone Edge"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
+    ],
+    Farigiraf: [
+      { weight: 1, ability: "Armor Tail", items: ["Sitrus Berry"], moves: ["Trick Room", "Psychic", "Dazzling Gleam", "Thunderbolt"], nature: "Quiet", evs: { hp: 32, def: 2, spa: 32 } },
+    ],
+    Wigglytuff: [
+      { weight: 1, ability: "Competitive", items: ["Sitrus Berry"], moves: ["Moonblast", "Stealth Rock", "Flamethrower", "Ice Beam"], nature: "Modest", evs: { hp: 2, def: 32, spa: 32 } },
+    ],
+    Dedenne: [
+      { weight: 1, ability: "Cheek Pouch", items: ["Sitrus Berry"], moves: ["Nuzzle", "Super Fang", "Dazzling Gleam", "Volt Switch"], nature: "Timid", evs: { hp: 32, def: 2, spe: 32 } },
+    ],
+    Squawkabilly: [
+      { weight: 1, ability: "Intimidate", items: ["Choice Scarf"], moves: ["Brave Bird", "Final Gambit", "U-turn", "Foul Play"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    "Squawkabilly-Yellow": [
+      { weight: 1, ability: "Intimidate", items: ["Choice Scarf"], moves: ["Brave Bird", "U-turn", "Final Gambit", "Foul Play"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    "Squawkabilly-Blue": [
+      { weight: 1, ability: "Intimidate", items: ["Choice Scarf"], moves: ["Brave Bird", "Final Gambit", "U-turn", "Foul Play"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    "Squawkabilly-White": [
+      { weight: 1, ability: "Intimidate", items: ["Choice Scarf"], moves: ["Brave Bird", "Final Gambit", "U-turn", "Foul Play"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Wyrdeer: [
+      { weight: 1, ability: "Intimidate", items: ["Sitrus Berry"], moves: ["Psyshield Bash", "Earthquake", "Trick Room", "Lunge"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
+    ],
+    Appletun: [
+      { weight: 1, ability: "Thick Fat", items: ["Sitrus Berry"], moves: ["Apple Acid", "Recover", "Leech Seed", "Draco Meteor"], nature: "Modest", evs: { hp: 32, spa: 32, spd: 2 } },
+    ],
+    Garbodor: [
+      { weight: 1, ability: "Weak Armor", items: ["Focus Sash"], moves: ["Explosion", "Gunk Shot", "Stomping Tantrum", "Toxic Spikes"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    "Farfetch’d": [
+      { weight: 1, ability: "Defiant", items: ["Leek"], moves: ["Leaf Blade", "First Impression", "Brave Bird", "Slash"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Passimian: [
+      { weight: 1, ability: "Defiant", items: ["Choice Scarf"], moves: ["Drain Punch", "Earthquake", "Gunk Shot", "Knock Off"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Simipour: [
+      { weight: 1, ability: "Torrent", items: ["Focus Sash"], moves: ["Ice Beam", "Surf", "Fake Out", "Focus Blast"], nature: "Mild", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Aromatisse: [
+      { weight: 1, ability: "Aroma Veil", items: ["Sitrus Berry"], moves: ["Moonblast", "Trick Room", "Encore", "Misty Explosion"], nature: "Modest", evs: { hp: 32, def: 2, spa: 32 } },
+    ],
+    Castform: [
+      { weight: 1, ability: "Forecast", items: ["Focus Sash"], moves: ["Rain Dance", "Weather Ball", "Thunder", "Ice Beam"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Rotom: [
+      { weight: 1, ability: "Levitate", items: ["Leftovers"], moves: ["Will-O-Wisp", "Volt Switch", "Pain Split", "Hex"], nature: "Timid", evs: { hp: 32, def: 2, spe: 32 } },
+    ],
+    Gourgeist: [
+      { weight: 1, ability: "Insomnia", items: ["Leftovers"], moves: ["Will-O-Wisp", "Poltergeist", "Power Whip", "Leech Seed"], nature: "Impish", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    "Gourgeist-Large": [
+      { weight: 1, ability: "Insomnia", items: ["Leftovers"], moves: ["Will-O-Wisp", "Poltergeist", "Leech Seed", "Power Whip"], nature: "Impish", evs: { hp: 32, atk: 32, def: 2 } },
+    ],
+    Simisear: [
+      { weight: 1, ability: "Gluttony", items: ["Sitrus Berry"], moves: ["Flamethrower", "Scorching Sands", "Stuff Cheeks", "Belch"], nature: "Quiet", evs: { hp: 32, def: 2, spa: 32 } },
+    ],
+    "Polteageist-Antique": [
+      { weight: 1, ability: "Cursed Body", items: ["White Herb"], moves: ["Shell Smash", "Shadow Ball", "Baton Pass", "Stored Power"], nature: "Bold", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    "Vivillon-Fancy": [
+      { weight: 1, ability: "Compound Eyes", items: ["Leftovers"], moves: ["Sleep Powder", "Quiver Dance", "Substitute", "Hurricane"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    "Vivillon-Pokeball": [
+      { weight: 1, ability: "Compound Eyes", items: ["Leftovers"], moves: ["Sleep Powder", "Quiver Dance", "Substitute", "Hurricane"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
     ],
   },
   doubles: {

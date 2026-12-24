@@ -48,6 +48,16 @@ const TYPE_ITEM = {
 // a Normal move an ability turns into another type
 const ATE = { pixilate: "Fairy", aerilate: "Flying", refrigerate: "Ice", galvanize: "Electric" };
 
+/* the points of a set that work against its nature, item or plan, one line a fault (none: they agree). Held for the current regulation's
+   singles only: the older regulations and the doubles sets were put together part by part and still carry these. */
+export function misspent(set) {
+  const out = [], ev = set.evs || {}, plus = dex.natures.get(set.nature || "").plus;
+  if (["atk", "spa", "spe"].includes(plus) && (ev[plus] || 0) < 5) out.push(`${set.nature}인데 그 능력에 포인트가 없음`);
+  if (toID(set.items?.[0] ?? set.item) === "focussash" && (ev.hp || 0) >= 20) out.push("기합의띠인데 체력에 포인트를 씀");
+  if (set.moves.some(m => toID(m) === "trickroom") && (ev.spe || 0) >= 20) out.push("트릭룸인데 스피드에 포인트를 씀");
+  return out;
+}
+
 /* why a set makes no sense, one line a fault (none: it does). species: the set's Pokémon; kind: singles or doubles (in doubles a partner
    may call the weather, so the moves that want one are left alone there) */
 export function faults(species, set, kind = "singles") {
@@ -98,7 +108,11 @@ export function faults(species, set, kind = "singles") {
   if (has(TRICK) && !item.startsWith("choice") && !["flameorb", "toxicorb", "ironball", "laggingtail", "stickybarb", "ringtarget", "blacksludge"].includes(item) && toID(species) !== "ditto") out.push("트릭인데 넘길 도구가 없음");
   // a move that wants something the set does not have
   if (has(ids(["Hex", "Venoshock"])) && !status.some(m => m.status || m.id === "toxic" || m.id === "willowisp" || m.id === "thunderwave")) out.push("상태이상을 거는 기술 없이 병상첨병이나 베놈쇼크");
-  if (has(ids(["Baton Pass"])) && !status.some(m => m.boosts && m.target === "self") && !has(ids(["Substitute"]))) out.push("바톤터치로 넘길 것이 없음");
+  // a boost to pass may come with an attack: Rapid Spin's Speed, or Superpower's drops under Contrary
+  const lifts = b => b && Object.values(b).some(v => ab(ids(["Contrary"])) ? v < 0 : v > 0);
+  if (has(ids(["Baton Pass"])) && !status.some(m => m.boosts && m.target === "self") && !has(ids(["Substitute"]))
+    && !attacks.some(m => lifts(m.self?.boosts) || lifts(m.secondary?.self?.boosts))) out.push("바톤터치로 넘길 것이 없음");
+  if (has(ids(["Belch", "Stuff Cheeks"])) && !it.isBerry) out.push("열매를 먹어야 하는 기술인데 열매가 없음");
   if (has(ids(["Focus Punch"])) && !has(ids(["Substitute"]))) out.push("힘껏펀치인데 대타출동이 없음");
   if (has(ids(["Reversal", "Flail", "Endeavor"])) && item !== "focussash" && !has(ids(["Endure", "Substitute"])) && !ab(ids(["Sturdy"]))) out.push("기사회생류인데 체력을 깎아 둘 길이 없음");
   if (has(ids(["Trick Room"])) && dex.natures.get(set.nature || "").plus === "spe") out.push("트릭룸인데 스피드를 올리는 성격");

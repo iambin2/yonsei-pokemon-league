@@ -101,7 +101,7 @@ Doubles: 리자몽(리자몽나이트Y 90%, 리자몽나이트X 10%), 라이츄(
 
 ## 6. Regulation M-D census and upgrade direction (2026-12-24)
 
-User: "현재 컴퓨터와의 배틀에서 나오는 포켓몬들의 샘플을 전수조사해서 업그레이드할 방향성을 잡아줘. 랭커의 샘플과 사용방법을 최대한 반영해줬으면 해." This chapter is the finding, the plan and what has been done of it. The census counts the sets as they were before steps 2 and 3.
+User: "현재 컴퓨터와의 배틀에서 나오는 포켓몬들의 샘플을 전수조사해서 업그레이드할 방향성을 잡아줘. 랭커의 샘플과 사용방법을 최대한 반영해줬으면 해." This chapter is the finding, the plan and what has been done of it. The census counts the sets as they were before steps 2 to 5.
 
 ### Census
 
@@ -137,9 +137,9 @@ Published top teams, mostly Season M-8 (Regulation M-C), show moves and stat poi
 1. **The unit is a build.** Item, moves, nature and points are chosen as one. Sets that differ only by item are removed.
 2. **Top 30 by hand** (singles done, see below) from ranker articles, checked against the statistics: every move at 30% or more and every item at 10% or more appears in some set.
 3. **31st to 80th by role** (singles done, see below) from the statistics: one to three builds each, split by item group (Mega, Choice, bulky, setup, Focus Sash lead).
-4. **81st and below keep one set,** the most common build, corrected for the contradictions above.
-5. **`check-sets.mjs` refuses the contradictions** in the table, so an automatic refresh cannot bring them back.
-6. **Usage comes after the sets.** A set's role (lead, ace, wall) should reach the computer's team preview and lead. A first try was measured and reverted on 2026-12-24 (`BATTLE_COMPUTER.md` Section 5). Measure with `npm run bench:cpu -- --games 300` under `BATTLE_COMPUTER.md`'s rules, apart from the set change.
+4. **81st and below keep one set** (singles done, see below), the most common build, corrected for the contradictions above.
+5. **`check-sets.mjs` refuses the contradictions** (done for current-regulation singles, `misspent`), so an automatic refresh cannot bring them back.
+6. **Usage comes after the sets.** A set's role (lead, ace, wall) should reach the computer's team preview and lead. Two tries (one Mega Stone and lead by role, then the Mega Stone alone) were measured and reverted on 2026-12-24 (`BATTLE_COMPUTER.md` Section 5). Measure with `npm run bench:cpu -- --games 300` under `BATTLE_COMPUTER.md`'s rules, apart from the set change.
 7. **Measure sets** with `scripts/sets-benchmark.mjs` against the current ones before replacing them.
 
 ### Top 30 singles rebuilt
@@ -150,7 +150,7 @@ User: "랭커 글과 통계로 상위 30종 세트를 새로 짜고, 나머지�
 - Builds published by rankers are used as written where the M-9 statistics still show their moves: Garchomp with Sitrus Berry (1st, also 63rd), Golisopod with U-turn and Drill Run (11th) and with Swords Dance (63rd), Dragonite-Mega (75th), Charizard-Mega-Y (1st), Archaludon with Red Card (10th), Basculegion with Focus Sash and Agility (10th), Spell Tag (75th) and Mystic Water (1st), Gengar-Mega (63rd), Corviknight with Taunt (63rd), Hippowdon (30th, 59th, 75th), Mimikyu with Curse (75th), Meowscarada with Choice Scarf (30th), Gholdengo with Air Balloon (8th), Lucario-Mega (30th). The rest are put together from the statistics.
 - Removed: Garchomp with Garchompite (under 1% of Garchomp) and Heatran with Heatranite (3.7%).
 - `setFit.mjs` counted King's Shield as a wasted turn, so no Aegislash set could hold a move 77% of players use. It returns Aegislash to its shield, so Stance Change is now a reason to protect.
-- `tests/sampleSets.test.mjs` holds every hand-set build to this: no two that differ only by item, no Focus Sash with full HP, 66 points, weights that add up to one. The untouched sets still break these, so `check-sets.mjs` itself does not ask it of them yet (step 5).
+- `tests/sampleSets.test.mjs` holds every hand-set build to this: no two that differ only by item, no Focus Sash with full HP, 66 points, weights that add up to one. Nature, Focus Sash and Trick Room points are asked of every current-regulation singles set since the 81st and below were corrected.
 
 Measured with `sets-benchmark.mjs --ranks 1-30` (new builds against the old, only these 30 species, 50 ms a turn, 280 games each way):
 
@@ -181,8 +181,29 @@ Measured with `sets-benchmark.mjs --ranks 31-80` (new builds against the ones be
 
 Kept as equal in strength: what this step gains is that the foes play the builds the ladder plays, not a stronger computer. Indeedee, Scovillain and Ninetales-Alola were the lowest (33 to 37%), so those three alone were played again, their new builds against their old in parties otherwise the same: 46.2% ± 5.9 and 49.5% ± 6.4 over 416 games, no difference shown.
 
+### Singles from the 81st corrected
+
+User: "가장 흔한 빌드 하나로 맞추고 모순을 고칩니다. 더블은 그대로 둡니다." Of the 215 species below the 80th, 60 were changed. The other 155 had no contradiction and stay, a few of them with a move a little less used than one left out (Bastiodon Stealth Rock 31% beside Foul Play 38%) because it does more for the build. They still have one set each (Absol keeps its two Megas), in the same two files.
+
+- A move used more than the set's weakest one replaced it where the build can hold it: Dragalge Flip Turn 92%, Sharpedo Protect 82%, Rotom Will-O-Wisp 77%, Araquanid Mirror Coat 76%, Cofagrigus Body Press 70% (it had Iron Defense without it), the Squawkabilly forms' Final Gambit 68 to 70%.
+- Four builds were for the wrong side of the Pokémon or for no player at all: Eelektross was a physical set where players use Flamethrower and Thunderbolt, Flareon held Charcoal where 39% hold Toxic Orb for Guts, two Tatsugiri forms had items under 7% where over 90% bring the Mega, and Farfetch'd and Sirfetch'd lacked their Leek (79% and 84%, listed as "Stick", a name the generator did not know).
+- Points now agree with the nature, item and plan: no attack nature without attack, no Focus Sash with full HP, no Trick Room with full Speed. `misspent` in `check-sets.mjs` holds every current-regulation singles set to it, in the generator, in the weekly learning and in `tests/sampleSets.test.mjs`. The older regulations and doubles still carry some (29 doubles sets in M-D).
+- Three rules were wrong and were corrected: Baton Pass also passes Rapid Spin's Speed and, under Contrary, Superpower's drops; Slow Start is a reason to protect; Belch and Stuff Cheeks need a Berry (Simisear had both with a Focus Sash).
+- The statistics give rates part by part, so which parts share a build is judged by hand. A few parts have no rate at all: Hawlucha's Stone Edge, the four moves of forms the statistics do not list (Squawkabilly-Blue and -White, the Vivillon and Polteageist forms take their base form's build).
+
+Measured with `sets-benchmark.mjs --ranks 81-295` (corrected sets against the ones before, 300 ms a turn, 396 games each way):
+
+| Whose sets the computer expects | Corrected sets' win rate |
+|---|---|
+| The corrected sets | 48.2% ± 4.6 |
+| The old sets | 52.5% ± 4.3 |
+| Both together | 50.4% ± 3.2 (792 games) |
+
+Kept as equal in strength, for the same reason as the 31st to 80th: the foes play what the ladder plays. Each changed species was in 6 to 42 of the games, too few to judge one alone; Araquanid (1 of 10) and Vaporeon (5 of 18) were the lowest.
+
 ### Limits
 
+- The 2026-12-19 cache of the usage pages is no longer on this computer (`build-pokedb-sets.mjs` looks for it at `DEFAULT_CACHE`), so the sets cannot be regenerated until the pages are read again. The corrections above were made from the census taken from it earlier the same day.
 - The articles are Season M-8 (Regulation M-C) except one; the M-9 ones appear after the season ends. Rebuild the overrides then.
 - The database's open files hold species and items only, no moves or points, and Season M-9's is not out while the season runs. Moves and points come from the usage pages and from articles read by hand.
-- Its terms forbid excessive consecutive access and access aimed at collecting data in bulk. Fetching all `/pokemon/show` pages again (`build-pokedb-sets.mjs --fetch`) needs the operator's permission first; the 2026-12-19 cache is enough for steps 1 to 5.
+- Its terms forbid excessive consecutive access and access aimed at collecting data in bulk. Fetching all `/pokemon/show` pages again (`build-pokedb-sets.mjs --fetch`) needs the operator's permission first.
