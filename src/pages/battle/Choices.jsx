@@ -1,18 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { desktop, handOff, light, place } from "../../components/common/motion.js";
 import Button from "../../components/common/Button.jsx";
 import Icon from "../../components/common/Icon.jsx";
 import { Dock, TypeMark, TypeMarks } from "../../components/common/Board.jsx";
 import { onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { fourMoves, parseHP, revives, slotPasses, toID } from "../../services/battleLog.js";
-import { STATUS, effLabel, effectiveness, nameOf } from "./Stage.jsx";
-import { SPEED_POWER, currentTypes, movePower, moveType } from "./battleWords.js";
+import { Gauge, STATUS, STATUS_TYPE, effLabel, effectiveness, nameOf } from "./Stage.jsx";
+import { SPEED_POWER, currentTypes, movePower, moveType, shownHits } from "./battleWords.js";
 import { estimate, weaker } from "../../services/battleDamage.js";
 import { isInverse } from "../../services/battleService.js";
-import { MonCard, TeamPick } from "./Sets.jsx";
+import { MonCard } from "./Sets.jsx";
 import { sep, t } from "../../i18n/t.js";
 
-export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () => t("상대||Opponent"), beaten = () => [] }) {
+export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () => t("상대||Opponent"), beaten = () => [], against = () => [] }) {
   const [kind, ...rest] = String(key).split(":");
   if (kind === "swap") {
     const [side, species, why] = rest;
@@ -31,7 +32,13 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
   }
   if (kind === "own" || kind === "pick") {
     const card = (kind === "own" ? own() : picks())[Number(rest[0])];
-    return card ? <MonCard res={res} {...card} key={card.key} explain /> : null;
+    if (!card) return null;
+    // the foe's shown attacks against this one, by name, on every screen: a phone's cell has room for the type's symbol alone
+    const hits = kind === "own" && !card.fainted ? against(card) : [];
+    return <div className="bt-tip"><MonCard res={res} {...card} key={card.key} explain />
+      {hits.length > 0 && <div className="bt-tip-fact"><small>{t("상대가 보인 기술")}</small>
+        <span className="bt-tip-hits">{hits.map((h, i) => <span key={h.id + i} className={h.mult > 1 ? "hard" : ""}><TypeMark id={toID(h.type)} label={res.text.types[h.type] || h.type} />{res.text.moves[h.id]?.name || h.id}<b>{h.mult === 0 ? t("효과 없음") : effLabel(h.mult)}</b></span>)}</span></div>}
+    </div>;
   }
   if (kind === "move") {
     const [id, type, power, pp, hits = ""] = rest;
@@ -52,10 +59,10 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
           {n > 0 && <b>{markWord(n, sure === 1)}</b>}
         </div>
         <div className="bt-dmg-track" aria-hidden="true"><u style={{ width: pct(lo) }} /><i style={{ left: pct(lo), width: `calc(${pct(hi)} - ${pct(lo)})` }} /></div>
-        <div className="bt-dmg-foot" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
       </div>)}
       <div className="stack bt-tip-cells">{cells.map(([k, v]) => <span key={k} className="pn2"><small>{k}</small><b>{v}</b></span>)}</div>
       {res.info?.moves?.[id] && <p className="bt-tip-say">{res.info.moves[id]}</p>}
+      {ranges.length > 0 && <p className="bt-tip-key">{t("기술 칸 아래 막대는 상대의 남은 HP에서 이 기술이 깎는 몫입니다. 밝은 곳은 확실히, 흐린 곳은 운이 좋으면 깎습니다.")}</p>}
     </div>;
   }
   if (kind === "mega") {
@@ -77,22 +84,17 @@ const CATEGORY = () => ({ Physical: t("물리"), Special: t("특수"), Status: t
 // on a move key the English words are cut to fit the two Korean letters' width (a phone's key held "Physical 1…")
 const KEY_CATEGORY = () => ({ Physical: t("물리||Phys."), Special: t("특수||Spec."), Status: t("변화") });
 const EFF_WORD = () => ({ 4: t("효과 매우 굉장 ×4"), 2: t("효과 굉장 ×2"), .5: t("효과 별로 ×½"), .25: t("효과 매우 별로 ×¼"), 0: t("효과 없음") });
-const effClass = m => "bt-eff" + (m >= 2 ? " hard" : m === 0 ? " none" : "");
+const effClass = m => "bt-eff" + (m > 1 ? " hard" : m === 0 ? " none" : "");
 // the hit mark's light: a sure one-hit inverted, a chance of one lit, two and three plain, four and more dim
 const koClass = ko => "bt-ko" + (ko.n === 1 ? (ko.sure ? " sure" : " one") : ko.n >= 4 ? " far" : "");
 
-// each Mega Stone and the species it is for, from the Mega formes (Venusaurite → venusaur)
-let stoneCache = null;
-function megaStones(detail) {
-  if (stoneCache?.detail !== detail) stoneCache = { detail, map: new Map(Object.values(detail?.pokedex || {}).filter(p => /^Mega/.test(p.forme) && p.requiredItem).map(p => [toID(p.requiredItem), toID(p.baseSpecies)])) };
-  return stoneCache.map;
-}
 // the Mega forme a stone makes (Gardevoirite → Gardevoir-Mega), its ability and typing
 const megaFormOf = (detail, item) => Object.values(detail?.pokedex || {}).find(p => /^Mega/.test(p.forme) && p.requiredItem && toID(p.requiredItem) === toID(item)) || null;
 
-/* locked: the keys of a request already answered, shown dimmed while the turn plays; ghost: the last move request, whose keys stand
-   locked over the bench in a forced switch, so the moves keep their place */
-export function Choices({ request, locked = false, fresh = false, ghost = null, doubles, res, foes, typesAt, nameAt, monAt, field, perspective, onSend, setAsk, onAim, toast, narrow = false, screensAt = () => [], formatId = "", tournamentMode = false }) {
+/* locked: the keys of a request already answered, standing where they were while the turn plays, the one chosen lit and the rest dimmed
+   (chosen: { parts: what was sent for each place, idents: who it sent in }). party: ours in the order brought (BattlePage partyNow); tail:
+   the place at the message window's end where 메가진화 and 다시 고르기 stand; onParty opens our party */
+export function Choices({ request, locked = false, fresh = false, chosen = null, party = [], tail = null, onParty = null, doubles, res, foes, typesAt, nameAt, monAt, field, perspective, onSend, setAsk, onAim, toast, narrow = false, screensAt = () => [], formatId = "", tournamentMode = false }) {
   const root = useRef(null);
   const side = request.side;
   const foeSide = side.id === "p1" ? "p2" : "p1";
@@ -120,7 +122,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     if (locked || narrow) return undefined;
     const onKey = e => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.("input, textarea, select, [contenteditable]")) return;
-      const el = root.current?.querySelector(`[data-key="${e.key.toLowerCase()}"]`);
+      const el = root.current?.closest(".bt-match")?.querySelector(`[data-key="${e.key.toLowerCase()}"]`);
       if (el && !el.disabled && el.getAttribute("aria-disabled") !== "true") { e.preventDefault(); el.click(); }
     };
     window.addEventListener("keydown", onKey);
@@ -144,6 +146,7 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     : reviving ? t("누구를 되살릴까?")
     : forced ? t("{0} 대신 누구를 내보낼까?", [name(slots[at].details)])
     : aimed ? t("{0}의 {1}, 누구에게 쓸까?", [name(slots[at].details), moveName(aimed.id)])
+    : mega ? t("메가진화하고 무엇을 할까?")
     : t("{0:topic} 무엇을 할까?", [name(slots[at].details)]);
   useEffect(() => { if (!locked) setAsk(question); }, [question, locked]);
 
@@ -170,22 +173,18 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
   /* sent (or on its way) or locked: the same keys stay where they stood, every one off, and the message box says what was chosen
      (feedback 2026-11-06: the keys gave way to a line of words and back each turn, so the spaces under them never held) */
   const frozen = locked || complete;
-  const k = frozen ? (() => { let i = 0; while (i < slots.length - 1 && passes(i)) i += 1; return i; })() : at;
+  // answered, the keys stay those of the last one asked: in doubles they went back to the first one's as the turn was sent
+  const k = frozen ? (() => { let i = slots.length - 1; while (i > 0 && passes(i)) i -= 1; return i; })() : at;
+  const answer = (locked ? chosen?.parts?.[k] : complete ? picks[k] : "") || "";
+  const chosenMove = Number(/^move (\d+)/.exec(answer)?.[1] || 0) - 1;
+  const sentIn = mon => (locked ? Boolean(chosen?.idents?.includes(mon.ident)) : switchedIn.has(mon.i));
   const active = request.active?.[k];
   const who = name(slots[k].details);
   const trapped = !forced && active?.trapped;
-  /* one Mega Evolution a battle. Its key stands over the moves from the first turn until it is spent (or its holder falls), off
-     while the holder is not the one choosing, so it never comes and goes with each switch; in doubles, once the first takes it,
-     the second's key is off */
-  const stones = megaStones(res.detail);
-  const holder = side.pokemon.find(p => stones.get(toID(p.item)) && toID(species(p.details)).startsWith(stones.get(toID(p.item))) && !String(p.condition).endsWith(" fnt"));
-  const megaSpent = side.pokemon.some(p => /-Mega\b/.test(p.details));
   const megaTaken = picks.some(p => / mega$/.test(p || ""));
   const zTaken = picks.some(p => / zmove$/.test(p || ""));
   const dmaxTaken = picks.some(p => / dynamax$/.test(p || ""));
   const teraTaken = picks.some(p => / terastallize$/.test(p || ""));
-  const megaRow = active?.canMegaEvo || (holder && !megaSpent);
-  const megaOpen = active?.canMegaEvo && !megaTaken && !frozen;
   const hasZ = Boolean(active?.canZMove?.some(Boolean));
   const hasDmax = Boolean(active?.canDynamax);
   const isDynamaxed = Boolean(active?.maxMoves && !active?.canDynamax);
@@ -198,21 +197,29 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     if (g === "mega") { setMega(!mega); setGimmick(""); }
     else { setMega(false); setGimmick(cur => (cur === g ? "" : g)); }
   };
-  // the bench: every brought Pokémon not out, one tap to send it in (Showdown keeps them under the moves)
-  // no label over it: the message box asks the question (누구를 내보낼까?), and the row of pictures says it is the bench (2026-11-09)
-  const bench = extra => <Bench pokemon={side.pokemon} res={res}
-    narrow={narrow} extra={extra} lit={Boolean(forced || reviving)}
-    pick={i => {
-      if (frozen) return null;
-      const mon = side.pokemon[i];
-      const fainted = mon.condition.endsWith(" fnt");
-      if (reviving) return !mon.active && fainted && !switchedIn.has(i) ? () => add(`switch ${i + 1}`, t("{0:object} 되살린다", [name(mon.details)])) : null;
-      const free = !trapped && !mon.active && !fainted && !switchedIn.has(i);
-      return free ? () => add(`switch ${i + 1}`, t("{0} 대신 {1}", [who, name(mon.details)])) : null;
-    }} />;
-  /* the four keys, always four (a locked move, a recharge or Struggle asks one alone: the rest stand off beside it); off: all locked.
-     mega: the Mega key, a column at the moves' right end two rows tall (2026-11-16, the owner's draft 2-C: it left the bench row) */
-  const moveKeys = (entry, off, megaEl = null) => <div className={"stack bt-moves" + (megaEl ? " with-mega" : "")} data-gimmick={activeGimmick || ""}>
+  // our party under the moves, the ones brought in the order they were brought: a tap sends one in
+  const goFor = c => {
+    if (frozen) return null;
+    const mon = side.pokemon[c.i];
+    if (!mon || mon.active || switchedIn.has(c.i)) return null;
+    const fainted = mon.condition.endsWith(" fnt");
+    if (reviving) return fainted ? () => add(`switch ${c.i + 1}`, t("{0:object} 되살린다", [name(mon.details)])) : null;
+    return trapped || fainted ? null : () => add(`switch ${c.i + 1}`, t("{0} 대신 {1}", [who, name(mon.details)]));
+  };
+  const standing = foes.filter(Boolean).map(f => monAt(foeSide, f.slot));
+  // how a move of one on our bench would land on the foes out now, the best of the two in doubles; a move that does no damage has none
+  const landsOn = (c, id) => {
+    const data = res.detail.moves[id];
+    if (!data || data.category === "Status" || !foes.some(Boolean)) return null;
+    const type = moveType(id, data.type || "Normal", c, field);
+    return Math.max(...foes.filter(Boolean).map(f => effectiveness(type, f.types, id, inverse)));
+  };
+  const own = <Party cells={party} res={res} pick={goFor} onOpen={onParty} lit={sentIn} narrow={narrow} grow={Boolean((forced || reviving) && !frozen)}
+    hits={c => shownHits(res, standing, c, field, inverse)} landsOn={landsOn} typeOf={(c, id) => moveType(id, res.detail.moves[id]?.type || "Normal", c, field)} />;
+  /* the four keys, always four and always one size (a locked move, a recharge or Struggle asks one alone: the rest stand off beside it);
+     off: all locked. Nothing else ever stands in their grid (2026-12-24, the owner: "사용하고 나면 버튼이 사라지면서 기술 선택 칸의 크기가 바로
+     재조정되는 문제가 있어") */
+  const moveKeys = (entry, off) => <div key="moves" className="stack bt-moves" data-gimmick={activeGimmick || ""}>
       {fourMoves(entry, slots[k]?.moves).map(({ move, i }, n) => {
         const zInfo = activeGimmick === "zmove" ? entry?.canZMove?.[i] : null;
         const maxInfo = (activeGimmick === "dynamax" || isDynamaxed) ? entry?.maxMoves?.maxMoves?.[i] : null;
@@ -227,6 +234,8 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
         // every foe now out, in the order they stand; shown only when one of them is not ×1
         const marks = moveCat && moveCat !== "Status" ? foes.filter(Boolean).map(f => ({ f, m: effectiveness(type, f.types, move.id, inverse) })) : [];
         const shown = marks.some(x => x.m !== 1) ? marks : [];
+        // the key says one mark, the best it does: ×1 says nothing, and in doubles whose it is is asked with the target
+        const best = marks.length ? Math.max(...marks.map(x => x.m)) : 1;
         /* how many hits it takes (battleDamage.js), one mark at the line's right end: the lower of the two foes in doubles; the range
            itself waits in the held card */
         const calcMove = res.detail.moves[displayMoveId] ? { ...move, id: displayMoveId } : move;
@@ -242,29 +251,30 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
         const basePow = powerOf(move);
         const power = zInfo ? (zInfo.basePower || basePow) : maxInfo ? (maxInfo.basePower || basePow) : basePow;
         const moved = Boolean(zInfo || maxInfo) || power !== (data.basePower || 0);
-        const foot = [moveCat !== "Status" && data.accuracy !== true && data.accuracy < 100 && !zInfo && !maxInfo && t("명중 {0}", [data.accuracy]),
-          data.priority ? t("우선도 {0}{1}", [data.priority > 0 ? "+" : "", data.priority]) : null, SPEED_POWER.has(move.id) && t("스피드에 따라")].filter(Boolean).join(" ");
+        // each fact in words and, where the key is too narrow for them (battle.css bt-key), as its sign: nothing drops out with the width
+        const foot = [moveCat !== "Status" && data.accuracy !== true && data.accuracy < 100 && !zInfo && !maxInfo && [t("명중 {0}", [data.accuracy]), `${data.accuracy}%`],
+          data.priority ? [t("우선도 {0}{1}", [data.priority > 0 ? "+" : "", data.priority]), `${data.priority > 0 ? "+" : ""}${data.priority}`] : null,
+          SPEED_POWER.has(move.id) && [t("스피드에 따라"), t("속도")]].filter(Boolean);
         const infoMoveId = res.detail.moves[displayMoveId] ? displayMoveId : move.id;
         const info = `move:${infoMoveId}:${type}:${power > 0 ? power : ""}:${move.pp != null ? `${move.pp}/${move.maxpp}` : ""}:${range}`;
         const shownName = zInfo ? (res.text.moves[displayMoveId]?.name || (zInfo.move?.startsWith("Z-") ? `Z-${moveName(move.id)}` : zInfo.move)) : maxInfo ? (res.text.moves[displayMoveId]?.name || maxInfo.move) : moveName(move.id);
-        return <button key={move.id} type="button" className={`bt-move type-${toID(type)}${aiming === i ? " on" : ""}${move.disabled || zDisabled ? " off" : ""}${(zInfo || maxInfo) ? " wtp-powered" : ""}`} disabled={off || move.disabled || zDisabled || sending} data-was={move.disabled ? undefined : ""} onClick={() => choose(move, i)} aria-pressed={aiming === i}
+        return <button key={move.id} type="button" className={`bt-move type-${toID(type)}${aiming === i || (frozen && chosenMove === i) ? " on" : ""}${move.disabled || zDisabled ? " off" : ""}${best === 0 ? " none" : ""}${(zInfo || maxInfo) ? " wtp-powered" : ""}`} disabled={off || move.disabled || zDisabled || sending} data-was={move.disabled ? undefined : ""} onClick={() => choose(move, i)} aria-pressed={aiming === i}
           data-info={info} data-key={n + 1} title={narrow ? undefined : t("단축키 {0}", [n + 1])}
           aria-label={`${shownName}, ${res.text.types[type] || type}, ${CATEGORY()[moveCat] || ""}${power > 0 ? (moved && data.basePower > 0 ? t(" 위력 {0}, 기본 {1}", [power, data.basePower]) : t(" 위력 {0}", [power])) : ""}, ${zInfo || maxInfo || data.accuracy === true ? t("필중") : t("명중 {0}", [data.accuracy])}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko ? `, ${ko.word}` : ""}`}>
           <span className="bt-move-top">
             <b className="bt-move-name">{shownName}</b>
-            {shown.length > 0 && <span className="bt-effs" aria-hidden="true">{shown.map(x => <span key={x.f.slot} className={effClass(x.m)}>{effLabel(x.m)}</span>)}</span>}
+            {best !== 1 && <span className={effClass(best)} aria-hidden="true">{best === 0 ? t("효과 없음") : effLabel(best)}</span>}
           </span>
           <span className="bt-move-line" aria-hidden="true">
             <span className="bt-move-type" title={res.text.types[type] || type}>{res.text.types[type] || type}</span>
             {/* the power it goes out with now; lit when that is not its book power (feedback 2026-11-07: 어시스트파워, 웨더볼) */}
-            <span className="bt-move-kind"><span>{KEY_CATEGORY()[moveCat] || ""}{power > 0 && !moved ? ` ${power}` : ""}</span>{power > 0 && moved && <b className="bt-move-pow">{power}</b>}{foot && <span>{foot}</span>}</span>
+            <span className="bt-move-kind"><span>{KEY_CATEGORY()[moveCat] || ""}{power > 0 && !moved ? ` ${power}` : ""}</span>{power > 0 && moved && <b className="bt-move-pow">{power}</b>}{foot.map(([word, sign]) => <span key={word} className="bt-move-fact"><span>{word}</span><span>{sign}</span></span>)}</span>
             {/* a move locked in (Outrage, a charging move) is asked without its PP */}
             <span className="bt-move-pp">{move.pp != null ? `${move.pp}/${move.maxpp}` : ""}</span>
           </span>
           {gauge && <span className="bt-move-gauge" style={gauge} aria-hidden="true"><i /><u /></span>}
         </button>;
       })}
-      {megaEl}
     </div>;
   /* the type a move goes out as for this Pokémon now (its ability, the weather, the terrain, its form: battleWords.js moveType); the key
      shows that type, its colour and its matchups */
@@ -337,33 +347,23 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     handOff(root.current?.querySelector(".bt-moves")).then(() => { if (aimGen.current === g) setAiming(index); });
     onAim?.();
   };
-  /* Mega Evolution: a key the moves' width above them, set before a move is chosen, as the game asks for it first. Its emblem is
-     the games' rainbow helix (public/brand/mega-evolution.png) as given; the key inverts while it is on */
-  // why the key is off, said by its information, never on the key (DESIGN.md "Battle", Mega Evolution)
-  const megaWhy = mega || (active?.canMegaEvo && !megaTaken) ? "" : active?.canMegaEvo ? t("이번 턴에 이미 메가진화를 골랐습니다.") : t("나와 있을 때 켤 수 있습니다.");
-  const megaWho = active?.canMegaEvo || !holder ? slots[k] : holder;
-  const megaKey = off => <button key="mega" type="button" className={"bt-mega" + (mega ? " on" : "") + (off ? " is-off" : "")} aria-pressed={mega} aria-disabled={off || undefined}
-      onClick={() => { if (!off) setMega(!mega); }} aria-label={t("{0} 메가진화||Mega Evolve {0}", [name(megaWho.details)])}
-      data-info={`mega:${species(megaWho.details)}:${megaWho.item || ""}:${megaWhy}`} data-key="m" title={narrow ? undefined : `${megaWhy || t("{0} 메가진화||Mega Evolve {0}", [name(megaWho.details)])} (M)`}>
-      <img className="bt-mega-mark" src="/brand/mega-evolution.png" alt="" draggable="false" />
-    </button>;
-  /* 처음부터 다시 고르기, where a choice has more than one place (doubles): a square at the bench row's end, standing every turn and off
-     while there is nothing to take back, so the deck keeps one height. As a row of its own under the moves it came with the first
-     place's pick and went with the choice, and the phone's deck, which never shrinks within a battle, kept its room as an empty band
-     over the moves (2026-11-10, the user: "기술과 상태 표시줄 사이의 의미 없는 큰 공백") */
-  const undoOff = !picks.length || frozen;
-  const undoKey = slots.length > 1 && <button key="undo" type="button" className={"bt-mega bt-undo" + (undoOff ? " is-off" : "")} aria-disabled={undoOff || undefined}
-      onClick={() => { if (!undoOff) reset(); }} aria-label={t("처음부터 다시 고르기")}>
-      <Icon n="refresh" size={20} />
-    </button>;
-  const extras = (...keys) => keys.filter(Boolean);
+  /* the keys at the message window's end (2026-12-24, the owner's pick of draft A), out of the moves' grid, so no key under a finger ever
+     changes its size. 메가진화 stands only on the turn of a Pokémon that can take it, with its name; on, the question says so too. 다시
+     고르기 stands in doubles once the first one is chosen. The emblem is the games' own (public/brand/mega-evolution.png) */
+  const tailKeys = tail && !frozen && !forced && createPortal(<>
+    {picks.length > 0 && <button type="button" className="bt-mega" onClick={reset}><Icon n="refresh" size={20} /><span>{t("다시 고르기")}</span></button>}
+    {!tournamentMode && active?.canMegaEvo && !megaTaken && <button type="button" className={"bt-mega" + (mega ? " on" : "")} aria-pressed={mega} onClick={() => setMega(!mega)}
+      aria-label={t("{0} 메가진화||Mega Evolve {0}", [who])} data-info={`mega:${species(slots[k].details)}:${slots[k].item || ""}:`} data-key="m" title={narrow ? undefined : t("단축키 {0}", ["M"])}>
+      <img className="bt-mega-mark" src="/brand/mega-evolution.png" alt="" draggable="false" /><span>{t("메가진화")}</span>
+    </button>}
+  </>, tail);
   // fresh: locked keys nothing was asked on yet (the stage has just taken the team preview's place) come as they are, never down from lit
-  const lockedClass = locked ? (fresh ? " locked fresh" : " locked") : "";
+  const lockedClass = frozen ? (fresh ? " locked fresh" : " locked") : "";
   const gKey = (show, kind, off, why, icon, label, extra = null) => show && (
     <button key={kind} type="button" className={`wt-gkey wt-gkey-${kind}${activeGimmick === kind ? " on" : ""}`}
       aria-disabled={off || undefined} aria-pressed={activeGimmick === kind}
       onClick={() => { if (off) { if (why && !frozen && !forced) setAsk(why); return; } toggleGimmick(kind); }}>
-      <img className="wt-gkey-ico" src={icon} alt="" width={18} height={18} draggable="false" />{extra}<span>{label}</span>
+      <i className="wt-gkey-pic"><img className="wt-gkey-ico" src={icon} alt="" width={18} height={18} draggable="false" />{extra}</i><span>{label}</span>
     </button>
   );
   const gimmickBar = (tournamentMode || (extraGimmicks && !forced)) && <div className="wt-gimmick-bar" role="group" aria-label={t("배틀 기믹")}>
@@ -372,11 +372,10 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     {gKey(tournamentMode || hasDmax, "dynamax", frozen || forced || !hasDmax || dmaxTaken, t("현재 포켓몬은 다이맥스를 쓸 수 없습니다."), "/brand/dynamax.png", t("다이맥스"))}
     {gKey(tournamentMode || hasTera, "terastallize", frozen || forced || !hasTera || teraTaken, t("현재 포켓몬은 테라스탈을 쓸 수 없습니다."), "/brand/terastallize.png", t("테라스탈"), teraType ? <TypeMark id={toID(teraType)} label={res.text.types[teraType] || teraType} /> : null)}
   </div>;
-  // a forced switch: the bench, under the last moves (and the Mega key) standing off where they were
+  // a forced switch: our party grows over the moves' place, so who comes in is chosen from what each can do (2026-12-24)
   if (forced) return <div className={"bt-choices forced" + lockedClass} ref={root}>
     {tournamentMode && gimmickBar}
-    {moveKeys(ghost?.active?.[at] || null, true, !tournamentMode && megaRow && megaKey(true))}
-    {bench(extras(undoKey))}
+    {own}
     {toast && <Dock toast={toast} />}
   </div>;
   /* the target picker (doubles): the move keys give way to the field as the stage shows it, the foe's two over ours, each place its
@@ -397,8 +396,10 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
           <span className="bt-target-line">{own && slot === at ? t("자신") : hp}{hit?.power > 0 && <span className="bt-move-pow">{t("위력 {0}", [hit.power])}</span>}{hit?.mark != null && <span className={effClass(hit.mark)} aria-hidden="true">{effLabel(hit.mark)}</span>}{hit?.ko && <span className={koClass(hit.ko)} aria-hidden="true">{hit.ko.word}</span>}</span></span>
       </button>;
     };
-    return <div className={"bt-choices" + (locked ? " locked" : "")} ref={root}>
-      <div className="bt-targets" role="group" aria-label={t("{0}의 대상", [moveName(aimed.id)])}>
+    return <div className={"bt-choices aim" + (locked ? " locked" : "")} ref={root}>
+      {tailKeys}
+      {gimmickBar}
+      <div key="targets" className="bt-targets" role="group" aria-label={t("{0}의 대상", [moveName(aimed.id)])}>
         <div className="stack bt-target-row">{[0, 1].map(slot => cell(foeSide, slot))}</div>
         <div className="stack bt-target-row">{[0, 1].map(slot => cell(side.id, slot))}</div>
       </div>
@@ -407,40 +408,42 @@ export function Choices({ request, locked = false, fresh = false, ghost = null, 
     </div>;
   }
   return <div className={"bt-choices" + lockedClass} ref={root}>
+    {tailKeys}
     {gimmickBar}
-    {moveKeys(active, frozen, !tournamentMode && !extraGimmicks && megaRow && megaKey(!megaOpen))}
-    {bench(extras(undoKey))}
+    {moveKeys(active, frozen)}
+    {own}
     {toast && <Dock toast={toast} />}
   </div>;
 }
 
 
-/* the bench: a row of the brought Pokémon not out, each its picture, name and HP; one that cannot come in is muted. On a phone it is
-   the deck's bench row, the Mega key at its end (extra); lit: the bench is what is asked (a forced switch, Revival Blessing) */
-// extra: the squares at the row's end (처음부터 다시 고르기 in doubles, the Mega key)
-export function Bench({ pokemon, res, pick, narrow = false, extra = [], lit = false }) {
-  const out = pokemon.map((mon, i) => ({ mon, i })).filter(({ mon }) => !mon.active);
-  if (!out.length && !extra.length) return null;
-  return <div className={"bt-bench" + (lit ? " lit" : "")}>
-    <div className={"stack bt-bench-row" + (extra.length ? " with-mega" : "")} style={{ "--n": out.length, "--x": extra.length }}>
-      {out.map(({ mon, i }, n) => {
-        const go = pick(i);
-        const species = String(mon.details).split(", ")[0];
-        const { hp, maxhp, status } = parseHP(mon.condition);
-        const fainted = status === "fnt";
-        const was = !mon.active && !String(mon.condition).endsWith(" fnt");
-        return <button key={mon.ident + i} type="button" className="bt-sw" disabled={!go} onClick={go || undefined} data-was={was ? "" : undefined} data-info={`own:${i}`}
-          data-key={n < 2 ? String(5 + n) : undefined} title={narrow || n >= 2 ? undefined : t("단축키 {0}", [5 + n])}
-          aria-label={(fainted ? t("{0}, 쓰러짐 교체", [nameOf(res, species)]) : t("{0}, HP {1} / {2} 교체", [nameOf(res, species), hp, maxhp]))}>
-          <img src={spriteUrl(species)} alt="" draggable="false" onError={onSpriteError()} />
-          <span className="bt-sw-say">
-            <b className="t15">{nameOf(res, species)}</b>
-            <span className="t12 dim">{fainted ? t("쓰러짐") : `${hp}/${maxhp}`}{status && !fainted ? `, ${STATUS[status] || status}` : ""}</span>
-          </span>
-        </button>;
-      })}
-      {extra}
-    </div>
+/* our party (2026-12-24, the owner's pick of draft A): the strip under the stage and the bench under the moves were the same three
+   told twice, and neither said whether switching was wise. One row in the order they were brought, which never changes: the picture, the
+   name, the types, the HP over its bar, a status, and how the hardest attack the foe has shown lands on it (shownHits; nothing hidden
+   is ever told). A tap sends one in; one that cannot go (it is out, down, or held in) opens our party, as the strip did.
+   grow: who comes in is what is asked, so the cells take the moves' place and each that can go says its four moves and how they land */
+function Party({ cells, res, pick, onOpen, lit, narrow, grow, hits, landsOn, typeOf }) {
+  const typeMark = tp => <TypeMark key={tp} id={toID(tp)} label={res.text.types[tp] || tp} />;
+  const moveName = id => res.text.moves[id]?.name || res.detail.moves[id]?.name || id;
+  return <div className={"stack bt-party" + (grow ? " grow" : "")} data-n={cells.length} style={{ "--n": cells.length }} role="group" aria-label={t("내 파티")}>
+    {cells.map((c, n) => {
+      const go = pick(c), big = grow && go, nm = nameOf(res, c.species);
+      const state = c.fainted ? t("쓰러짐") : c.out ? t("배틀 중") : `${c.hp}/${c.maxhp}`;
+      const worst = c.fainted || c.out ? null : hits(c)[0];
+      const status = !c.fainted && c.status;
+      return <button key={c.ident} type="button" className={"bt-sw" + (c.out ? " out" : "") + (c.fainted ? " ko" : "") + (lit(c) ? " on" : "") + (big ? " big" : "") + (go ? " go" : "")} onClick={go || onOpen || undefined}
+        data-info={`own:${c.i}`} data-key={(5 + n) % 10} title={narrow ? undefined : t("단축키 {0}", [(5 + n) % 10])}
+        aria-label={[c.fainted ? t("{0}, 쓰러짐", [nm]) : t("{0}, HP {1} / {2}", [nm, c.hp, c.maxhp]), status && STATUS[status], c.out && t("배틀 중"), worst && t("상대 {0} {1}", [moveName(worst.id), effLabel(worst.mult)]), go ? t("교체") : t("파티 보기")].filter(Boolean).join(", ")}>
+        <span className="bt-sw-in" aria-hidden="true">
+          <span className="bt-sw-pic"><img src={spriteUrl(c.species)} alt="" draggable="false" onError={onSpriteError()} />{status && <b className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status] || status}</b>}</span>
+          {big && <span className="bt-sw-moves">{c.moves.map(id => { const m = landsOn(c, id); return <span key={id}>{typeMark(typeOf(c, id))}<span>{moveName(id)}</span>{m != null && m !== 1 && <em className={m > 1 ? "hard" : ""}>{effLabel(m)}</em>}</span>; })}</span>}
+          <b className={"bt-sw-name" + (nm.length > (/[ㄱ-힣ぁ-ヿ]/.test(nm) ? 7 : 11) ? " long" : "")}>{nm}</b>
+          <span className="bt-sw-types">{c.types.map(typeMark)}</span>
+          <span className="bt-sw-hp">{state}{c.out && onOpen && <Icon n="chevr" size={12} />}</span>
+          {worst && <span className={"bt-sw-vs" + (worst.mult > 1 ? " hard" : "")}>{typeMark(worst.type)}<span className="bt-sw-by">{moveName(worst.id)}</span>{effLabel(worst.mult)}</span>}
+        </span>
+        <Gauge share={c.fainted || !c.maxhp ? 0 : c.hp / c.maxhp} />
+      </button>;
+    })}
   </div>;
 }
-

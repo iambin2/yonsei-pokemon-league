@@ -26,10 +26,28 @@
      doors are compared in place, never one tap apart) */
   .streak-break { gap: var(--seam); }
   .streak-break .streak-trades { grid-template-columns: minmax(0, 1fr) var(--s5) minmax(0, 1fr); }
-  /* on a phone a Pokémon to take is its picture over its name (2026-12-23: the picture alone asked a player to know every one) */
-  .streak-break .streak-take { flex-direction: column; justify-content: center; gap: 0; padding: 0; }
-  .streak-break .streak-take > img { height: var(--h-strip); }
-  .streak-break .streak-take > b { max-width: 100%; -webkit-line-clamp: 1; word-break: break-all; font-weight: 600; }
+}
+/* on a phone, held either way, a Pokémon to take is its picture over its whole name (2026-12-23: the picture alone asked a player to know
+   every one; 2026-12-24: beside it a held-sideways phone's names broke inside a word, and one line cut a form's) */
+@media (max-width: 639px), (max-height: 520px) {
+  .streak-break .streak-take { flex-direction: column; justify-content: center; gap: 0; min-width: 0 !important; padding: 0; text-align: center; }
+  .streak-break .streak-take > img { flex: 0 1 var(--h-strip); min-height: 0; }
+  .streak-break .streak-take > b { flex: none; max-width: 100%; -webkit-line-clamp: 2; line-height: 14px; word-break: keep-all; overflow-wrap: anywhere; font-weight: 600; }
+  /* four or more to take: their column takes the golden share, and ours a smaller picture, so no one of them runs off the edge */
+  .streak-break .streak-trades:has(.streak-takes > :nth-child(4)) { grid-template-columns: minmax(0, 1fr) var(--s5) minmax(0, 1.618fr); }
+  .streak-break .streak-trades:has(.streak-takes > :nth-child(4)) .streak-trade { gap: var(--s1); }
+  .streak-break .streak-trades:has(.streak-takes > :nth-child(4)) .streak-trade > img { width: var(--s8); height: var(--s8); }
+  .streak-break .streak-trades:has(.streak-takes > :nth-child(4)) .streak-trade > b:not(.bt-i) { font-size: var(--t12); line-height: 14px; -webkit-line-clamp: 3; }
+}
+/* a phone held sideways: the streak's figure stands a step down and the foe's cards say their moves one a line, so the lost game's six are read
+   with the least scroll */
+@media (max-height: 520px) {
+  .streak-break .streak-result { gap: var(--s1); }
+  .streak-break .streak-result-count .fig { font-size: calc(var(--s13) / .72); line-height: var(--s13); }
+  .streak-break .streak-result > .streak-recap { margin-top: var(--s1); }
+  .streak-break .streak-recap .bt-card { gap: var(--s1); padding: var(--s1) var(--s2); }
+  .streak-break .streak-recap .bt-card-moves { grid-template-columns: minmax(0, 1fr); }
+  .streak-break .streak-recap .bt-cmove { min-height: 22px; }
 }
 @media (min-width: 860px) { .streak-break { padding: 0; } }
 /* the break a run rests on, in three beats (2026-11-18, the owner's draft B, Task 9), one question a beat.
@@ -100,8 +118,6 @@
   .streak-recap .bt-card-head { flex-direction: column; align-items: flex-start; gap: var(--s1); }
   .streak-recap .bt-card-id { width: 100%; }
   .streak-recap :is(.bt-card-facts, .bt-card-moves) { grid-template-columns: minmax(0, 1fr); }
-  /* three across a phone a form's name (ウインディ（ヒスイのすがた）) takes a second line before it gives way */
-  :is(.streak-draft-row, .streak-recap) .bt-card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 }
 .streak-stake-track { display: flex; align-items: center; min-height: var(--h-row); padding: 0 var(--pad); }
 
@@ -117,6 +133,7 @@
 .streak-take > img { flex: 0 1 auto; width: var(--h-control); min-width: 0; height: var(--h-control); object-fit: contain; }
 /* a form's longer name (Paldean Tauros (Aqua Breed), Vivillon (Poké Ball Pattern)) takes up to three lines of the row's height before it gives way */
 .streak-take > b { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: var(--t12); line-height: var(--l12); font-weight: 700; }
+.streak-takes:has(> :nth-child(4)) > .streak-take > img { width: var(--s8); }
 .streak-take-none { grid-column: 1 / -1; display: grid; place-items: center; color: var(--mute); }
 .streak-take.off { cursor: default; color: var(--mute); }
 .streak-take.off > img { opacity: var(--opacity-disabled); }
@@ -131,6 +148,8 @@
 /* the table's name as its own top strip across all three columns */
 .streak-trades-title { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-width: 0; min-height: var(--h-strip); padding: 0 var(--pad); font-size: var(--t15); line-height: var(--l15); font-weight: 700; color: var(--lit); }
 .streak-trades-title > b { flex: none; white-space: nowrap; }
+/* the draft's usage tier stands by the name, the count at the end */
+.streak-trades-title > b + .dim { margin-right: auto; }
 .streak-trades-head { display: flex; align-items: center; min-height: var(--h-strip); padding: 0 var(--pad); font-size: var(--t12); line-height: var(--l12); font-weight: 600; color: var(--dim); }
 .streak-trade { position: relative; display: flex; align-items: center; gap: var(--s2); min-width: 0; min-height: var(--h-control); padding: 0 var(--s2); color: var(--lit); text-align: left; }
 .streak-trade > img { flex: none; width: var(--h-control); height: var(--h-control); object-fit: contain; }
@@ -198,12 +217,18 @@
   .streak-draft-row .bt-card { gap: var(--s2); padding: var(--s2); }
   /* three across a phone, a chosen-from card stands its picture over its name (the team preview's grid would cut the name) */
   .streak-draft-row button.bt-card > .bt-card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto; grid-template-areas: "pic end" "name name" "types types"; row-gap: var(--s1); }
+  .streak-draft-row button.bt-card .bt-card-id { display: contents; }
+  .streak-draft-row button.bt-card .bt-card-pic { grid-area: pic; }
+  .streak-draft-row button.bt-card .bt-card-name { grid-area: name; }
+  .streak-draft-row button.bt-card .bt-card-types { grid-area: types; }
   .streak-draft-row .bt-card-head { flex-direction: column; align-items: flex-start; gap: var(--s1); }
   .streak-draft-row .bt-card-id { width: 100%; }
   .streak-draft-row :is(.bt-card-facts, .bt-card-moves) { grid-template-columns: minmax(0, 1fr); }
   .streak-slot > img { width: var(--s8); height: var(--s8); }
   .streak-pick-stats { padding: 0 var(--s2) var(--s2); }
 }
+/* on a low desktop window too, or 출발 stood under the window's foot (2026-12-24, 1440 by 780) */
+@media (min-width: 860px) and (max-height: 860px) { .bt-page:has(.streak-draft) > .page-title { display: none; } }
 /* up to a tablet a chosen-from card, and the foe's card in a game's recap, says its ability and item a line each, without their labels (2026-11-23 audit, P-05: the two facts
    took a labelled cell each and the six ran 32 under the dock at 390); never one line cut by an ellipsis, which cut the item away
    (2026-11-30 audit B5: 깨어진갑옷, 기…) */

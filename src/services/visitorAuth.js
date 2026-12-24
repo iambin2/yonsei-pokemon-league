@@ -3,6 +3,7 @@
    이 세션은 계정의 트레이너 이름 정하기, 계정으로 하는 신청, 자기 계정 읽기, 연승 도전의 시작과 순위의 내 줄에만 쓰고, 사이트의 다른 읽기와 쓰기는 지금처럼
    익명으로 한다(구글로 들어온 authenticated 역할은 방문자 쓰기 정책을 통과하지 못한다). */
 
+import { refusalText } from "./refusals.js";
 import { callFunction, setAccountToken, supa } from "../storage.js";
 import { t } from "../i18n/t.js";
 import { buildGoogleOidcUrl, parseOidcCallback, randomToken, safeReturnUrl, sha256Hex } from "./googleOidc.js";
@@ -147,7 +148,7 @@ async function rest(path, { method = "GET", body, auth = true, profile = null } 
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = await response.json().catch(() => null);
-  if (!response.ok) throw Object.assign(new Error(json?.message || t("잠시 뒤 다시 시도해 주세요.")), { status: response.status, code: json?.code });
+  if (!response.ok) throw Object.assign(new Error(refusalText(json?.message || t("잠시 뒤 다시 시도해 주세요."))), { status: response.status, code: json?.code });
   return json;
 }
 

@@ -59,7 +59,7 @@ async function play(page, { side = 1, log = () => {}, max = 120, stop = "" } = {
       if (vis(dock)) { if (!dock.disabled) { dock.click(); return "sent"; }
         const c = [...document.querySelectorAll(".bt-pick")].find(c => !c.querySelector("[aria-pressed=true], [aria-checked=true], .on")); const b = c?.querySelector("button:not(.bt-info-key)") || c?.querySelector("[role=button], label, .mc"); if (b) { b.click(); return "pick"; } return "pick?"; }
       if (stop === "move" && [...document.querySelectorAll(".bt-move")].some(b => !b.disabled && vis(b))) return "stop"; const ms = [...document.querySelectorAll(".bt-move")].filter(b => !b.disabled && vis(b)).sort((a, b) => (Number(b.dataset.info?.split(":")[3]) || 0) - (Number(a.dataset.info?.split(":")[3]) || 0)); if (ms[0]) { ms[0].click(); return "move"; }
-      const sw = [...document.querySelectorAll(".bt-sw")].find(b => !b.disabled && vis(b)); if (sw) { sw.click(); return "switch"; }
+      const sw = [...document.querySelectorAll(".bt-sw.go")].find(b => !b.disabled && vis(b)); if (sw) { sw.click(); return "switch"; }
       return "wait";
     }, stop);
     log(s); if (s === "end" || s === "stop") return true;

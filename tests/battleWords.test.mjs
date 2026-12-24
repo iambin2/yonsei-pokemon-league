@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { currentTypes, effectWord, effectiveness, movePower, moveType, weatherSuppressed } from "../src/pages/battle/battleWords.js";
+import { broughtIn, currentTypes, effectWord, effectiveness, movePower, moveType, shownHits, weatherSuppressed } from "../src/pages/battle/battleWords.js";
 import { createBattleReader, revives, slotPasses } from "../src/services/battleLog.js";
 
 const text = JSON.parse(readFileSync(new URL("../src/data/battle-text-ko.json", import.meta.url), "utf8"));
@@ -109,4 +109,27 @@ test("거꾸로 배틀 turns the marks over as the engine does: ×2 to ×½, ×�
   assert.equal(effectiveness("Fire", ["Grass", "Steel"], "flareblitz", true), 0.25);
   assert.equal(effectiveness("Ice", ["Water"], "freezedry", true), 2);
   assert.equal(effectiveness("Normal", ["Normal"], "tackle", true), 1);
+});
+
+test("our party reads only what the foe has shown: nothing shown says nothing, and a status move is no attack", () => {
+  const foe = moves => ({ species: "Garchomp", ability: "", moves });
+  const charizard = { types: ["Fire", "Flying"], ability: "Blaze" };
+  assert.deepEqual(shownHits(res, [foe([])], charizard), []);
+  assert.deepEqual(shownHits(res, [{ species: "Garchomp" }], charizard), [], "a foe just out has no list at all");
+  assert.deepEqual(shownHits(res, [foe(["Stealth Rock"])], charizard), []);
+  assert.deepEqual(shownHits(res, [{ ...foe(["Rock Slide"]), fainted: true }], charizard), []);
+  assert.deepEqual(shownHits(res, [foe(["Earthquake", "Rock Slide"])], charizard).map(h => [h.id, h.mult]), [["rockslide", 4], ["earthquake", 0]]);
+});
+
+test("our own ability shuts a shown move out, unless the foe is known to hit through it", () => {
+  const rotom = { types: ["Electric", "Ghost"], ability: "Levitate" };
+  assert.equal(shownHits(res, [{ species: "Garchomp", moves: ["earthquake"] }], rotom)[0].mult, 0);
+  assert.equal(shownHits(res, [{ species: "Excadrill", ability: "Mold Breaker", moves: ["earthquake"] }], rotom)[0].mult, 2);
+});
+
+test("a finished battle knows who each side brought: the size told last and who came out, once each", () => {
+  const log = ["|teamsize|p1|6", "|teamsize|p2|6", "|teamsize|p1|3", "|teamsize|p2|3", "|switch|p1a: Rex|Garchomp, L50, M|100/100", "|switch|p2a: Dragonite|Dragonite, L50|100/100",
+    "|switch|p1a: Corviknight|Corviknight, L50|100/100", "|drag|p1a: Rex|Garchomp, L50, M|50/100"].join("\n");
+  assert.deepEqual(broughtIn(log), { p1: { size: 3, species: ["Garchomp", "Corviknight"] }, p2: { size: 3, species: ["Dragonite"] } });
+  assert.deepEqual(broughtIn("").p1, { size: 0, species: [] });
 });

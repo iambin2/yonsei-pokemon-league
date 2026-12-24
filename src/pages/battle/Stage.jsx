@@ -20,7 +20,6 @@ import { Bang, Bar, Mon } from "../../components/common/Board.jsx";
 import Icon from "../../components/common/Icon.jsx";
 import { lang, trainerName } from "../../i18n/lang.js";
 import { useLang } from "../../i18n/useLang.js";
-import { GimmickEmblem } from "./TournamentEmblems.jsx";
 import { trainerLine } from "../../services/worldTournamentRoster.js";
 import { sep, t } from "../../i18n/t.js";
 
@@ -30,7 +29,7 @@ import { sep, t } from "../../i18n/t.js";
 
 export const other = side => (side === "p1" ? "p2" : "p1");
 export const keyOf = ident => String(ident).slice(0, 3);
-const slotKey = (side, slot) => `${side}${"ab"[slot]}`;
+const slotKey = (side, slot) => `${side}${"abcdef"[slot]}`;
 
 /* ---------- what the stage shows, taken from the reader's state ---------- */
 // standing: a Pokémon whose HP reached 0 stays on the stage until its fall is played (the log marks it fainted at the blow);
@@ -546,10 +545,10 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
 
 /* ---------- the stage ---------- */
 // a status carries its type's square, as a type tag does
-const STATUS_TYPE = { brn: "fire", par: "electric", psn: "poison", tox: "poison", slp: "normal", frz: "ice" };
+export const STATUS_TYPE = { brn: "fire", par: "electric", psn: "poison", tox: "poison", slp: "normal", frz: "ice" };
 const hpTone = share => (share <= .2 ? "type-fire" : share <= .5 ? "type-electric" : "type-grass");
 // HP as one bar that empties from the right, green while half stands, yellow to a fifth, red under it; stageFx.drain moves it
-function Gauge({ share }) {
+export function Gauge({ share }) {
   return <span className={`bt-hp ${hpTone(share)}`} aria-hidden="true"><b style={{ "--f": Math.max(0, Math.min(1, share)) }} /></span>;
 }
 
@@ -557,7 +556,7 @@ function Gauge({ share }) {
    message window at the bottom right, so none covers a Pokémon. Our HP is exact, the foe's in percent as Showdown shows it; a status
    rides by the name; rises, falls and what clings to it stand on a line under the bar only when there are any. Tapping it opens
    the Pokémon's sheet. */
-function Plate({ slotKey: key, mon, own, doubles = false, res, onInfo }) {
+function Plate({ slotKey: key, mon, own, res, onInfo }) {
   if (!mon) return null;
   const exact = own && mon.maxhp !== 100;
   const share = mon.fainted || !mon.maxhp ? 0 : mon.hp / mon.maxhp;
@@ -580,8 +579,6 @@ function Plate({ slotKey: key, mon, own, doubles = false, res, onInfo }) {
         {mon.level !== 50 && <span className="bt-plate-lv">{t("Lv{0}", [mon.level])}</span>}
         {teraType && <TypeMark id={toID(teraType)} label={t("테라 {0}", [res.text.types?.[teraType] || teraType])} />}
         {status && <span className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status]}</span>}
-        {/* on a phone in doubles the marks fold into their count (the sheet lists them), so two of our plates never hide a foe */}
-        {doubles && boosts.length + vols.length > 0 && <span className="bt-plate-more">{`+${boosts.length + vols.length}`}</span>}
       </span>
       <span className="bt-plate-hp">
         <Gauge share={share} />
@@ -626,12 +623,21 @@ function Marks({ items }) {
 }
 const plates = (side, scene, own, doubles, res, onInfo) => (doubles ? [0, 1] : [0]).map(slot => {
   const key = slotKey(side, slot);
-  return <Plate key={key} slotKey={key} mon={scene?.[side]?.active?.[slot]} own={own} doubles={doubles} res={res} onInfo={() => onInfo?.(key)} />;
+  return <Plate key={key} slotKey={key} mon={scene?.[side]?.active?.[slot]} own={own} res={res} onInfo={() => onInfo?.(key)} />;
 });
 
-function SideField({ side, scene, own, doubles }) {
+/* where each of the ones chosen stands on the team preview's court (LobbyStage line): the ones that go out first near and large at the
+   left, the rest behind them to the right, their places fixed by how many are brought, so choosing one never moves another */
+function linePlace(slot, n, doubles) {
+  const leads = doubles && n > 2 ? 2 : 1, rest = n - leads, back = slot >= leads;
+  const from = leads === 2 ? .62 : n > 4 ? .36 : .56, step = rest > 1 ? (.88 - from) / (rest - 1) : 0;
+  const x = back ? from + step * (slot - leads) : leads === 2 ? .17 + slot * .25 : n > 4 ? .15 : .24;
+  const wide = back ? Math.min(.27, step ? step * 1.1 : .27) : leads === 2 ? .3 : n > 4 ? .26 : .42;
+  return { left: `${x * 100}%`, height: `min(${back ? 48 : 66}%, ${(wide * 100).toFixed(1)}cqw)` };
+}
+function SideField({ side, scene, own, doubles, line = 0 }) {
   const s = scene?.[side];
-  const slots = doubles ? [0, 1] : [0];
+  const slots = line ? Array.from({ length: line }, (_, i) => i) : doubles ? [0, 1] : [0];
   return (
     <div className={`bs-side ${own ? "own" : "foe"}`}>
       {slots.map(slot => {
@@ -641,7 +647,7 @@ function SideField({ side, scene, own, doubles }) {
         const doll = mon?.volatiles.includes("substitute") && !scene?.out?.includes(key);
         const src = alive ? (doll ? fx.SUBSTITUTE : spriteUrl(mon.species)) : "";
         return (
-          <div key={slot} className="bs-slot" data-mon={key} data-pos={`${own ? "own" : "foe"}${doubles ? `-d${slot}` : ""}`}>
+          <div key={slot} className="bs-slot" data-mon={key} data-pos={line ? "own-line" : `${own ? "own" : "foe"}${doubles ? `-d${slot}` : ""}`} style={line ? linePlace(slot, line, doubles) : undefined}>
             {/* the picture is drawn by the GPU stage (gl.js), which reads what stands here; the element keeps the place and the doll */}
             {alive && <div className="bs-mon" key={mon.name} data-name={mon.name}>
               <img src={src} alt="" draggable="false" decoding="async" data-flip={actorFlipped(own, src) ? "1" : undefined} onError={onSpriteError()} />
@@ -674,7 +680,7 @@ export const rosterSaid = (res, list) => list.map(m => `${nameOf(res, m.species)
    the games show only the party brought. A player opens their own party's sets from it (onParty): the strip itself is the key, its
    name, its party and 내 파티 with a chevron on one line (2026-11-06: a separate key wrapped onto a line of its own under the six on a
    phone), so the strip has one shape on both sides and on every screen */
-function Strip({ side, scene, name, res, known, onParty }) {
+function Strip({ side, scene, name, who = name, res, known, mine = false, onParty }) {
   const s = scene?.[side];
   const knows = species => known?.some(k => sameSpecies(k, species));
   const own = Boolean(known);
@@ -685,12 +691,12 @@ function Strip({ side, scene, name, res, known, onParty }) {
   }));
   const Tag = onParty ? "button" : "div";
   return (
-    <Tag {...(onParty ? { type: "button", onClick: onParty, "aria-label": t("{0}의 파티 열기", [name]) } : {})} className={"bt-strip" + (own ? " own" : " foe") + (onParty ? " key" : "")}>
+    <Tag {...(onParty ? { type: "button", onClick: onParty, "aria-label": t("{0}의 파티 열기", [who]) } : {})} className={"bt-strip" + (own ? " own" : " foe") + (onParty ? " key" : "")}>
       <span className="bt-strip-row">
-      <b className="bt-trainer">{name}</b>
+      {name && <b className="bt-trainer">{name}</b>}
       {/* a battle without a team preview shows a foe only once it comes out: the rest of the six wait as bare floors */}
-      <Roster list={list} slots={own || s?.roster?.length >= SIX ? 0 : SIX} label={t("{0}의 파티, {1}", [name, rosterSaid(res, list)])} />
-      {onParty && <span className="bt-strip-more" aria-hidden="true"><Icon n="chevr" size={16} />{own ? t("내 파티") : t("파티")}</span>}
+      <Roster list={list} slots={own || s?.roster?.length >= SIX ? 0 : SIX} label={t("{0}의 파티, {1}", [who, rosterSaid(res, list)])} />
+      {onParty && <span className="bt-strip-more" aria-hidden="true"><Icon n="chevr" size={16} />{mine ? t("내 파티") : t("파티")}</span>}
       </span>
     </Tag>
   );
@@ -730,24 +736,31 @@ function Tags({ tags }) {
 
 // the message window over the bottom of the stage: the newest line lit, the one before it dim; when the game asks
 // (리자몽은 무엇을 할까?) the question is the newest
-/* result: at the end (2026-11-18, the owner's draft A of the end, "승자의 무대와 결과 띠"), the window becomes the result band, the court
-   still standing over it with the last Pokémon on it: the result at 32 (decided, over the 2px lit rule, when it is what the seat or a
-   watcher reads; over the hairline when the seat lost), how it went under it at 15, and at its right each side's name with the
-   Pokémon it brought, a fallen one grey. It rises 12 into the window as the strips say the end, one beat (battle.css .bt-result).
-   { title, line, won, sides: [{ name, mons: [{ species, out }] }] } */
-// the result band's body: in the message window (tall, wide) or, on a short window, in the column beside the stage (BattlePage)
-export function ResultBand({ result, res, className = "bt-say bt-result" }) {
+/* result: at the end the window becomes the result band, the court still standing over it with the last Pokémon on it (2026-12-24, the
+   owner's pick of draft A): the result in one word at the left and how many each side had left as thin figures at the
+   right, the winner's lit and the loser's muted; how it ended stands under the word only when there is something to say (a forfeit, the
+   clock, the bracket, a rematch asked for). Over the 2px lit rule when it is won or watched, the hairline when the seat lost.
+   { title, line, won, left: [near, far] or null, winner: 0, 1 or -1, h } */
+// the result band's body: in the message window (tall, wide) or, on a short window, at the head of the column beside the stage (BattlePage)
+export function ResultBand({ result, className = "bt-say bt-result" }) {
   return <div className={className + (result.won ? " inv" : "")} role="status">
-    <div className="bt-result-main"><b>{result.title}</b><span>{result.line}</span></div>
-    <div className="bt-result-sides">{result.sides.map(s => <span key={s.name} className="bt-result-side"><small>{s.name}</small>
-      <span className="bt-result-mons">{s.mons.map((m, i) => <img key={`${m.species}${i}`} className={m.out ? "out" : ""} src={spriteUrl(m.species)} alt={`${nameOf(res, m.species)}${m.out ? t(", 쓰러짐") : ""}`} draggable="false" onError={onSpriteError()} />)}</span></span>)}</div>
+    <div className="bt-result-main"><b>{result.title}</b>{result.line && <span>{result.line}</span>}</div>
+    {result.left && <div className="bt-result-left" role="img" aria-label={t("남은 포켓몬 {0} 대 {1}", result.left)}>
+      {result.left.map((n, i) => <React.Fragment key={i}>{i === 1 && <small aria-hidden="true">{t("대||between two scores")}</small>}
+        <Fig value={String(n)} h={result.h} label="" className={result.winner >= 0 && result.winner !== i ? "mute" : ""} /></React.Fragment>)}
+    </div>}
   </div>;
 }
-export function Say({ said: box, ask, result = null, res = null }) {
+/* note: a line said in the window itself and not over the keys: what went wrong with a choice (error, with its mark), or the first
+   battle's word on holding a move, in the last line's place while the game asks; onTail: the window's end, where
+   the choices put 메가진화 and 다시 고르기 (Choices.jsx tailKeys); quote: what the other trainer says (월드 토너먼트), over the last line:
+   as a plate on the stage it covered our Pokémon's legs (2026-12-24) */
+export function Say({ said: box, ask, note = "", error = false, quote = "", onTail = null, result = null }) {
   const said = useBox(box);
-  if (result) return <ResultBand result={result} res={res} />;
-  const shown = ask ? [...said.slice(-1), ask] : said;
-  return <div className="bt-say" aria-live="polite">{shown.map((line, i) => <p key={`${line}-${i}-${shown.length}`}>{line}</p>)}</div>;
+  if (result) return <ResultBand result={quote ? { ...result, line: quote } : result} />;
+  const shown = ask ? [...(note || quote ? [note || quote] : said.slice(-1)), ask] : quote ? [quote, ...said.slice(-1)] : note ? [...said.slice(-1), note] : said;
+  return <div className="bt-say"><div className="bt-say-lines" aria-live="polite">{shown.map((line, i) => <p key={`${line}-${i}-${shown.length}`} className={error && line === note ? "error" : undefined}>{error && line === note && <Bang />}{line}</p>)}</div>
+    <div className="bt-say-tail" ref={onTail} /></div>;
 }
 
 
@@ -767,25 +780,29 @@ function Clock({ left, mine, held = false }) {
 
 // dark: the stage stands with its lamps off from its first frame (a replay playing from its start, whose opening switches them on)
 // onFoeParty (a phone): the foe's strip is the key to the foe's party, as ours is to 내 파티 (DESIGN.md "Battle", The party)
-export function Stage({ scene, stageRef, perspective, doubles, res, names, said, ask, known, onParty, onFoeParty = null, clock = null, held = false, mine = false, dark = false, result = null, tournament = null }) {
+/* strips: which of the two party strips stand. "both" for one watching; "foe" for a seat, whose own party stands in the deck under the
+   moves (Choices.jsx Party), told once; "none" once the end's deck shows both sides (Sets.jsx EndSides). foeName: whether the foe's strip
+   says the name the head beside it already says */
+export function Stage({ scene, stageRef, perspective, doubles, res, names, said, ask, known, foeName = true, onParty, onFoeParty = null, clock = null, held = false, mine = false, dark = false, result = null, tournament = null, note = "", error = false, onTail = null, strips = "both" }) {
   const foe = other(perspective);
   const curLang = useLang();
   const [info, setInfo] = useState(null);
   const [callout, setCallout] = useState(null);
   const spokenRef = useRef(new Set());
-  const calloutTimer = useRef(null);
 
   const fireCallout = kind => {
     if (!tournament?.opponent || spokenRef.current.has(kind)) return;
     const text = trainerLine(tournament.opponent, kind, curLang);
     if (!text) return;
     spokenRef.current.add(kind);
-    clearTimeout(calloutTimer.current);
-    setCallout({ id: Date.now(), kind, text });
-    calloutTimer.current = setTimeout(() => setCallout(null), 3500);
+    setCallout(`${tournament.opponentName || names[foe]}: ${text}`);
   };
 
-  useEffect(() => () => clearTimeout(calloutTimer.current), []);
+  useEffect(() => {
+    if (!callout) return undefined;
+    const timer = setTimeout(() => setCallout(null), 3500);
+    return () => clearTimeout(timer);
+  }, [callout]);
 
   const foeGimmickCount = scene?.[foe]?.gimmicksUsed?.length || 0;
   const aliveFoe = (scene?.[foe]?.roster || []).filter(m => !m.fainted).length;
@@ -824,7 +841,7 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
   };
   return (
     <div className="bt-arena">
-      <Strip side={foe} scene={scene} name={names[foe]} res={res} onParty={onFoeParty} />
+      {strips !== "none" && <Strip side={foe} scene={scene} name={foeName ? names[foe] : ""} who={names[foe]} res={res} onParty={onFoeParty} />}
       <div className="bs-stage hud" ref={stageRef} onPointerDown={() => fx.skip(stageRef.current)}>
         {/* the arena, the Pokémon, every effect, the field and the camera are one GPU picture (gl.js) under these places */}
         <div className="bs-world">
@@ -833,15 +850,6 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
         </div>
         {/* the turn, the winner, an ability's plate and the opening stand here, outside the camera, so they keep the middle */}
         <div className="bs-over" aria-hidden="true" />
-        {callout && tournament?.opponent && (
-          <div key={callout.id} className="wtp-callout" data-kind={callout.kind} aria-live="polite">
-            <div className="wtp-callout-head">
-              <GimmickEmblem kind={tournament.opponent.signatureGimmick || "mega"} size={16} />
-              <b>{tournament.opponentName || names[foe]}</b>
-            </div>
-            <p className="wtp-callout-text">{callout.text}</p>
-          </div>
-        )}
         {/* the HUD over the stage: the foe's plates together in the top corner, side by side in the order the two stand (as Showdown
             keeps a side's bars together), the field's tags under them; ours at the bottom right over the message window */}
         <div className={"bt-hud" + (doubles ? " two" : "")}>
@@ -850,11 +858,11 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
             <Tags tags={[...sideTags(foe), ...chips]} />
           </div>
           <div className="bt-hud-own">{plates(perspective, scene, true, doubles, res, setInfo)}<Tags tags={sideTags(perspective)} /></div>
-          <Say said={said} ask={ask} result={result} res={res} />
+          <Say said={said} ask={ask} note={note} error={error} quote={callout} onTail={onTail} result={result} />
           <Clock left={clock} held={held} mine={mine} />
         </div>
       </div>
-      <Strip side={perspective} scene={scene} name={names[perspective]} res={res} known={known} onParty={onParty} />
+      {strips === "both" && <Strip side={perspective} scene={scene} name={names[perspective]} res={res} known={known} mine={mine} onParty={onParty} />}
       {info && scene && <MonInfo res={res} mon={scene[info.slice(0, 2)].active[info.charCodeAt(2) - 97]} own={info.startsWith(perspective)} onClose={() => setInfo(null)} />}
     </div>
   );
@@ -868,8 +876,9 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
 // foeLead: the opponent known before the battle (the computer, as its 난이도's Pokémon) stands on the far side, out of the same light
 /* res: the dex, so a lead cries as it comes out (ball only).
    ball: the team preview's court (2026-11-18, the user: "그냥 정보 없이 배틀 무대로 하자. 몬스터볼 등장 연출 그대로 활용해서"): each lead
-   chosen is thrown from its ball as in a battle, every time, and one that gives its place up is called back first */
-export function LobbyStage({ leads: asked, doubles, label, awaiting = false, random = false, foeLead = null, ball = false, res = null }) {
+   chosen is thrown from its ball as in a battle, every time, and one that gives its place up is called back first.
+   line: how many are brought; everyone chosen stands there in order, not the lead alone (2026-12-24) */
+export function LobbyStage({ leads: asked, doubles, label, awaiting = false, random = false, foeLead = null, ball = false, res = null, line = 0 }) {
   const ref = useRef(null);
   const [held, setHeld] = useState(asked);
   const leads = ball ? held : asked;
@@ -913,7 +922,7 @@ export function LobbyStage({ leads: asked, doubles, label, awaiting = false, ran
         {/* a floor still to be filled (the opponent not come, a random party not drawn) stands still and empty: no light breathes
             on it (2026-11-24, the almanac: nothing breathes); 참가 대기 is the amber mark and its word on the strip */}
         {painted && foeLead && !awaiting && <SideField side="p2" scene={scene} doubles={false} />}
-        {!random && painted && <SideField side="p1" scene={scene} own doubles={doubles} />}
+        {!random && painted && <SideField side="p1" scene={scene} own doubles={doubles} line={line} />}
       </div>
       {/* a plate said on the court as it goes dark (a 연승 도전 floor's master, Streak.jsx), outside the camera as in a battle */}
       <div className="bs-over" aria-hidden="true" />

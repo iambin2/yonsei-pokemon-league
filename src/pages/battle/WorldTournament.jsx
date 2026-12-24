@@ -177,7 +177,6 @@ export function TournamentGimmickHud({ gimmicks, run, roundLabel, speedLabel = "
     <div className="wt-hud" aria-label={t("양측 기믹 현황")}>
       {renderSide(t("내 기믹"), gimmicks.p1, "own")}
       <div className="wt-hud-center t12">
-        <i className="lamp sig" aria-hidden="true" />
         <b>{centerLabel}</b>
         {speedLabel && onCycleSpeed && (
           <button
@@ -729,6 +728,7 @@ export function TournamentDraft({ res, run, onPick, onConfirm, onBack, onAbort }
   const allPicked = doneCount === draft.length && draft.length === 6;
   const slotMeta = DRAFT_SLOT_META[step] || DRAFT_SLOT_META[0];
   const abilityName = id => res.text.abilities?.[toID(id)]?.name || res.detail.abilities?.[toID(id)]?.name || id;
+  const moveLabel = id => res.text.moves?.[toID(id)]?.name || res.detail.moves?.[toID(id)]?.name || id;
 
   const pendingAdvanceRef = useRef(null);
 
@@ -824,6 +824,7 @@ export function TournamentDraft({ res, run, onPick, onConfirm, onBack, onAbort }
               <b>{abilityName(mainAbility)}</b>
             </div>
           )}
+          {cand.moves?.length > 0 && <div className="wtp-pick-moves t12 dim">{cand.moves.map(mv => <span key={mv}>{moveLabel(mv)}</span>)}</div>}
           <BaseStatBars baseStats={baseStats} bestByKey={bestByKey} />
         </button>
       );
@@ -1441,7 +1442,7 @@ function TournamentDrawSheet({ cols, activeCol, run, lang }) {
           onError={onSpriteError()}
         />
         <span className="mb-name">{isPlayer ? run.playerName : trainerLabel(tr, lang)}</span>
-        {isPlayer && run.playerName !== t("나") && <span className="tb-type mb-me">{t("나")}</span>}
+        {isPlayer && run.playerName !== t("나") && <span className="mb-me t12 dim">{t("나")}</span>}
       </div>
     );
   };
@@ -1455,7 +1456,6 @@ function TournamentDrawSheet({ cols, activeCol, run, lang }) {
             <div className="bk-col-body" style={{ height: layout.totalH }}>
               {col.ms.map((m, j) => {
                 const { ya, yb } = layout.slots[c][j];
-                const isMine = c === activeCol && j === 0;
                 return (
                   <div
                     key={j}
@@ -1463,7 +1463,6 @@ function TournamentDrawSheet({ cols, activeCol, run, lang }) {
                     style={{ top: `${ya - WT_BK_ROW_H}px`, "--d": `${yb - ya}px` }}
                   >
                     <div className="mb">
-                      {isMine && <i className="lamp sig mb-lamp" aria-hidden="true" />}
                       {renderSlot(m.a, m.winner)}
                       {renderSlot(m.b, m.winner)}
                     </div>
@@ -1770,7 +1769,7 @@ export function TournamentReinforce({ res, run, onApply, onSkip, onAbort }) {
                   <span>{t("도구")}</span>
                   <b>{itemLabel(cand.item)}</b>
                 </div>
-                <div className="t12 dim" style={{ display: "grid", gap: "2px" }}>
+                <div className="wtp-pick-moves t12 dim">
                   {(cand.moves || []).map(mv => <span key={mv}>{moveLabel(mv)}</span>)}
                 </div>
                 <BaseStatBars baseStats={baseStats} />
@@ -1871,8 +1870,8 @@ export function ChampionCoronation({ res, run, lang, onDone, onRestart }) {
                   </span>
                   {(itemKo || teraKo) && (
                     <span className="t12 dim wtp-crown-meta">
-                      {itemKo}
-                      {teraKo && <TypeMark id={toID(m.teraType)} label={teraKo} />}
+                      {itemKo && <span>{itemKo}</span>}
+                      {teraKo && <span><TypeMark id={toID(m.teraType)} label="" />{t("테라 {0}", [teraKo])}</span>}
                     </span>
                   )}
                 </div>

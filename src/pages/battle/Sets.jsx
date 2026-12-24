@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { Chips, Dock, TypeMark } from "../../components/common/Board.jsx";
-import Icon from "../../components/common/Icon.jsx";
+import Fig from "../../components/common/Fig.jsx";
+import { Busy } from "../../components/common/Loader.jsx";
 import Button from "../../components/common/Button.jsx";
 import { onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { parseHP, toID } from "../../services/battleLog.js";
-import { LobbyStage, STATUS, nameOf, typesOf } from "./Stage.jsx";
+import { Gauge, LobbyStage, STATUS, STATUS_TYPE, nameOf, typesOf } from "./Stage.jsx";
 import { maxPP, moveType } from "./battleWords.js";
 import { sep, t } from "../../i18n/t.js";
 
@@ -13,7 +14,6 @@ import { sep, t } from "../../i18n/t.js";
    크기의 순서: 포켓몬과 이름이 가장 크고, 다음이 기술, 그 다음이 특성과 도구, 능력치는 가장 작게. */
 
 const STAT_ROW = [["atk", () => t("공격")], ["def", () => t("방어")], ["spa", () => t("특공")], ["spd", () => t("특방")], ["spe", () => t("스피드")]];
-const STATUS_TYPE = { brn: "fire", par: "electric", psn: "poison", tox: "poison", slp: "normal", frz: "ice" };
 const hpTone = share => (share <= .2 ? "type-fire" : share <= .5 ? "type-electric" : "type-grass");
 const says = (res, table, id) => (id ? res.info?.[table]?.[toID(id)] || "" : "");
 const named = (res, table, id) => (id ? res.text[table]?.[toID(id)]?.name || res.detail[table]?.[toID(id)]?.name || id : "");
@@ -22,14 +22,13 @@ const Types = ({ res, species }) => <span className="bt-card-types">
 </span>;
 
 /* one Pokémon. moves: [{ id, pp: "12/16" or "2회" or "" }]; known: what the viewer may see (false keeps ability and item unknown);
-   pick: { order, onPick, off } when it is chosen from (the team preview); short: the phone's team preview, the picture, the name, the
-   types and the item only (its full card opens from its info mark); explain: the ability and the item say what they do, in the
+   pick: { order, onPick, off } when it is chosen from (a 도전의 탑 draft; the team preview has its own card, PickCard); explain: the ability and the item say what they do, in the
    games' own words (DESIGN.md "Battle", Information at hand). A foe not yet out is its head alone (2026-11-09: a note saying it had
    nothing to show stood six times over) */
-export function MonCard({ res, species, hp, share, status, fainted, ability, item, moves, stats, pick, out, unseen, compact, short, explain }) {
+export function MonCard({ res, species, hp, share, status, fainted, ability, item, moves, stats, pick, out, unseen, compact, explain }) {
   const Box = pick ? "button" : "div";
   const label = nameOf(res, species) + (fainted ? t(", 쓰러짐") : "") + (pick?.order ? t(", {0}번째로 선출", [pick.order]) : "");
-  return <Box className={"bt-card" + (pick?.order ? " on" : "") + (pick?.off ? " off" : "") + (fainted ? " fnt" : "") + (out ? " out" : "") + (compact ? " compact" : "") + (short ? " short" : "") + (unseen ? " unseen" : "")}
+  return <Box className={"bt-card" + (pick?.order ? " on" : "") + (pick?.off ? " off" : "") + (fainted ? " fnt" : "") + (out ? " out" : "") + (compact ? " compact" : "") + (unseen ? " unseen" : "")}
     {...(pick ? { type: "button", onClick: pick.onPick, "aria-pressed": Boolean(pick.order), disabled: pick.locked } : {})} aria-label={pick ? label : undefined}>
     <span className="bt-card-head">
       <span className="bt-card-pic"><img src={spriteUrl(species)} alt="" draggable="false" loading="lazy" onError={onSpriteError()} /></span>
@@ -44,7 +43,7 @@ export function MonCard({ res, species, hp, share, status, fainted, ability, ite
         </span>}
     </span>
     {share != null && !unseen && <span className={`bt-hp ${hpTone(share)}`} aria-hidden="true"><b style={{ "--f": Math.max(0, Math.min(1, share)) }} /></span>}
-    {short ? <span className="bt-card-item">{item ? named(res, "items", item) : ""}</span> : unseen ? null : <>
+    {unseen ? null : <>
       <span className="bt-card-facts">
         <span><small>{t("특성")}</small><b className={ability ? "" : "unknown"}>{ability ? named(res, "abilities", ability) : t("모름")}</b></span>
         <span><small>{t("도구")}</small><b className={item ? "" : "unknown"}>{item ? named(res, "items", item) : item === "" ? t("모름") : t("없음")}</b></span>
@@ -70,14 +69,11 @@ export function MonCard({ res, species, hp, share, status, fainted, ability, ite
    over the court and the near side's under it, nobody out until the battle begins. Until then both sixes stood as two tables of
    cells over an empty page, the one screen of a battle with no stage */
 export function WatchPick({ res, foe, own, foeName, ownName }) {
-  const six = (list, name) => <span className="bt-pv-six" role="img" aria-label={t("{0}의 파티, {1}", [name, list.map(sp => nameOf(res, sp)).join(sep())])}>
-    {list.map((sp, i) => <span key={sp + i} className="bt-foe-cell"><img src={spriteUrl(sp)} alt="" draggable="false" onError={onSpriteError()} /></span>)}
-  </span>;
   return <div className="bt-preview board watch">
     <div className="bt-pv-stage">
-      <div className="bt-pv-strip foe">{six(foe, foeName)}</div>
+      <FoeSix res={res} foe={foe} foeName={foeName} />
       <div className="bt-pv-room"><LobbyStage leads={[]} label={t("경기장||Battlefield")} /></div>
-      <div className="bt-pv-strip own">{six(own, ownName)}</div>
+      <FoeSix res={res} foe={own} foeName={ownName} side="own" />
     </div>
   </div>;
 }
@@ -136,80 +132,99 @@ export function packedCards(res, inputLog, side) {
   });
 }
 
-/* the team preview on the stage (2026-11-18, the owner's draft A): it stands in the stage's frame as the battle will, the foe's six on
-   their strip, the court, our strip with the places in order, and under it our six as short cards. No name stands on a strip and no
-   number on a place (the user: "나랑 컴퓨터라는 이름이 꼭 필요한가? 어차피 위치로 바로 알 수 있는데", "선출 순서가 곧 나열되는
-   순서니까"): the side is where it stands, the order is the line. The court is the battle's (the user: "그냥 정보 없이 배틀 무대로
-   하자. 몬스터볼 등장 연출 그대로 활용해서"; a board of what the one looked at was stood there first, then plainer, both too much):
-   the lead chosen first (two in doubles) is thrown out of its ball onto our side as in a battle, and a lead that gives its place up is
-   called back. A card's whole set is behind its i key. onInfo: the i key's sheet; stake: a run's band over the stage; keeper: a 도전의 탑
-   gatekeeper's game, whose gatekeeper's cell inverts */
+/* the team preview on the stage (2026-11-18, the owner's draft A; 2026-12-24, the owner's pick of draft A for the battle's screens): it
+   stands in the stage's frame as the battle will, the foe's six with their names and types, the court, and under it our six as cards.
+   The ones chosen are thrown out of their balls onto our side in the order they were chosen (LobbyStage line), and each card says its
+   place as a figure; 1 goes out first. A card's whole set is behind its i key, on a wide window in the column beside the stage.
+   onInfo: the i key's; stake: a run's band over the stage */
 // the foe's six on the team preview: over the court, or on a short window filling the column beside it (BattlePage)
-// keeper: a 도전의 탑 gatekeeper's game, whose gatekeeper's cell is decided wherever the six stand
-export function FoeSix({ res, foe, foeName, keeper = false }) {
-  return <div className={"bt-pv-strip foe" + (keeper ? " keeper" : "")}>
-    <span className="bt-pv-six" role="img" aria-label={t("{0}의 파티, {1}", [foeName, foe.map(sp => nameOf(res, sp)).join(sep())])}>
-      {foe.map((sp, i) => <span key={sp + i} className="bt-foe-cell"><img src={spriteUrl(sp)} alt="" draggable="false" onError={onSpriteError()} /></span>)}
-    </span>
+export function FoeSix({ res, foe, foeName, side = "foe" }) {
+  return <div className={`bt-pv-strip ${side}`} role="list" aria-label={t("{0}의 파티", [foeName])}>
+    {foe.map((sp, i) => <span key={sp + i} className="bt-foe-cell" role="listitem"><img src={spriteUrl(sp)} alt="" draggable="false" onError={onSpriteError()} />
+      <b>{nameOf(res, sp)}</b><Types res={res} species={sp} /></span>)}
   </div>;
 }
 
+/* which go and in what order. When every one of them goes there is only the order to choose: they stand in it already and a tap sends
+   one to the front (월드 토너먼트: six of six were six taps each game) */
+export const pickToggle = (list, i, n, all) => (all ? [i, ...list.filter(x => x !== i)] : list.includes(i) ? list.filter(x => x !== i) : list.length < n ? [...list, i] : list);
+
 // aside: the foe's six stand in the column beside the stage (a short window), not over the court
-export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, locked, picks, setPicks, onInfo = null, stake = null, keeper = false, aside = false }) {
-  const n = Math.min(count, pokemon.length);
-  const toggle = i => setPicks(list => list.includes(i) ? list.filter(x => x !== i) : list.length < n ? [...list, i] : list);
+export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, locked, picks, setPicks, onInfo = null, onLook = null, stake = null, aside = false, figH = 40 }) {
+  const n = Math.min(count, pokemon.length), all = n === pokemon.length;
   const cards = ownCards(res, pokemon);
-  const leads = picks.slice(0, doubles ? 2 : 1).map(i => cards[i].species);
-  return <div className={"bt-preview board" + (keeper ? " keeper" : "")}>
+  const line = picks.map(i => cards[i].species);
+  return <div className="bt-preview board">
     {stake}
     <div className="bt-pv-stage">
       {!aside && <FoeSix res={res} foe={foe} foeName={foeName} />}
       <div className="bt-pv-room">
-        <LobbyStage ball res={res} leads={leads} doubles={doubles} label={leads.length ? t("경기장, 선두 {0}", [leads.map(sp => nameOf(res, sp)).join(sep())]) : t("경기장||Battlefield")} />
-      </div>
-      <div className="bt-pv-strip own">
-        <ol className="bt-pv-order" aria-label={t("선출 순서, {0} / {1}", [picks.length, n])}>
-          {Array.from({ length: n }, (_, k) => <li key={k} className={picks[k] != null ? "on" : ""}>
-            {picks[k] != null ? <img src={spriteUrl(cards[picks[k]].species)} alt={t("{0}번째 {1}", [k + 1, nameOf(res, cards[picks[k]].species)])} draggable="false" onError={onSpriteError()} /> : null}
-          </li>)}
-        </ol>
+        <LobbyStage ball res={res} leads={line} line={n} doubles={doubles} label={line.length ? t("경기장, {0}", [line.map((sp, i) => t("{0}번째 {1}", [i + 1, nameOf(res, sp)])).join(sep())]) : t("경기장||Battlefield")} />
       </div>
     </div>
     <div className="stack bt-cards">
-      {/* out={false}: the engine's preview request marks the first of the party active, but nobody is out before the choice */}
-      {cards.map(({ key, ...c }, i) => <div key={key} className="bt-pick" data-info={`pick:${i}`}>
-        <MonCard res={res} {...c} hp={null} share={null} out={false} short
-          pick={{ order: picks.indexOf(i) + 1, onPick: () => toggle(i), off: picks.length >= n && !picks.includes(i), locked }} />
-        {onInfo && <button type="button" className="bt-info-key" onClick={() => onInfo(i)} aria-label={t("{0} 세트 보기", [nameOf(res, c.species)])}><b className="bt-i" aria-hidden="true">i</b></button>}
-      </div>)}
+      {cards.map((c, i) => {
+        const order = picks.indexOf(i) + 1, name = nameOf(res, c.species);
+        return <div key={c.key} className="bt-pick" data-info={`pick:${i}`} onPointerEnter={onLook ? () => onLook(i) : undefined} onFocus={onLook ? () => onLook(i) : undefined}>
+          <button type="button" className={"bt-card bt-pickcard" + (order ? " on" : "") + (!order && picks.length >= n ? " off" : "")} aria-pressed={order > 0} disabled={locked}
+            aria-label={name + (order ? t(", {0}번째로 선출", [order]) : "")} onClick={() => setPicks(list => pickToggle(list, i, n, all))}>
+            <span className="bt-pickcard-top"><img src={spriteUrl(c.species)} alt="" draggable="false" onError={onSpriteError()} />{order > 0 && <Fig value={String(order)} h={figH} label="" />}</span>
+            <b className="bt-card-name">{name}</b>
+            <Types res={res} species={c.species} />
+            <span className="bt-card-item">{c.item ? named(res, "items", c.item) : t("도구 없음")}</span>
+          </button>
+          {onInfo && <button type="button" className="bt-info-key" onClick={() => onInfo(i)} aria-label={t("{0} 세트 보기", [name])}><b className="bt-i" aria-hidden="true">i</b></button>}
+        </div>;
+      })}
     </div>
   </div>;
 }
 
-/* 선출 확정, docked on a phone and in the column on a desktop (the order stands on our strip, TeamPick) */
+/* the key that sends the pick, right under the cards on every window, the lead's name beside it where there is room. Sent, its place
+   says whose choice is awaited while the ones chosen stand on the court (2026-12-24: the key stood as a white block with a line) */
 export function PickDock({ res, pokemon, count, picks, setPicks, onSend, toast, locked = false }) {
   const [sending, setSending] = useState(false);
-  const n = Math.min(count, pokemon.length);
-  const species = i => String(pokemon[i].details).split(", ")[0];
+  const n = Math.min(count, pokemon.length), full = picks.length === n;
+  const name = i => nameOf(res, String(pokemon[i].details).split(", ")[0]);
   const go = async () => {
     setSending(true);
-    const went = await onSend(`team ${picks.map(i => i + 1).join(", ")}`, picks.map(i => nameOf(res, species(i))).join(sep()));
+    const went = await onSend(`team ${picks.map(i => i + 1).join(", ")}`, picks.map(name).join(sep()));
     setSending(false);
-    if (!went) setPicks([]);
+    if (!went && n < pokemon.length) setPicks([]);
   };
   return <div className="bt-pickdock">
-    <Dock toast={toast}>
-      <Button variant="main" icon="check" loading={sending || (locked && picks.length === n)} disabled={picks.length !== n || locked} onClick={go}>
-        {picks.length === n ? t("선출 확정") : t("{0}마리 더 고르기", [n - picks.length])}
-      </Button>
-    </Dock>
+    <span className="bt-pickdock-lead">{picks.length > 0 && <><small>{t("선두")}</small><b>{name(picks[0])}</b></>}</span>
+    {locked && full ? <div className="bt-waiting" role="status"><Busy h={32} /><span className="t15">{t("상대가 고르는 중입니다.")}</span></div>
+      : <Dock toast={toast}>
+        <Button variant="main" loading={sending} disabled={!full || locked} onClick={go}>
+          {!full ? t("{0}마리 더 고르기", [n - picks.length]) : n === 3 ? t("이 셋으로 시작") : n === 4 ? t("이 넷으로 시작") : t("시작||start the battle")}
+        </Button>
+      </Dock>}
   </div>;
 }
 
-/* a side's party (Showdown's tooltips, laid open): our sets or what the foe has shown, the side out now first, then the rest in order.
+/* the end's deck (2026-12-24, the owner's pick of draft A): both sides' brought Pokémon with the HP they stand at where the replay is,
+   the near side first; one that never came out is a ? for the side whose party is not known. A row opens that side's party */
+export function EndSides({ res, sides, onOpen }) {
+  return <div className="bt-endsides">{sides.map(s => {
+    const said = m => (!m.species ? t("나오지 않음") : m.fainted ? t("쓰러짐") : m.hp);
+    return <button key={s.key} type="button" className="bt-endside" data-n={s.mons.length} onClick={() => onOpen(s.key)} style={{ "--c": s.mons.length > 4 ? 3 : s.mons.length }}
+      aria-label={t("{0}의 파티, {1}", [s.name, s.mons.map(m => `${m.species ? nameOf(res, m.species) : "?"} ${said(m)}`).join(sep())])}>
+      <small>{s.name}</small>
+      {s.mons.map((m, i) => <span key={i} className={"bt-em" + (m.fainted ? " ko" : "") + (m.out ? " out" : "")}>
+        {m.species ? <img src={spriteUrl(m.species)} alt="" draggable="false" onError={onSpriteError()} /> : <b className="bt-rm-q">?</b>}
+        <span><b>{m.species ? nameOf(res, m.species) : "?"}</b><i>{String(said(m)).split("/").map((x, k) => (k ? <React.Fragment key={k}>/<wbr />{x}</React.Fragment> : x))}</i></span>
+        <Gauge share={m.fainted || !m.species ? 0 : m.share} />
+      </span>)}
+    </button>;
+  })}</div>;
+}
+
+/* a side's party (Showdown's tooltips, laid open): our sets or what the foe has shown. In the sheet they keep the party's own order, as
+   its row on the screen has them; beside the stage the ones out now come first.
    sheet: in the information sheet, the cards that explain; beside the stage, the compact ones */
 export function PartyCards({ res, cards, sheet = false }) {
-  const list = [...cards].sort((a, b) => Number(b.out) - Number(a.out));
+  const list = sheet ? cards : [...cards].sort((a, b) => Number(b.out) - Number(a.out) || Number(a.unseen) - Number(b.unseen));
   return <div className={"stack bt-cards " + (sheet ? "sheet-cards" : "one")}>
     {list.map(({ key, ...c }) => <MonCard key={key} res={res} {...c} compact={!sheet} explain={sheet} />)}
   </div>;

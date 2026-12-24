@@ -95,7 +95,7 @@ export function LiveCard({ res, row, label, lead = false, onOpen }) {
     <span className="bt-live-head">
       <i className="lamp sig" aria-hidden="true" />
       <span className="bt-live-say"><b>{KIND_WORD()[row.kind] || t("친선")}</b><span>{context(row, label)}</span></span>
-      {turn > 0 && <span className="bt-win"><Fig value={String(Math.min(99, turn))} h={32} label={t("{0}턴", [turn])} /><span className="bt-win-unit" aria-hidden="true">{t("턴")}</span></span>}
+      {turn > 0 && <span className="bt-win"><Fig value={String(Math.min(99, turn))} h={32} label={t("{0}턴", [turn])} /><span className="bt-win-unit" aria-hidden="true">{t("턴||turn unit", [turn])}</span></span>}
     </span>
     {strip(trainerName(row.p2_name), p2, true)}
     {strip(trainerName(row.p1_name), p1, false)}

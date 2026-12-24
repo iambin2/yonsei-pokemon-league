@@ -3,12 +3,33 @@
    주고받는 말:
    - 일반 CPU: start { formatid, name, team, level } · resume { inputLog, level } · choose { choice } · forfeit
    - 월드 토너먼트: wtStart { p1Name, p2Name, p1Team, p2Team, allowedGimmicks } · choose · forfeit · destroy */
+import { Dex } from "@pkmn/sim";
 import { CPU_NAME, FOUR_GIMMICKS_FORMAT_ID, formatId, randomTeam, readout, replay, startBattle, choose, forfeit, validateTeam } from "../../../supabase/functions/battle/engine.mjs";
 import { buildDefaultTeamFromPicks, buildNatDexDraft, getSpeciesCatalog } from "../../../supabase/functions/battle/natDexDraft.mjs";
 import { createCpu, quickChoice } from "../../services/battleCpu.js";
 import { levelOf } from "../../services/cpuLevels.js";
 import { chooseWorldTournamentAction } from "../../services/worldTournamentAi.js";
 import { revives } from "../../services/battleLog.js";
+
+/* the bundle leaves the national learnsets out (scripts/oldLearnsets.mjs): 포켓몬 챔피언스 brings its own. 월드 토너먼트 drafts from every
+   Pokémon there is, so it brings them in when it opens, in a file of their own (the ?full escapes the plugin's empty stand-in) */
+let national = null;
+const nationalLearnsets = () => (national ??= Promise.all([
+  import("../../../node_modules/@pkmn/sim/build/esm/data/learnsets.mjs?full"),
+  import("../../../node_modules/@pkmn/sim/build/esm/data/legality.mjs?full"),
+]).then(([{ Learnsets }, { Legality }]) => { mergeLearnsets(Learnsets, Legality); Object.assign(Dex.data.Learnsets, Learnsets); }, e => { national = null; throw e; }));
+/* how the engine joins the two as it loads (@pkmn/sim dex.mjs merge): each move's ways of learning, the newest generation first */
+const ORDER = "MTLREVDSC";
+function mergeLearnsets(learnsets, legality) {
+  for (const [id, entry] of Object.entries(legality)) {
+    const into = learnsets[id] ??= {};
+    for (const [key, value] of Object.entries(entry)) {
+      if (key !== "learnset") { into[key] = value; continue; }
+      into.learnset ??= {};
+      for (const [move, ways] of Object.entries(value)) into.learnset[move] = [...(into.learnset[move] || []), ...ways].sort((a, b) => b[0] - a[0] || ORDER.indexOf(a[1]) - ORDER.indexOf(b[1]));
+    }
+  }
+}
 
 const CPU = "p2";
 let mode = "cpu";
@@ -175,9 +196,10 @@ const handlers = {
   },
 };
 
-self.onmessage = ({ data }) => {
+self.onmessage = async ({ data }) => {
   const { id, type, ...args } = data;
   try {
+    if (type.startsWith("wt") && !Object.keys(Dex.data.Learnsets).length) await nationalLearnsets();
     self.postMessage({ id, ok: true, ...handlers[type](args) });
   } catch (e) {
     self.postMessage({ id, ok: false, error: e.message || String(e), problems: e.problems });

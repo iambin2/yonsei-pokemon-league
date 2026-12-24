@@ -22,6 +22,39 @@
 
 .wtp-head:has(+ .wtp-setup-layout) { padding-bottom: 0; box-shadow: none; } /* the party and the set open with rules of their own */
 
+/* a scene of the game, not a page of the site: its name is said small, so what is chosen stands in the first window (2026-12-24) */
+.wtp-scene .page-title, .wtp-vs-top .page-title { font-size: var(--t32); line-height: 1.2; }
+@media (min-width: 860px) {
+  .wtp-scene .page-title, .wtp-vs-top .page-title { font-size: 52px; line-height: 1.1; }
+  /* the key that goes on stays in the window however long the scene runs */
+  .wtp-scene > .dock { position: sticky; z-index: var(--z-sticky); bottom: 0; margin-top: 0; padding-block: var(--s3); background: var(--ground); box-shadow: inset 0 var(--hair) 0 var(--rule); }
+  .is-admin .wtp-scene > .dock { bottom: var(--admin-height); }
+}
+/* who plays whom fills the window, as the battle it opens does */
+@media (max-width: 859px) {
+  .ypl:has(.wtp-vs-screen) { --tab-height: 0px; }
+  .ypl:has(.wtp-vs-screen) :is(.topbar, .tabbar, .admin-dock, .site-foot, .live-strip) { display: none; }
+  .page:has(.wtp-vs-screen) { padding-block: 0; }
+}
+/* a low window: the way back stands beside the name, not in a row of its own */
+@media (max-height: 800px) and (orientation: landscape) {
+  .wtp-scene:has(> .back) .wtp-head { padding-left: var(--s8); }
+  .wtp-scene > .back { position: absolute; z-index: var(--z-raised); top: 0; left: 0; }
+  .wtp-setup-layout { row-gap: var(--s3); }
+}
+/* a phone on its side: the site's bars step away, as in the battle itself */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ypl:has(.wtp-scene, .wtp-vs-screen) { --tab-height: 0px; --admin-height: 0px; }
+  .ypl:has(.wtp-scene, .wtp-vs-screen) :is(.topbar, .tabbar, .admin-dock, .live-strip) { display: none; }
+  .page:has(.wtp-scene, .wtp-vs-screen) { width: auto; max-width: none; margin-inline: 0; padding: var(--s2) max(var(--gutter), env(safe-area-inset-right, 0px)) 0 max(var(--gutter), env(safe-area-inset-left, 0px)); }
+  .wtp-vs-screen { min-height: calc(100dvh - var(--s5)); gap: var(--s2); }
+  .wtp-vs-court .bs-stage { aspect-ratio: auto; height: 26dvh; }
+  .wtp-vs-side .t32 { font-size: var(--t20); line-height: var(--l20); }
+  .wtp-scene { gap: var(--s3); }
+  .wtp-scene .page-title, .wtp-vs-top .page-title { font-size: var(--t20); line-height: var(--l20); }
+  .wtp-scene .dock { min-height: 0; padding: var(--s2) max(var(--gutter), env(safe-area-inset-right, 0px)) var(--s2) max(var(--gutter), env(safe-area-inset-left, 0px)); }
+}
+
 .wtp-head > .counter { flex: none; }
 .wtp-head > .counter .counter-label { white-space: nowrap; }
 
@@ -132,6 +165,10 @@
   color: var(--lit);
   font-weight: 600;
 }
+
+.wtp-pick-moves { display: grid; gap: 2px; }
+.wtp-pick-moves > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 640px) { .wtp-pick-moves { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s3); } }
 
 .wtp-bst-row {
   display: flex;
@@ -515,53 +552,10 @@
 }
 
 /* =========================================================================
-   6. 배틀 중 NPC 대사 & 기믹 키 강조 (메시지 창 바로 위 1줄 배치)
+   6. 배틀 중 기믹 키 강조
    ========================================================================= */
-.wtp-callout {
-  position: absolute;
-  left: var(--s2);
-  bottom: calc(var(--say-h, 64px) + var(--s2));
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  max-width: min(calc(64% - var(--s3)), 420px);
-  padding: var(--s1) var(--s3);
-  background: var(--ground);
-  color: var(--lit);
-  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
-  pointer-events: none;
-  animation: y-fade var(--move-tone) forwards;
-}
-
-.wtp-callout[data-kind="gimmick"],
-.wtp-callout[data-kind="clutch"] {
-  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
-}
-
 :root[data-contrast="more"] .wtp-pick.on::after {
   background: var(--act);
-}
-
-.wtp-callout-head {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s1);
-  flex: none;
-  font-size: var(--t12);
-  color: var(--dim);
-}
-
-.wtp-callout-text {
-  margin: 0;
-  min-width: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  font-size: var(--t12);
-  line-height: var(--l12);
-  font-weight: 600;
 }
 
 .wtp-note {
@@ -680,7 +674,6 @@
   .wtp-vs-screen,
   .wtp-vs-side.own,
   .wtp-vs-side.foe,
-  .wtp-callout,
   .wtp-vs-bar > i {
     animation: none !important;
     transition: none !important;
@@ -801,8 +794,6 @@
   align-content: start;
 }
 
-.wtp-crown-meta {
-  display: block;
-  text-align: center;
-  word-break: keep-all;
-}
+/* what it held, and under it its Tera type said as a word: the symbol alone read as the item's own type */
+.wtp-crown-meta { display: grid; justify-items: center; }
+.wtp-crown-meta > span { display: flex; align-items: center; gap: var(--s1); }

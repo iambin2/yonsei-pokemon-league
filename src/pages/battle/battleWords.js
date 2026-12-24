@@ -153,3 +153,31 @@ export function movePower(id, basePower, user = {}, target = null, field = {}) {
   else if (id === "heavyslam" || id === "heatcrash") { const a = weightOf(user), b = weightOf(t); bp = a == null || b == null ? basePower : byRatio(a, b); }
   return bp > 0 ? Math.max(1, Math.floor(bp)) : bp;
 }
+
+/* what an ability of ours shuts out whatever the chart says: we know our own ability, so the party's matchups count it. A foe known to
+   hit through it (Mold Breaker and its kin) is read off the chart */
+const SHUTS_OUT = { levitate: "Ground", eartheater: "Ground", flashfire: "Fire", wellbakedbody: "Fire", waterabsorb: "Water", stormdrain: "Water", dryskin: "Water", voltabsorb: "Electric", lightningrod: "Electric", motordrive: "Electric", sapsipper: "Grass" };
+const HITS_THROUGH = ["moldbreaker", "teravolt", "turboblaze"];
+/* how the attacks the foes out now have already shown land on one of ours, the hardest first: [{ id, type, mult }]. Only what the
+   battle showed: a foe that has shown no attack gives nothing, and nothing is guessed (2026-12-24, 내 파티). foes: the scene's
+   Pokémon; mon: { types, ability } */
+export function shownHits(res, foes, mon, field = {}, inverse = false) {
+  const hits = foes.filter(f => f && !f.fainted).flatMap(f => (f.moves || []).map(toID).filter(id => (res.detail.moves[id]?.category || "Status") !== "Status").map(id => {
+    const type = moveType(id, res.detail.moves[id].type || "Normal", { species: f.species, ability: f.ability, item: f.item, types: currentTypes(res, f) }, field);
+    const shut = SHUTS_OUT[toID(mon.ability)] === type && !HITS_THROUGH.includes(toID(f.ability));
+    return { id, type, mult: shut ? 0 : effectiveness(type, mon.types || [], id, inverse) };
+  }));
+  return hits.sort((a, b) => b.mult - a.mult);
+}
+/* who each side brought, from the whole log: how many (the engine tells each side's size again once the teams are sent) and which came
+   out, in that order. A finished battle shows these and not the six of the team preview */
+export function broughtIn(log) {
+  const sides = { p1: { size: 0, species: [] }, p2: { size: 0, species: [] } }, names = { p1: new Set(), p2: new Set() };
+  for (const line of String(log || "").split("\n")) {
+    const size = /^\|teamsize\|(p[12])\|(\d+)/.exec(line);
+    if (size) sides[size[1]].size = Number(size[2]);
+    const sent = /^\|(?:switch|drag)\|(p[12])[a-z]?: ([^|]+)\|([^|,]+)/.exec(line);
+    if (sent && !names[sent[1]].has(sent[2])) { names[sent[1]].add(sent[2]); sides[sent[1]].species.push(sent[3]); }
+  }
+  return sides;
+}

@@ -28,6 +28,8 @@
 .bs-slot[data-pos="foe-d1"] { left: 69%; bottom: 49%; height: 33%; aspect-ratio: 1; }
 .bs-slot[data-pos="own-d0"] { left: 25%; bottom: 6%; height: 51%; aspect-ratio: 1; }
 .bs-slot[data-pos="own-d1"] { left: 64%; bottom: 4%; height: 51%; aspect-ratio: 1; }
+/* the team preview's court: the ones chosen stand in their order (Stage.jsx linePlace sets each one's place across and its size) */
+.bs-slot[data-pos="own-line"] { bottom: 6%; aspect-ratio: 1; }
 /* in a battle the message window lies over the bottom of the stage and our plates stand at its right over it: our Pokémon stand a
    little higher and, in doubles, a little to the left, so neither covers them (the lobby keeps the places above) */
 /* their feet stand on the window's top edge, never under it (2026-11-09: on a desktop the window covered our Pokémon's feet) */

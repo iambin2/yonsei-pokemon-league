@@ -6,6 +6,7 @@
 // ============================================================================
 import { PostgrestClient } from "@supabase/postgrest-js";
 import { WRITE_CONFLICT, writeRevisioned } from "./services/revisionedRow.js";
+import { refusalText } from "./services/refusals.js";
 
 export const SUPA_URL = import.meta.env.VITE_SUPABASE_URL;
 export const SUPA_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -136,10 +137,10 @@ export async function callFunction(name, body, { account = false, bearer } = {})
     });
   } catch {
     // the browser's own words ("Failed to fetch", "Load failed") are English and say nothing a player can act on
-    throw Object.assign(new Error("연결이 끊겼습니다. 연결을 확인하고 다시 시도해 주세요."), { status: 0 });
+    throw Object.assign(new Error(refusalText("연결이 끊겼습니다. 연결을 확인하고 다시 시도해 주세요.")), { status: 0 });
   }
   const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(json.error || "잠시 뒤 다시 시도해 주세요."), { status: response.status, problems: json.problems, pair: json.pair, reason: json.reason });
+  if (!response.ok) throw Object.assign(new Error(refusalText(json.error || "잠시 뒤 다시 시도해 주세요.")), { status: response.status, problems: json.problems, pair: json.pair, reason: json.reason });
   return json;
 }
 

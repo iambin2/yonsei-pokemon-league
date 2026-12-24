@@ -19,7 +19,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(14, 19), ...a);
       const c = [...document.querySelectorAll(".bt-pick")].find(c => !c.matches(".on, [aria-pressed=true]") && !c.querySelector("[aria-pressed=true], .on")); (c?.querySelector("button:not(.bt-info-key)") || c)?.click(); return "pick"; });
     await page.waitForTimeout(500); if (s === "sent") break;
   }
-  const moveReady = () => page.waitForFunction(() => [...document.querySelectorAll(".bt-move, .bt-sw")].some(b => !b.disabled && b.getBoundingClientRect().width), null, { timeout: 90000 });
+  const moveReady = () => page.waitForFunction(() => [...document.querySelectorAll(".bt-move, .bt-sw.go")].some(b => !b.disabled && b.getBoundingClientRect().width), null, { timeout: 90000 });
   await moveReady(); await page.waitForTimeout(1200);
   await capture(page, `${P}-2-choose`);
   await capture(page, `${P}-2-choose`, { theme: "light", vps: [[390, 844], [1440, 900]], fn: p => p.evaluate(() => { document.documentElement.dataset.theme = "light"; }) });
@@ -33,11 +33,11 @@ const log = (...a) => console.log(new Date().toISOString().slice(14, 19), ...a);
   const pickMove = () => page.evaluate(() => { const vis = b => !b.disabled && b.getBoundingClientRect().width;
     const t = [...document.querySelectorAll(".bt-target")].find(vis); if (t) { t.click(); return "target"; }
     const m = [...document.querySelectorAll(".bt-move")].filter(vis); if (m.length) { m[Math.floor(Math.random() * m.length)].click(); return "move"; }
-    const s = [...document.querySelectorAll(".bt-sw")].filter(vis); if (s.length) { s[0].click(); return "switch"; } return "wait"; });
+    const s = [...document.querySelectorAll(".bt-sw.go")].filter(vis); if (s.length) { s[0].click(); return "switch"; } return "wait"; });
   for (let i = 0; i < 400; i++) {
     if (await page.$(".bt-end-head, .bt-end-keys, .bt-result")) break;
     const state = await page.evaluate(() => { const vis = b => !b.disabled && b.getBoundingClientRect().width;
-      return { move: [...document.querySelectorAll(".bt-move")].some(vis), sw: [...document.querySelectorAll(".bt-sw")].some(vis), tgt: [...document.querySelectorAll(".bt-target")].some(vis), marks: !!document.querySelector(".bt-marks, .bt-fieldchips > span") }; });
+      return { move: [...document.querySelectorAll(".bt-move")].some(vis), sw: [...document.querySelectorAll(".bt-sw.go")].some(vis), tgt: [...document.querySelectorAll(".bt-target")].some(vis), marks: !!document.querySelector(".bt-marks, .bt-fieldchips > span") }; });
     if (!state.move && state.sw && !gotSwitch) { gotSwitch = true; await capture(page, `${P}-5-switch`); }
     if (state.move && state.marks && !gotLate) { gotLate = true; await capture(page, `${P}-6-marks`); }
     if (state.tgt && !gotLate) await capture(page, `${P}-4-target`, { vps: [[390, 844], [844, 390], [1440, 900]] });

@@ -159,10 +159,9 @@
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: var(--seam);
 }
-@media (max-width: 639px) {
-  .wt-gimmick-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* four across on every window: where a key is narrow its emblem stands over its word, so none is cut */
+@media (max-width: 859px), (max-height: 679px) {
+  .wt-gimmick-bar > .wt-gkey { flex-direction: column; gap: 2px; padding: 0; }
 }
 
 .wt-gkey {
@@ -195,6 +194,7 @@
   }
 }
 
+.wt-gkey-pic { display: inline-flex; align-items: center; gap: 2px; }
 .wt-gkey-ico {
   display: block;
   flex: none;
@@ -213,8 +213,8 @@
   color: var(--mute);
   cursor: not-allowed;
 }
-.wt-gkey:disabled > img,
-.wt-gkey[aria-disabled="true"] > img {
+.wt-gkey:disabled .wt-gkey-pic,
+.wt-gkey[aria-disabled="true"] .wt-gkey-pic {
   opacity: var(--opacity-disabled);
 }
 
