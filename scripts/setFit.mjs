@@ -9,7 +9,7 @@ export const ALLY_ONLY = new Set(["followme", "ragepowder", "spotlight", "helpin
   "quickguard", "craftyshield"]);
 const PROTECT = new Set(["protect", "detect", "spikyshield", "kingsshield", "banefulbunker", "silktrap", "burningbulwark", "obstruct"]);
 // in singles a turn behind Protect pays only when something works for the set in that turn
-const PROTECT_ABILITY = new Set(["speedboost", "poisonheal", "moody", "hungerswitch"]);
+const PROTECT_ABILITY = new Set(["speedboost", "poisonheal", "moody", "hungerswitch", "stancechange"]); // King's Shield puts Aegislash back in its shield
 const PROTECT_ITEM = new Set(["flameorb", "toxicorb"]);
 const PROTECT_MOVE = new Set(["wish", "leechseed", "toxic", "perishsong", "saltcure", "willowisp", "yawn", "futuresight", "doomdesire",
   "toxicspikes", "infestation", "whirlpool", "firespin", "sandtomb", "magmastorm", "bind", "wrap", "snaptrap", "thundercage"]);

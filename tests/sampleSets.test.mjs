@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { faults } from "../scripts/check-sets.mjs";
+import { RANKER_OVERRIDES_MD } from "../scripts/ranker-overrides-md.mjs";
 import { DEFAULT_REGULATION_ID } from "../src/data/teamBuilderRegulations.js";
 
 const sets = JSON.parse(readFileSync(new URL("../src/data/random-sets.json", import.meta.url), "utf8"));
@@ -31,4 +32,23 @@ test("the checks catch what they are for", () => {
   assert.deepEqual(faults("Azumarill", { items: ["Sitrus Berry"], moves: ["Belly Drum", "Aqua Jet", "Play Rough", "Liquidation"], ability: "Huge Power", nature: "Adamant", evs: { hp: 27, atk: 31, def: 8 } }), []);
   // a player's set as scripts/learn-cpu-sets.mjs reads it has one item, not a list (that threw from 2026-11-09 to 11-23)
   assert.ok(faults("Klefki", { item: "Life Orb", moves: ["Thunder Wave", "Spikes", "Reflect", "Light Screen"], ability: "Prankster" }).length);
+});
+
+// The hand-set builds are whole builds (docs/SAMPLE_SETS.md 6장): never the same moves, nature and points under another item, never a
+// Focus Sash on a Pokémon given full HP, and weights that add up to one.
+test("the hand-set m-d singles builds are each a build of their own", () => {
+  const bad = [];
+  for (const [species, list] of Object.entries(RANKER_OVERRIDES_MD.singles)) {
+    const seen = new Set();
+    if (Math.abs(list.reduce((sum, s) => sum + s.weight, 0) - 1) > 1e-6) bad.push(`${species}: weights`);
+    for (const s of list) {
+      const key = `${[...s.moves].sort()}|${s.nature}|${Object.entries(s.evs).sort()}`;
+      if (seen.has(key)) bad.push(`${species} [${s.items[0]}]: only the item differs`);
+      seen.add(key);
+      if (s.items[0] === "Focus Sash" && (s.evs.hp || 0) >= 20) bad.push(`${species}: Focus Sash with full HP`);
+      if (Object.values(s.evs).reduce((a, b) => a + b, 0) !== 66) bad.push(`${species} [${s.items[0]}]: points`);
+      bad.push(...faults(species, s, "singles").map(f => `${species} [${s.items[0]}]: ${f}`));
+    }
+  }
+  assert.deepEqual(bad, []);
 });

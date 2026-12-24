@@ -39,7 +39,7 @@ Two CPU instances (300 ms per turn) play identical six-species teams, one with t
 - Stat tuning checks only the top 20 species and excludes critical hits, secondary effects, weather, terrain, stat stages, and 2v2 double-targeting.
 - Moves, items, natures, and Speed rely directly on ladder choices. Improving those selections requires evaluating candidates in full simulated games (as shown by the failed 1v1 experiment in section 3).
 - Species with under 1% ladder usage or no 1760+ sample have small sample sizes and are flagged under `"추가 검증 필요"` in their species descriptions.
-- `도전의 탑` power ratings (`src/data/species-power.json`, `tower-tiers.json`) were re-measured on 2026-11-19 using the curated sets. Win shares and tiers now belong to individual sample sets rather than species (`BATTLE_STREAK.md` chapter 19) and must be re-measured whenever sets change.
+- Power ratings (`src/data/species-power.json`) were re-measured on 2026-11-19 using the curated sets and balance ordinary computer battles only. `도전의 탑` has used ladder usage tiers instead since 2026-12-24 (`BATTLE_STREAK.md` chapter 21), so its tiers need no games when sets change.
 
 ## 5. Curation
 
@@ -96,5 +96,93 @@ Doubles: 리자몽(리자몽나이트Y 90%, 리자몽나이트X 10%), 라이츄(
 ### Remaining work
 
 - Because the CPU's belief pool holds almost one set per species, off-meta player sets initially trigger wrong assumptions. That mirrors the 12-point belief accuracy effect from section 3 and cannot be measured when both sides use sample sets; benchmarking with `--parties tuned` or `players` is the next step.
-- `species-power.json` and `tower-tiers.json` were re-measured per sample set on 2026-11-19 (`BATTLE_STREAK.md` chapter 19).
+- `species-power.json` was re-measured per sample set on 2026-11-19 (`BATTLE_STREAK.md` chapter 19).
 - The `battle` Edge Function also reads `random-sets.json`, so run `npm run build:battle` and redeploy the function to apply changes.
+
+## 6. Regulation M-D census and upgrade direction (2026-12-24)
+
+User: "현재 컴퓨터와의 배틀에서 나오는 포켓몬들의 샘플을 전수조사해서 업그레이드할 방향성을 잡아줘. 랭커의 샘플과 사용방법을 최대한 반영해줬으면 해." This chapter is the finding, the plan and what has been done of it. The census counts the sets as they were before steps 2 and 3.
+
+### Census
+
+All 411 singles and 414 doubles sets (295 species) were compared with the Season M-9 statistics cached on 2026-12-19.
+
+`build-pokedb-sets.mjs` picks moves, nature and stat points separately from their own usage rates and only then gives each set an item. The common choices are right one by one, but a set is not one build.
+
+| Finding | Singles | Doubles |
+|---|---|---|
+| Species with two or more sets | 61 | 59 |
+| Of those, with sets that differ only by item | 46 (all sets alike in 32) | 48 (27) |
+| Redundant sets | 75 | 83 |
+| Attack-raising nature with no points in that stat | 15 | 20 |
+| Focus Sash with full HP investment | 4 | 9 |
+| Bulk item (Leftovers, Rocky Helmet) on a full-Speed attacker | 11 | 2 |
+| A move used by under 10% | 18 | 6 |
+
+`check-sets.mjs` accepts all of them.
+
+A move with 30% usage or more is missing from every set of 17 of the top 30 species: Primarina Flip Turn 54%, Hippowdon Whirlwind 47%, Aegislash King's Shield 77%, Dondozo Earthquake 48%, Greninja Water Shuriken 44%, Golisopod U-turn 40%. Item coverage falls from 87% (top 30) to 54% (81st to 150th).
+
+### What rankers do
+
+Published top teams, mostly Season M-8 (Regulation M-C), show moves and stat points changing together with the item:
+
+- Garchomp: Sitrus Berry, Impish and bulky with Earthquake, Dragon Tail, Stealth Rock, Spikes (1st); Lum Berry, Jolly with Swords Dance (11th); Life Orb, Adamant with Outrage and Sleep Talk (9th).
+- Archaludon: Red Card, Timid lead with Stealth Rock and Roar (10th).
+- Teams use a fixed lead (hazards, Yawn, screens), a Mega ace and a third chosen for the matchup. Hippowdon was picked in nearly every game next to Mega Salamence (Regulation M-D, 48th).
+- Stat points are rarely a plain 32/32/2.
+
+### Direction
+
+1. **The unit is a build.** Item, moves, nature and points are chosen as one. Sets that differ only by item are removed.
+2. **Top 30 by hand** (singles done, see below) from ranker articles, checked against the statistics: every move at 30% or more and every item at 10% or more appears in some set.
+3. **31st to 80th by role** (singles done, see below) from the statistics: one to three builds each, split by item group (Mega, Choice, bulky, setup, Focus Sash lead).
+4. **81st and below keep one set,** the most common build, corrected for the contradictions above.
+5. **`check-sets.mjs` refuses the contradictions** in the table, so an automatic refresh cannot bring them back.
+6. **Usage comes after the sets.** A set's role (lead, ace, wall) should reach the computer's team preview and lead. A first try was measured and reverted on 2026-12-24 (`BATTLE_COMPUTER.md` Section 5). Measure with `npm run bench:cpu -- --games 300` under `BATTLE_COMPUTER.md`'s rules, apart from the set change.
+7. **Measure sets** with `scripts/sets-benchmark.mjs` against the current ones before replacing them.
+
+### Top 30 singles rebuilt
+
+User: "랭커 글과 통계로 상위 30종 세트를 새로 짜고, 나머지는 그대로 둡니다." The builds are in `scripts/ranker-overrides-md.mjs`, which wins over the generated sets, and in `random-sets.json`. The other 265 species and all doubles sets are unchanged.
+
+- The 30 species went from 85 to 123 builds. Every move at 30% or more and every item at 10% or more now appears in some build.
+- Builds published by rankers are used as written where the M-9 statistics still show their moves: Garchomp with Sitrus Berry (1st, also 63rd), Golisopod with U-turn and Drill Run (11th) and with Swords Dance (63rd), Dragonite-Mega (75th), Charizard-Mega-Y (1st), Archaludon with Red Card (10th), Basculegion with Focus Sash and Agility (10th), Spell Tag (75th) and Mystic Water (1st), Gengar-Mega (63rd), Corviknight with Taunt (63rd), Hippowdon (30th, 59th, 75th), Mimikyu with Curse (75th), Meowscarada with Choice Scarf (30th), Gholdengo with Air Balloon (8th), Lucario-Mega (30th). The rest are put together from the statistics.
+- Removed: Garchomp with Garchompite (under 1% of Garchomp) and Heatran with Heatranite (3.7%).
+- `setFit.mjs` counted King's Shield as a wasted turn, so no Aegislash set could hold a move 77% of players use. It returns Aegislash to its shield, so Stance Change is now a reason to protect.
+- `tests/sampleSets.test.mjs` holds every hand-set build to this: no two that differ only by item, no Focus Sash with full HP, 66 points, weights that add up to one. The untouched sets still break these, so `check-sets.mjs` itself does not ask it of them yet (step 5).
+
+Measured with `sets-benchmark.mjs --ranks 1-30` (new builds against the old, only these 30 species, 50 ms a turn, 280 games each way):
+
+| Whose sets the computer expects | New builds' win rate |
+|---|---|
+| The new builds | 47.9% ± 5.3 |
+| The old sets | 61.3% ± 5.4 |
+| Both together | 54.6% ± 3.9 (560 games) |
+
+Kept. The gap between the first two rows is the information penalty of chapter 3; across both the new builds are ahead. Aegislash was the lowest at 42% of 86 games, too few to tell from chance: watch whether the computer uses King's Shield well. 50 ms is less than the computer gets in a real battle, and none of this measures how the sets feel to a player.
+
+### 31st to 80th singles rebuilt
+
+User: "통계에서 역할별로 종마다 1~3세트를 짭니다. 더블은 그대로 둡니다." 50 species went from 109 to 140 builds, two or three each, in the same two files and under the same test. The other 245 species and all doubles sets are unchanged.
+
+- Each build has a role with its own item, moves, nature and points: Swampert as a full-Speed Mega, as a bulky Stealth Rock and Yawn lead with Sitrus Berry, and as a slow Assault Vest attacker; Skarmory as a hazard wall, as an Iron Defense wall and as a Swords Dance Mega, where it had one Mega build with a wall's points before.
+- The statistics give rates for each move, item and spread, not which go together. Which ones share a build is judged by hand; only a few lean on articles (Snorlax 1st, Scovillain 8th, Grimmsnarl 11th).
+- Every move at 30% or more appears, except Registeel's Protect (30.1%), which `setFit.mjs` refuses without poison, a leech or the like beside it.
+- Three builds cannot hold every item at 10% or more. Left out: Rotom-Heat Sitrus Berry 21%, Indeedee Choice Specs 20%, Dragapult Focus Sash 13% and Light Clay 11%, Samurott-Hisui Black Glasses 12%, Toxapex Rocky Helmet 10%, Empoleon Sitrus Berry 10%. Sneasler's Psychic Seed (12%) needs Indeedee beside it, which a set alone cannot promise.
+
+Measured with `sets-benchmark.mjs --ranks 31-80` (new builds against the ones before, only these 50 species, 50 ms a turn, 278 games each way):
+
+| Whose sets the computer expects | New builds' win rate |
+|---|---|
+| The new builds | 48.2% ± 5.7 |
+| The old sets | 51.4% ± 5.2 |
+| Both together | 49.8% ± 3.9 (556 games) |
+
+Kept as equal in strength: what this step gains is that the foes play the builds the ladder plays, not a stronger computer. Indeedee, Scovillain and Ninetales-Alola were the lowest (33 to 37%), so those three alone were played again, their new builds against their old in parties otherwise the same: 46.2% ± 5.9 and 49.5% ± 6.4 over 416 games, no difference shown.
+
+### Limits
+
+- The articles are Season M-8 (Regulation M-C) except one; the M-9 ones appear after the season ends. Rebuild the overrides then.
+- The database's open files hold species and items only, no moves or points, and Season M-9's is not out while the season runs. Moves and points come from the usage pages and from articles read by hand.
+- Its terms forbid excessive consecutive access and access aimed at collecting data in bulk. Fetching all `/pokemon/show` pages again (`build-pokedb-sets.mjs --fetch`) needs the operator's permission first; the 2026-12-19 cache is enough for steps 1 to 5.

@@ -5,10 +5,12 @@
 //
 //   node scripts/sets-benchmark.mjs [--kind singles] [--games 400] [--ms 300] [--new src/data/random-sets.json]
 //                                   [--old src/data/random-sets.ladder.json] [--out results.jsonl]
+//                                   [--ranks 31-80]   only the species between those usage ranks, for a change to those alone
 import { appendFileSync, readFileSync } from "node:fs";
 import { fork } from "node:child_process";
 import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_REGULATION_ID } from "../src/data/teamBuilderRegulations.js";
 
 const argv = process.argv.slice(2);
 const args = Object.fromEntries(argv.map((a, i) => (a.startsWith("--") ? [a.slice(2), argv[i + 1]?.startsWith("--") ? true : argv[i + 1] ?? true] : null)).filter(Boolean));
@@ -18,8 +20,8 @@ if (args.worker) {
   const job = await new Promise(resolve => process.once("message", resolve));
   const { formatId, startBattle, validateTeam, weighted, shuffled } = await import(new URL("supabase/functions/battle/engine.mjs", ROOT));
   const { createCpu, quickChoice } = await import(new URL("src/services/battleCpu.js", ROOT));
-  const formatid = formatId("m-c", job.kind);
-  const read = file => new Map(JSON.parse(readFileSync(new URL(file, ROOT), "utf8"))["m-c"][job.kind].map(e => [e.species, e]));
+  const formatid = formatId(DEFAULT_REGULATION_ID, job.kind);
+  const read = file => new Map(JSON.parse(readFileSync(new URL(file, ROOT), "utf8"))[DEFAULT_REGULATION_ID][job.kind].sort((a, b) => b.usage - a.usage).slice(job.ranks[0] - 1, job.ranks[1]).map(e => [e.species, e]));
   const NEW = read(job.newFile), OLD = read(job.oldFile);
   const species = [...NEW.keys()].filter(s => OLD.has(s));
   const hasMega = (pool, s) => pool.get(s).sets.some(x => x.mega);
@@ -74,7 +76,7 @@ if (args.worker) {
   const kind = args.kind || "singles", games = Number(args.games || 400), ms = Number(args.ms || 300);
   const pairs = Array.from({ length: Math.ceil(games / 2) }, (_, i) => i);
   const lanes = Math.max(1, Math.min(Number(args.lanes || cpus().length - 1), pairs.length));
-  const job = { kind, ms, newFile: args.new || "src/data/random-sets.json", oldFile: args.old || "src/data/random-sets.ladder.json" };
+  const job = { kind, ms, ranks: (args.ranks || "1-999").split("-").map(Number), newFile: args.new || "src/data/random-sets.json", oldFile: args.old || "src/data/random-sets.ladder.json" };
   console.log(`${pairs.length * 2} games, ${kind}, ${ms} ms, new = ${job.newFile}, old = ${job.oldFile}, beliefs = src/data/random-sets.json`);
   const results = [];
   await Promise.all(Array.from({ length: lanes }, (_, lane) => new Promise((resolve, reject) => {
