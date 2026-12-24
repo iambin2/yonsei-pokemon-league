@@ -114,28 +114,25 @@
 .admin-dock-desk + .admin-dock-out { margin-left: 0; }
 .admin-dock-desk { margin-right: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: var(--hair); }
 
-/* ---------- footer: two low lines on the ground under a hairline (2026-11-24, the owner's draft A) ---------- */
+/* ---------- footer: two low lines of words on the ground under a hairline (2026-12-24, the owner's draft B: no logo) ---------- */
 .site-foot { position: relative; flex: none; margin-top: auto; background: var(--ground); color: var(--dim); box-shadow: inset 0 1px 0 var(--rule); }
-.site-foot-in { width: min(100% - var(--gutter) * 2, var(--content)); margin: 0 auto; padding: var(--s8) 0 calc(env(safe-area-inset-bottom, 0px) + var(--tab-height) + var(--s8)); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s3); }
+.site-foot-in { width: min(100% - var(--gutter) * 2, var(--content)); margin: 0 auto; padding: var(--s8) 0 calc(env(safe-area-inset-bottom, 0px) + var(--tab-height) + var(--s8)); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s3) var(--s5); }
 .is-admin .site-foot-in { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--tab-height) + var(--admin-height) + var(--s8)); }
-.site-foot-mark { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); }
-.site-foot .brand .logo { height: 20px; width: auto; }
-.site-foot .brand .wordmark { height: calc(20px * .84); }
-.site-foot-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); font-size: var(--t12); line-height: var(--l12); color: var(--mute); }
-/* the Discord mark at the end of the brand's line, a finger's 44 with its ink on the page's edge (2026-12-23) */
-.site-foot-dc { grid-column: 2; grid-row: 1; display: grid; align-items: center; justify-items: end; width: var(--h-control); height: var(--h-control); color: var(--dim); }
-@media (hover: hover) { .site-foot-dc:hover { color: var(--lit); } }
-.site-foot-fine { grid-column: 1 / -1; }
-/* on a phone the copyright takes its own line and the two words stand together under it */
-@media (max-width: 859px) { .site-foot-mark { display: contents; } .site-foot-line { grid-column: 1 / -1; } .site-foot-copy { flex-basis: 100%; } }
+.site-foot-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
+/* the Discord mark ends the words' line, a finger's 44 with its ink on the page's edge (2026-12-23) */
+.site-foot-dc { display: grid; align-items: center; justify-items: end; width: var(--h-control); height: var(--h-control); margin-block: calc((var(--h-control) - var(--l12)) / -2); color: var(--dim); }
 /* every word that goes somewhere keeps a finger's 44 without making its line taller than its 16 */
-.site-foot-admin { display: inline-flex; align-items: center; margin-block: calc((var(--h-control) - var(--l12)) / -2); min-height: var(--h-control); font-size: var(--t12); line-height: var(--l12); font-weight: 600; color: var(--dim); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.site-foot-fine { font-size: var(--t12); line-height: var(--l12); color: var(--mute); }
-/* from 860 the notice keeps to the 709 */
+:is(.site-foot-admin, .site-foot-copy) { display: inline-flex; align-items: center; margin-block: calc((var(--h-control) - var(--l12)) / -2); min-height: var(--h-control); font-size: var(--t12); line-height: var(--l12); }
+.site-foot-admin { font-weight: 600; color: var(--dim); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.site-foot-copy { justify-self: start; color: var(--mute); }
+@media (hover: hover) { :is(.site-foot-dc, .site-foot-copy):hover { color: var(--lit); } }
+.site-foot-fine { grid-column: 1 / -1; font-size: var(--t12); line-height: var(--l12); color: var(--mute); }
+/* from 860 the copyright opens the words' line at the page's left edge */
 @media (min-width: 860px) {
-  .site-foot-in { grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); column-gap: var(--s13); }
-  .site-foot-fine { grid-column: 1; }
-  .site-foot-dc { align-self: start; justify-self: end; }
+  .site-foot-in { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .site-foot-copy { grid-area: 1 / 1; }
+  .site-foot-links { grid-area: 1 / 2; }
+  .site-foot-dc { grid-area: 1 / 3; margin-left: calc(var(--s5) * -1); }
 }
 
 /* ---------- colophon easter egg (footer brand 5 taps, draft A) ---------- */
