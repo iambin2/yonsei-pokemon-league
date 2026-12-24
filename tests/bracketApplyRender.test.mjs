@@ -5,7 +5,7 @@ import vm from "node:vm";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { getIndividualPlacementPointPolicy, getTeamPlacementPointPolicy } from "../src/services/bracketRankingAwardSnapshot.js";
+import * as awardPolicy from "../src/services/bracketRankingAwardSnapshot.js";
 import * as bracketWinnerPlan from "../src/services/bracketWinnerPlan.js";
 import * as i18n from "../src/i18n/t.js";
 
@@ -80,6 +80,7 @@ test("completed bracket opens record application with the supplied save callback
 for (const mode of ["single", "team"]) {
   test(`${mode} record modal renders after Event context loads and opens confirmation`, async () => {
     const states = [];
+    let applied = null;
     const effects = [];
     let cursor = 0;
     let mounted = false;
@@ -100,21 +101,24 @@ for (const mode of ["single", "team"]) {
     vm.runInNewContext(code, {
       module, exports: module.exports,
       require: name => name === "react" ? react
-        : name.endsWith("bracketRankingAwardSnapshot.js") ? { getTeamPlacementPointPolicy }
+        : name.endsWith("bracketRankingAwardSnapshot.js") ? awardPolicy
         : name.endsWith("services/index.js") ? {
           getEventRecordContext: async () => context,
-          getIndividualPlacementPointPolicy, getTeamPlacementPointPolicy,
+          getIndividualPlacementPointPolicy: awardPolicy.getIndividualPlacementPointPolicy,
+          buildChampionshipRecordApplyCompletionOptions: () => ({ revealOfficialRosters: true }),
+          validateEventTeamEntries: async () => true, validateEventParticipantEntries: async () => true,
+          applyEventRecord: async (...args) => { applied = args; return { status: "completed" }; },
         }
         : name.endsWith("components/index.js") ? {
           Button: "button", ErrorNote: "div", Field: "div", FormError: "p", Modal: ({ children }) => React.createElement("section", null, children), Icon: "span", Loader: ({ label = "불러오는 중" }) => React.createElement("div", { role: "status", "aria-label": label }),
         } : {},
     });
     const b = { eventId: "event-1", mode, projection: { source: "normalized" }, participants: [
-      { id: "entry-a", name: "A", playerId: "player-a", registrationId: "reg-a", entryId: "entry-a", members: ["Alice"] },
-      { id: "entry-b", name: "B", playerId: "player-b", registrationId: "reg-b", entryId: "entry-b", members: ["Bob"] },
+      { id: "entry-a", name: "A", playerId: "player-a", registrationId: "reg-a", entryId: "entry-a", members: ["Alice", "Ann", "Amy"] },
+      { id: "entry-b", name: "B", playerId: "player-b", registrationId: "reg-b", entryId: "entry-b", members: ["Bob", "Ben", "Bea"] },
     ] };
     const props = { b, res: { champ: "entry-a", ru: "entry-b", sf: [] }, data: {
-      tournaments: [{ key: "master", label: "Master", rounds: [] }], seasons: [], rankings: [],
+      tournaments: [{ key: "master", label: "Master", rounds: [] }], seasons: [], rankings: [{ key: "master", label: "마스터", rows: [] }],
     }, save() { assert.fail("render must not save"); }, onClose() {}, flash() {} };
     const render = () => { cursor = 0; return module.exports.BracketApply(props); };
     assert.match(renderToStaticMarkup(render()), /불러오는 중/);
@@ -125,20 +129,42 @@ for (const mode of ["single", "team"]) {
     const html = renderToStaticMarkup(form);
     assert.doesNotMatch(html, /불러오는 중|not defined/);
     assert.match(html, /YPL Season 3/);
+    const find = (node, test) => !node ? null : Array.isArray(node) ? node.map(child => find(child, test)).find(Boolean)
+      : test(node) ? node : find(node.props?.children, test);
     // the points stand as rows: the place, then what it adds
-    assert.match(html, mode === "team" ? /우승<\/span><b[^>]*>\+30<\/b>[\s\S]*준우승<\/span><b[^>]*>\+20<\/b>/ : /우승<\/span><b[^>]*>\+60<\/b>[\s\S]*준우승<\/span><b[^>]*>\+40<\/b>/);
+    if (mode === "single") assert.match(html, /우승<\/span><b[^>]*>\+60<\/b>[\s\S]*준우승<\/span><b[^>]*>\+40<\/b>/);
+    else {
+      // a team's share stands filled in, and the host moves it: down by the key, up by typing, and an emptied field is the share again
+      const field = name => find(render(), node => node.type === "input" && node.props["aria-label"] === `${name} 한 사람당 점수`);
+      assert.match(html, /준우승 3명, 40점을 나누면 13점/);
+      assert.deepEqual([field("A").props.value, field("B").props.value], ["20", "13"]);
+      find(render(), node => node.type === "button" && node.props["aria-label"] === "1점 내리기").props.onClick();
+      assert.equal(field("A").props.value, "19");
+      field("A").props.onChange({ target: { value: "" } });
+      assert.equal(field("A").props.value, "");
+      field("A").props.onBlur();
+      assert.equal(field("A").props.value, "20");
+      field("B").props.onChange({ target: { value: "15점" } });
+      assert.match(renderToStaticMarkup(render()), /40점을 나누면 13점, 2점 올림/);
+    }
     function findPrepare(node) {
       if (!node) return null;
       if (Array.isArray(node)) return node.map(findPrepare).find(Boolean);
       if (node.type === "button" && [].concat(node.props.children)[0] === "기록에 반영") return node;
       return findPrepare(node.props?.children);
     }
-    const prepare = findPrepare(form);
+    const prepare = findPrepare(render());
     assert.ok(prepare);
     assert.equal(prepare.props.disabled, false);
     prepare.props.onClick();
     const confirmation = render();
     assert.equal(confirmation.props.title, "반영 전 확인");
-    assert.match(renderToStaticMarkup(confirmation), /이대로 반영/);
+    const sure = renderToStaticMarkup(confirmation);
+    assert.match(sure, /이대로 반영/);
+    if (mode === "single") return;
+    // what the confirmation shows is what is written
+    assert.match(sure, /Alice[\s\S]*\+20[\s\S]*Bob[\s\S]*\+15/);
+    await find(render(), node => node.type === "button" && [].concat(node.props.children)[0] === "이대로 반영").props.onClick();
+    assert.deepEqual(JSON.parse(JSON.stringify(applied[3])), { revealOfficialRosters: true, teamPoints: { "entry-a": 20, "entry-b": 15 } });
   });
 }

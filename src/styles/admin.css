@@ -140,7 +140,7 @@
 /* on a phone the title takes its own line under the date and its keys, so both are read whole */
 @media (max-width: 859px) { .ad-points .ed-rtop { flex-wrap: wrap; } .ad-points .ed-rtop > .ed-w:nth-child(2) { order: 1; flex-basis: 100%; } }
 /* 포인트 sheet: the places side by side, a thin figure in each field */
-.ad-pts { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--s5); margin-top: var(--s5); }
+.ad-pts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5); }
 .ad-pts input { font-family: var(--font-fig); font-size: var(--t32); line-height: var(--l32); font-weight: 400; }
 .ad-pts-note { margin-top: var(--s5); }
 /* a sheet's tabs stand 20 over the first field under them */

@@ -150,5 +150,5 @@ test("Champions pair and record-apply UI cannot expose a ranking payout", () => 
   const bracketsPage = readFileSync("src/pages/brackets/BracketApply.jsx", "utf8");
   assert.match(pairService, /rankingEnabled:\s*false/);
   assert.match(bracketsPage, /챔피언스 성적은 랭킹에 반영되지 않습니다/);
-  assert.match(bracketsPage, /const excluded=linked \? linkedPointPolicy\?\.enabled===false : manualExcluded/);
+  assert.match(bracketsPage, /const excluded=pointPolicy\?\.enabled===false/);
 });

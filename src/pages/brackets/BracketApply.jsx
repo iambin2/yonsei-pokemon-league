@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { josa } from "../../services/josa.js";
-import { Button, Dropdown, Field, FormError, Icon, Loader, Modal, Segmented } from "../../components/index.js";
-import { applyEventRecord, championsData, fetchPlayerChampionRosters, fetchRegistrationFinalRosters, buildChampionshipRecordApplyCompletionOptions, getEvent, getEventRecordContext, getIndividualPlacementPointPolicy, inspectEventParticipantIdentities, lastPlacementPoints, isRecordApplyCompletionConfirmed, validateEventParticipantEntries, validateEventTeamEntries } from "../../services/index.js";
-import { getTeamPlacementPointPolicy } from "../../services/bracketRankingAwardSnapshot.js";
+import { Button, Field, FormError, Icon, Loader, Modal } from "../../components/index.js";
+import { applyEventRecord, championsData, fetchPlayerChampionRosters, fetchRegistrationFinalRosters, buildChampionshipRecordApplyCompletionOptions, getEvent, getEventRecordContext, getIndividualPlacementPointPolicy, inspectEventParticipantIdentities, isRecordApplyCompletionConfirmed, validateEventParticipantEntries, validateEventTeamEntries } from "../../services/index.js";
+import { MAX_POINTS, getTeamPlacementPointPolicy, teamMemberPoints } from "../../services/bracketRankingAwardSnapshot.js";
 import { applyTitleAwards, evaluateTitleAwards } from "../../services/titleAwards.js";
 import { loadRecordsPokemonDirectory } from "../../services/recordsPokemon.js";
 import { BYE, evalGraph } from "../../services/bracketWinnerPlan.js";
@@ -11,35 +11,17 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
   const partOf=(pid)=>(b.participants||[]).find(x=>x.id===pid);
   const nameOf=(pid)=>{ const p=partOf(pid); return p?p.name:pid; };
   const team=b.mode==="team";
-  const tours=data.tournaments||[]; const seasons=data.seasons||[];
+  const tours=data.tournaments||[];
   const [tkey,setTkey]=useState(tours[0]?.key||"");
-  const [date,setDate]=useState(new Date().toISOString().slice(0,7).replace("-","."));
   const [roundStr,setRoundStr]=useState("");
-  const [season,setSeason]=useState(seasons[seasons.length-1]?.name||"");
   const [champ,setChamp]=useState(false);
-  const [rule,setRule]=useState("");
-  const [bumpRank,setBumpRank]=useState(true);
-  const [bumpSeason,setBumpSeason]=useState(true);
-  const [rankKey,setRankKey]=useState((data.rankings||[])[0]?.key||"");
-  const [ptWin,setPtWin]=useState(team?"30":"60"); const [ptRu,setPtRu]=useState(team?"20":"40"); const [ptSf,setPtSf]=useState(team?"0":"20");
-  /* 지난 대회와 같게: 기록에 반영된 가장 최근의 같은 종류 대회가 준 점수를 칸에 넣는다. 저장은 반영할 때 한 번이다 */
-  const [lastPoints,setLastPoints]=useState({busy:false,note:""});
-  const copyLastPoints=async()=>{
-    setLastPoints({busy:true,note:""});
-    try{
-      const points=await lastPlacementPoints({isTeam:team});
-      if(!points){ setLastPoints({busy:false,note:"기록에 반영된 지난 대회가 없습니다."}); return; }
-      setPtWin(String(points.win)); setPtRu(String(points.ru)); if(!team) setPtSf(String(points.sf));
-      setLastPoints({busy:false,note:`${points.eventName||"지난 대회"}의 점수를 넣었습니다.`});
-    }catch(error){ setLastPoints({busy:false,note:error?.message||"지난 대회의 점수를 불러오지 못했습니다."}); }
-  };
-  const [override,setOverride]=useState({});
-  const linked=Boolean(b.eventId);
-  const normalizedRuntime=b.projection?.source==="normalized";
+  const rankEra=(data.rankings||[])[0];
+  /* 팀전의 한 사람당 점수: 팀원 수로 나눈 값이 채워져 있고, 진행자가 올리거나 내린 팀만 여기 남는다(팀 id: 친 글자) */
+  const [adjusted,setAdjusted]=useState({});
   const [linkedContext,setLinkedContext]=useState(null);
   const [linkedContextError,setLinkedContextError]=useState("");
-  const [linkedContextBusy,setLinkedContextBusy]=useState(linked);
-  const identityReviewRequired=linked&&!team&&(b.participants||[]).some(participant=>
+  const [linkedContextBusy,setLinkedContextBusy]=useState(true);
+  const identityReviewRequired=!team&&(b.participants||[]).some(participant=>
     participant?.identityReviewRequired||
     participant?.identityStatus==="ambiguous"||
     participant?.identityStatus==="new"||
@@ -52,7 +34,6 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
   const [identityPreviewBusy,setIdentityPreviewBusy]=useState(identityReviewRequired);
   const qualifierEvent=linkedContext?.event?.championship_phase==="qualifier";
   useEffect(()=>{
-    if(!b.eventId) return;
     let cancelled=false;
     setLinkedContextBusy(true);
     setLinkedContextError("");
@@ -60,7 +41,6 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
       .then(context=>{
         if(cancelled) return;
         setLinkedContext(context);
-        setSeason(context.season.name);
         setChamp(context.event.event_type==="champions");
         if(context.event.event_type==="champions" && Number.isInteger(Number(context.event.round_number)) && Number(context.event.round_number)>0){
           setRoundStr(String(context.event.round_number));
@@ -68,13 +48,6 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
         const pointPolicy=team
           ? getTeamPlacementPointPolicy(context.event)
           : getIndividualPlacementPointPolicy(context.event);
-        setBumpRank(pointPolicy.enabled);
-        setBumpSeason(pointPolicy.enabled&&context.event.event_type!=="champions");
-        if(pointPolicy.points){
-          setPtWin(String(pointPolicy.points.win));
-          setPtRu(String(pointPolicy.points.ru));
-          setPtSf(String(pointPolicy.points.sf));
-        }
         const preferredKey=pointPolicy.division==="rookie"
           ? "rookie"
           : pointPolicy.division==="light"
@@ -113,10 +86,6 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
     return ()=>{ cancelled=true; };
   },[b.eventId,b.participants,identityReviewRequired]);
 
-  const pN=(s)=>{ const v=parseFloat(s); return isNaN(v)?0:v; };
-  const ptWinN=pN(ptWin), ptRuN=pN(ptRu), ptSfN=pN(ptSf);
-  const r1=(n)=>Math.round(n*10)/10;
-  const setPt=(fn)=>(e)=>fn(e.target.value.replace(/[^0-9.]/g,""));
   const memListOf=(pid)=>partOf(pid)?.members||[];
   const curT=tours.find(x=>x.key===tkey);
   const [preview,setPreview]=useState(null);
@@ -125,42 +94,48 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
   const [awardBusy,setAwardBusy]=useState(false);
   const [applying,setApplying]=useState(false);
   const [guard,setGuard]=useState(""); // what stops 기록에 반영, said on the sheet
-  const manualExcluded=!!curT&&(curT.key==="rookie"||/루키/.test(curT.label||""));
-  const linkedPointPolicy=linkedContext
+  const pointPolicy=linkedContext
     ? (team
       ? getTeamPlacementPointPolicy(linkedContext.event)
       : getIndividualPlacementPointPolicy(linkedContext.event))
     : null;
-  const excluded=linked ? linkedPointPolicy?.enabled===false : manualExcluded;
-  const recordSeason=linked ? (linkedContext?.season?.name||"") : season;
+  const excluded=pointPolicy?.enabled===false;
+  const recordSeason=linkedContext?.season?.name||"";
   const autoNext=String((curT?.rounds?.reduce((mx,r)=>Math.max(mx,parseInt(r.round)||0),0)||0)+1);
-  const placements=[]; if(res.champ)placements.push({pid:res.champ,pts:ptWinN,label:"우승"});
-  if(res.ru)placements.push({pid:res.ru,pts:ptRuN,label:"준우승"});
-  if(!team)res.sf.forEach(pid=>placements.push({pid,pts:ptSfN,label:"4강"}));
-  const alloc=[]; if(team){ placements.forEach(pl=>{ const p=partOf(pl.pid); const mem=p?.members||[]; mem.forEach(m=>alloc.push({key:pl.pid+"|"+m,team:p?.name,member:m,label:pl.label,base:pl.pts})); }); }
-  const allocVal=(a)=>{ const o=override[a.key]; return (o===undefined||o==="")?a.base:pN(o); };
-  const rankEra=(data.rankings||[]).find(r=>r.key===rankKey);
+  const place=(pid,key,label)=>{
+    const points=pointPolicy?.points?.[key]??0;
+    if(!team) return {pid,label,pts:points};
+    const size=memListOf(pid).length, share=size?teamMemberPoints(points,size):0;
+    return {pid,label,points,size,share,pts:adjusted[pid]?Number(adjusted[pid]):share};
+  };
+  const placements=[
+    ...(res.champ?[place(res.champ,"win","우승")]:[]),
+    ...(res.ru?[place(res.ru,"ru","준우승")]:[]),
+    ...res.sf.map(pid=>place(pid,"sf","4강")),
+  ];
+  const setShare=(pid,value)=>setAdjusted(cur=>({...cur,[pid]:value}));
+  const typeShare=(pid,text)=>{ const digits=text.replace(/[^0-9]/g,""); setShare(pid,digits&&String(Math.min(MAX_POINTS,Number(digits)))); };
+  const shareLine=pl=>`${pl.label} ${pl.size}명${pl.size>1?`, ${pl.points}점을 나누면 ${pl.share}점`:""}${pl.pts===pl.share?"":`, ${Math.abs(pl.pts-pl.share)}점 ${pl.pts>pl.share?"올림":"내림"}`}`;
   const rankRows=rankEra?.rows||[];
-  const isNew=(name)=>!rankRows.some(r=>r.name===name);
-  const showBadge=bumpRank&&!excluded&&!!rankKey;
-  const badgeFor=(name)=>showBadge?<span className={"bk-exist "+(isNew(name)?"new":"old")}>{isNew(name)?"신규":"기존"}</span>:null;
   const computeDeltas=()=>{ const deltas={};
     const add=(name,d)=>{ if(!name)return; const c=deltas[name]||{win:0,ru:0,top4:0,points:0}; deltas[name]={win:c.win+(d.win||0),ru:c.ru+(d.ru||0),top4:c.top4+(d.top4||0),points:c.points+(d.points||0)}; };
-    if(team){ alloc.forEach(a=>add(a.member,{points:allocVal(a)})); }
-    else { add(nameOf(res.champ),{win:1,points:ptWinN}); if(res.ru)add(nameOf(res.ru),{ru:1,points:ptRuN}); res.sf.map(nameOf).forEach(n=>add(n,{top4:1,points:ptSfN})); }
+    for(const pl of placements){
+      if(team) memListOf(pl.pid).forEach(name=>add(name,{points:pl.pts}));
+      else add(nameOf(pl.pid),{points:pl.pts,win:pl.label==="우승"?1:0,ru:pl.label==="준우승"?1:0,top4:pl.label==="4강"?1:0});
+    }
     return deltas; };
   const buildResult=()=>{
     const ownRound=Number(linkedContext?.event?.round_number);
-    const roundNum=roundStr.trim()||(linked&&Number.isInteger(ownRound)&&ownRound>0?String(ownRound):autoNext);
+    const roundNum=roundStr.trim()||(Number.isInteger(ownRound)&&ownRound>0?String(ownRound):autoNext);
     const deltas=computeDeltas();
-    const willRank=bumpRank&&rankKey&&!excluded, willSeason=bumpSeason&&recordSeason&&!champ&&!excluded;
+    const willRank=rankEra&&!excluded, willSeason=recordSeason&&!champ&&!excluded;
     return { deltas, roundNum, willRank, willSeason };
   };
   const prepare=()=>{
     if(linkedContextBusy||linkedContextError) return; // the key is off while the linked event loads or has failed; the form says why
     const stop=qualifierEvent?"선발전은 기록에 반영하지 않습니다. 선발전 현황에서 본선 진출자를 확정해 주세요."
-      :!curT?"회차를 추가할 대회를 먼저 선택해 주세요."
-      :!recordSeason?"기록을 반영할 시즌을 먼저 선택해 주세요.":"";
+      :team&&!excluded&&placements.some(pl=>!pl.size)?"팀원을 확인하지 못한 팀이 있습니다. 대진표를 새로고침해 주세요."
+      :!curT||!recordSeason?"대회의 분류나 시즌을 확인하지 못했습니다. 대회 정보를 확인해 주세요.":"";
     setGuard(stop); if(stop) return;
     setPreview(buildResult());
   };
@@ -231,11 +206,15 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
       }
       if(team) await validateEventTeamEntries(b.eventId,actualParticipants);
       else await validateEventParticipantEntries(b.eventId,participants);
-      const completed=await applyEventRecord(b.eventId,b,res,buildChampionshipRecordApplyCompletionOptions({
-        event: linkedContext?.event,
-        roundNumber: preview.roundNum,
-        revealOfficialRosters: true,
-      }));
+      const completed=await applyEventRecord(b.eventId,b,res,{
+        ...buildChampionshipRecordApplyCompletionOptions({
+          event: linkedContext?.event,
+          roundNumber: preview.roundNum,
+          revealOfficialRosters: true,
+        }),
+        // 확인 화면에 보인 점수를 그대로 기록한다
+        ...(team&&!excluded?{teamPoints:Object.fromEntries(placements.map(pl=>[partOf(pl.pid).entryId,pl.pts]))}:{}),
+      });
       await onNormalizedApplied?.(completed);
       await finishWithTitles(linkedContext?.event);
     }catch(error){
@@ -281,10 +260,10 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
       <div className="swap" key="pre">
       <div className="bk-applybox">
         <div className="bk-ab-meta">{team?"팀전":"개인전"}{champ?" 챔피언스 시리즈":""}</div>
-        <div><span>{curT.label} <b>{preview.roundNum}회</b>{recordSeason?`, ${recordSeason}`:""}{rule.trim()?`, ${rule.trim()}`:""}</span></div>
+        <div><span>{curT.label} <b>{preview.roundNum}회</b>{recordSeason?`, ${recordSeason}`:""}</span></div>
         <div><span>우승 <b>{nameOf(res.champ)}</b>{res.ru?<>, 준우승 {nameOf(res.ru)}</>:null}{res.sf.length?<>, 4강 {res.sf.map(nameOf).join(", ")}</>:null}</span></div>
       </div>
-      {linked&&!team&&(
+      {!team&&(
         !!identityPreviewError ||
         identityPreview.some(row=>row.status!=="existing")
       )&&
@@ -322,13 +301,13 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
       {preview.willRank ? <div className="field"><span className="field-label">누적 랭킹 「{rankEra?.label}」 포인트 변동</span>
         <div className="bk-chg">{changes.map(c=><div className="bk-chg-row" key={c.name}>
           <span className={"bk-exist "+(c.isNew?"new":"old")}>{c.isNew?"랭킹 신규":"랭킹 기존"}</span><b>{c.name}</b>
-          <span className="bk-chg-pts">{c.curPts}<Icon n="arrow" size={16}/>{r1(c.curPts+c.d.points)}</span>
-          {c.d.points?<span className="bk-chg-d">+{r1(c.d.points)}</span>:null}
+          <span className="bk-chg-pts">{c.curPts}<Icon n="arrow" size={16}/>{c.curPts+c.d.points}</span>
+          {c.d.points?<span className="bk-chg-d">+{c.d.points}</span>:null}
           {(c.d.win||c.d.ru||c.d.top4)?<span className="bk-chg-cnt">{c.d.win?`승+${c.d.win} `:""}{c.d.ru?`준+${c.d.ru} `:""}{c.d.top4?`4강+${c.d.top4}`:""}</span>:null}
         </div>)}</div>
-      </div> : <div className="bk-hint">{excluded?`${josa(curT.label, "topic")} 누적 랭킹과 시즌별 성적에 반영되지 않고 회차 기록에만 추가됩니다.`:"누적 랭킹 반영이 꺼져 있어 회차 기록에만 추가됩니다."}</div>}
+      </div> : <div className="bk-hint">{excluded?`${josa(curT.label, "topic")} 누적 랭킹과 시즌별 성적에 반영되지 않고 회차 기록에만 추가됩니다.`:"누적 랭킹이 없어 회차 기록에만 추가됩니다."}</div>}
       {preview.willSeason&&<div className="bk-hint">시즌별 성적 「{recordSeason}」에도 동일한 점수와 성적이 반영됩니다.</div>}
-      {linked&&!team&&identityPreview.some(row=>row.status==="ambiguous")&&<FormError>같은 이름의 선수가 여러 명 있어 반영할 수 없습니다. 기록 화면에서 같은 사람을 합친 뒤 다시 시도해 주세요.</FormError>}
+      {!team&&identityPreview.some(row=>row.status==="ambiguous")&&<FormError>같은 이름의 선수가 여러 명 있어 반영할 수 없습니다. 기록 화면에서 같은 사람을 합친 뒤 다시 시도해 주세요.</FormError>}
       {commitErr&&<FormError>{commitErr}</FormError>}
       <div className="modal-actions">
   <Button variant="second" onClick={()=>{setCommitErr("");setPreview(null);}} disabled={applying}>뒤로</Button>
@@ -337,7 +316,7 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
     onClick={commit}
     disabled={
       applying||
-      linked&&!team&&(
+      !team&&(
         identityPreviewBusy||
         !!identityPreviewError||
         identityPreview.some(row=>row.status==="ambiguous")
@@ -354,15 +333,13 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
   >
     <div className="swap" key="form">
       <p className="t12 dim bk-apply-meta">순위, {team?"팀전":"개인전"}
-          {linked&&linkedContext?.event?.division
+          {linkedContext?.event?.division
             ? `, ${linkedContext.event.division==="master"?"마스터 리그":linkedContext.event.division==="rookie"?"루키 리그":linkedContext.event.division==="light"?"파이컵 라이트":linkedContext.event.division==="other"?"일반 대회":linkedContext.event.division}`
             : ""}</p>
       <dl className="stack bk-apply-places">
         {placements.map((pl,i)=><div className={(i===0?"inv":"pn")+" spec-row"} key={pl.label+pl.pid}><dt className="t12">{pl.label}</dt><dd className="t15">{nameOf(pl.pid)}</dd></div>)}
-        {team&&res.sf.length>0&&<div className="pn spec-row"><dt className="t12">4강</dt><dd className="t15">{res.sf.map(nameOf).join(", ")}</dd></div>}
       </dl>
 
-      {linked ? <>
         {linkedContextBusy&&
           <Loader small/>
         }
@@ -413,126 +390,35 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
             </div>
           </div>
 
-          {!excluded&&
-            <div className="field">
-              <span className="field-label">{rankEra?.label?`${rankEra.label}에 더할 점수`:"등수별 점수"}</span>
-              <div className="stack bk-apply-points">
-                {placements.map(pl=><div className="pn bk-apply-point" key={pl.label+pl.pid}><span className="t15">{nameOf(pl.pid)}</span><span className="t12 dim">{pl.label}</span><b className="t15 num">+{pl.pts}</b></div>)}
+          {!excluded&&(team
+            ? <div className="field">
+                <span className="field-label">한 사람당 {rankEra?.label?`${rankEra.label}에 `:""}더할 점수</span>
+                <p className="hint bk-split-hint" id="bk-split-hint">팀원 수로 나눈 점수를 채워 두었습니다. 점수가 깔끔하도록 올리거나 내려 주세요.</p>
+                <div className="stack bk-apply-points">
+                  {placements.map(pl=><div className="pn bk-split" key={pl.pid}>
+                    <span className="bk-entry-name"><b className="t15">{nameOf(pl.pid)}</b><span className="t12 reg">{shareLine(pl)}</span></span>
+                    <span className="bk-count" role="group" aria-label={`${nameOf(pl.pid)} 한 사람당 점수`}>
+                      <button type="button" onClick={()=>setShare(pl.pid,String(pl.pts-1))} disabled={pl.pts<=0} aria-label="1점 내리기"><Icon n="minus" size={16}/></button>
+                      <input inputMode="numeric" aria-label={`${nameOf(pl.pid)} 한 사람당 점수`} aria-describedby="bk-split-hint" value={adjusted[pl.pid]??String(pl.share)}
+                        onChange={e=>typeShare(pl.pid,e.target.value)} onBlur={()=>setShare(pl.pid,adjusted[pl.pid]||undefined)}/>
+                      <button type="button" onClick={()=>setShare(pl.pid,String(pl.pts+1))} disabled={pl.pts>=MAX_POINTS} aria-label="1점 올리기"><Icon n="plus" size={16}/></button>
+                    </span>
+                  </div>)}
+                </div>
               </div>
-            </div>
+            : <div className="field">
+                <span className="field-label">{rankEra?.label?`${rankEra.label}에 더할 점수`:"등수별 점수"}</span>
+                <div className="stack bk-apply-points">
+                  {placements.map(pl=><div className="pn bk-apply-point" key={pl.label+pl.pid}><span className="t15">{nameOf(pl.pid)}</span><span className="t12 dim">{pl.label}</span><b className="t15 num">+{pl.pts}</b></div>)}
+                </div>
+              </div>)
           }
         </>}
-      </> : <>
-        <div className="field">
-          <span className="field-label">형식</span>
-          <Segmented value={champ} onChange={setChamp} ariaLabel="형식" options={[[false,"일반 (파이컵)"],[true,"챔피언스 시리즈"]]}/>
-        </div>
-
-        <div className="bk-grow2">
-          <div className="field">
-            <label htmlFor="bk-add-round">기록할 대회</label>
-            <Dropdown
-              id="bk-add-round"
-              value={tkey}
-              onChange={setTkey}
-              placeholder="대회 선택"
-              options={tours.map(t=>({value:t.key,label:t.label}))}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="bk-add-season">시즌</label>
-            <Dropdown
-              id="bk-add-season"
-              value={season}
-              onChange={setSeason}
-              options={seasons.map(s=>({value:s.name,label:s.name}))}
-            />
-          </div>
-        </div>
-
-        <div className="bk-grow2">
-          <Field label="회차 번호"><input value={roundStr} onChange={e=>setRoundStr(e.target.value)}/></Field>
-
-          <Field label="날짜 표기"><input value={date} onChange={e=>setDate(e.target.value)} placeholder="2026.07"/></Field>
-        </div>
-
-        <Field label="대회 룰 (선택)"><input value={rule} onChange={e=>setRule(e.target.value)} placeholder="예: 모노타입 / 랜덤 배틀 / 6세대 63"/></Field>
-
-        <div className="field">
-          <div className="bk-pts-head"><span className="field-label">등수별 점수{team?" (팀원별 고정 점수)":""}</span><Button variant="link" onClick={copyLastPoints} disabled={lastPoints.busy} loading={lastPoints.busy}>지난 대회와 같게</Button></div>
-          {lastPoints.note&&<p className="t12 reg dim bk-pts-note">{lastPoints.note}</p>}
-          <div className="bk-pts">
-            <div className="bk-pt"><span>우승</span><input aria-label="우승 점수" value={ptWin} onChange={setPt(setPtWin)}/></div>
-            <div className="bk-pt"><span>준우승</span><input aria-label="준우승 점수" value={ptRu} onChange={setPt(setPtRu)}/></div>
-            {!team&&<div className="bk-pt"><span>4강</span><input aria-label="4강 점수" value={ptSf} onChange={setPt(setPtSf)}/></div>}
-          </div>
-        </div>
-
-        {team&&alloc.length>0&&
-          <div className="field">
-            <span className="field-label">팀원별 점수 배분 (개별 수정 가능)</span>
-            <div className="bk-alloc">
-              {alloc.map(a=>
-                <div className="bk-alloc-row" key={a.key}>
-                  <span className={"bk-alloc-tag "+(a.label==="우승"?"w":a.label==="준우승"?"r":"s")}>{a.label}</span>
-                  <b>{a.member}</b>
-                  {badgeFor(a.member)}
-                  <span className="bk-alloc-team">{a.team}</span>
-                  <input
-                    aria-label={`${a.label} 점수`}
-                    value={override[a.key]??""}
-                    placeholder={String(a.base)}
-                    onChange={e=>setOverride({...override,[a.key]:e.target.value.replace(/[^0-9.]/g,"")})}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        }
-
-        <label className="bk-check">
-          <input
-            type="checkbox"
-            checked={bumpRank&&!excluded}
-            onChange={e=>setBumpRank(e.target.checked)}
-            disabled={excluded}
-          />
-          <span>
-            누적 랭킹 반영 {excluded?"(이 대회는 제외)":(team?"(점수 배분)":"(승/준/4강 + 점수)")}
-          </span>
-        </label>
-
-        {bumpRank&&!excluded&&
-          <div className="field">
-            <label htmlFor="bk-rank-era">반영할 누적 랭킹</label>
-            <Dropdown
-              id="bk-rank-era"
-              value={rankKey}
-              onChange={setRankKey}
-              placeholder="랭킹 선택"
-              options={(data.rankings||[]).map(r=>({value:r.key,label:r.label}))}
-            />
-          </div>
-        }
-
-        <label className="bk-check">
-          <input
-            type="checkbox"
-            checked={bumpSeason&&!champ&&!excluded}
-            onChange={e=>setBumpSeason(e.target.checked)}
-            disabled={!recordSeason||champ||excluded}
-          />
-          <span>
-            시즌별 성적 반영 {excluded?"(이 대회는 제외)":champ?"(챔피언스 시리즈는 제외)":(recordSeason?`(${recordSeason})`:"(시즌을 먼저 선택)")}
-          </span>
-        </label>
-      </>}
 
       {guard&&<FormError>{guard}</FormError>}
       <div className="modal-actions">
         <Button variant="second" onClick={onClose}>나중에</Button>
-        <Button variant="main" icon="check" onClick={prepare} disabled={linked&&(linkedContextBusy||Boolean(linkedContextError))}>기록에 반영</Button>
+        <Button variant="main" icon="check" onClick={prepare} disabled={linkedContextBusy||Boolean(linkedContextError)}>기록에 반영</Button>
       </div>
     </div>
   </Modal>);

@@ -2,6 +2,8 @@ import { NORMALIZED_BRACKET_RUNTIME_SOURCE } from "./bracketMatchSnapshot.js";
 
 export const RUNTIME_PLACEMENT_AWARD_REASON = "normalized bracket placement";
 
+export const MAX_POINTS = 1000;
+
 // only the master league awards points: 루키 리그, 파이컵 라이트 and 챔피언스 have none (the owner, 2026-12-24)
 const PLACEMENT_POLICY = {
   master: {
@@ -11,31 +13,31 @@ const PLACEMENT_POLICY = {
   },
 };
 
-const TEAM_RANKING_AWARD_POLICY = {
-  master: {
-    champion: { points_delta: 30, win_delta: 0, runner_up_delta: 0, top4_delta: 0 },
-    runner_up: { points_delta: 20, win_delta: 0, runner_up_delta: 0, top4_delta: 0 },
-  },
-};
-
 /* 포인트 정책 (2026-11-22, the owner's draft 4 A): the operators may change the points per place from the 운영 page. The table lives in
-   site_data (pointPolicy: { individual|team: { master: { win, ru, sf } } }); App hands it here once it loads, so the record sheet's
+   site_data (pointPolicy: { individual: { master: { win, ru, sf } } }); App hands it here once it loads, so the record sheet's
    preview and the awards written read the same numbers. Events already recorded keep the points they were given. */
 let customTable = null;
 export function setPointTable(table) { customTable = table && typeof table === "object" ? table : null; }
 const POINT_KEY = { champion: "win", runner_up: "ru", semifinalist: "sf" };
 export const DEFAULT_POINT_TABLE = {
   individual: Object.fromEntries(Object.entries(PLACEMENT_POLICY).map(([d, p]) => [d, Object.fromEntries(Object.entries(p).map(([k, v]) => [POINT_KEY[k], v.points_delta]))])),
-  team: Object.fromEntries(Object.entries(TEAM_RANKING_AWARD_POLICY).map(([d, p]) => [d, Object.fromEntries(Object.entries(p).map(([k, v]) => [POINT_KEY[k], v.points_delta]))])),
 };
+// a team event reads the same table: the points are the team's, and a member's record counts no 우승, 준우승 or 4강 for them
 function placementsFor(isTeamEvent, division) {
-  const base = (isTeamEvent ? TEAM_RANKING_AWARD_POLICY : PLACEMENT_POLICY)[division];
-  const custom = customTable?.[isTeamEvent ? "team" : "individual"]?.[division];
-  if (!base || !custom) return base;
+  const base = PLACEMENT_POLICY[division];
+  const custom = customTable?.individual?.[division];
   return Object.fromEntries(Object.entries(base).map(([k, v]) => {
-    const n = Number(custom[POINT_KEY[k]]);
-    return [k, { ...v, points_delta: Number.isFinite(n) && n >= 0 && n <= 1000 ? n : v.points_delta }];
+    const n = Number(custom?.[POINT_KEY[k]] ?? NaN);
+    return [k, { ...v, ...(isTeamEvent ? { win_delta: 0, runner_up_delta: 0, top4_delta: 0 } : {}),
+      points_delta: Number.isFinite(n) && n >= 0 && n <= MAX_POINTS ? n : v.points_delta }];
   }));
+}
+
+/* 팀전 (2026-12-24, the owner: "팀원 수로 나누지만, 깔끔한 점수를 위해 진행자가 점수를 상향 혹은 하향 조정할 수 있어"): a place's points are
+   divided by that team's own size, to a whole number. The share is where the host starts; what the host leaves in the record sheet is final. */
+export function teamMemberPoints(points, size) {
+  if (!Number.isInteger(size) || size < 1) throw new Error("팀원 수를 알 수 없어 팀전 포인트를 나눌 수 없습니다."); // i18n-keep: 관리자만 봄
+  return Math.round(Number(points) / size);
 }
 
 const AWARD_FIELDS = [
@@ -102,7 +104,7 @@ function getPlacementPointPolicy(event, isTeamEvent) {
   const points = {
     win: placements.champion.points_delta,
     ru: placements.runner_up.points_delta,
-    sf: placements.semifinalist?.points_delta ?? 0,
+    sf: placements.semifinalist.points_delta,
   };
   if (!rankingEnabled(event)) {
     return { enabled: false, division, reason: "ranking_disabled", points, placements };
@@ -117,20 +119,6 @@ function getPlacementPointPolicy(event, isTeamEvent) {
   };
 }
 
-/* The points an applied event gave each place, read back from its placement awards ("지난 대회와 같게").
-   null when it gave no champion points; a place it did not pay (a team event's 4강) reads 0. */
-export function placementPointsOf(awards = []) {
-  const placement = (awards || []).filter(row => !row.award_kind || row.award_kind === "placement");
-  const pointsOf = test => placement.find(test)?.points_delta;
-  const win = pointsOf(row => row.win_delta > 0);
-  if (win == null) return null;
-  return {
-    win: Number(win),
-    ru: Number(pointsOf(row => row.runner_up_delta > 0) ?? 0),
-    sf: Number(pointsOf(row => row.top4_delta > 0 && !(row.win_delta > 0) && !(row.runner_up_delta > 0)) ?? 0),
-  };
-}
-
 export function getIndividualPlacementPointPolicy(event) {
   return getPlacementPointPolicy(event, false);
 }
@@ -139,7 +127,8 @@ export function getTeamPlacementPointPolicy(event) {
   return getPlacementPointPolicy(event, true);
 }
 
-export function buildEventRankingAwardSnapshot(event, resultRows = [], entryParticipants = []) {
+// teamPoints: { entryId: points each member gets }, the host's own numbers; a team it does not name gets its share
+export function buildEventRankingAwardSnapshot(event, resultRows = [], entryParticipants = [], { teamPoints = {} } = {}) {
   const isTeamEvent = Boolean(event?.is_team_event);
   const policy = isTeamEvent
     ? getTeamPlacementPointPolicy(event)
@@ -156,12 +145,17 @@ export function buildEventRankingAwardSnapshot(event, resultRows = [], entryPart
     participantsByEntryId.set(participant.entry_id, rows);
   }
 
+  const placedEntryIds = new Set(runtimeResults.filter(result => result.placement_code !== "placed").map(result => result.entry_id));
+  for (const [entryId, points] of Object.entries(teamPoints)) {
+    if (!isTeamEvent || !placedEntryIds.has(entryId)) throw new Error("조정한 포인트가 이 대회에서 입상한 팀의 것이 아닙니다."); // i18n-keep: 관리자만 봄
+    if (!Number.isInteger(points) || points < 0 || points > MAX_POINTS) throw new Error(`조정한 포인트는 0에서 ${MAX_POINTS} 사이의 정수여야 합니다.`); // i18n-keep: 관리자만 봄
+  }
+
   const rows = runtimeResults.flatMap(result => {
     if (!result?.id || !result?.entry_id) {
       throw new Error("대진표 결과에 랭킹 포인트 연결용 ID 또는 출전 ID가 없습니다."); // i18n-keep: 관리자만 봄
     }
 
-    if (isTeamEvent && result.placement_code === "semifinalist") return [];
     // 5위 이하는 순위만 남는다: 포인트 정책에 없는 자리다
     if (result.placement_code === "placed") return [];
 
@@ -195,30 +189,19 @@ export function buildEventRankingAwardSnapshot(event, resultRows = [], entryPart
       throw new Error(`지원하지 않는 대진표 입상 결과 '${result.placement_code}'입니다.`); // i18n-keep: 관리자만 봄
     }
 
-    if (isTeamEvent) {
-      return participants.map(participant => ({
-        result_id: result.id,
-        player_id: participant.player_id,
-        award_kind: "placement",
-        points_delta: placement.points_delta,
-        win_delta: 0,
-        runner_up_delta: 0,
-        top4_delta: 0,
-        counts_series: true,
-        counts_season: true,
-        reason: RUNTIME_PLACEMENT_AWARD_REASON,
-      }));
-    }
-
-    return [{
+    const points = isTeamEvent
+      ? teamPoints[result.entry_id] ?? teamMemberPoints(placement.points_delta, participants.length)
+      : placement.points_delta;
+    return participants.map(participant => ({
       result_id: result.id,
-      player_id: participants[0].player_id,
+      player_id: participant.player_id,
       award_kind: "placement",
       ...placement,
+      points_delta: points,
       counts_series: true,
       counts_season: true,
       reason: RUNTIME_PLACEMENT_AWARD_REASON,
-    }];
+    }));
   });
 
   return { skipped: false, reason: null, rows };

@@ -4,7 +4,6 @@ import test from "node:test";
 import {
   buildBracketRankingAwardSyncPlan,
   buildEventRankingAwardSnapshot,
-  getTeamPlacementPointPolicy,
 } from "../src/services/bracketRankingAwardSnapshot.js";
 import {
   buildBracketResultSyncPlan,
@@ -117,10 +116,10 @@ test("team apply creates one Result per Team Entry and member Awards", () => {
   const awardPlan = buildBracketRankingAwardSyncPlan([], initialAwardRows);
 
   assert.equal(resultPlan.inserts.length, 4);
-  assert.equal(awardPlan.inserts.length, 4);
+  assert.equal(awardPlan.inserts.length, 8);
   assert.deepEqual(
     [...new Set(awardPlan.inserts.map(row => row.result_id))],
-    initialResultRows.slice(0, 2).map(row => row.id)
+    initialResultRows.map(row => row.id)
   );
   assert.ok(awardPlan.inserts.every(row =>
     row.win_delta === 0 &&
@@ -136,7 +135,7 @@ test("revert removes runtime RankingAwards before runtime Results", () => {
   );
   const resultPlan = buildBracketResultSyncPlan(initialResultRows, []);
 
-  assert.equal(awardPlan.deleteIds.length, 4);
+  assert.equal(awardPlan.deleteIds.length, 8);
   assert.equal(resultPlan.deleteIds.length, 4);
   assert.deepEqual(
     ["ranking_award", "result"].filter(kind => kind),
@@ -225,12 +224,12 @@ test("apply, revert, changed result, and reapply produce no duplicate runtime ro
     []
   );
   assert.equal(afterRevertResults.deleteIds.length, 4);
-  assert.equal(afterRevertAwards.deleteIds.length, 4);
+  assert.equal(afterRevertAwards.deleteIds.length, 8);
 
   const reapplyResults = buildBracketResultSyncPlan([], changedResultRows);
   const reapplyAwards = buildBracketRankingAwardSyncPlan([], changedAwardRows);
   assert.equal(reapplyResults.inserts.length, 4);
-  assert.equal(reapplyAwards.inserts.length, 4);
+  assert.equal(reapplyAwards.inserts.length, 8);
   assert.deepEqual(buildBracketResultSyncPlan(changedResultRows, changedResultRows), {
     inserts: [],
     updates: [],
@@ -260,7 +259,7 @@ test("stale team placement Result and Award rows are cleaned", () => {
   const awardPlan = buildBracketRankingAwardSyncPlan(existingAwards, awardRows(shorterResultRows));
 
   assert.deepEqual(resultPlan.deleteIds, ["result-entry-c", "result-entry-d"]);
-  assert.deepEqual(awardPlan.deleteIds, []);
+  assert.deepEqual(awardPlan.deleteIds, ["award-5", "award-6", "award-7", "award-8"]);
 });
 
 test("failed changed Award sync can restore the previous Result and Award snapshots", () => {

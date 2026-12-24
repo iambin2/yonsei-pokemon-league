@@ -8,6 +8,7 @@ import {
   getIndividualPlacementPointPolicy,
   getTeamPlacementPointPolicy,
   setPointTable,
+  teamMemberPoints,
 } from "../src/services/bracketRankingAwardSnapshot.js";
 
 const runtimeResults = [
@@ -73,12 +74,11 @@ test("파이컵 라이트 awards no points, whatever the event's setting or an o
   setPointTable(null);
 });
 
-test("team placement preview policy is fixed per member with no semifinalist points", () => {
-  assert.deepEqual(getTeamPlacementPointPolicy(teamEvent("master")).points, {
-    win: 30,
-    ru: 20,
-    sf: 0,
-  });
+test("a team event starts from the same 60 / 40 / 20, for the whole team, with no personal wins", () => {
+  const policy = getTeamPlacementPointPolicy(teamEvent("master"));
+  assert.deepEqual(policy.points, { win: 60, ru: 40, sf: 20 });
+  for (const place of Object.values(policy.placements))
+    assert.deepEqual([place.win_delta, place.runner_up_delta, place.top4_delta], [0, 0, 0]);
 });
 
 test("Rookie creates no RankingAward even if incorrectly enabled", () => {
@@ -111,50 +111,45 @@ test("maps champion, runner-up, and semifinalist deltas", () => {
   ]);
 });
 
-test("4-member Master champion team creates one 30-point Award per member with points only", () => {
-  const snapshot = buildEventRankingAwardSnapshot(
-    teamEvent("master"),
-    [teamResult("team-result-a", "team-entry-a", "champion")],
-    teamMembers("team-entry-a")
-  );
+const teamAwards = (teams, options) => buildEventRankingAwardSnapshot(
+  teamEvent("master"),
+  teams.map(([entryId, placement]) => teamResult(`result-${entryId}`, entryId, placement)),
+  teams.flatMap(([entryId, , count]) => teamMembers(entryId, count)),
+  options
+).rows;
+const pointsOfTeam = (rows, entryId) => rows.filter(row => row.result_id === `result-${entryId}`).map(row => row.points_delta);
 
-  assert.equal(snapshot.rows.length, 4);
-  assert.deepEqual(snapshot.rows.map(row => row.points_delta), [30, 30, 30, 30]);
-  assert.ok(snapshot.rows.every(row =>
-    row.win_delta === 0 &&
-    row.runner_up_delta === 0 &&
-    row.top4_delta === 0 &&
-    row.counts_series === true &&
-    row.counts_season === true
-  ));
-  assert.ok(snapshot.rows.every(row => row.result_id === "team-result-a"));
+test("a team's points are divided by its own size, to a whole number", () => {
+  const shares = { champion: [60, 30, 20, 15, 12], runner_up: [40, 20, 13, 10, 8], semifinalist: [20, 10, 7, 5, 4] };
+  for (const [placement, bySize] of Object.entries(shares)) bySize.forEach((share, i) => {
+    assert.deepEqual(pointsOfTeam(teamAwards([["t", placement, i + 1]]), "t"), Array(i + 1).fill(share), `${placement}, ${i + 1}`);
+  });
+  for (const size of [0, undefined, NaN, 1.5]) assert.throws(() => teamMemberPoints(60, size), /팀원 수를 알 수 없어/);
 });
 
-test("team Award points are fixed per member regardless of team size", () => {
-  const awardPoints = (division, placement, count) => {
-    const entryId = `team-entry-${division}-${placement}-${count}`;
-    return buildEventRankingAwardSnapshot(
-      teamEvent(division),
-      [teamResult(`team-result-${entryId}`, entryId, placement)],
-      teamMembers(entryId, count)
-    ).rows.map(row => row.points_delta);
-  };
-
-  assert.deepEqual(awardPoints("master", "champion", 4), [30, 30, 30, 30]);
-  assert.deepEqual(awardPoints("master", "champion", 2), [30, 30]);
-  assert.deepEqual(awardPoints("master", "runner_up", 3), [20, 20, 20]);
+test("teams of different sizes in one event divide by their own size", () => {
+  const rows = teamAwards([["a", "champion", 3], ["b", "runner_up", 2], ["c", "semifinalist", 3], ["d", "semifinalist", 2]]);
+  assert.deepEqual(["a", "b", "c", "d"].map(id => pointsOfTeam(rows, id)), [[20, 20, 20], [20, 20], [7, 7, 7], [10, 10]]);
+  assert.ok(rows.every(row => row.win_delta === 0 && row.runner_up_delta === 0 && row.top4_delta === 0 && row.counts_series && row.counts_season));
 });
 
-test("team semifinalist Results create no RankingAward rows", () => {
-  const entryId = "team-entry-semifinalist";
-  const snapshot = buildEventRankingAwardSnapshot(
-    teamEvent("master"),
-    [teamResult("team-result-semifinalist", entryId, "semifinalist")],
-    teamMembers(entryId, 4)
-  );
+test("the host's own number is final, raised or lowered, and touches no other team", () => {
+  const teams = [["a", "champion", 3], ["b", "runner_up", 3], ["c", "semifinalist", 3]];
+  const rows = teamAwards(teams, { teamPoints: { b: 15, c: 5 } });
+  assert.deepEqual(["a", "b", "c"].map(id => pointsOfTeam(rows, id)), [[20, 20, 20], [15, 15, 15], [5, 5, 5]]);
+  assert.deepEqual(pointsOfTeam(teamAwards(teams, { teamPoints: { a: 0 } }), "a"), [0, 0, 0]);
+  // written as it was set, and read again it asks for no change back to the share
+  const written = buildBracketRankingAwardSyncPlan([], rows).inserts;
+  assert.deepEqual(written.map(row => row.points_delta), [20, 20, 20, 15, 15, 15, 5, 5, 5]);
+  const existing = written.map((row, i) => ({ ...row, id: `award-${i}`, source: "normalized_bracket_runtime" }));
+  assert.deepEqual(buildBracketRankingAwardSyncPlan(existing, rows), { inserts: [], updates: [], deleteIds: [] });
+});
 
-  assert.equal(snapshot.skipped, false);
-  assert.deepEqual(snapshot.rows, []);
+test("a number that is not a clean one, or not for a placed team, stops the record", () => {
+  for (const points of [-1, 13.5, 1001, NaN, "15", null]) assert.throws(() => teamAwards([["a", "champion", 3]], { teamPoints: { a: points } }), /0에서 1000 사이의 정수/);
+  assert.throws(() => teamAwards([["a", "champion", 3]], { teamPoints: { z: 15 } }), /입상한 팀의 것이 아닙니다/);
+  assert.throws(() => teamAwards([["a", "champion", 3], ["p", "placed", 3]], { teamPoints: { p: 15 } }), /입상한 팀의 것이 아닙니다/);
+  assert.throws(() => buildEventRankingAwardSnapshot(event("master"), runtimeResults, entryParticipants, { teamPoints: { "entry-a": 50 } }), /입상한 팀의 것이 아닙니다/);
 });
 
 test("multiple members create multiple Awards for one Team Result", () => {
@@ -365,7 +360,8 @@ test("the operators' point table changes the points a recorded place gives, and 
     const policy = getIndividualPlacementPointPolicy(event("master"));
     assert.deepEqual(policy.points, { win: 100, ru: 60, sf: 20 }); // a negative number falls back to the default
     assert.equal(policy.placements.champion.win_delta, 1);
-    assert.deepEqual(getTeamPlacementPointPolicy(teamEvent("master")).points, { win: 30, ru: 20, sf: 0 });
+    // a team event divides the same table
+    assert.deepEqual(getTeamPlacementPointPolicy(teamEvent("master")).points, { win: 100, ru: 60, sf: 20 });
   } finally {
     setPointTable(null);
   }

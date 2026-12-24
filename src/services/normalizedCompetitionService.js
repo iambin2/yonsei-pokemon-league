@@ -27,7 +27,6 @@ import {
 import {
   buildBracketRankingAwardSyncPlan,
   buildEventRankingAwardSnapshot,
-  placementPointsOf,
 } from "./bracketRankingAwardSnapshot.js";
 import {
   attachConfirmedTeamIdentities,
@@ -1061,29 +1060,6 @@ export async function setNormalizedMatchOutcome({ eventId, sourceNodeKey, scoreA
   return Array.isArray(data) ? data[0] || null : data || null;
 }
 
-// 지난 대회와 같게: 기록에 반영된 가장 최근의 같은 종류(개인전, 팀전) 대회가 순위마다 준 점수. 읽기만 한다.
-export async function lastPlacementPoints({ isTeam = false } = {}) {
-  const { data: events, error } = await db()
-    .from("events")
-    .select("id, name, event_type, record_applied_at")
-    .eq("is_team_event", Boolean(isTeam))
-    .not("record_applied_at", "is", null)
-    .order("record_applied_at", { ascending: false })
-    .limit(10);
-  if (error) fail(error, "지난 대회의 점수를 불러오지 못했습니다."); // i18n-keep: 관리자만 봄
-  for (const event of (events || []).filter(row => row.event_type !== "champions")) {
-    const { data: awards, error: awardError } = await db()
-      .from("ranking_awards")
-      .select("award_kind, points_delta, win_delta, runner_up_delta, top4_delta")
-      .eq("event_id", event.id)
-      .eq("award_kind", "placement");
-    if (awardError) fail(awardError, "지난 대회의 점수를 불러오지 못했습니다."); // i18n-keep: 관리자만 봄
-    const points = placementPointsOf(awards || []);
-    if (points) return { ...points, eventName: event.name || "" };
-  }
-  return null;
-}
-
 // 한 신청의 제출 회차(제출 기록). 읽기만 하며, 회차는 지워지지 않고 마지막 회차가 공식 파티다.
 export async function listRegistrationSubmissions(registrationId) {
   if (!registrationId) return [];
@@ -1618,7 +1594,7 @@ export async function cancelEventWithoutBracket(eventId) {
 const EMPTY_RECORD_PLAN = { inserts: [], updates: [], deleteIds: [] };
 
 // 바꿀 Result와 RankingAward를 읽기만으로 계산한다. 쓰기는 apply_event_record 한 트랜잭션이 한다.
-async function buildEventRecordPlans(eventId, bracket, result) {
+async function buildEventRecordPlans(eventId, bracket, result, teamPoints) {
   if (!bracket || bracket.eventId !== eventId) {
     throw new Error("결과 대상 대회와 대진표 연결이 일치하지 않습니다."); // i18n-keep: 관리자만 봄
   }
@@ -1639,15 +1615,16 @@ async function buildEventRecordPlans(eventId, bracket, result) {
   const resultPlan = { ...plan, inserts: plan.inserts.map(row => ({ ...row, id: databaseUuid() })) };
   const resultRows = projectResultRows(existingResults, resultPlan);
   const entryParticipants = await readEventResultParticipants(eventId, resultRows);
-  const awards = buildEventRankingAwardSnapshot(event, resultRows, entryParticipants);
+  const awards = buildEventRankingAwardSnapshot(event, resultRows, entryParticipants, { teamPoints });
   if (!awards.skipped && !resultRows.length) throw new Error("랭킹 포인트를 생성할 대진표 결과가 없습니다."); // i18n-keep: 관리자만 봄
   const awardPlan = buildBracketRankingAwardSyncPlan(await readEventRankingAwards(eventId), awards.rows);
   return { resultPlan, awardPlan };
 }
 
+// teamPoints: 팀전에서 진행자가 정한 한 사람당 점수({ entryId: 점수 }).
 // 결과, 포인트, 최종 제출 고정, 대회 완료, 명예의 전당이 함께 반영되거나 함께 반영되지 않는다.
-export async function applyEventRecord(eventId, bracket, result, { revealOfficialRosters = false, championshipOrdinal = null } = {}) {
-  const { resultPlan, awardPlan } = await buildEventRecordPlans(eventId, bracket, result);
+export async function applyEventRecord(eventId, bracket, result, { revealOfficialRosters = false, championshipOrdinal = null, teamPoints } = {}) {
+  const { resultPlan, awardPlan } = await buildEventRecordPlans(eventId, bracket, result, teamPoints);
   const champions = championshipOrdinal !== null && championshipOrdinal !== undefined;
   const { data, error } = await db().rpc("apply_event_record", {
     p_event_id: eventId,
