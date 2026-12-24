@@ -8,7 +8,7 @@
 
 - **대진표**: the last event's winner as the page's big name with the six they won with over the 2px rule (three across on a phone); each event under it a row with its winner and six. In a finished bracket the winner's six stand beside the places.
 - **공지**: the next event as the lead with its days left, or with none ahead the last one with each league's winner and the first of their party; a result's notice carries the winner's Pokémon at its row's end.
-- **게시판**: the newest post leads with its first words; a post that names a Pokémon shows the first it names.
+- **게시판**: the newest post leads with its title and its first words, side by side on a desktop. A free post is words, so no Pokémon is put on it, here, in 더보기 or in 알림 (2026-12-24, the owner: "게시판 일반 글에 포켓몬이 있을 필요가 없는 것 같음"; the first Pokémon a post named stood on it for a day, whatever the post was about). A sample's and a party's pictures are the post itself and stay.
 - **기록, 대회**: every event with an open party shows the winner's six beside its places, a door to the party.
 - **명예의 전당**: the reigning champion's name in the page's big type. **칭호**: on a desktop each champion's row ends in the six of that reign.
 - **소개**: what the league is before how to join it: the first event's 2023년 5월 as the one giant figure, the league's name with one sentence and 디스코드 참여, every champion with the Pokémon that opened their party, then the three steps, the season's flow and the history.

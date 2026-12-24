@@ -9,24 +9,16 @@
 .bd-list { margin-top: var(--s5); }
 .bd-list .row { height: var(--h-row2); }
 .bd-pager { margin-top: var(--s5); }
-.bd-lead { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--s21) + var(--s5)); column-gap: var(--s5); align-items: end; width: 100%; padding: var(--s5) var(--band) 0; text-align: left; }
-.bd-lead:not(:has(> .stand)) { grid-template-columns: minmax(0, 1fr); }
-.bd-lead-say { display: grid; gap: var(--s2); min-width: 0; padding-bottom: var(--s5); }
+/* the newest free post: its title, its first words and its line. On a desktop the words stand beside the title at the golden split */
+.bd-lead { display: grid; gap: var(--s2) var(--s8); width: 100%; padding: var(--s5) var(--band); text-align: left; }
 .bd-lead-title { font-size: var(--t20); line-height: var(--l20); letter-spacing: var(--ls20); overflow-wrap: anywhere; }
 .bd-lead-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.bd-lead > .stand { --floor: 0px; aspect-ratio: 1; margin-bottom: var(--foot); overflow: visible; }
-.bd-lead .mon { height: 100%; }
-@media (max-width: 859px) {
-  /* a phone's title takes the whole line, the words and the Pokémon share the next */
-  .bd-lead-say { display: contents; }
-  .bd-lead-say > * { grid-column: 1; }
-  .bd-lead-say > .bd-lead-title { grid-column: 1 / -1; margin-bottom: var(--s2); }
-  .bd-lead-say > .t12 { margin-block: var(--s2) var(--s5); }
-  .bd-lead > .stand { grid-column: 2; grid-row: 2 / span 2; }
-}
 @media (min-width: 860px) {
-  .bd-lead { grid-template-columns: minmax(0, 709px) 204px; justify-content: space-between; }
+  .bd-lead { padding-block: var(--s8); }
+  .bd-lead:has(> .bd-lead-words) { grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .bd-lead-title { font-size: var(--t32); line-height: var(--l32); letter-spacing: var(--ls32); }
+  .bd-lead-words { grid-column: 2; grid-row: 1 / span 2; -webkit-line-clamp: 3; }
+  .bd-lead > :is(.bd-lead-title, .bd-lead-words) { align-self: first baseline; }
 }
 
 /* a party or a sample in the list: the records' party row. The title and its grey line, then the pictures; on desktop the six stand
@@ -34,7 +26,6 @@
 /* the comment count is the row's value at its right end, as on 자유 (Row); the date ends the grey line on all three tabs.
    An operators' post says 관리자 전용 in lit words at the same end, never with a mark */
 .bd-secret { font-weight: 700; color: var(--lit); white-space: nowrap; }
-.bd-ends { display: flex; align-items: baseline; gap: var(--s3); }
 .bd-post { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s3); row-gap: var(--s2); width: 100%; padding: var(--s3) 0; text-align: left; }
 .bd-post-top { grid-column: 1; grid-row: 1; display: grid; gap: var(--s1); min-width: 0; }
 .bd-post-top > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

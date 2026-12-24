@@ -7,7 +7,6 @@ import { PUSH_KINDS, unreadCount } from "../services/announcementPushPolicy.js";
 import { viewHref } from "../services/appRouting.js";
 import { useChampions } from "../components/common/useChampions.js";
 import { useCommunityList } from "../components/common/useCommunityList.js";
-import { usePostMon } from "../components/common/usePostMon.js";
 import { FREE_BOARD_KEY } from "../services/communityStore.js";
 import AccountKeys from "../components/AccountKeys.jsx";
 import { useAccount } from "../components/common/useMe.js";
@@ -97,10 +96,9 @@ export default function MorePage({ data, go, themePref, onTheme, contrast = fals
   const reigning = useChampions(data, admin)[0];
   const { posts } = useCommunityList(FREE_BOARD_KEY);
   const newest = [...(posts || [])].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))[0];
-  const monOf = usePostMon();
   const [climber, setClimber] = useState(null);
   useEffect(() => { let on = true; readStreakBoard().then(rows => on && setClimber(rows?.[0] || null), () => {}); return () => { on = false; }; }, []);
-  const pictures = { board: monOf(newest), champions: reigning?.party[0]?.img };
+  const pictures = { champions: reigning?.party[0]?.img };
   const today = { ...(climber && { battle: t("이번 달 도전의 탑 1위 {0}, {1}연승", [climber.trainer_name, climber.wins]) }), board: newest && (newest.title || newest.body || "").slice(0, 60), champions: reigning && `${reigning.label} ${reigning.name}` };
   return (
     <section className="more">

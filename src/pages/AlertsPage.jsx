@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Mon, Row, useArrival } from "../components/common/Board.jsx";
+import { Row, useArrival } from "../components/common/Board.jsx";
 import { NoticeRow } from "../components/common/NoticeRows.jsx";
 import { useEventWinners } from "../components/common/useEventWinners.js";
-import { usePostMon } from "../components/common/usePostMon.js";
 import { eventGroup } from "../services/eventWinners.js";
 import ErrorNote from "../components/common/ErrorNote.jsx";
 import Empty from "../components/common/Empty.jsx";
@@ -31,7 +30,7 @@ function opener(go) {
 }
 
 export default function AlertsPage({ go, data, admin = false }) {
-  const winners = useEventWinners(data, admin), monOf = usePostMon();
+  const winners = useEventWinners(data, admin);
   const push = usePush(t("새 소식을 알림으로 받습니다."), { onGoRecords: () => go("records", { tab: "trainer", me: "1" }) });
   const kinds = push.on && push.kinds ? push.kinds.kinds : ALL;
   // undefined while reading, null when push_inbox.sql has not run
@@ -66,7 +65,7 @@ export default function AlertsPage({ go, data, admin = false }) {
               <div className="stack opens">{list.map((item, i) => (
                 <Row key={i} href={item.url} onClick={() => open(item.url)} className={"alerts-row" + (item.unread ? " fresh" : "")}
                   title={item.body} line={<>{kindLabel(item.kind)}{item.unread && <>, <b className="alerts-new">{t("새 알림")}</b></>}</>}
-                  value={<>{monOf({ id: item.url + item.body, title: item.body }) && <span className="stand row-mon" aria-hidden="true"><Mon src={monOf({ id: item.url + item.body, title: item.body })} small /></span>}<span className="t12 alerts-time">{item.time}</span></>} />
+                  value={<span className="t12 alerts-time">{item.time}</span>} />
               ))}</div>
             </section>)}
           {/* a quiet week does not end the page: what the league last said follows it */}

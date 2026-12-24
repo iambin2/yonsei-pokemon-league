@@ -16,7 +16,6 @@ import { handoverReady, takeBoardDraft } from "../services/battleService.js";
 import Button from "../components/common/Button.jsx";
 import { BackLink, Chips, Choice, Dock, Mon, Row, SectionHead, TabsLine, follow } from "../components/common/Board.jsx";
 import { dotDate } from "../services/dateFormat.js";
-import { usePostMon } from "../components/common/usePostMon.js";
 import { inlineOf, proseOf } from "../services/prosePresentation.js";
 
 const dotDay=dotDate;
@@ -285,7 +284,6 @@ function FreeBoard({ admin, flash, tabs }){
   const accountName=accountNameOf(useAccount());
   const all=[...(posts||[])].sort((a,b)=>(a.createdAt<b.createdAt?1:-1));
   const {q,setQ,kw,page:cur,pages,setPage,filtered:list,shown}=useSearchPagination(all,(p,kw)=>[p.title,p.body,p.nick].some(t=>String(t||"").toLowerCase().includes(kw)),PAGE_SIZE);
-  const monOf=usePostMon();
   const [article,openPost,closePost]=useDetailRoute({param:"post",sharedPrefix:"b-"});
   // 끝난 배틀의 게시판에 공유가 넘긴 초안이 있으면 글쓰기를 그 초안으로 연다(battleService.js)
   // (an effect, not the state initializer: StrictMode calls an initializer twice and the second would find it already taken)
@@ -334,18 +332,17 @@ function FreeBoard({ admin, flash, tabs }){
       {!loadError&&posts&&list.length===0&&(kw
         ? <Empty title={t("검색 결과가 없습니다.")}/>
         : <Empty title={t("아직 글이 없습니다.")}/>)}
-      {/* the newest post opens the list (the owner's draft B, 2026-12-23): its title at the size of a thing's title, the first words of it,
-          and the Pokémon it talks about; every other post says who, when and how many answered, with its own Pokémon at the row's end */}
-      {shown.map((p,i)=>{ const mon=monOf(p), title=p.title||p.body||t("(제목 없음)"), href=viewHref("board",{post:p.id});
+      {/* the newest post opens the list (the owner's draft B, 2026-12-23): its title at the size of a thing's title and the first words of
+          it; every other post says who, when and how many answered. A free post is words, so no Pokémon stands on it (2026-12-24, the owner) */}
+      {shown.map((p,i)=>{ const title=p.title||p.body||t("(제목 없음)"), href=viewHref("board",{post:p.id});
+        /* a post for the operators says so in lit words (2026-11-24, the owner: 눈에 잘 띄게) */
         const secret=p.secret&&<span className="t12 bd-secret">{t("관리자 전용")}</span>;
         if(i===0&&cur===1&&!kw){ const say=p.title&&p.body?firstWords(p.body):"";
           return <a key={p.id} className="pn bd-lead" href={href} onClick={follow(()=>openPost(p.id))}>
-            <span className="bd-lead-say"><b className="bd-lead-title" data-vt={"b-"+p.id}>{title}</b>{say&&<span className="read dim bd-lead-words">{say}</span>}<span className="t12 dim reg">{lineFor(p)}</span>{secret}</span>
-            {mon&&<span className="stand" aria-hidden="true"><Mon src={mon}/></span>}
+            <b className="bd-lead-title" data-vt={"b-"+p.id}>{title}</b>{say&&<span className="read dim bd-lead-words">{say}</span>}
+            <span className="t12 dim reg">{lineFor(p)}{secret&&<>{sep()}{secret}</>}</span>
           </a>; }
-        return <Row key={p.id} title={<span data-vt={"b-"+p.id}>{title}</span>} line={lineFor(p)} onClick={()=>openPost(p.id)} href={href}
-          /* a post for the operators says so in lit words at the row's end (2026-11-24, the owner: 눈에 잘 띄게) */
-          value={secret||mon?<span className="bd-ends">{secret}{mon&&<span className="stand row-mon" aria-hidden="true"><Mon src={mon} small/></span>}</span>:undefined}/>;})}
+        return <Row key={p.id} title={<span data-vt={"b-"+p.id}>{title}</span>} line={lineFor(p)} onClick={()=>openPost(p.id)} href={href} value={secret||undefined}/>;})}
     </div>
     <div className="bd-pager"><Pager page={cur} pages={pages} onGo={setPage}/></div>
     {compose&&<BoardCompose initial={typeof compose==="object"?compose:null} onClose={()=>setCompose(false)} onSubmit={addPost}/>}
