@@ -9,7 +9,7 @@
 .nw-tools { display: flex; align-items: baseline; gap: var(--s5); }
 /* a page title stands 20 over what follows it (Space: a page title to what follows it), and the search heads the list: under the opening it is a section of its own */
 .nw-search { margin-top: var(--s5); }
-.nw-hero + .nw-search { margin-top: var(--s13); }
+.nw-lead:has(> .nw-hero) + .nw-search { margin-top: var(--s13); }
 .nw-list { margin-top: var(--s5); }
 .nw-list .row { height: var(--h-row2); }
 /* 고정 stands first in a notice's grey line, as on the lead and the notice itself: 고정, 10.28 수 */
@@ -56,16 +56,21 @@
 @media (min-width: 860px) {
   .nw-hero { margin-top: var(--s13); }
   .nw-won { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; column-gap: var(--s8); }
-  .nw-hero + .nw-search { margin-top: var(--s21); }
-  .nw-next { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s13); align-items: end; }
-  .nw-next > .big-name { max-width: 709px; }
+  .nw-lead:has(> .nw-hero) + .nw-search { margin-top: var(--s21); }
+  /* the page name, the event's name and its keys at the left, the figure at the right as tall as the three, all on one lit rule
+     (2026-12-24, the owner's draft D: under the page name 120 stood empty) */
+  .nw-lead:has(> .nw-hero > .nw-next) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; column-gap: var(--s13); }
+  .nw-lead > .nw-hero:has(> .nw-next), .nw-lead .nw-next, .nw-lead .nw-next-under { display: contents; }
+  .nw-lead > .nw-head:has(+ .nw-hero > .nw-next) { justify-content: flex-start; }
+  .nw-next > .big-name { grid-column: 1; margin-top: var(--s3); font-size: var(--s13); line-height: calc(var(--s13) + var(--s2)); }
+  .nw-next > .nw-count { grid-area: 1 / 2 / 4; align-self: end; }
   .nw-next .nw-count-fig > .t20 { font-size: var(--t32); line-height: var(--l32); }
-  .nw-next-under { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s8); align-items: center; }
-  .nw-facts { display: flex; flex-wrap: wrap; gap: var(--s5) var(--s13); }
+  .nw-facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s5) var(--s13); margin-top: var(--s5); padding-block: calc(var(--s5) + var(--line)) var(--s5); box-shadow: inset 0 var(--line) 0 var(--lit); }
+  .nw-later { grid-column: 1 / -1; }
   .nw-facts > div { display: grid; gap: var(--s1); }
   .nw-facts dd { text-align: left; }
-  /* each key as wide as its word (Composing a screen 27), the main one 220 at the page's right edge */
-  .nw-hero-keys { display: flex; flex-direction: row-reverse; }
+  /* each key as wide as its word (Composing a screen 27), the main one 220 at the page's left edge */
+  .nw-hero-keys { grid-area: 3 / 1; display: flex; margin-top: var(--s5); }
   .nw-hero-keys > .btn { flex: none; width: auto; padding-inline: var(--s5); }
   .nw-hero-keys > .btn--main { min-width: var(--w-dd); }
 }

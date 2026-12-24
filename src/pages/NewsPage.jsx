@@ -88,8 +88,9 @@ function LastEvent({ won, go }){
     </button>)}</div>
   </section>;
 }
-/* the next event as the page's opening (draft A, 2026-12-24): its name and the days left stand on one lit rule; under it when, until when
-   and how, with the way in at the end; the events after it follow as entries of the same block */
+/* the next event as the page's opening (2026-12-24): on a desktop the page name, the event's name and the way in stand at the left and the
+   days left at the right, all ending on one lit rule (.nw-lead, news.css; the four-page draft D); on a phone they follow one another.
+   Under the rule when, until when and how; the events after it follow as entries of the same block */
 function NextEvent({ upcoming, onOpen, onCalendar }){
   const {a,facts}=upcoming[0], d=a.form?.eventDraft, [name,rest]=eventTitle(d?.name||a.title), {next}=facts, today=next.dday===0;
   const open=a.form?.enabled&&!applicationsClosed(a.form);
@@ -323,6 +324,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
 
   const last=upcoming.length?[]:lastGroup(winners);
   return (<section className="nw">
+    <div className="nw-lead">
     <header className="nw-head">
       <h1 className="page-title">{t("공지")}</h1>
       <span className="nw-tools">
@@ -331,6 +333,7 @@ export default function NewsPage({ data, siteFailed = false, admin, setModal, sa
     </header>
     {upcoming.length>0?<NextEvent upcoming={upcoming} onOpen={x=>openArticle(x.id)} onCalendar={allToCalendar}/>
       :last.length>0?<LastEvent won={last} go={go}/>:!winners&&<div className="nw-hero wait" aria-hidden="true"/>}
+    </div>
     {/* the search heads the list, and what is over it stays while it is typed in, so typing never moves it (2026-11-23 audit, Q-08) */}
     <div className="nw-search"><ListSearch q={q} setQ={setQ} placeholder={t("공지 제목과 내용 검색")} count={list.length}/></div>
     {list.length===0?(kw
