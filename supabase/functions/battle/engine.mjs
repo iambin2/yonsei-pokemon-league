@@ -475,13 +475,21 @@ export function sideTeam(inputLog, side) {
    should weigh a record lightly, and per-device limits come when someone abuses it. */
 export const CPU_NAME = "컴퓨터";
 const PLAYER_NAME = "선수";
+/* a party the random button drew: every Pokémon is one of today's sample sets as it stands. It is told apart here, as the battle is
+   kept, because the sets change: a week later an old random party matches nothing and was read as a player's (2026-12-24, 509 of 618) */
+const drawn = (formatid, team) => {
+  const id = Dex.toID, pool = new Map(setPool(formatid).map(e => [id(e.species), e.sets]));
+  const key = (s, item) => [s.ability, item, s.nature, ...[...s.moves].map(id).sort()].map(id).join();
+  return team.every(m => pool.get(id(m.species || m.name))?.some(s => key(s, itemOf(s)) === key(m, m.item)));
+};
 export function readCpuRecord(inputLog) {
   const sent = String(inputLog ?? "");
   if (!sent.startsWith(">start ") || sent.length > 256 * 1024) throw new Error("not a battle record");
   const text = sent.split("\n").map(line => {
     if (!line.startsWith(">player p1 ")) return line;
     const player = JSON.parse(line.slice(">player p1 ".length));
-    return `>player p1 ${JSON.stringify({ ...player, name: PLAYER_NAME })}`;
+    const { formatid } = JSON.parse(sent.slice(">start ".length, sent.indexOf("\n")));
+    return `>player p1 ${JSON.stringify({ ...player, name: PLAYER_NAME, random: drawn(formatid, Teams.unpack(player.team)) })}`;
   }).join("\n");
   const battle = replay(text);
   try {

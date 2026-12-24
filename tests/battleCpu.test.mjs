@@ -229,7 +229,13 @@ test("a finished battle with the computer is kept by its replay alone: no player
   assert.equal(kept.winner, readout(battle).winner);
   assert.equal(kept.turns, battle.turn);
   assert.equal(kept.endedBy, "battle");
+  assert.match(kept.inputLog, /^>player p1 .*"random":true/m, "a drawn party is marked");
   assert.equal(readCpuRecord(kept.inputLog).inputLog, kept.inputLog, "the same battle sent again is the same record");
+  // the same party with one nature changed is a player's own
+  const own = randomTeam(formatid).map((m, i) => (i ? m : { ...m, nature: m.nature === "Hardy" ? "Serious" : "Hardy" }));
+  const lost = startBattle({ formatid, seed: [1, 2, 3, 4], p1: { name: "사람", team: own }, p2: { name: CPU_NAME, team: randomTeam(formatid) } });
+  lost.lose("p1");
+  assert.match(readCpuRecord([...lost.inputLog, ">forcelose p1"].join("\n")).inputLog, /^>player p1 .*"random":false/m);
   // not ended, not the computer, not a battle at all
   assert.throws(() => readCpuRecord(sent.split("\n").slice(0, 6).join("\n")));
   assert.throws(() => readCpuRecord(sent.replace(`"name":"${CPU_NAME}"`, '"name":"사람"')));

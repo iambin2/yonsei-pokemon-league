@@ -1,8 +1,9 @@
 // Teaches the computer opponent how YPL plays: blends the sets players bring against it (public.cpu_battles, docs/db/cpu_battles.sql)
 // into what it believes a Pokémon carries (src/data/random-sets.json, built by scripts/build-random-sets.mjs from the ladder).
 //
-// Only the player's party (p1) is read: the computer's own party is drawn from these very sets, and a player's random party is too,
-// so a party whose every Pokémon is a sample set as it stands is left out.
+// Only the player's party (p1) is read: the computer's own party is drawn from these very sets, and a player's random party is too.
+// The battle function marks each record's party as drawn or not (engine.mjs readCpuRecord), and only one marked as not is read. Records
+// kept before the mark (2026-12-24) are left out: their random parties came from sets since replaced and taught 125 old sets back.
 // One person playing a lot must not tilt the computer. A record keeps no name, so a player is read from the party: parties that share
 // most of their sets (the same team again, or with a Pokémon or two changed) count as one player, and each player has one vote per
 // Pokémon, split among the sets they tried. The ladder stays the base: YPL's share for a Pokémon grows with how many players brought it
@@ -20,19 +21,19 @@ import { pathToFileURL } from "node:url";
 import { Dex, Teams, toID } from "@pkmn/sim";
 import { formatId, validateTeam } from "../supabase/functions/battle/engine.mjs";
 import { idleMoves } from "./setFit.mjs";
-import { faults } from "./check-sets.mjs";
+import { faults, misspent } from "./check-sets.mjs";
 import { sameBuild } from "./curate-sets.mjs";
 
 export const RATE = 0.3, HALF = 20, MIN_SEEN = 3, MIN_PLAYERS = 30, NEW_PER_SPECIES = 2;
 
-const KIND_OF = Object.fromEntries(["m-c", "m-b"].flatMap(reg => ["singles", "doubles"].map(kind => [formatId(reg, kind), [reg, kind]])));
 const shape = set => `${toID(set.ability)}|${set.moves.map(toID).sort().join(",")}|${set.nature}`;
 const keyOf = (ability, moves, item) => `${toID(ability)}|${moves.map(toID).sort().join(",")}|${toID(item)}`;
 
 export function playerParty(inputLog) {
   const line = String(inputLog).split("\n").find(l => l.startsWith(">player p1 "));
   if (!line) return null;
-  const team = Teams.unpack(JSON.parse(line.slice(">player p1 ".length)).team);
+  const player = JSON.parse(line.slice(">player p1 ".length));
+  const team = player.random === false && Teams.unpack(player.team);
   return team?.length ? team : null;
 }
 
@@ -56,6 +57,8 @@ function players(parties) {
    sets blended in place of a copy. validate(formatid, set) says whether a new set may join. */
 export function learn(sets, records, { validate = (formatid, set) => !validateTeam(formatid, [set]) } = {}) {
   const out = structuredClone(sets);
+  // every regulation the file holds, so a new one is learned as soon as it has sets
+  const KIND_OF = Object.fromEntries(Object.keys(sets).filter(reg => sets[reg]?.singles).flatMap(reg => ["singles", "doubles"].map(kind => [formatId(reg, kind), [reg, kind]])));
   const seen = new Set();
   const byFormat = {}; // "reg/kind" → [{ keys: Set of species|set keys, team }]
   let used = 0, skipped = 0;
@@ -124,7 +127,7 @@ export function learn(sets, records, { validate = (formatid, set) => !validateTe
         .map(({ votes: v, set }) => ({ v, set: { name: "", species: entry.species, ability: set.ability, item: set.item, moves: set.moves, nature: set.nature, evs: set.evs, ...(set.ivs ? { ivs: set.ivs } : {}), level: 50 } }))
         // a set that plays as it should in this kind of battle (no Follow Me in singles, scripts/setFit.mjs) and makes sense (no Light
         // Clay without a screen, scripts/check-sets.mjs)
-        .filter(({ set }) => validate(formatid, set) && !idleMoves({ kind, ...set }).length && !faults(set.species, set, kind).length).slice(0, NEW_PER_SPECIES);
+        .filter(({ set }) => validate(formatid, set) && !idleMoves({ kind, ...set }).length && !faults(set.species, set, kind).length && !(kind === "singles" && misspent(set).length)).slice(0, NEW_PER_SPECIES);
       for (const { v, set } of joining) entry.sets.push({
         weight: alpha * share(v), baseWeight: 0, ypl: true, ability: set.ability, items: [set.item], ...(Dex.items.get(set.item).megaStone ? { mega: true } : {}),
         moves: set.moves, nature: set.nature, evs: set.evs, ...(set.ivs ? { ivs: set.ivs } : {}),

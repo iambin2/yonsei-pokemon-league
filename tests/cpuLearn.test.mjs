@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Teams } from "@pkmn/sim";
 import { learn, MIN_PLAYERS, MIN_SEEN, RATE } from "../scripts/learn-cpu-sets.mjs";
+import { formatId } from "../supabase/functions/battle/engine.mjs";
+import { DEFAULT_REGULATION_ID } from "../src/data/teamBuilderRegulations.js";
 import { ADDED, curateKind, MAJOR_RANK } from "../scripts/curate-sets.mjs";
 
 // the file as the ladder made it: a week the workflow has already learned from players adds YPL sets and blended weights, and the
@@ -19,7 +21,7 @@ const FORMAT = "gen9championsbssregmc";
 const pool = SETS["m-c"].singles;
 const venusaur = () => pool.find(e => e.species === "Venusaur");
 const asSet = (entry, set, name = "") => ({ name, species: entry.species, ability: set.ability, item: set.items[0], moves: [...set.moves], nature: set.nature, evs: { ...set.evs }, level: 50 });
-const record = team => ({ format_id: FORMAT, input_log: `>start {"formatid":"${FORMAT}","seed":[1,2,3,4]}\n>player p1 ${JSON.stringify({ name: "선수", team: Teams.pack(team) })}\n>player p2 {"name":"컴퓨터","team":""}` });
+const record = (team, random = false, format = FORMAT) => ({ format_id: format, input_log: `>start {"formatid":"${format}","seed":[1,2,3,4]}\n>player p1 ${JSON.stringify({ name: "선수", random, team: Teams.pack(team) })}\n>player p2 {"name":"컴퓨터","team":""}` });
 
 // Venusaur sets the ladder does not have
 const OWN = { name: "", species: "Venusaur", ability: "Overgrow", item: "Life Orb", moves: ["Giga Drain", "Sludge Bomb", "Earth Power", "Sleep Powder"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 }, level: 50 };
@@ -33,6 +35,17 @@ test("too few players leave the beliefs as they are", () => {
   const out = learn(SETS, Array.from({ length: MIN_PLAYERS - 1 }, (_, i) => record(person(i))));
   assert.equal(out.learned, false);
   assert.equal(out.sets, SETS);
+});
+
+test("a party marked as drawn, or kept before the mark, teaches nothing; the current regulation learns too", () => {
+  const forty = (...rest) => learn(SETS, Array.from({ length: 40 }, (_, i) => record(person(i), ...rest)));
+  assert.equal(forty(true).used, 0);
+  assert.equal(forty(undefined).used, 40);
+  assert.equal(forty(null).used, 0, "no mark");
+  const now = forty(false, formatId(DEFAULT_REGULATION_ID, "singles"));
+  assert.equal(now.learned, true);
+  assert.deepEqual(now.sets["m-c"], SETS["m-c"]);
+  assert.notDeepEqual(now.sets[DEFAULT_REGULATION_ID], SETS[DEFAULT_REGULATION_ID]);
 });
 
 test("player sets blend in lightly, random and repeated parties do not count, and a rerun does not drift", () => {
