@@ -34,6 +34,8 @@ test("the checks catch what they are for", () => {
   // points against the nature, the item or the plan; and a berry move without its berry
   assert.equal(misspent({ items: ["Focus Sash"], moves: ["Trick Room"], nature: "Adamant", evs: { hp: 32, spe: 32 } }).length, 3);
   assert.deepEqual(misspent(set(["Leftovers"], ["Trick Room"])), []);
+  // the same points are left alone in a build a player brought as a whole
+  assert.deepEqual(misspent({ items: ["Focus Sash"], moves: ["Trick Room"], nature: "Adamant", evs: { hp: 32, spe: 32 }, from: "1" }), []);
   assert.ok(faults("Simisear", set(["Focus Sash"], ["Belch", "Flamethrower"], "Gluttony")).length);
   // Rapid Spin's Speed is something to pass, and so are Superpower's drops under Contrary, but not without it
   assert.deepEqual(faults("Tatsugiri", set(["Leftovers"], ["Rapid Spin", "Baton Pass", "Surf"], "Storm Drain")), []);
@@ -44,7 +46,7 @@ test("the checks catch what they are for", () => {
 });
 
 // The hand-set builds are whole builds (docs/SAMPLE_SETS.md 6장): never the same moves, nature and points under another item, never a
-// Focus Sash on a Pokémon given full HP, and weights that add up to one.
+// Focus Sash on a Pokémon given full HP (but for a build a player's article shows, `from`), and weights that add up to one.
 test("the hand-set m-d singles builds are each a build of their own", () => {
   const bad = [];
   for (const [species, list] of Object.entries(RANKER_OVERRIDES_MD.singles)) {
@@ -54,7 +56,7 @@ test("the hand-set m-d singles builds are each a build of their own", () => {
       const key = `${[...s.moves].sort()}|${s.nature}|${Object.entries(s.evs).sort()}`;
       if (seen.has(key)) bad.push(`${species} [${s.items[0]}]: only the item differs`);
       seen.add(key);
-      if (s.items[0] === "Focus Sash" && (s.evs.hp || 0) >= 20) bad.push(`${species}: Focus Sash with full HP`);
+      if (!s.from && s.items[0] === "Focus Sash" && (s.evs.hp || 0) >= 20) bad.push(`${species}: Focus Sash with full HP`);
       if (Object.values(s.evs).reduce((a, b) => a + b, 0) !== 66) bad.push(`${species} [${s.items[0]}]: points`);
       bad.push(...faults(species, s, "singles").map(f => `${species} [${s.items[0]}]: ${f}`));
     }

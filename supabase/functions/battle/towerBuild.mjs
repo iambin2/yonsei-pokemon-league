@@ -236,7 +236,8 @@ export function towerFoe(random = Math.random, seen = [], builder = pick(BUILDER
   const known = new Set(seen);
   for (let tries = 0; tries < TRIES; tries++) {
     const p = party(random, known);
-    if (!BUILDERS[builder](p)) continue;
+    // a ranker's shape can be six walls (read through the sets of 2026-12-25), and fill has no place left for an attacker then
+    if (!BUILDERS[builder](p) || !p.members.some(m => offensive(m.role))) continue;
     const team = p.members.map(m => member(m.species, m.set, m.item));
     if (!validateTeam(STREAK_FORMAT_ID, team)) return { team, builder };
   }

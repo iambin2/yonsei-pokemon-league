@@ -49,8 +49,11 @@ const TYPE_ITEM = {
 const ATE = { pixilate: "Fairy", aerilate: "Flying", refrigerate: "Ice", galvanize: "Electric" };
 
 /* the points of a set that work against its nature, item or plan, one line a fault (none: they agree). Held for the current regulation's
-   singles only: the older regulations and the doubles sets were put together part by part and still carry these. */
+   singles only: the older regulations and the doubles sets were put together part by part and still carry these. A build with `from` (the
+   place its player took, scripts/ranker-overrides-md.mjs) was played whole and is taken as it was: the rules here guard sets put together
+   from parts, and the winner of the December 2026 Monthly Challenge did bring a full-HP Toxapex with a Focus Sash. */
 export function misspent(set) {
+  if (set.from) return [];
   const out = [], ev = set.evs || {}, plus = dex.natures.get(set.nature || "").plus;
   if (["atk", "spa", "spe"].includes(plus) && (ev[plus] || 0) < 5) out.push(`${set.nature}인데 그 능력에 포인트가 없음`);
   if (toID(set.items?.[0] ?? set.item) === "focussash" && (ev.hp || 0) >= 20) out.push("기합의띠인데 체력에 포인트를 씀");
@@ -59,8 +62,9 @@ export function misspent(set) {
 }
 
 /* why a set makes no sense, one line a fault (none: it does). species: the set's Pokémon; kind: singles or doubles (in doubles a partner
-   may call the weather, so the moves that want one are left alone there) */
+   may call the weather, so the moves that want one are left alone there); `from` as in misspent */
 export function faults(species, set, kind = "singles") {
+  if (set.from) return [];
   const out = [], name = set.items?.[0] ?? set.item ?? "", item = toID(name), it = dex.items.get(item);
   // the set's ability and, holding its Mega Stone, the Mega's (Charizard Y's Drought calls the sun)
   const own = toID(set.ability || ""), mega = it.megaStone ? toID(dex.species.get(Object.values(it.megaStone)[0]).abilities[0]) : "";

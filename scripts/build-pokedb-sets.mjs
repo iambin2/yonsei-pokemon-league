@@ -292,7 +292,7 @@ function isLegal(formatid, species, set, kind) {
   const it = dex.items.get(set.items[0]);
   const mega = it.megaStone?.[species];
   const fitAb = mega ? dex.species.get(mega).abilities[0] : set.ability;
-  if (idleMoves({ kind, ability: fitAb, item: set.items[0], moves: set.moves }).length > 0) return false;
+  if (!set.from && idleMoves({ kind, ability: fitAb, item: set.items[0], moves: set.moves }).length > 0) return false;
   return true;
 }
 

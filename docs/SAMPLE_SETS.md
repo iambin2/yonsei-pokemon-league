@@ -150,7 +150,7 @@ User: "랭커 글과 통계로 상위 30종 세트를 새로 짜고, 나머지�
 - Builds published by rankers are used as written where the M-9 statistics still show their moves: Garchomp with Sitrus Berry (1st, also 63rd), Golisopod with U-turn and Drill Run (11th) and with Swords Dance (63rd), Dragonite-Mega (75th), Charizard-Mega-Y (1st), Archaludon with Red Card (10th), Basculegion with Focus Sash and Agility (10th), Spell Tag (75th) and Mystic Water (1st), Gengar-Mega (63rd), Corviknight with Taunt (63rd), Hippowdon (30th, 59th, 75th), Mimikyu with Curse (75th), Meowscarada with Choice Scarf (30th), Gholdengo with Air Balloon (8th), Lucario-Mega (30th). The rest are put together from the statistics.
 - Removed: Garchomp with Garchompite (under 1% of Garchomp) and Heatran with Heatranite (3.7%).
 - `setFit.mjs` counted King's Shield as a wasted turn, so no Aegislash set could hold a move 77% of players use. It returns Aegislash to its shield, so Stance Change is now a reason to protect.
-- `tests/sampleSets.test.mjs` holds every hand-set build to this: no two that differ only by item, no Focus Sash with full HP, 66 points, weights that add up to one. Nature, Focus Sash and Trick Room points are asked of every current-regulation singles set since the 81st and below were corrected.
+- `tests/sampleSets.test.mjs` holds every hand-set build to this: no two that differ only by item, no Focus Sash with full HP (but in a build taken whole from an article, see "Season M-9 articles"), 66 points, weights that add up to one. Nature, Focus Sash and Trick Room points are asked of every current-regulation singles set since the 81st and below were corrected.
 
 Measured with `sets-benchmark.mjs --ranks 1-30` (new builds against the old, only these 30 species, 50 ms a turn, 280 games each way):
 
@@ -201,9 +201,30 @@ Measured with `sets-benchmark.mjs --ranks 81-295` (corrected sets against the on
 
 Kept as equal in strength, for the same reason as the 31st to 80th: the foes play what the ladder plays. Each changed species was in 6 to 42 of the games, too few to judge one alone; Araquanid (1 of 10) and Vaporeon (5 of 18) were the lowest.
 
+### Season M-9 articles (2026-12-25)
+
+User: "그냥 지금 당장 올라오는 m-9 샘플 글들로만 전부 반영해주면 안 돼?" The builds published during Season M-9 replace the singles builds of the 57 species they cover, 168 builds, with 98. Then, at "추천대로 해서 배포해줘", 38 builds of 24 of those species came back for the common items the articles left out, 136 in all. The other 238 species keep their builds from the Season M-9 statistics, and doubles are unchanged.
+
+- Sources: the Monthly Challenge of December 2026 (singles, Regulation M-D, 12-18 to 12-21), final places 1, 3, 9, 33, 38, 40, 54, 94, 99, 120, 490, 493, 644 and 801, one team that peaked at 5th, and three teams that reached Master rank. Moves, nature and points are the players' own, read from the text or the team pictures.
+- `from` on a build is that place ("peak 5" and "Master" for the teams without one). Weights are votes: 4 for a top 10 place, 3 to the 100th, 2 to the 801st and for the peak, 1 for Master rank. In a species with builds from the statistics beside them, the articles share what those leave. Two articles with the same item and moves are one build with both votes, on the points of the higher place.
+- `check-sets.mjs` and the generator leave a build with `from` alone, because its player brought it whole. Ten broke a rule made for sets put together from parts, such as the winner's full-HP Toxapex with a Focus Sash, a Choice Scarf with Stealth Rock or Encore, Modest with 0 to 2 points in Special Attack, and Protect on Mega Gengar. The battle engine's own validation holds for all.
+- Left out: Heatran and Rillaboom of one Master team (the author never sent them out), its Season M-8 team, and Lucario's points at 54th, which the author calls a mistake (the Timid spread the article says was meant is used).
+- Brought back: every item the build list had before, that at least 20% of the species use in Season M-9 and that no article shows, at that usage as its weight (Goodra-Hisui Assault Vest 72%, Latias's Mega 56%, Basculegion Choice Scarf 50%, Kingambit Black Glasses 47%, Regieleki Choice Specs 42% and so on). They have no `from` and answer to every rule. A species written up once had one build, and the computer's guess at a player's set uses the same file, so it would not have expected these until it saw them. Dragonite's Mega and Meowscarada's Choice Scarf had been taken from older articles, so those two were put together from the statistics instead.
+
+Measured with `sets-benchmark.mjs` (against the sets before, only these 57 species, 100 ms a turn, 392 games each way):
+
+| Whose sets the computer expects | Articles alone | With the common items back (kept) |
+|---|---|---|
+| The new builds | 38.3% ± 4.6 | 44.4% ± 4.7 |
+| The old sets | 56.1% ± 4.8 | 49.5% ± 4.9 |
+| Both together | 47.2% ± 3.4 | 46.9% ± 3.5 (784 games) |
+
+No difference is shown across both, but it leans weaker, and bringing the items back did not change that. What it did change is the gap between the rows, 18 points to 5: a foe that expects these builds no longer reads the whole party from them. Kept because the request was for what players bring, not for strength. Porygon-Z (35% of 72), Gliscor (36% of 122) and Snorlax (37% of 54) were the lowest, few games each to judge one alone.
+
 ### Limits
 
 - The 2026-12-19 cache of the usage pages is no longer on this computer (`build-pokedb-sets.mjs` looks for it at `DEFAULT_CACHE`), so the sets cannot be regenerated until the pages are read again. The corrections above were made from the census taken from it earlier the same day.
-- The articles are Season M-8 (Regulation M-C) except one; the M-9 ones appear after the season ends. Rebuild the overrides then.
+- Season M-9 itself ends on 2027-01-06 and its final-placement articles come after that. The ones used so far are of the Monthly Challenge held inside it. Add the final ones then, in the same form (`from`).
+- Not read by any tool, whatever they hold: pokesol.app (its terms, Article 4, forbid automated collection; most of the indexed M-9 articles are there), yakkun.com (its robots file refuses AI crawlers), and one FC2 blog (902nd) the browser could not open. Some builds of the steps above were read from pokesol.app before its terms were; those of the species in the M-9 section are gone, and what is left of them in the other species rests on the statistics as well.
 - The database's open files hold species and items only, no moves or points, and Season M-9's is not out while the season runs. Moves and points come from the usage pages and from articles read by hand.
 - Its terms forbid excessive consecutive access and access aimed at collecting data in bulk. Fetching all `/pokemon/show` pages again (`build-pokedb-sets.mjs --fetch`) needs the operator's permission first.
