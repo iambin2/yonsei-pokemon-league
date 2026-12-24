@@ -4,7 +4,7 @@ export const RUNTIME_PLACEMENT_AWARD_REASON = "normalized bracket placement";
 
 export const MAX_POINTS = 1000;
 
-// only the master league awards points: 루키 리그, 파이컵 라이트 and 챔피언스 have none (the owner, 2026-12-24)
+// the master league and the 챔피언스 final award points; 루키 리그 and 파이컵 라이트 have none (the owner, 2026-12-24)
 const PLACEMENT_POLICY = {
   master: {
     champion: { points_delta: 60, win_delta: 1, runner_up_delta: 0, top4_delta: 0 },
@@ -80,19 +80,15 @@ function getPlacementPointPolicy(event, isTeamEvent) {
     };
   }
 
-  // Champions placement is an official record, never a ranking payout. This
-  // must precede division inference and stale configuration checks: old Final
-  // rows may still carry rankingEnabled=true.
-  if (String(event.event_type || "").toLowerCase() === "champions") {
-    return {
-      enabled: false,
-      division: null,
-      reason: "champions",
-      points: { win: 0, ru: 0, sf: 0 },
-    };
+  // 챔피언스 (2026-12-24, the owner: "해당 시즌 점수에만 안 들어가고 통산 점수에는 들어가"): the final gives the master league's points to
+  // the series ranking and none to its season's, and the qualifier gives none. Read before the event's own setting: every pair is saved
+  // with rankingEnabled=false.
+  const champions = String(event.event_type || "").toLowerCase() === "champions";
+  if (champions && event.championship_phase !== "final") {
+    return { enabled: false, division: null, reason: "champions_qualifier", points: { win: 0, ru: 0, sf: 0 } };
   }
 
-  const division = eventDivision(event);
+  const division = champions ? "master" : eventDivision(event);
   if (!division) {
     return { enabled: false, division: null, reason: "unsupported_division", points: null };
   }
@@ -106,13 +102,14 @@ function getPlacementPointPolicy(event, isTeamEvent) {
     ru: placements.runner_up.points_delta,
     sf: placements.semifinalist.points_delta,
   };
-  if (!rankingEnabled(event)) {
+  if (!champions && !rankingEnabled(event)) {
     return { enabled: false, division, reason: "ranking_disabled", points, placements };
   }
 
   return {
     enabled: true,
-    division,
+    countsSeason: !champions,
+    division: champions ? null : division,
     reason: null,
     points,
     placements,
@@ -199,7 +196,7 @@ export function buildEventRankingAwardSnapshot(event, resultRows = [], entryPart
       ...placement,
       points_delta: points,
       counts_series: true,
-      counts_season: true,
+      counts_season: policy.countsSeason,
       reason: RUNTIME_PLACEMENT_AWARD_REASON,
     }));
   });

@@ -153,12 +153,15 @@ export async function verifyCompetitionFlows({pg,q,scalar,as,check,season}) {
       const finalParty=await party(final,finalRows[0]);assert.notEqual(finalParty,oldParty);
       await assert.rejects(()=>q("select * from reopen_championship_qualifier($1)",[qualifier]),/downstream/);
       await runtime(final,finalRows);
-      assert.equal((await records(final,finalRows,7)).awards.length,0);
+      await records(final,finalRows,7);
+      // 본선의 점수는 누적 랭킹에만 들어간다: 시즌에는 들어가지 않는다
+      assert.deepEqual((await q("select points_delta::int p,counts_series a,counts_season b from ranking_awards where event_id=$1 order by 1 desc",[final])),[{p:60,a:true,b:false},{p:40,a:true,b:false}]);
       assert.equal(await scalar("select generation_number from hall_of_fame_entries where event_id=$1",[final]),7);
     }
     assert.equal(await scalar("select count(*)::int from hall_of_fame_entries where generation_number=7"),2);
     const final=await scalar("select event_id from hall_of_fame_entries where generation_number=7 limit 1");
     await q("select revert_event_record($1)",[final]);
+    assert.equal(await scalar("select count(*)::int from ranking_awards where event_id=$1",[final]),0);
     assert.equal(await scalar("select count(*)::int from hall_of_fame_entries where generation_number=7"),1);
   });
   await check("Private bracket PIN, stale saves, separate rows and RLS cannot touch official facts",async()=>{

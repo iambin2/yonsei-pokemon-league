@@ -2159,6 +2159,7 @@
   "진행 중인 배틀이 없습니다.": "There is no battle in progress.",
   "고를 수 없는 선택입니다.": "That choice can't be made.",
   "컴퓨터를 불러오지 못했습니다. 다시 시도해 주세요.": "Couldn't load the computer. Try again.",
-  "팀전은 이 점수를 팀원 수로 나누고, 진행자가 깔끔한 점수로 조정합니다. 37회까지는 이전 규칙의 점수입니다.": "In a team event the points are divided by the size of the team, and the host adjusts them to a round number. Events up to the 37th PY-CUP keep the points of the earlier rule.",
-  "루키 리그, 파이컵 라이트, 챔피언스 시리즈는 점수가 없습니다.": "The Rookie League, PY-CUP Lite and the Champions Series award no points."
+  "팀전은 이 점수를 팀원 수로 나누고, 진행자가 깔끔한 점수로 조정합니다.": "In a team event the points are divided by the size of the team, and the host adjusts them to a round number.",
+  "챔피언스 시리즈의 점수는 누적 랭킹에만 들어갑니다.": "Champions Series points count only toward the all-time ranking.",
+  "루키 리그와 파이컵 라이트는 점수가 없습니다.": "The Rookie League and PY-CUP Lite award no points."
 }

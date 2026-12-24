@@ -255,7 +255,7 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
   if(preview){
     const changes=Object.entries(preview.deltas).map(([name,d])=>{ const cur=rankRows.find(r=>r.name===name); return {name,isNew:!cur,curPts:cur?.points||0,d}; });
     return (<Modal title="반영 전 확인" hint={excluded
-      ? (champ?"아래 내용으로 공식 기록에 반영합니다. 챔피언스 성적은 랭킹에 반영되지 않습니다.":"아래 내용으로 공식 기록에 반영합니다.")
+      ? "아래 내용으로 공식 기록에 반영합니다."
       : "아래 내용으로 기록에 반영합니다. 포인트 변동을 확인한 뒤 진행해 주세요."} onClose={()=>{ if(!applying) setPreview(null); }}>
       <div className="swap" key="pre">
       <div className="bk-applybox">
@@ -307,6 +307,7 @@ export default function BracketApply({ b, res, data, save, onClose, flash, refre
         </div>)}</div>
       </div> : <div className="bk-hint">{excluded?`${josa(curT.label, "topic")} 누적 랭킹과 시즌별 성적에 반영되지 않고 회차 기록에만 추가됩니다.`:"누적 랭킹이 없어 회차 기록에만 추가됩니다."}</div>}
       {preview.willSeason&&<div className="bk-hint">시즌별 성적 「{recordSeason}」에도 동일한 점수와 성적이 반영됩니다.</div>}
+      {champ&&preview.willRank&&<div className="bk-hint">챔피언스 시리즈의 점수와 성적은 누적 랭킹에만 반영되고 시즌별 성적에는 반영되지 않습니다.</div>}
       {!team&&identityPreview.some(row=>row.status==="ambiguous")&&<FormError>같은 이름의 선수가 여러 명 있어 반영할 수 없습니다. 기록 화면에서 같은 사람을 합친 뒤 다시 시도해 주세요.</FormError>}
       {commitErr&&<FormError>{commitErr}</FormError>}
       <div className="modal-actions">

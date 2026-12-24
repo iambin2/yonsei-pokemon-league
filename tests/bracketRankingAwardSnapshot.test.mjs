@@ -328,7 +328,7 @@ test("changed placement delta updates the existing runtime Award", () => {
   assert.equal(plan.updates[0].id, "award-a");
 });
 
-test("Champions Qualifier and Final are ranking-disabled even with stale enabled settings", () => {
+test("a Champions Final pays the Master points to the series ranking only, and its Qualifier pays none", () => {
   const qualifier = {
     event_type: "champions",
     division: "master",
@@ -336,15 +336,17 @@ test("Champions Qualifier and Final are ranking-disabled even with stale enabled
     competition_settings: { rankingEnabled: true },
   };
   const final = { ...qualifier, championship_phase: "final" };
-  for (const championsEvent of [qualifier, final]) {
-    const policy = getIndividualPlacementPointPolicy(championsEvent);
-    assert.equal(policy.enabled, false);
-    assert.equal(policy.reason, "champions");
-    assert.deepEqual(policy.points, { win: 0, ru: 0, sf: 0 });
-    assert.deepEqual(
-      buildEventRankingAwardSnapshot(championsEvent, runtimeResults, entryParticipants),
-      { skipped: true, reason: "champions", rows: [] }
-    );
+  assert.deepEqual(getIndividualPlacementPointPolicy(qualifier).points, { win: 0, ru: 0, sf: 0 });
+  assert.deepEqual(
+    buildEventRankingAwardSnapshot(qualifier, runtimeResults, entryParticipants),
+    { skipped: true, reason: "champions_qualifier", rows: [] }
+  );
+  const master = buildEventRankingAwardSnapshot(event("master"), runtimeResults, entryParticipants).rows;
+  // every pair is saved with division null and rankingEnabled false
+  for (const saved of [final, { ...final, division: null, competition_settings: { rankingEnabled: false } }]) {
+    const awards = buildEventRankingAwardSnapshot(saved, runtimeResults, entryParticipants);
+    assert.equal(awards.skipped, false);
+    assert.deepEqual(awards.rows, master.map(row => ({ ...row, counts_series: true, counts_season: false })));
   }
   assert.equal(getIndividualPlacementPointPolicy({
     ...event("master"),

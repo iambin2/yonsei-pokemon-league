@@ -309,8 +309,8 @@ function TrainerView({ snapshot, onOpen, finding = false }) {
     .sort((a, b) => b.localeCompare(a, "ko", { numeric: true })), [snapshot]);
   const ranked = useMemo(() => {
     /* 포인트순 (2026-11-24, the owner: "우승순이 아니라 포인트 순"): points and medals come from the ranking ledger (RankingAward and its
-       baselines), the 랭킹 tab's own source, so 루키 리그 and the champions events, which award no points, count for nothing here. A season
-       reads that season's ledger; every season sums each series' ledger. */
+       baselines), the 랭킹 tab's own source, so 루키 리그, which awards no points, counts for nothing here. A season
+       reads that season's ledger, which the 챔피언스 points stay out of; every season sums each series' ledger. */
     const ledger = snapshot.ranking ? (season ? (snapshot.ranking.seasons || []).filter(s => s.name === season) : snapshot.ranking.series || []) : null;
     const byId = new Map(), byName = new Map();
     for (const row of (ledger || []).flatMap(s => s.rows || [])) {
@@ -1236,8 +1236,9 @@ function PointRule() {
         ))}
       </div>
       <div className="rc-points-say t12 dim reg">
-        <p>{t("팀전은 이 점수를 팀원 수로 나누고, 진행자가 깔끔한 점수로 조정합니다. 37회까지는 이전 규칙의 점수입니다.")}</p>
-        <p>{t("루키 리그, 파이컵 라이트, 챔피언스 시리즈는 점수가 없습니다.")}</p>
+        <p>{t("팀전은 이 점수를 팀원 수로 나누고, 진행자가 깔끔한 점수로 조정합니다.")}</p>
+        <p>{t("챔피언스 시리즈의 점수는 누적 랭킹에만 들어갑니다.")}</p>
+        <p>{t("루키 리그와 파이컵 라이트는 점수가 없습니다.")}</p>
       </div>
     </section>
   );

@@ -80,6 +80,7 @@ Log every file added after 2026-11-22 in the table below.
 | `tower_open_guest.sql` | 2026-12-20 | Owner-applied in prod; verified locally via `verify-tower-cups-db.mjs` (nickname + guest token across Tower climb, Tower Cups create/manage/join, and World Tournament leaderboard) |
 | `security_hardening.sql` | 2026-12-20 | Read-only check 2026-12-24: every function body matches. Its push and CPU reader sections moved to `security_followup.sql` |
 | `security_followup.sql` | Not yet (run after `security_hardening.sql`) | Verified locally via `verify-push-db.mjs`. One `save_push_subscription` with its limits, the active-battles index, the CPU battle reader's role check |
+| `champions6_runner_up_points.sql` | 2026-12-24 | Owner-applied in prod; verified read-only (160 points, 1 win, 2 runner-ups, 1 top four; season 2 left at 120) and locally on PGlite (adds once, no-op the second time, stops on any other value). Adds the 6회 챔피언스 시리즈 runner-up 40 points and count to 이상준's YPL series baseline |
 
 ## Schema snapshot
 

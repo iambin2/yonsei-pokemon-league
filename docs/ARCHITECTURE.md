@@ -191,7 +191,7 @@ Award policy:
 - Rookie events do not create `RankingAward` rows.
 - Ordinary Master and Light events create `RankingAward` rows according to the current placement policy.
 - Team placements remain in team history but are excluded from individual wins, runner-ups, and top-4 counts.
-- Champions Qualifiers and Finals create no `RankingAward`, points delta, or season/series ranking delta.
+- Champions Finals create `RankingAward` rows at the Master points with `counts_series = true` and `counts_season = false`: they count toward the series (누적) ranking and never toward their own season's (2026-12-24, the owner). Champions Qualifiers create none. The pair's stored `rankingEnabled: false` is not read for this.
 
 The normalized ranking UI lists YPL and Classic normalized Seasons from newest to oldest and removes the legacy `+ 추가` mutation UI. Default Season order is YPL newest to oldest, followed by Classic newest to oldest.
 
@@ -283,7 +283,7 @@ Final candidates come from the Final `EventRegistration` rows created by Advance
 - The Final wizard does not perform direct or ranking selection, mutate provenance, create arbitrary Registrations, or require submission completion to build a bracket.
 - Manual replacement capability is preserved as a provenance fact without mixing it into the Final bracket creation UI.
 - Final apply freezes only Final Submission Y for actual participants and creates Result, placement, and HOF records.
-- Champions Finals do not create `RankingAward` rows.
+- Champions Finals create `RankingAward` rows for the series ranking only (`counts_season = false`).
 
 ### Champions Records and HOF
 

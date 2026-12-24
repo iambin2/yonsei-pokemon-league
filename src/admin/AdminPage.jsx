@@ -82,8 +82,8 @@ function Letters({ go }) {
   </section>;
 }
 
-/* 포인트 (2026-11-22, the owner's draft 4 A): the points a place gives, for events recorded from now on. Only the master league awards
-   points (2026-12-24, the owner: 파이컵 라이트 has none). 팀전 divides the same points by the team's size, and the host adjusts a member's
+/* 포인트 (2026-11-22, the owner's draft 4 A): the points a place gives, for events recorded from now on. Only the master league and
+   the 챔피언스 final award points (2026-12-24, the owner: 파이컵 라이트 has none). 팀전 divides the same points by the team's size, and the host adjusts a member's
    share in the record sheet (BracketApply). Kept in site_data (pointPolicy), read through setPointTable. A blank cell keeps the default. */
 function PointSheet({ data, save, onClose }) {
   const [saving, setSaving] = useState(false);
@@ -103,7 +103,7 @@ function PointSheet({ data, save, onClose }) {
         <input inputMode="numeric" aria-label={`${name} 포인트`} value={String(table[key] ?? "")} onChange={e => setTable(t => ({ ...t, [key]: e.target.value.replace(/[^0-9]/g, "").slice(0, 4) }))} /></Field>)}
     </div>
     <p className="t12 dim reg ad-pts-note">팀전은 이 점수를 팀원 수로 나눕니다. 한 사람당 점수는 기록에 반영할 때 올리거나 내립니다.</p>
-    <p className="t12 dim reg">루키 리그, 파이컵 라이트, 챔피언스는 포인트가 없습니다.</p>
+    <p className="t12 dim reg">챔피언스 본선의 포인트는 누적 랭킹에만 들어갑니다. 루키 리그와 파이컵 라이트는 포인트가 없습니다.</p>
     <div className="modal-actions"><Button variant="second" onClick={onClose}>취소</Button><Button variant="main" icon="check" loading={saving} disabled={saving} onClick={store}>저장</Button></div>
   </Modal>;
 }

@@ -145,10 +145,9 @@ test("Champions pair completion and HOF source make round_number the single ordi
   assert.match(pairSql, /round_number, event_type/i);
 });
 
-test("Champions pair and record-apply UI cannot expose a ranking payout", () => {
-  const pairService = readFileSync("src/services/championsService.js", "utf8");
+test("the record sheet says a Champions final counts toward the series ranking only", () => {
   const bracketsPage = readFileSync("src/pages/brackets/BracketApply.jsx", "utf8");
-  assert.match(pairService, /rankingEnabled:\s*false/);
-  assert.match(bracketsPage, /챔피언스 성적은 랭킹에 반영되지 않습니다/);
+  assert.match(bracketsPage, /willSeason=recordSeason&&!champ&&!excluded/);
+  assert.match(bracketsPage, /누적 랭킹에만 반영되고 시즌별 성적에는 반영되지 않습니다/);
   assert.match(bracketsPage, /const excluded=pointPolicy\?\.enabled===false/);
 });
