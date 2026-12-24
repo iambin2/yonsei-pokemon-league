@@ -23,6 +23,17 @@
 .rc-more, .rc-pager { margin-top: var(--s5); }
 /* a place, a name and one number: the reading width, so the eye does not cross the page to a score (Composing a screen 29) */
 .rc-rank { max-width: 709px; }
+/* what a place is worth (RecordsPage PointRule): in the 439 beside the ranking, its rule on the table's own; on a phone a section under it */
+.rc-points { max-width: 709px; margin-top: var(--s13); }
+.rc-points > .stack > .row { height: var(--h-row2); }
+.rc-point { display: flex; align-items: flex-end; gap: var(--s2); }
+.rc-points-say { display: grid; gap: var(--s2); margin-top: var(--s5); padding-inline: var(--pad); }
+/* from 1100, where the seasons still keep to one line beside it; under that a section below, no wider than the table */
+@media (min-width: 1100px) {
+  .rc-ranking { display: grid; grid-template-columns: minmax(0, 709px) minmax(0, 439px); column-gap: var(--s13); justify-content: space-between; align-items: start; }
+  .rc-points { margin-top: 0; }
+  .rc-points > .sh { min-height: var(--h-row); margin-bottom: 0; align-items: center; }
+}
 /* 내 기록 찾기 (?me=1): a head panel over the search, the account's name at 20 once it has one (inverted once it is approved), one
    dim line of where it stands; under it 내 기록 보기 or a new name as rows. On a trainer's sheet opened from it the link leads
    right under the numbers, its head and the main action joined on the seam */

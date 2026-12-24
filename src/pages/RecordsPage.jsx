@@ -20,6 +20,7 @@ import {
 } from "../services/normalizedRecordsService.js";
 import { syncTournamentRounds } from "../services/recordSync.js";
 import { leagueName, leagueTitle, recordRoundTitle } from "../services/eventName.js";
+import { getIndividualPlacementPointPolicy } from "../services/bracketRankingAwardSnapshot.js";
 import { displaySeasonLabel, generationNumberFromLegacyLabel, generationText } from "../services/seasonLabel.js";
 import { TrainerTitles } from "../components/TitleFaces.jsx";
 import Button from "../components/common/Button.jsx";
@@ -1199,7 +1200,8 @@ function RankingHub({ snapshot, data, admin, setModal, save, onName }) {
   };
 
   return (
-    <>
+    <div className="rc-ranking">
+      <div>
       <div className="rc-season">
         <div className="ctl-row">
           {primary.length >= 2 && <Chips value={view?.id || ""} onChange={setSel} label={t("기본 랭킹")} options={primary.map((v) => [v.id, v.label])} />}
@@ -1215,7 +1217,29 @@ function RankingHub({ snapshot, data, admin, setModal, save, onName }) {
       {!view ? <Empty title={t("랭킹 기록이 없습니다.")} />
         : view.era ? <RankView era={view.era} onName={onName} />
         : <SeasonView s={view.season} onName={onName} />}
-    </>
+      </div>
+      {view && <PointRule />}
+    </div>
+  );
+}
+
+/* what a place is worth (2026-12-24, the owner's draft A), beside the ranking on a desktop and under it on a phone. The numbers are the
+   policy the awards are written by, so what an operator changes on 운영 is said here too */
+function PointRule() {
+  const { points } = getIndividualPlacementPointPolicy({ event_type: "pokecup", division: "master" });
+  return (
+    <section className="rc-points" aria-labelledby="rc-points-h">
+      <SectionHead id="rc-points-h" title={t("포인트")} />
+      <div className="stack opens">
+        {[[t("우승"), points.win], [t("준우승"), points.ru], [t("4강"), points.sf]].map(([place, n]) => (
+          <Row key={place} title={place} value={<span className="rc-point"><Fig value={String(n)} h={40} /><span className="t12 dim">{t("점")}</span></span>} />
+        ))}
+      </div>
+      <div className="rc-points-say t12 dim reg">
+        <p>{t("팀전은 이 점수를 팀원 수로 나누고, 진행자가 깔끔한 점수로 조정합니다. 37회까지는 이전 규칙의 점수입니다.")}</p>
+        <p>{t("루키 리그, 파이컵 라이트, 챔피언스 시리즈는 점수가 없습니다.")}</p>
+      </div>
+    </section>
   );
 }
 
