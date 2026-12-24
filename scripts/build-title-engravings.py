@@ -1,15 +1,16 @@
 """칭호 소인의 포켓몬 새김 (DESIGN.md "Titles and hall of fame"). 포켓몬 그림을 잉크 하나의 판화로 새긴다.
 
   python scripts/build-title-engravings.py            src/data/title-engravings.json 의 모든 그림
-  python scripts/build-title-engravings.py garchomp   새 파트너 하나 (먼저 그 표에 작은 판의 초점을 적는다)
+  python scripts/build-title-engravings.py garchomp   새 파트너 하나 (먼저 그 표의 partner에 작은 판의 초점을 적는다)
 
 그림 하나에 세 칸이 세로로 선다: 어두운 바탕의 밝은 잉크(밝은 곳이 잉크), 흰 바탕의 짙은 잉크(어두운 곳이 잉크), 실루엣.
-public/brand/engravings/<이름>.webp 는 큰 판, <이름>-s.webp 는 굵은 칼로 다시 새긴 작은 판이다. 읽는 쪽은 titleMedal.js.
+public/brand/engravings/<묶음>.bin 은 큰 판, <묶음>-s.bin 은 굵은 칼로 다시 새긴 작은 판이다. 묶음은 표의 region, scene, partner이고, 한 줄의
+JSON(이름과 크기) 뒤에 webp들이 이어 붙는다. 그림마다 요청하면 한 번 방문에 서른 건이 더 든다. 읽는 쪽은 titleMedal.js.
 필요한 것: opencv-python, numpy, scikit-image."""
 import json, os, sys
 import cv2, numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); OUT = os.path.join(ROOT, 'public/brand/engravings'); os.makedirs(OUT, exist_ok=True)
-FOCUS = json.load(open(os.path.join(ROOT, 'src/data/title-engravings.json'), encoding='utf8'))   # 작은 판의 초점과 크기, 칼 굵기
+PACKS = json.load(open(os.path.join(ROOT, 'src/data/title-engravings.json'), encoding='utf8')); FOCUS = {s: v for p in PACKS.values() for s, v in p.items()}   # 작은 판의 초점과 크기, 칼 굵기
 DARK = dict(blissey=(.05, .2), nihilego=(.13, .2), ursaluna=(.3, .42), lopunny=(.02, .34), panpour=(.02, .24), **{'rayquaza': (.02, .06), 'dialga': (.02, .05), 'zekrom-n': (.01, .02), 'mewtwo': (.02, .3), 'arceus': (.1, .2), 'reshiram': (.03, .3), 'koraidon': (.24, .36), 'kubfu': (.08, .12), 'solgaleo': (.09, .25), 'zacian-crowned': (.02, .3), 'machamp': (.05, .28), 'pikachu': (.1, .1), 'gyarados': (.1, .1), 'magikarp': (.02, .24)}); LIGHT = dict(clefable=(.6, .95), blissey=(.6, .84), nihilego=(.8, .9), azumarill=(.45, .7), panpour=(.45, .79), lopunny=(.62, .67), pikachu=(.92, .92), machamp=(.7, .9), gyarados=(.34, .36))                    # 그림마다 다르게 줄 넓이의 몫
 EDGE = {'reshiram': 20, 'arceus': 22, 'zekrom-n': 24, 'pikachu': 26, 'gyarados': 22, 'machamp': 26}   # 흰 몸과 검은 몸은 안쪽 선을 더 살린다
 def gyarados(m, k, u, W0, p, SM):                      # 얼굴은 손으로 뜯는다: 뿔, 성난 눈, 이빨, 혀 (좌표는 원본 너비의 60%를 700으로 본 것)
@@ -75,8 +76,18 @@ def engrave(s, SM):
     if s == 'gyarados': d, l = (gyarados(m.copy(), k, u, W - 2 * p, p, SM) for m, k in ((d, 'd'), (l, 'l')))
     size = 256 if SM else 480; f = size / 1120; tiles = [cv2.GaussianBlur((m * 255).astype(np.uint8), (0, 0), 1.6) for m in (d, l)] + [A * 255]
     tiles = [cv2.resize(t, (round(W * f), round(H * f)), interpolation=cv2.INTER_AREA) for t in tiles]
-    cv2.imwrite(os.path.join(OUT, f"{s}{'-s' if SM else ''}.webp"), np.vstack(tiles), [cv2.IMWRITE_WEBP_QUALITY, 50]); print(s, 'small' if SM else 'large', tiles[0].shape)
+    print(s, 'small' if SM else 'large', tiles[0].shape); return cv2.imencode('.webp', np.vstack(tiles), [cv2.IMWRITE_WEBP_QUALITY, 50])[1].tobytes()
+def pack(name, cut, made):                          # 새로 새긴 것만 바꾸고 나머지는 있던 대로 둔다
+    path = os.path.join(OUT, f'{name}{cut}.bin'); had = {}
+    if os.path.exists(path):
+        head, body = open(path, 'rb').read().split(b'\n', 1); at = 0
+        for s, n in json.loads(head).items(): had[s] = body[at:at + n]; at += n
+    had = {s: made.get(s) or had[s] for s in PACKS[name] if s in made or s in had}
+    open(path, 'wb').write(json.dumps({s: len(b) for s, b in had.items()}, separators=(',', ':')).encode() + b'\n' + b''.join(had.values()))
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or FOCUS:
-        engrave(name, False); engrave(name, True)
+    names = sys.argv[1:] or list(FOCUS)
+    for cut in ('', '-s'):
+        made = {s: engrave(s, cut == '-s') for s in names}
+        for name in PACKS:
+            if made.keys() & PACKS[name].keys(): pack(name, cut, made)

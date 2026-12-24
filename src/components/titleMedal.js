@@ -1,5 +1,5 @@
 import { sealArt } from "./titleArt.js";
-import FOCUS from "../data/title-engravings.json";
+import PACKS from "../data/title-engravings.json";
 
 /* ============================== 칭호의 소인을 찍는다 (DESIGN.md "Titles and hall of fame", 2026-12-24) ==============================
    Every title is a postmark: one ink and the page's own ground, with no tone, blur, shadow or gradient. What stands on a seal is
@@ -69,6 +69,7 @@ function inkFor(seal, off, { light, hc, type }) {
 }
 
 /* ---------- engravings ---------- */
+const FOCUS = Object.assign({}, ...Object.values(PACKS)); // where the small cut comes in on each
 const TYPES = ["normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground", "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy"];
 // a type's symbol is the games' own, cut from one sheet of 6 by 3 cells of 384
 const SYMBOLS = `${BASE_URL}brand/type-symbols.webp`;
@@ -395,7 +396,24 @@ function rim(c, seal, ink) {
 }
 
 const slugsOf = art => [...art.matchAll(/<eng slug="([^"]+)"/g)].map(m => m[1]);
-const pictureOf = (slug, small) => loadImage(FOCUS[slug] ? `${BASE_URL}brand/engravings/${slug}${small ? "-s" : ""}.webp` : `${BASE_URL}sprites/pokemon/${slug}.webp`);
+/* the engravings come a board's at a time (a line of JSON, slug to size, then the webps end to end): one by one they were thirty requests a
+   visit, and the site's own limit on requests is near. The build in the address keeps an old file from a new list. */
+const packs = new Map();
+function packOf(file) {
+  if (!packs.has(file)) {
+    packs.set(file, fetch(`${BASE_URL}brand/engravings/${file}.bin?v=${window.__YPL_BUILD__ || ""}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(buf => {
+      const bytes = new Uint8Array(buf), line = bytes.indexOf(10);
+      let at = line + 1;
+      return new Map(Object.entries(JSON.parse(new TextDecoder().decode(bytes.subarray(0, line)))).map(([slug, size]) => [slug, URL.createObjectURL(new Blob([bytes.subarray(at, at += size)], { type: "image/webp" }))]));
+    }).catch(() => { packs.delete(file); return new Map(); }));   // asked again by the next seal
+  }
+  return packs.get(file);
+}
+async function pictureOf(slug, small) {
+  if (!FOCUS[slug]) return loadImage(`${BASE_URL}sprites/pokemon/${slug}.webp`);
+  const src = (await packOf(Object.keys(PACKS).find(name => PACKS[name][slug]) + (small ? "-s" : ""))).get(slug);
+  return src ? loadImage(src) : null;
+}
 
 async function drawSeal(spec, off, th, small, size) {
   const seal = sealArt(spec, { small, light: th.light }), ink = inkFor(seal, off, th), c = canvasOf(size, size);
