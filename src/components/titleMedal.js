@@ -42,7 +42,7 @@ const loadImage = src => {
     images.set(src, new Promise(res => {
       const i = new Image();
       i.onload = () => res(i);
-      i.onerror = () => res(null);
+      i.onerror = () => { images.delete(src); res(null); };   // asked again by the next seal
       i.src = src;
     }));
   }
@@ -72,7 +72,7 @@ const inks = new Map();
 const pictureInk = url => {
   if (!inks.has(url)) {
     inks.set(url, loadImage(url).then(img => {
-      if (!img) return null;
+      if (!img) { inks.delete(url); return null; }
       const N = 128, c = Object.assign(document.createElement("canvas"), { width: N, height: N }).getContext("2d", { willReadFrequently: true });
       c.drawImage(img, 0, 0, N, N);
       const d = c.getImageData(0, 0, N, N).data, on = (x, y) => d[(y * N + x) * 4 + 3] > 24;
@@ -842,7 +842,9 @@ async function drawSeal(spec, off, th) {
   }
 
   lay(c, dev.canvas);
-  return c.canvas;
+  // a picture that did not come leaves its stand-in for now: the seal is not kept, so the next look asks for the picture again
+  const whole = !(ids.length && !sheet) && !(spec.mark && !mark) && pictures.every(Boolean);
+  return { canvas: c.canvas, whole };
 }
 
 const cache = new Map(), done = new Map();
@@ -876,9 +878,10 @@ export function medalUrl(spec, off = false, big = false, ahead = false) {
   const draw = async store => {
     await document.fonts.ready; await frame();
     S = big ? BIG : SMALL; K = S / 100;
-    const canvas = await drawSeal(spec, off, th);
+    const { canvas, whole } = await drawSeal(spec, off, th);
     const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
-    if (blob && store) store.put(kept(key), new Response(blob)).catch(() => {});
+    if (!whole) cache.delete(key);
+    else if (blob && store) store.put(kept(key), new Response(blob)).catch(() => {});
     return blob ? URL.createObjectURL(blob) : "";
   };
   const job = (async () => {
@@ -887,7 +890,7 @@ export function medalUrl(spec, off = false, big = false, ahead = false) {
       line[soon.has(key) ? "unshift" : "push"]({ key, run: () => draw(store).catch(err => { console.error("medal", err); return ""; }).then(res) });
       pump();
     });
-    done.set(key, url);
+    if (cache.has(key)) done.set(key, url);
     return url;
   })();
   cache.set(key, job);

@@ -456,7 +456,7 @@ function RunBoard({ run, best, daily = false }) {
   </div>;
 }
 
-export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, goingIn, standUp, leaveNow = async () => {}, onPractice = null }) {
+export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, goingIn, standUp, leaveNow = async () => {} }) {
   const account = useAccount();
   /* one kind of run, the month's, ranked by the month: 오늘의 탑 was taken off on 2026-11-19 (the owner: "오늘의 탑도 그냥 없애줘. 도전의 탑
      이번 달로만 남기자"). The battle function still knows a daily run, so a device in the middle of one finishes it on the play screen */
@@ -661,10 +661,10 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
   );
 }
 
-/* 내 도전 (docs/db/tower_history.sql, 2026-11-22): the account's own runs, under the month's board, so a run is still found after its
-   month's board has moved on. Since 2026-11-24 (the owner: 더 보기 ran down without end) the section holds its height: three counters
-   (최고 연승, 이번 달 최고, 도전) say the whole at a glance, then five runs a page with the pager, newest first. Not drawn for a
-   signed-out viewer, an account with no run yet, or before that SQL has run. */
+/* 내 도전 (docs/db/tower_history.sql, 2026-11-22): the player's own runs (the account's, or this device's), under the month's board, so a run is still found after its
+   month's board has moved on. Since 2026-11-24 (the owner: 더 보기 ran down without end) the section holds its height: two counters
+   (최고 연승, 이번 달 최고) and a row (도전) say the whole at a glance, then five runs a page with the pager, newest first. Not drawn
+   for a player with no run yet, or before that SQL has run. */
 const RUNS_PAGE = 5;
 function MyRuns({ canRead, asked }) {
   const [runs, setRuns] = useState(null);

@@ -124,7 +124,7 @@ export function TrainerTitles({ champions = [], titles = [] }) {
     ...REGIONS.filter(([r]) => regions.has(r)).map(([r]) => ({ key: `r${r}`, on: true, name: t("{0} 엘리트", [regionName(r)]), spec: regionMedal(r) })),
     ...own.map((title, i) => title.key === "partner"
       ? { key: `p${i}`, on: true, name: t("{0} 파트너", [partnerName(title.pokemon)]), label: t("{0}의 파트너||a trainer's partner Pokémon read aloud", [partnerName(title.pokemon)]), spec: partnerMedalOf ? partnerMedalOf(title.pokemon) : null }
-      : { key: `t${i}`, on: true, name: titleWord(title.name), spec: ownMedal(title, ownOpts) }),
+      : { key: `t${i}`, on: true, name: titleWord(title.name), spec: ownOpts ? ownMedal(title, ownOpts) : null }),
   ];
   return <MedalBoard medals={[...reigns, ...held]} cols={[7, 4]} className="tl-mine" label={t("가진 칭호")} />;
 }

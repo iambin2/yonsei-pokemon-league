@@ -131,7 +131,7 @@ function TitleLookPicker({ look, onChange, onSuggest, pokemonLookup }) {
         return <button type="button" key={t.id} className={at>=0?"inv":"pn"} aria-pressed={at>=0} onClick={()=>toggle(t.id)}>{at>=0?`${at+1} `:""}{t.korean}</button>; })}</div></div>}
     <div className="field"><span className="field-label">미리보기</span>
       {onSuggest&&<div><Button variant="link" onClick={onSuggest}>이름으로 자동 추천</Button></div>}
-      {preview?<div className="tl-sheet-face"><Medal spec={ownMedal({look:preview},{pokemonPicture:pokemonLookup?.pictureOf})} big/></div>:<div className="bk-hint">색을 하나 이상 고르면 메달이 보입니다.</div>}</div>
+      {preview?<div className="tl-sheet-face"><Medal spec={pokemonLookup?ownMedal({look:preview},{pokemonPicture:pokemonLookup.pictureOf}):null} big/></div>:<div className="bk-hint">색을 하나 이상 고르면 메달이 보입니다.</div>}</div>
   </>);
 }
 

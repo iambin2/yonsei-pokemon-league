@@ -4,7 +4,7 @@ import { liveRow, sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
 import { DUR, desktop, goOut, handOff, light, lineup, place, reduced, tone } from "../components/common/motion.js";
 import { useMediaQuery } from "../components/common/useMediaQuery.js";
-import { attachBattleWorker, spawnCpuWorker as cpuWorker } from "./battle/workerClient.js";
+import { attachBattleWorker, spawnCpuWorker as cpuWorker, workerError } from "./battle/workerClient.js";
 import { replaceQueryParams } from "../components/common/useQueryState.js";
 import Button from "../components/common/Button.jsx";
 import Icon from "../components/common/Icon.jsx";
@@ -24,7 +24,7 @@ import { onSpriteError, spriteUrl } from "../services/teamBuilderCore.js";
 import { readSavedTeams, showdownTeam } from "../services/battleTeams.js";
 import { createBattleReader, fourMoves, parseHP, requestKey, revives, slotPasses, toID } from "../services/battleLog.js";
 import { LobbyArena, LobbyStage, ResultBand, STATUS, Stage, effLabel, effectiveness, nameOf, other, sceneOf, typesOf, useBox, useStageTape } from "./battle/Stage.jsx";
-import { goIn, prewarm, setSpeed as setStageSpeed } from "./battle/stageFx.js";
+import { goIn, prewarm, standBack, setSpeed as setStageSpeed } from "./battle/stageFx.js";
 import { sfx } from "./battle/sfx.js";
 import { TRACK_TITLES, currentTrack, nextTrack, onTrack, useMusic } from "./battle/music.js";
 import { CHANNELS, audio, madeAudio, mixOf, onMix, setMix, setSoundOn, soundOn, whenAudio } from "./battle/cries.js";
@@ -374,9 +374,9 @@ function startEarly(w, start) {
     const take = ({ data }) => {
       if (data.id !== 0) return;
       clean();
-      if (data.ok) { earlyDone = data; resolve(data); } else reject(Object.assign(new Error(data.error), { problems: data.problems }));
+      if (data.ok) { earlyDone = data; resolve(data); } else reject(workerError(data));
     };
-    const fail = err => { clean(); reject(err instanceof Error ? err : new Error(err?.message || "worker error")); };
+    const fail = err => { clean(); reject(workerError(err)); };
     w.addEventListener("message", take);
     w.addEventListener("error", fail);
     w.postMessage({ id: 0, type: "start", ...start });
@@ -440,6 +440,8 @@ export const standUp = () => {
   dimmed.forEach(a => a.cancel()); dimmed = []; headStays = false; courtDim = false; leftBehind();
   // the court comes back to its light
   document.querySelectorAll("#ypl-main .bs-gl").forEach(c => c.getAnimations().forEach(a => a.cancel()));
+  // and the Pokémon called back stand on it again (2026-12-24: a refused start left the lobby's court empty until the page was left)
+  standBack(document.querySelector("#ypl-main .bs-stage"));
 };
 /* the screen being left goes all the way out (260) the moment before the next one takes its place, so the change is a fade and a
    light, never the screen vanishing in one frame (2026-11-09, measured by recording every frame of a battle: going in and a rematch
@@ -487,7 +489,7 @@ function CpuRoom({ res, say, go, onLeave, onRestart }) {
     const client = attachBattleWorker({
       worker: earlyWorker,
       onData: take,
-      onError: () => setError({ message: t("컴퓨터를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.") }),
+      onError: setError,
     });
     earlyWorker = null;
     earlyStart = null;
@@ -496,7 +498,7 @@ function CpuRoom({ res, say, go, onLeave, onRestart }) {
     const { ask } = client;
     (kept.inputLog ? ask("resume", { inputLog: kept.inputLog, regulation: kept.regulation, createdAt: kept.createdAt, endedBy: kept.endedBy, level: kept.level })
       : early ? early.then(data => { take(data); return data.view; }) : ask("start", kept.start))
-      .catch(e => setError({ message: failText(e, res) }));
+      .catch(e => setError({ message: failText(e, res), refused: e.refused }));
     return () => { client.terminate(); worker.current = null; };
   }, []);
   const api = useMemo(() => ({
@@ -516,11 +518,12 @@ function CpuRoom({ res, say, go, onLeave, onRestart }) {
     earlyWorker?.terminate();
     earlyWorker = cpuWorker();
     earlyStart = startEarly(earlyWorker, next);
+    const dark = goingIn(".bt-main");
     try {
-      await Promise.all([goingIn(".bt-main"), earlyStart.then(d => preloadSprites(partySpecies(d.row, d.view)))]);
+      await Promise.all([dark, earlyStart.then(d => preloadSprites(partySpecies(d.row, d.view)))]);
     } catch (e) {
       earlyWorker?.terminate(); earlyWorker = null; earlyStart = null; earlyDone = null;
-      await standUp();
+      await dark; standUp();
       say?.(failText(e, res));
       return;
     }
@@ -529,7 +532,9 @@ function CpuRoom({ res, say, go, onLeave, onRestart }) {
     onRestart();
   };
   if (error?.none) return <ErrorNote action={t("배틀 화면으로")} onRetry={onLeave}>{t("진행 중인 컴퓨터와의 배틀이 없습니다. 배틀 화면에서 새로 시작해 주세요.")}</ErrorNote>;
-  if (error) return <ErrorNote action={t("돌아가기")} onRetry={onLeave}>{error.message}</ErrorNote>;
+  // a battle is kept as its input log, so trying again takes it up where it stopped; a refusal would only be refused again
+  if (error?.refused) return <ErrorNote action={t("배틀 화면으로")} onRetry={onLeave}>{error.message}</ErrorNote>;
+  if (error) return <ErrorNote onRetry={onRestart} onBack={onLeave} back={t("배틀 화면으로")}>{error.message}</ErrorNote>;
   /* 리플레이 공유: the battle's record on the server is its replay's address. It is sent when the battle ends; one that has not gone
      yet (offline, or the site taking too many) is sent now. A recorded battle from before the address was kept is sent again,
      which the server takes as the same row and answers with its id */
@@ -701,7 +706,7 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
   );
   if (tab === "live") return <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<LiveHall res={res} rows={live} onOpen={onOpen} onRetry={rereadLive} /></div>;
   if (tab === "mine") return <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<BattleLists onOpen={onOpen} /></div>;
-  if (tab === "streak") return admin && challengeMode === "tournament" ? <WorldTournamentOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} /> : <StreakOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} enter={enterBattle} goingIn={goingIn} standUp={standUp} leaveNow={leaveNow} onPractice={() => { setFirstFoe("cpu"); changeTab("open"); }} />;
+  if (tab === "streak") return admin && challengeMode === "tournament" ? <WorldTournamentOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} /> : <StreakOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} enter={enterBattle} goingIn={goingIn} standUp={standUp} leaveNow={leaveNow} />;
   return tab === "rooms"
     ? <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<RoomHall rooms={rooms} onOpen={onOpen} onMake={() => { setFirstFoe("room"); changeTab("open"); }} onRetry={rereadRooms} /></div>
     : <BattleSetup res={res} onOpen={onOpen} preset={preset} tabs={tabs} firstFoe={firstFoe} />;
@@ -732,21 +737,22 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
     if (foe === "cpu") {
       if (saved?.status === "active" && !(await siteConfirm({ title: t("새 배틀을 시작할까요?"), body: t("진행 중인 컴퓨터와의 배틀은 남지 않습니다."), confirmLabel: t("새로 시작"), danger: true }))) return;
       if (name.trim()) saveBattleName(me);
-      setBusy(true);
+      setBusy(true); setError("");
       earlyWorker?.terminate();
       earlyWorker = cpuWorker();
       const start = { regulation: team.regulationId, battleFormat: format, inverse, name: me, team: sendTeam(team, res), level };
       earlyStart = startEarly(earlyWorker, start);
       // going in (DESIGN.md "Battle", Going in): the court's Pokémon are called back and its lamps go down while the battle is drawn
       // and its pictures are taken, then the battle's screen lights
+      const dark = goingIn(".bt-lobby-main");
       try {
-        await Promise.all([goingIn(".bt-lobby-main"), earlyStart.then(d => preloadSprites(partySpecies(d.row, d.view)))]);
+        await Promise.all([dark, earlyStart.then(d => preloadSprites(partySpecies(d.row, d.view)))]);
         keepCpuBattle({ start, teamId: team.id });
         await leaveNow();
         onOpen(CPU_ROOM);
       } catch (e) {
         earlyWorker?.terminate(); earlyWorker = null; earlyStart = null; earlyDone = null;
-        await standUp();
+        await dark; standUp();
         setError(failText(e, res));
         setBusy(false);
       }

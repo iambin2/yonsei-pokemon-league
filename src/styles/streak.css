@@ -111,7 +111,7 @@
   .cup-side { position: sticky; top: calc(var(--nav-height) + var(--s8)); align-self: start; }
 }
 
-/* 내 도전 (2026-11-24): three counters on the seam, the runs five a page, the pager 12 under them; the section keeps its height */
+/* 내 도전 (2026-11-24): two counters on the seam and the count of runs as a row, the runs five a page, the pager 12 under them; the section keeps its height */
 .streak-mine > .sh { padding-inline: 0; }
-.streak-mine-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--s3); }
+.streak-mine-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: var(--s3); }
 .streak-mine-pager { margin-top: var(--s3); }

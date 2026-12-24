@@ -448,8 +448,7 @@ export function WorldTournamentRoom({ res, say, go, onLeave, ArenaComponent }) {
           }
         },
         onError: e => {
-          console.error("wt-worker", e);
-          setError(t("배틀 워커를 불러오지 못했습니다."));
+          setError(e.message);
           const cur = runRef.current;
           if (cur) updateRun({ ...cur, phase: "bracket", currentSet: null });
         },

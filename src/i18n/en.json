@@ -28,7 +28,6 @@
   "내 이름": "Your name",
   "상대": "opposing",
   "상대||Opponent": "Opponent",
-  "컴퓨터를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.": "Couldn't load the computer. Refresh and try again.",
   "배틀 화면으로": "To battles",
   "진행 중인 컴퓨터와의 배틀이 없습니다. 배틀 화면에서 새로 시작해 주세요.": "You have no battle against the computer in progress. Start a new one from Battle.",
   "돌아가기": "Back",
@@ -1927,7 +1926,6 @@
   "아직 우승 기록이 없습니다.": "No championship records yet.",
   "턴": "turns",
   "진행 중인 월드 토너먼트가 없습니다.": "No World Tournament run in progress.",
-  "배틀 워커를 불러오지 못했습니다.": "Could not load the battle worker.",
   "월드 토너먼트 우승": "World Tournament Champion",
   "칭호 획득 조건 달성: {0}": "Title unlocked: {0}",
   "로비로 돌아가기": "Back to lobby",
@@ -2158,5 +2156,9 @@
   "첫 대회 2023년 5월, 파이컵": "First tournament May 2023, PY-CUP",
   "첫 대회, 파이컵": "First tournament, PY-CUP",
   "년||after a year's figure": ".",
-  "월||after the month of a year and month": ""
+  "월||after the month of a year and month": "",
+  "파티가 규정에 맞지 않습니다.": "This team doesn't meet the rules.",
+  "진행 중인 배틀이 없습니다.": "There is no battle in progress.",
+  "고를 수 없는 선택입니다.": "That choice can't be made.",
+  "컴퓨터를 불러오지 못했습니다. 다시 시도해 주세요.": "Couldn't load the computer. Try again."
 }

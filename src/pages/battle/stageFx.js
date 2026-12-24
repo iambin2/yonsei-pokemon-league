@@ -792,12 +792,19 @@ export function hideAll(stage, { dark = false } = {}) {
 /* going in from the lobby (DESIGN.md "Battle", Going in): the court's Pokémon are called back and the stadium's lamps go down as they go,
    the mirror of the opening (2026-11-07, the user: 배틀 시작 on the lobby wants an entrance). The court dims toward the page's own ground,
    never to black or to a navy slab (2026-11-24, the almanac) */
+let calledBack = null;
 export async function goIn(stage) {
   const e = E(stage);
   if (!e || instant()) return;
   e.sync();
+  calledBack = { stage, keys: [...e.actors].filter(([, a]) => a.base.alpha > 0).map(([key]) => key) };
   const lamps = done(e.canvas.animate([{ opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: .18 }], { duration: reduced() ? DUR.leave : 1100, easing: INOUT, fill: "forwards" }));
   await Promise.all([lamps, ...[...e.actors.keys()].map(key => leave(stage, key))]);
+}
+/* the going in refused: those it called back come out of the light again, as they do when the lobby's court first stands */
+export function standBack(stage) {
+  if (stage && calledBack?.stage === stage) calledBack.keys.forEach(key => enter(stage, key, { ball: false }));
+  calledBack = null;
 }
 /* the opening: the court tones in out of the page's ground hideAll left it at, in one 420 (2026-11-24, the almanac: three banks of
    lamps from a black slab read as the scoreboard switching on), and the throws come on its rise. No board or veil stands over it

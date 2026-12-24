@@ -964,6 +964,10 @@ button.bt-card:not(:disabled) { cursor: pointer; }
   .bt-lobby-main > .dock { display: flex; flex-direction: column-reverse; gap: var(--s3); }
   .bt-lobby-main > .dock > .toast-panel { margin: 0; }
 }
+/* before a battle the toast lies on the court's foot, clear of our strip: right over the key it hid the name until the next press, and
+   under the key a desktop's window cut it at 900 (2026-12-24) */
+.bt-lobby-main:has(> .bt-lobby-arena) > .dock > .toast-panel { bottom: calc(100% + var(--h-row2) + var(--s3) + var(--s5)); }
+@media (min-width: 860px) { .bt-lobby-main:has(> .bt-lobby-arena) > .dock > .toast-panel { position: absolute; z-index: var(--z-sticky); left: var(--s3); right: var(--s3); } }
 /* on a desktop the end's share keys stand in the row of 다시하기 and 나가기 (1.618 to 1), one line with them, so the whole end stands in
    the window under the stage (2026-11-09: on their own row they fell under the window's edge at 900) */
 @media (min-width: 860px) {

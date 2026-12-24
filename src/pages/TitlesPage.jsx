@@ -112,7 +112,8 @@ function groupMedals(group, items, open, champions, partnerMedalOf, ownOpts) {
     return [...by].map(([p, g]) => ({ key: p, item: g.item, trainers: g.trainers, on: true, n: g.trainers.length, name: partnerName(p), onClick: open(g.item, { pokemon: p, trainers: g.trainers }),
       spec: partnerMedalOf ? partnerMedalOf(p) : null, label: t("{0}의 파트너 {1}", [g.trainers.join(sep()), partnerName(p)]) }));
   }
-  return items.map(item => medal(item, { key: item.name, name: titleWord(item.name), spec: ownMedal(item, ownOpts), label: `${titleWord(item.name)}${holdersOf(item).length ? `, ${holdersOf(item).join(sep())}` : `, ${t("없음")}`}` }));
+  // a seal that may carry a Pokémon waits for the directory its picture is found in, so no paw stands first (2026-12-24)
+  return items.map(item => medal(item, { key: item.name, name: titleWord(item.name), spec: ownOpts ? ownMedal(item, ownOpts) : null, label: `${titleWord(item.name)}${holdersOf(item).length ? `, ${holdersOf(item).join(sep())}` : `, ${t("없음")}`}` }));
 }
 
 /* a title's name as its sheet and the browser's tab say it. A champion's medal and a trainer's sheet say 1대 챔피언; the record keeps
@@ -131,7 +132,7 @@ function TitleSheet({ group, item, spec, partner, fresh = false, go, onClose }) 
   return <Modal title={fresh ? t("새 칭호") : title} hint={titleWord(partner ? group.desc : item.desc || group.desc)} record={!fresh} action={<ShareHere title={title} />} className="tl-sheet" onClose={onClose}>
     <div className={fresh ? undefined : "tl-sheet-two"}>
     <div className={fresh ? "tl-sheet-won" : undefined} ref={face}>
-      {spec && <div className="tl-sheet-face"><span data-m="seal 100"><Medal spec={spec} off={!holders.length} big /></span></div>}
+      <div className="tl-sheet-face"><span data-m="seal 100"><Medal spec={spec} off={!holders.length} big /></span></div>
       {fresh && <div className="tl-won"><i className="tl-won-rule" data-m="line 420" aria-hidden="true" /><b className="t32" data-m="rise 560">{title}</b><span className="t15 dim" data-m="rise 640">{fresh}</span></div>}
     </div>
     <section className="tl-sheet-sec">
@@ -166,7 +167,7 @@ export default function TitlesPage({ data, admin, setModal, go }) {
     if (admin) { setModal({ type: "title", groupKey: g.key, item }); return; }
     // a trainer with two partners stands on two medals of one item, so a partner's medal is found by its Pokémon
     const m = medals.find(x => partner ? x.key === partner.pokemon : x.item === item);
-    setSheet({ group: g, item, partner, spec: m?.spec });
+    setSheet({ group: g, item, partner });
     setParams({ title: partner ? partner.pokemon : (m?.key ?? item?.name) });
   }
   // a medal named in the address opens once the board stands
@@ -176,7 +177,7 @@ export default function TitlesPage({ data, admin, setModal, go }) {
     restored.current = true;
     const k = param("title");
     if (!k) return;
-    const m = [...medals, ...(strays.length ? groupMedals({ key: "own" }, strays, item => () => open(item), undefined, undefined, ownOpts) : [])].find(x => String(x.key) === k);
+    const m = [...medals, ...strayMedals].find(x => String(x.key) === k);
     if (m?.onClick) m.onClick(); else setParams({ title: null });
   }, [medals.length]);
   /* a title won since the last look opens by itself, once: the group it is in, then its sheet. Several at once open the latest of them */
@@ -188,8 +189,7 @@ export default function TitlesPage({ data, admin, setModal, go }) {
     writeStorageJson(SEEN_TITLES, { name: me.name, keys: held.map(x => x.key) });
     if (!won) return;
     const m = medals.find(x => won.pokemon ? x.key === won.pokemon : x.item === won.item);
-    setSheet({ group: g, item: won.item, partner: won.pokemon ? { pokemon: won.pokemon, trainers: m?.trainers || [me.name] } : undefined,
-      spec: m?.spec || ownMedal(won.item, ownOpts), fresh: me.name });
+    setSheet({ group: g, item: won.item, partner: won.pokemon ? { pokemon: won.pokemon, trainers: m?.trainers || [me.name] } : undefined, fresh: me.name });
   }, [me?.name, groups, openKey, Boolean(partnerMedalOf)]); // eslint-disable-line react-hooks/exhaustive-deps
   // the other groups' medals are drawn while this one is read, so a tab pressed switches on whole (this board's own were asked for first)
   const desk = useDesk();
@@ -200,6 +200,11 @@ export default function TitlesPage({ data, admin, setModal, go }) {
   }, [groups, Boolean(partnerMedalOf), desk]);
   // 타입과 지방 판에 자리가 없는 항목(운영자가 더한 이름)은 제 메달로 뒤에 선다
   const strays = g?.key === "type" ? items.filter(item => !typeOfTitle(item.name)) : g?.key === "region" ? items.filter(item => !regionOfTitle(item.name)) : [];
+
+  const strayMedals = strays.length ? groupMedals({ key: "own" }, strays, item => () => open(item), undefined, undefined, ownOpts) : [];
+  /* the open sheet's seal is read from the board as it stands now: a sheet opened from its address before the Pokémon directory had
+     come held no seal, and stayed without one (2026-12-24) */
+  const sheetSpec = sheet && [...medals, ...strayMedals].find(m => sheet.partner ? m.key === sheet.partner.pokemon : m.item === sheet.item)?.spec;
 
   return (<section className="tt">
     <header className="tt-head"><h1 className="page-title">{t("칭호")}</h1>{admin && g && <Button variant="link" onClick={() => setModal({ type: "title", groupKey: g.key })}>칭호 추가</Button>}</header> {/* // i18n-keep: 관리자만 봄 */}
@@ -214,9 +219,9 @@ export default function TitlesPage({ data, admin, setModal, go }) {
           : g.key === "region" ? <RegionLine medals={medals} desk={desk} />
           : g.key === "partner" ? <PartnerShelves items={items} medals={medals} open={open} />
           : <TitleRows medals={medals} desk={desk} />}
-        {strays.length > 0 && <MedalBoard medals={groupMedals({ key: "own" }, strays, item => () => open(item), undefined, undefined, ownOpts)} cols={COLS} label={t("{0} 그 밖", [titleWord(g.name)])} />}
+        {strays.length > 0 && <MedalBoard medals={strayMedals} cols={COLS} label={t("{0} 그 밖", [titleWord(g.name)])} />}
       </div>
     </div> : <Empty title={t("등록된 칭호가 없습니다.")} />}
-    {sheet && <TitleSheet {...sheet} go={go} onClose={close} />}
+    {sheet && <TitleSheet {...sheet} spec={sheetSpec} go={go} onClose={close} />}
   </section>);
 }
