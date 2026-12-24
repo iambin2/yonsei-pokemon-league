@@ -17,16 +17,17 @@ import Modal from "../../components/common/Modal.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
 import Pager from "../../components/common/Pager.jsx";
 import Fig from "../../components/common/Fig.jsx";
-import { BackLink, Bar, Counter, Dock, Mon, Question, Row, SectionHead, SpecRow, Toast } from "../../components/common/Board.jsx";
+import { BackLink, Bar, Counter, Dock, Mon, Row, SectionHead, SpecRow, Toast } from "../../components/common/Board.jsx";
 import StandTable from "../../components/common/StandTable.jsx";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
+import { useMediaQuery } from "../../components/common/useMediaQuery.js";
 import { useBattleName } from "../../components/common/useBattleName.js";
 import { currentStreakGame, keepStreakDraft, keepStreakResume, keepStreakStart, readBattleRow, readSeat, readStreakDraft, runLastGame, streakNextGame, viewBattle, warmBattle } from "../../services/battleService.js";
 import { readBattleName } from "../../services/battleIdentity.js";
 import { hasGuestToken, pickStreakDraft, readDailyBoard, readMyStreakRuns, readStreakBoard, readTowerMonthTops, resumeStreakRun, startStreakRun } from "../../services/visitorAuth.js";
 import { formatDate } from "../../services/dateFormat.js";
 import { STREAK_LIVES, STREAK_STEP, floorGame, gameWords, named, streakFloor, streakMaster, swapParty, swapTier } from "../../services/streak.js";
-import { nameOf } from "./Stage.jsx";
+import { NameError, NameField, nameOf } from "./Stage.jsx";
 import { DUR, EASE_IN, EASE_OUT, STAGGER, climb, forgetLine, place, reduced, slideLine, tone } from "../../components/common/motion.js";
 import { ALIGNMENTS, STAT_KEYS, calculatedStat, onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { toID } from "../../services/battleLog.js";
@@ -519,6 +520,11 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
     setSynced(false);
     sync();
   }, [approved, daily, account === undefined]);
+  /* while the run is read, the one this device remembers holds its place (its seat's wins and hearts), so the name's line never stands
+     where a run is about to (2026-12-24) */
+  const seat = run === undefined ? readSeat(currentStreakGame(daily)) : null;
+  const held = run === undefined ? seat && { wins: seat.wins ?? 0, lives: seat.lives } : run;
+  const wide = !useMediaQuery("(max-width: 859px)");
   const wins = run?.wins ?? 0;
   const rows = Array.isArray(board) ? board : null;
   /* a past month's top three (tower_history.sql streak_month_tops) open their run's last game as a replay: in battles for two months,
@@ -555,7 +561,7 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
     if (busy) return;
     const trimmed = nickname.trim();
     if (!trimmed) {
-      setNameError(t("닉네임을 입력해 주세요."));
+      setNameError(t("이름을 입력해 주세요."));
       document.getElementById("streak-name")?.focus();
       return;
     }
@@ -614,6 +620,20 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
         onClimb={() => openCup(null)} />
     </div>
   );
+  /* the way in (2026-12-24, the owner's draft A: under the tower the name and the key stood outside the first window): who climbs or how
+     the run stands, the doors, then the key. On a desktop it heads the side, level with the tower's top; on a phone it follows the tower,
+     its key docked. The draft is a screen of its own and keeps its key under it (tower-play.css) */
+  const aside = wide && !drafting;
+  const name = !drafting && !held && <div className="streak-name">
+    <NameField id="streak-name" value={nickname} onChange={v => { setNickname(v); if (nameError) setNameError(""); }} onEnter={start} error={nameError} />
+    {nameError && <NameError id="streak-name">{nameError}</NameError>}
+  </div>;
+  const goOn = !drafting && held && <RunBoard run={held} daily={daily} />;
+  const doors = run && !run.playing && run.doors && <DoorPick res={res} doors={run.doors} value={door} onChange={setDoor} at={DUR.tone} />;
+  const dock = <Dock toast={error ? <Toast error>{error}</Toast> : null}>
+    <div ref={keysRef} className="bt-end-keys" style={keysOn ? undefined : { opacity: 0 }}>{keys}</div>
+  </Dock>;
+  const best = !held && rows && mine?.wins > 0;
   return (
     <div className="bt-page">
       <h1 className="page-title">{t("배틀")}</h1>
@@ -621,31 +641,19 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
       {segment}
       <div className="bt-lobby">
         <div className="bt-lobby-main">
-          <div className="streak-scene">
+          <div className={"streak-scene" + (name ? " idle" : "")}>
             {drafting && !entering
               ? <DraftBoard res={res} draft={drafting} picks={picks} onPick={(i, sp) => setPicks(p => { const n = [...p]; n[i] = n[i] === sp ? undefined : sp; return n; })} />
               : <TowerHall key={round} wins={wins} live={Boolean(run?.playing)} climbers={climbers} ready={ready} />}
           </div>
-          {run && !run.playing && run.doors && <DoorPick res={res} doors={run.doors} value={door} onChange={setDoor} at={DUR.tone} />}
-          {!drafting && !run && <div className="streak-name">
-            <Question id="streak-name" label={t("닉네임")} error={nameError}>
-              <input id="streak-name" className="in" maxLength={20} autoComplete="nickname" enterKeyHint="go" value={nickname} placeholder={t("트레이너 이름")}
-                onChange={e => { setNickname(e.target.value); if (nameError) setNameError(""); }}
-                onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); start(); } }} />
-            </Question>
-          </div>}
-          <Dock toast={error ? <Toast error>{error}</Toast> : null}>
-            <div ref={keysRef} className="bt-end-keys" style={keysOn ? undefined : { opacity: 0 }}>{keys}</div>
-          </Dock>
-          {/* 등반전 under the tower's key: the side holds the run and the month (2026-11-19: beside them the side outgrew the tower) */}
+          {/* on a phone the doors come first: under the run they were behind the docked key */}
+          {!aside && <>{name}{doors}{goOn}{dock}</>}
+          {/* 등반전 under the tower: the side holds the way in and the month (2026-11-19: beside them the side outgrew the tower) */}
           <CupList boxRef={cupsRef} style={keysOn ? undefined : { opacity: 0 }} cups={cups} onCup={openCup} onMake={() => setMaking(true)} onRetry={() => setCupsAsked(n => n + 1)} />
         </div>
         <div className="bt-lobby-set streak-side">
-          {/* the run's board heads the side, on the scene's top line, so the scene starts where 배틀 열기's court does (2026-11-09,
-              the user: "연승도전과 배틀열기의 위 여백이 다른데") */}
-          <div className="streak-run">
-            <RunBoard run={run} best={rows ? mine?.wins ?? 0 : null} daily={daily} />
-          </div>
+          {aside && <div className="streak-go">{name}{goOn}{doors}{dock}</div>}
+          {best && <RunBoard best={mine.wins} daily={daily} />}
           {making && <CupMake defaultName={nickname || account?.requested_name || ""} onClose={() => setMaking(false)} onMade={id => { setMaking(false); openCup(id); }} />}
           <section aria-labelledby="streak-board">
             <SectionHead id="streak-board" title={t("{0} 순위", [month.label])} link={nextBack ? t("{0} 보기", [other.label]) : t("이번 달 보기")} onLink={() => setBack(nextBack)} />

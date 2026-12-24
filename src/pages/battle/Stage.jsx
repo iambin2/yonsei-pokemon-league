@@ -16,7 +16,7 @@ import { HIDDEN_VOLATILES, STAT, STATUS, currentTypes, effLabel, effectType, eff
 // the words and the matchups live in battleWords.js (plain JS, so the battle tests read them as the screen does)
 export { STATUS, effLabel, effectWord, effectiveness };
 import Fig from "../../components/common/Fig.jsx";
-import { Bar, Mon } from "../../components/common/Board.jsx";
+import { Bang, Bar, Mon } from "../../components/common/Board.jsx";
 import Icon from "../../components/common/Icon.jsx";
 import { lang, trainerName } from "../../i18n/lang.js";
 import { useLang } from "../../i18n/useLang.js";
@@ -925,6 +925,15 @@ export function LobbyStage({ leads: asked, doubles, label, awaiting = false, ran
    (the battle lights their HP), or six bare floors for a random party. foe: the opponent's name or where it will come from (muted
    until someone is there), foeNote a dim word after it (the computer's level), waiting the amber lamp of 참가 대기. ours: our name,
    or the field it is typed in. */
+/* the player's name before a battle or a run: a field on a line always drawn with the edit mark after it, so it never reads as a caption
+   (2026-11-09); 배틀 열기 has it on our strip, 도전의 탑 over its key. Enter does what the key does */
+export function NameField({ id, value, onChange, onEnter, error = "" }) {
+  return <label className="bt-name-field"><input id={id} className="bt-name" aria-label={t("내 이름")} value={value} maxLength={20} autoComplete="nickname" enterKeyHint="go" placeholder={t("내 이름")}
+    aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}
+    onChange={e => onChange(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); onEnter?.(); } }} /><Icon n="edit" size={16} /></label>;
+}
+export const NameError = ({ id, children }) => <p className="q-error t12 bt-name-error" id={`${id}-error`} role="alert"><Bang />{children}</p>;
+
 /* the strips are the lobby's menu (2026-11-18, the owner's draft B, "무대가 메뉴"): onFoe makes the foe's strip a key that opens what
    is chosen of the match (상대, 난이도, 형식), onOurs makes our party a key that opens the parties (규정, the random party, the saved
    teams). Nothing unknown is drawn: no ? on bare floors; the foe's strip says the format (foeWord), ours the random party in words

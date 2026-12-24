@@ -4,17 +4,6 @@
   margin-bottom: var(--s5);
 }
 
-.wt-seg .is-locked {
-  color: var(--mute);
-  cursor: not-allowed;
-}
-
-.wt-seg-locked {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s1);
-}
-
 /* 일반 배틀 LobbyArena + LobbyStage 기반 월드 토너먼트 로비 경기장 */
 .wt-lobby-stage {
   display: grid;

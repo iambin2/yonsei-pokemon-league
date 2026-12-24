@@ -298,36 +298,34 @@ export function WorldTournamentOpen({ res, onOpen, tabs, segment }) {
         </div>
 
         <div className="bt-lobby-set streak-side">
-          <div className="streak-run">
-            <div className="pn streak-hero">
-              <span className="t12 dim streak-named">
-                <span className="streak-hero-label">
-                  {run?.status === "active" && <i className="lamp sig" aria-hidden="true" />}
-                  {run?.status === "active"
-                    ? `${t(spec.labelKey)} ${run.phase === "draft" ? t("파티 드래프트") : run.phase === "setup" ? t("엔트리 세팅") : trainerLabel(currentOpponent(run), lang)}`
-                    : t("내 토너먼트 우승")}
-                </span>
+          <div className="pn streak-hero">
+            <span className="t12 dim streak-named">
+              <span className="streak-hero-label">
+                {run?.status === "active" && <i className="lamp sig" aria-hidden="true" />}
+                {run?.status === "active"
+                  ? `${t(spec.labelKey)} ${run.phase === "draft" ? t("파티 드래프트") : run.phase === "setup" ? t("엔트리 세팅") : trainerLabel(currentOpponent(run), lang)}`
+                  : t("내 토너먼트 우승")}
               </span>
-              <span className="streak-hero-board">
-                {run?.status === "active" ? (
-                  roundNum ? (
-                    <>
-                      <Fig value={roundNum} h={84} label={t(spec.labelKey)} />
-                      <span className="t20">{t("강||Round")}</span>
-                    </>
-                  ) : (
-                    <>
-                      <b className="t32">{t("결승")}</b>
-                      <span className="t15 dim">{t("66 내셔널 덱스")}</span>
-                    </>
-                  )
+            </span>
+            <span className="streak-hero-board">
+              {run?.status === "active" ? (
+                roundNum ? (
+                  <>
+                    <Fig value={roundNum} h={84} label={t(spec.labelKey)} />
+                    <span className="t20">{t("강||Round")}</span>
+                  </>
                 ) : (
                   <>
-                    {heroTitles > 0 ? <><Fig value={String(heroTitles)} h={120} label={t("{0}회 우승", [heroTitles])} /><span className="t20">{t("우승")}</span></> : <b className="t32 mute">{t("없음")}</b>}
+                    <b className="t32">{t("결승")}</b>
+                    <span className="t15 dim">{t("66 내셔널 덱스")}</span>
                   </>
-                )}
-              </span>
-            </div>
+                )
+              ) : (
+                <>
+                  {heroTitles > 0 ? <><Fig value={String(heroTitles)} h={120} label={t("{0}회 우승", [heroTitles])} /><span className="t20">{t("우승")}</span></> : <b className="t32 mute">{t("없음")}</b>}
+                </>
+              )}
+            </span>
           </div>
 
           <section aria-labelledby="wt-rules-head">

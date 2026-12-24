@@ -12,7 +12,7 @@ import Fig from "../components/common/Fig.jsx";
 import Empty from "../components/common/Empty.jsx";
 import ErrorNote from "../components/common/ErrorNote.jsx";
 import Loader, { Busy } from "../components/common/Loader.jsx";
-import { Bang, Bar, Chips, Choice, Counter, Dock, Mon, OptionRows, Question, Row, SectionHead, SpecRow, TabsLine, Toast } from "../components/common/Board.jsx";
+import { Bar, Chips, Choice, Counter, Dock, Mon, OptionRows, Question, Row, SectionHead, SpecRow, TabsLine, Toast } from "../components/common/Board.jsx";
 import ListSearch from "../components/common/ListSearch.jsx";
 import Pager from "../components/common/Pager.jsx";
 import { siteConfirm } from "../components/common/SiteDialog.jsx";
@@ -23,7 +23,7 @@ import { championsData } from "../services/index.js";
 import { onSpriteError, spriteUrl } from "../services/teamBuilderCore.js";
 import { readSavedTeams, showdownTeam } from "../services/battleTeams.js";
 import { createBattleReader, fourMoves, parseHP, requestKey, revives, slotPasses, toID } from "../services/battleLog.js";
-import { LobbyArena, LobbyStage, ResultBand, STATUS, Stage, effLabel, effectiveness, nameOf, other, sceneOf, typesOf, useBox, useStageTape } from "./battle/Stage.jsx";
+import { LobbyArena, LobbyStage, NameError, NameField, ResultBand, STATUS, Stage, effLabel, effectiveness, nameOf, other, sceneOf, typesOf, useBox, useStageTape } from "./battle/Stage.jsx";
 import { goIn, prewarm, standBack, setSpeed as setStageSpeed } from "./battle/stageFx.js";
 import { sfx } from "./battle/sfx.js";
 import { TRACK_TITLES, currentTrack, nextTrack, onTrack, useMusic } from "./battle/music.js";
@@ -170,7 +170,7 @@ export default function BattlePage({ flash: say, go, admin = false }) {
   if (replay) return <RoomGuard key={replay}><CpuReplay id={replay} res={res} say={say} go={go} onLeave={() => open(null)} start={{ turn: params.get("turn"), side: params.get("side") }} /></RoomGuard>;
   if (id) return <RoomGuard key={id}><BattleRoom id={id} res={res} say={say} go={go} onLeave={() => open(null)} onOpen={open} code={params.get("code")} start={{ turn: params.get("turn"), side: params.get("side") }} /></RoomGuard>;
   if (official) return <OfficialSeat {...official} res={res} onOpen={open} />;
-  return <BattleOpen res={res} onOpen={open} go={go} preset={params.get("team")} admin={admin} say={say} />;
+  return <BattleOpen res={res} onOpen={open} go={go} preset={params.get("team")} admin={admin} />;
 }
 
 /* the match's frame with its court dark, standing while a battle is read (2026-11-18, docs/BATTLE_TRANSITIONS.md T2, T8): the court
@@ -316,13 +316,10 @@ function Lobby({ res, teams, teamId, setTeamId, name, setName, nameError = "", f
               not drawn yet, so our floor stands empty until they come out. The strips are the menu (2026-11-18, draft B) */}
           <LobbyArena res={res} foe={foe || foeHint} foeMuted={!foe} foeNote={foeNote} foeWord={foeWord} six={six}
             oursWord={random ? `${t("무작위 여섯 마리")}${sep()}${reg}` : ""} onFoe={foeSheet && !laid ? () => setSheet("foe") : null} onOurs={laid ? null : () => setSheet("party")}
-            ours={/* a field on the strip, its line always drawn and the edit mark after it, so it never reads as a caption (2026-11-09) */
-              <label className="bt-name-field"><input id="bt-name" className="bt-name" aria-label={t("내 이름")} value={name} maxLength={20} autoComplete="nickname" enterKeyHint="go" placeholder={t("내 이름")}
-                aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? "bt-name-error" : undefined}
-                onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); onEnter?.(); } }} /><Icon n="edit" size={16} /></label>}>
+            ours={<NameField id="bt-name" value={name} onChange={setName} onEnter={onEnter} error={nameError} />}>
             <LobbyStage leads={leads} doubles={doubles} random={random} foeLead={foeLead} label={`${stageLabel}${foeLead ? `, ${t("상대")} ${nameOf(res, foeLead)}` : ""}`} />
           </LobbyArena>
-          {nameError && <p className="q-error t12 bt-name-error" id="bt-name-error" role="alert"><Bang />{nameError === NAME_MISSING ? t("이름을 입력해 주세요.") : nameError}</p>}
+          {nameError && <NameError id="bt-name">{nameError === NAME_MISSING ? t("이름을 입력해 주세요.") : nameError}</NameError>}
           {below}
           {action}
           {after && <div className="bt-after">{after}</div>}
@@ -644,7 +641,7 @@ const ROOMS = [liveRow("open", () => t("공개 방||Public room"), () => t("누�
    아래 끝도 없이 쌓이는데 ... 중계 옆의 별도 탭으로") as page tabs; the tab is kept in the address (&tab=streak, &tab=rooms, &tab=live,
    &tab=mine) */
 const BATTLE_TABS = ["open", "streak", "rooms", "live", "mine"];
-function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
+function BattleOpen({ res, onOpen, go, preset, admin = false }) {
   /* it lights as a page does when it comes, and lets go of the battle's going out (2026-11-09: going back from a battle, and the
      first load, swapped to it in one frame) */
   useLayoutEffect(() => {
@@ -681,24 +678,20 @@ function BattleOpen({ res, onOpen, go, preset, admin = false, say }) {
     replaceQueryParams({ tab: t !== "open" ? t : null });
   };
   const changeChallengeMode = next => {
-    if (next === "tournament" && !admin) {
-      say?.(t("월드 토너먼트는 곧 공개됩니다."));
-      return;
-    }
     setChallengeMode(next);
     replaceQueryParams({ mode: next === "tournament" ? "tournament" : null });
   };
   const tabs = <div className="bt-tabs"><TabsLine value={tab} onChange={changeTab} label={t("배틀 화면")} options={[["open", t("배틀 열기")], ["streak", t("도전")], ["rooms", rooms?.length ? `${t("방 목록")} ${rooms.length}` : t("방 목록")], ["live", live?.length ? `${t("관전")} ${live.length}` : t("관전")], ["mine", t("기록")]]} /></div>;
-  const challengeSegment = (
+  /* 월드 토너먼트 is the operators' until it opens, so the choice is drawn for them alone (2026-12-24, the owner's pick: for a visitor a locked
+     half took a whole line and pushed the challenge down). It opens to everyone by taking admin off here and at the tab below */
+  const challengeSegment = admin && (
     <div className="wt-seg">
       <Segmented
         value={challengeMode}
         onChange={changeChallengeMode}
         options={[
           ["tower", t("도전의 탑")],
-          admin
-            ? ["tournament", t("월드 토너먼트")]
-            : ["tournament", <span className="wt-seg-locked"><Icon n="lock" size={16} />{t("월드 토너먼트")}<span className="t12 reg">{t("시험 중")}</span></span>, { disabled: true }],
+          ["tournament", t("월드 토너먼트")],
         ]}
         ariaLabel={t("도전 모드")}
       />
