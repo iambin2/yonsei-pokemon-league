@@ -394,14 +394,17 @@ function rim(c, seal, ink) {
   }
 }
 
+const slugsOf = art => [...art.matchAll(/<eng slug="([^"]+)"/g)].map(m => m[1]);
+const pictureOf = (slug, small) => loadImage(FOCUS[slug] ? `${BASE_URL}brand/engravings/${slug}${small ? "-s" : ""}.webp` : `${BASE_URL}sprites/pokemon/${slug}.webp`);
+
 async function drawSeal(spec, off, th, small, size) {
   const seal = sealArt(spec, { small, light: th.light }), ink = inkFor(seal, off, th), c = canvasOf(size, size);
   let whole = true;
-  const need = [...seal.art.matchAll(/<eng slug="([^"]+)"/g)].map(m => m[1]), got = new Map();
+  const got = new Map();
   await Promise.all([
     document.fonts.load(`700 20px "Albert Sans"`), document.fonts.load(`800 20px "Albert Sans"`),
     ...[...seal.art.matchAll(/<text s="([^"]+)"[^>]*Freesentation/g)].map(m => document.fonts.load("800 20px Freesentation", m[1])),
-    ...need.map(async slug => got.set(slug, await loadImage(FOCUS[slug] ? `${BASE_URL}brand/engravings/${slug}${small ? "-s" : ""}.webp` : `${BASE_URL}sprites/pokemon/${slug}.webp`))),
+    ...slugsOf(seal.art).map(async slug => got.set(slug, await pictureOf(slug, small))),
     seal.art.includes("<sym") && loadImage(SYMBOLS).then(img => got.set("symbols", img)),
   ].map(job => Promise.resolve(job).catch(() => {})));
   // the stencils are cut before the printing, a frame between two, so no one task holds the page
@@ -478,13 +481,15 @@ export function medalDrawn(spec, off = false, cut = "m") {
 export function medalUrl(spec, off = false, cut = "m", ahead = false) {
   const sig = themeSig();
   const key = keyOf(spec, off, sig, cut);
-  if (!ahead) { soon.add(key); const i = line.findIndex(w => w.key === key); if (i > 0) line.unshift(...line.splice(i, 1)); }
+  const th = readTheme(), small = cut === "s";
+  // a board being read asks for all its pictures at once: printed one at a time, its seals waited on the network one after another
+  const ask = () => slugsOf(sealArt(spec, { small, light: th.light }).art).forEach(slug => pictureOf(slug, small));
+  if (!ahead) { soon.add(key); const i = line.findIndex(w => w.key === key); if (i >= 0) { ask(); line.unshift(...line.splice(i, 1)); } }
   if (cache.has(key)) return cache.get(key);
 
-  const th = readTheme();
   const draw = async store => {
     await document.fonts.ready; await breathe();
-    const { canvas, whole } = await drawSeal(spec, off, th, cut === "s", SIZE[cut]);
+    const { canvas, whole } = await drawSeal(spec, off, th, small, SIZE[cut]);
     const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
     if (!whole) cache.delete(key);
     else if (blob && store) store.put(kept(key), new Response(blob)).catch(() => {});
@@ -493,6 +498,7 @@ export function medalUrl(spec, off = false, cut = "m", ahead = false) {
   const job = (async () => {
     const store = await shelf, hit = store && await store.match(kept(key)).catch(() => null);
     const url = hit ? URL.createObjectURL(await hit.blob()) : await new Promise(res => {
+      if (soon.has(key)) ask();
       line[soon.has(key) ? "unshift" : "push"]({ key, run: () => draw(store).catch(err => { console.error("medal", err); return ""; }).then(res) });
       pump();
     });
