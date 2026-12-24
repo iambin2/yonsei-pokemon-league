@@ -2,23 +2,24 @@ import React, { createContext, useContext, useEffect, useLayoutEffect, useReduce
 import Fig from "./common/Fig.jsx";
 import { place } from "./common/motion.js";
 import { useWide } from "./common/useMediaQuery.js";
-import { medalDrawn, medalUrl } from "./titleMedal.js";
+import { CUTS, cutFor, medalDrawn, medalUrl } from "./titleMedal.js";
+import { Six } from "./common/Board.jsx";
 import { loadRecordsPokemonDirectory } from "../services/recordsPokemon.js";
 import { spriteUrl } from "../services/teamBuilderCore.js";
 import { REGIONS, TITLE_TYPES, championMedal, ownMedal, partnerMedal, regionMedal, regionName, regionOfTitle, titleWord, typeMedal, typeOfTitle, typeWord } from "../services/titleLooks.js";
 import { t } from "../i18n/t.js";
 
-/* ============================== 칭호의 메달 (DESIGN.md "Titles and hall of fame") ==============================
-   칭호 페이지, 칭호 시트, 트레이너 시트가 같은 메달과 같은 판을 쓴다. */
+/* ============================== 칭호의 소인 (DESIGN.md "Titles and hall of fame") ==============================
+   칭호 페이지, 칭호 시트, 트레이너 시트가 같은 소인과 같은 판을 쓴다. */
 
 export const useDesk = useWide;
 
-/* the theme and contrast a seal is drawn in: its ring and cut lines read tokens, so a seal redraws when theme or contrast turns */
+/* the theme and contrast a seal is printed in: its ink is read from them, so a seal is printed again when either turns */
 const groundNow = () => typeof document === "undefined" ? "" : `${document.documentElement.dataset.theme || ""}:${document.documentElement.dataset.contrast || ""}`;
 const onGround = fn => { const o = new MutationObserver(fn); o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-contrast"] }); return () => o.disconnect(); };
 const useGround = () => useSyncExternalStore(onGround, groundNow, () => "");
 
-/* a partner's medal takes its Pokémon's first type and its picture (the silhouette on it): read from the records' Pokémon directory, once */
+/* a partner's seal takes its Pokémon's first type and its picture: read from the records' Pokémon directory, once */
 let partnerFacts = null;
 // a partner kept by its Korean name, said in the reader's language (the directory's localName); Korean, or a name it lacks, as written
 export const partnerName = name => partnerFacts?.get(name)?.localName || name;
@@ -49,30 +50,26 @@ export function usePartnerMedal() {
   return lookup ? name => { const record = lookup.byName.get(name); return partnerMedal(record?.type || "normal", lookup.pictureOf(name)); } : null;
 }
 
-/* a medal shown wider than the small drawing's 384 device pixels is drawn large: a board's cell is the board's width over its columns,
-   and the medal some .8 of its cell */
-export const bigMedal = (n, desk) => (desk ? 1200 : window.innerWidth) / n * .8 * window.devicePixelRatio > 384;
-
 /* one medal: nothing until it is drawn, then it is there (a medal switches on, it does not arrive). While it waits it says so
-   (data-wait), and tells its board when that changes */
+   (data-wait), and tells its board when that changes. w is the width it stands at, which decides its cut (titleMedal.js cutFor) */
 const Drawn = createContext(null);
-export function Medal({ spec, off = false, big = false }) {
+export function Medal({ spec, off = false, w }) {
   const onDrawn = useContext(Drawn);
-  const ground = useGround(), key = JSON.stringify(spec) + off + big + ground;
-  const [drawn, setDrawn] = useState(() => { const src = spec ? medalDrawn(spec, off, big) : ""; return { key, src, done: Boolean(src) }; });
+  const ground = useGround(), cut = cutFor(w), key = JSON.stringify(spec) + off + cut + ground;
+  const [drawn, setDrawn] = useState(() => { const src = spec ? medalDrawn(spec, off, cut) : ""; return { key, src, done: Boolean(src) }; });
   useEffect(() => {
     if (!spec) return;
-    const ready = medalDrawn(spec, off, big);
+    const ready = medalDrawn(spec, off, cut);
     if (ready) { setDrawn({ key, src: ready, done: true }); return; }
     let on = true;
-    medalUrl(spec, off, big).then(src => on && setDrawn({ key, src, done: true }));
+    medalUrl(spec, off, cut).then(src => on && setDrawn({ key, src, done: true }));
     return () => { on = false; };
   }, [key]);
   const now = drawn.key === key, src = now ? drawn.src : "", wait = !(now && drawn.done);
   useLayoutEffect(() => { onDrawn?.(); }, [wait]);
-  /* a medal asked for at the other size (a board's medal opened on its sheet) stands in while its own is drawn */
-  const shown = src || (spec && wait ? medalDrawn(spec, off, !big) : "");
-  return <span className="tl-medal" aria-hidden="true" data-wait={wait ? "" : undefined}>{shown && <img src={shown} alt="" decoding="async" />}</span>;
+  /* a seal already printed in another cut (a board's, opened on its sheet) stands in while its own is printed */
+  const shown = src || (spec && wait ? CUTS.map(other => medalDrawn(spec, off, other)).find(Boolean) : "");
+  return <span className="tl-medal" style={{ width: w }} aria-hidden="true" data-wait={wait ? "" : undefined}>{shown && <img src={shown} alt="" decoding="async" />}</span>;
 }
 
 /* anything that holds medals switches them on together, once the last is drawn (2026-11-22: they came on one by one, some 100 apart
@@ -85,20 +82,31 @@ export function LitBoard({ className = "", children, ...rest }) {
   return <Drawn.Provider value={drawn}><div ref={board} className={"tl-lit " + className + (lit ? " lit" : "")} {...rest}>{children}</div></Drawn.Provider>;
 }
 
-/* a board of medals, each its name under it */
-export function MedalBoard({ medals, cols, className = "", label }) {
-  const desk = useDesk();
+/* the holders of a title, the first few by name and the rest as one word, so a title many hold keeps its height (2026-11-24, the owner:
+   "엄청 많은 사람이 쌓여도 괜찮아?"); the whole list is the title's sheet a press away */
+export const Names = ({ names = [], max }) => names.length > 0 && <span className="t15 tl-names">
+  {names.slice(0, names.length > max + 1 ? max : undefined).map(n => <b key={n}>{n}</b>)}
+  {names.length > max + 1 && <span className="dim">{t("외 {0}명", [names.length - max])}</span>}
+</span>;
+/* a generation as a thin figure with its unit */
+export const Gen = ({ value, unit, h }) => <span className="tl-gen"><Fig value={String(value)} h={h} /><span className="t12 dim">{unit}</span></span>;
+
+/* a board of seals, w wide each: the seal, its name, a grey line, its holders, and the party a champion won with. cols and max are
+   [desktop, phone] */
+export function MedalBoard({ medals, cols, w, max = [9, 4], small = false, className = "", label }) {
+  const at = useDesk() ? 0 : 1, base = cols[at];
   // the columns follow the medals (Composing a screen 29): a board of fewer medals than columns is that many wide from the start edge,
   // and a longer one fills its rows and ends its last row early. A cell is never widened past its width at the base count, and a board
   // is never split into short rows to look even (2026-11-23, the owner: eight events as four and four left "무의미한 공백")
-  const base = desk ? cols[0] : cols[1], fit = Math.min(medals.length, base);
-  const n = Math.max(1, fit), big = bigMedal(base, desk);
-  return <LitBoard className={"stack tl-board-medals " + className} style={{ "--cols": n, "--base": base }} role="list" aria-label={label}>
+  return <LitBoard className={"stack tl-board-medals " + className} style={{ "--cols": Math.max(1, Math.min(medals.length, base)), "--base": base }} role="list" aria-label={label}>
     {medals.map(m => {
       const body = <>
-        <Medal spec={m.spec} off={!m.on} big={big} />
-        <span className="tl-name"><b className={m.big ? "t20" : ""}>{m.name}</b>{m.n > 1 && <i>×{m.n}</i>}</span>
-        {m.sub && <span className={"t12 tl-sub" + (m.reign ? " reign" : "")}>{m.sub}</span>}
+        {m.top}
+        <Medal spec={m.spec} off={!m.on} w={w[at]} />
+        <b className={small ? "t12" : w[at] > 104 ? "t20" : "t15"}>{m.name}</b>
+        {m.sub && <span className="t12 dim">{m.sub}</span>}
+        <Names names={m.names} max={max[at]} />
+        {m.party && <Six party={m.party} />}
       </>;
       const cls = "pn tl-cell" + (m.on ? "" : " off");
       return m.onClick
@@ -121,10 +129,10 @@ export function TrainerTitles({ champions = [], titles = [] }) {
   const reigns = champions.map(c => ({ key: `c${c.gen}`, on: true, name: t("{0}대 챔피언", [c.gen]), spec: championMedal(c.gen) }));
   const held = [
     ...TITLE_TYPES.filter(type => types.has(type.id)).map(type => ({ key: `y${type.id}`, on: true, name: t("{0} 엑스퍼트", [typeWord(type.id)]), spec: typeMedal(type.id) })),
-    ...REGIONS.filter(([r]) => regions.has(r)).map(([r]) => ({ key: `r${r}`, on: true, name: t("{0} 엘리트", [regionName(r)]), spec: regionMedal(r) })),
+    ...REGIONS.filter(r => regions.has(r)).map(r => ({ key: `r${r}`, on: true, name: t("{0} 엘리트", [regionName(r)]), spec: regionMedal(r) })),
     ...own.map((title, i) => title.key === "partner"
       ? { key: `p${i}`, on: true, name: t("{0} 파트너", [partnerName(title.pokemon)]), label: t("{0}의 파트너||a trainer's partner Pokémon read aloud", [partnerName(title.pokemon)]), spec: partnerMedalOf ? partnerMedalOf(title.pokemon) : null }
       : { key: `t${i}`, on: true, name: titleWord(title.name), spec: ownOpts ? ownMedal(title, ownOpts) : null }),
   ];
-  return <MedalBoard medals={[...reigns, ...held]} cols={[7, 4]} className="tl-mine" label={t("가진 칭호")} />;
+  return <MedalBoard medals={[...reigns, ...held]} cols={[7, 4]} w={[152, 72]} small className="tl-mine" label={t("가진 칭호")} />;
 }

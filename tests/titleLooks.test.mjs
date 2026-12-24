@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { championMedal, generationOfTitle, normalizeTitleLook, ownMedal, partnerMedal, regionMedal, regionOfTitle, suggestTitleLook, titleLook, typeMedal, typeOfTitle } from "../src/services/titleLooks.js";
+import { REGIONS, TITLE_DEVICES, TITLE_TYPES, championMedal, generationOfTitle, normalizeTitleLook, ownMedal, partnerMedal, regionMedal, regionOfTitle, suggestTitleLook, titleLook, typeMedal, typeOfTitle } from "../src/services/titleLooks.js";
+import { SCENE_IDS, sealArt } from "../src/components/titleArt.js";
 
 test("a title's look keeps only what can be drawn", () => {
   assert.equal(normalizeTitleLook(null), null);
@@ -14,26 +15,26 @@ test("a title's look keeps only what can be drawn", () => {
 });
 
 test("a title without a look falls back to its preset, then to one plain band", () => {
-  assert.deepEqual(titleLook({ name: "버스 드라이버" }), { bands: ["steel"], device: "bus" }, "a preset is found whatever the spacing");
-  assert.deepEqual(titleLook({ name: "메가진화의 계승자" }), { bands: [], mark: "mega" });
+  assert.deepEqual(titleLook({ name: "버스 드라이버" }), { bands: ["steel"], device: "bus", en: "BUS DRIVER" }, "a preset is found whatever the spacing");
+  assert.deepEqual(titleLook({ name: "메가진화의 계승자" }), { bands: [], mark: "mega", en: "HEIR TO MEGA EVOLUTION" });
   assert.deepEqual(titleLook({ name: "전화기", look: { bands: ["dark"] } }), { bands: ["dark"] }, "the operators' choice wins");
   assert.deepEqual(titleLook({ name: "새 칭호" }), { bands: ["normal"] });
 });
 
 test("every title becomes a medal of its own kind", () => {
   assert.deepEqual(typeMedal("fire"), { glyphs: ["fire"], enamel: ["fire"] });
-  assert.deepEqual(regionMedal("성도"), { scene: "성도", enamel: ["flying"] });
+  assert.deepEqual(regionMedal("성도"), { scene: "성도" });
   assert.deepEqual(partnerMedal("fire"), { device: "paw", enamel: ["fire"] });
   assert.deepEqual(partnerMedal(undefined).enamel, ["normal"]);
   assert.deepEqual(partnerMedal("normal", "/sprites/pokemon/lopunny.webp"), { partner: "/sprites/pokemon/lopunny.webp", enamel: ["normal"] }, "a partner carries its Pokémon's picture");
   assert.notDeepEqual(partnerMedal("normal", "/sprites/pokemon/lopunny.webp"), partnerMedal("normal", "/sprites/pokemon/blissey.webp"), "two partners of one type are told apart");
-  assert.deepEqual(ownMedal({ name: "RED" }), { device: "n151", enamel: ["fire"] });
-  assert.deepEqual(ownMedal({ name: "몽키매직" }), { device: "monkey", enamel: ["grass", "fire", "water"] });
-  assert.deepEqual(ownMedal({ name: "전화기" }), { device: "engineering", enamel: ["electric", "poison", "steel"] },
-    "전화기 is 전자공학, 화학공학, 기계공학: a chip, a flask and a gear on their three colours, never a telephone");
-  assert.deepEqual(ownMedal({ name: "메가진화의 계승자" }), { mark: "mega" });
+  assert.deepEqual(ownMedal({ name: "RED" }), { device: "n151", enamel: ["fire"], en: "RED" });
+  assert.deepEqual(ownMedal({ name: "몽키매직" }), { device: "monkey", enamel: ["grass"], en: "MONKEY MAGIC" });
+  assert.deepEqual(ownMedal({ name: "전화기" }), { device: "engineering", enamel: ["electric"], en: "ENGINEERS" },
+    "전화기 is 전자공학, 화학공학, 기계공학: a flask and a chip inside a gear, never a telephone");
+  assert.deepEqual(ownMedal({ name: "메가진화의 계승자" }), { mark: "mega", en: "HEIR TO MEGA EVOLUTION" });
   assert.notDeepEqual(ownMedal({ name: "스승" }), ownMedal({ name: "제자" }), "a teacher and a pupil are told apart");
-  assert.deepEqual(championMedal(2), { champ: { gen: 2 }, tier: "gold" }, "every champion wears the crown, whatever the season");
+  assert.deepEqual(championMedal(2), { champ: { gen: 2 } }, "every champion wears the crown, whatever the season");
 });
 
 test("a title's name gives its type, region or generation", () => {
@@ -80,4 +81,27 @@ test("ownMedal resolves pokemon silhouettes, short text monograms, and automatic
   );
   const autoSpec = ownMedal({ name: "겨울 빙결 컵" });
   assert.deepEqual(autoSpec, { device: "snowflake", enamel: ["ice"] });
+});
+
+test("the ring's English name is the operators', the preset's or a Latin title's own", () => {
+  assert.equal(ownMedal({ name: "봄 대회", look: { bands: ["grass"], device: "blossom", en: "spring cup 봄 " } }).en, "SPRING CUP", "Latin capitals only, trimmed");
+  assert.equal(ownMedal({ name: "버스 드라이버", look: { bands: ["steel"], device: "bus" } }).en, "BUS DRIVER");
+  assert.equal(ownMedal({ name: "Rookie Cup", look: { bands: ["steel"], device: "flag" } }).en, "ROOKIE CUP");
+  assert.equal(ownMedal({ name: "봄 대회", look: { bands: ["grass"], device: "blossom" } }).en, undefined);
+  assert.equal(normalizeTitleLook({ bands: ["fire"], en: "A".repeat(40) }).en.length, 22, "a name the ring has room for");
+});
+
+test("every title has a seal of its own in both cuts and both themes, and no two are alike", () => {
+  const own = ["끝말잇기", "몽키매직", "전화기", "초신성", "메가진화의 계승자", "RED", "스승", "제자", "슈퍼루키", "버스 드라이버", "청출어람", "탑의 정상"].map(name => ownMedal({ name }));
+  const general = TITLE_DEVICES.map(([id]) => id).filter(id => !SCENE_IDS.includes(id)).map(device => ({ device, enamel: ["fire"] }));
+  const specs = [...[1, 2, 3, 4, 5, 6, 7, 14].map(championMedal), ...TITLE_TYPES.map(type => typeMedal(type.id)), ...REGIONS.map(regionMedal), ...own, ...general,
+    ...["lopunny", "blissey"].map(slug => partnerMedal("normal", `/sprites/pokemon/${slug}.webp`)), ownMedal({ name: "100승", look: { bands: ["dragon"], text: "100" } }), { glyphs: ["fire", "ice"], enamel: ["fire", "ice"] }];
+  for (const small of [false, true]) for (const light of [false, true]) {
+    const drawn = specs.map(spec => JSON.stringify(sealArt(spec, { small, light })));
+    drawn.forEach((seal, i) => assert.doesNotMatch(seal, /undefined|NaN|null/, JSON.stringify(specs[i])));
+    assert.equal(new Set(drawn).size, specs.length, "two titles share a seal");
+  }
+  assert.equal(sealArt(championMedal(4)).foot, "CLASSIC SEASON 4");
+  assert.equal(sealArt(championMedal(5)).foot, "YPL SEASON 1");
+  assert.ok(own.every(spec => sealArt(spec).name !== "SPECIAL TITLE"), "a preset title says its name on the ring");
 });

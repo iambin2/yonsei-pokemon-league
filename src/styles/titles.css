@@ -1,6 +1,6 @@
 /* =============================================================================
-   Titles (DESIGN.md "Titles and hall of fame", 2026-11-13): every title is a struck medal (src/components/titleMedal.js) with its name
-   under it. The medal is a picture; around it the page is the almanac's: entries closed by hairlines, a group opened by a thick rule.
+   Titles (DESIGN.md "Titles and hall of fame", 2026-11-13): every title is a postmark in one ink (src/components/titleMedal.js) with its
+   words under it. The seal is a picture; around it the page is the almanac's: entries closed by hairlines, a group opened by a thick rule.
    TitlesPage.jsx, TitleFaces.jsx.
    ========================================================================== */
 
@@ -10,95 +10,65 @@
 .tl-rule > span { flex: none; }
 .tl-rule > b { min-width: 0; font-weight: 700; }
 
-/* ---------- a board of medals: a medal and its name in each cell, each closed by a hairline ---------- */
-.tl-board-medals { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
-/* a board's hairlines run unbroken across its columns, as a table's */
-.tl-board-medals, .tl-regions { column-gap: 0; }
-/* fewer columns than the base: the board is as wide as its cells at the base width, from the start edge */
-.tl-board-medals { width: calc((100% + var(--seam)) * min(var(--cols), var(--base)) / var(--base) - var(--seam)); }
-.tl-cell { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: var(--s2) var(--s1) var(--s3); text-align: center; }
-.tl-cell:disabled { opacity: 1; cursor: default; }
-.tl-medal { display: block; width: 100%; aspect-ratio: 1; padding: var(--s1); }
+/* ---------- a board of seals: a seal and its words in each cell, the hairlines running unbroken across the columns as a table's ---------- */
+/* a seal stands at the width its board gives it (TitleFaces.jsx Medal) and never past its cell */
+.tl-medal { display: block; flex: none; max-width: 100%; aspect-ratio: 1; }
 .tl-medal > img { display: block; width: 100%; height: 100%; }
-/* a board's medals switch on together: one drawn early waits unseen for the last */
+/* a board's seals switch on together: one printed early waits unseen for the last */
 .tl-lit:not(.lit) .tl-medal > img { visibility: hidden; }
-.tl-name { display: flex; align-items: center; justify-content: center; gap: var(--s1); max-width: 100%; min-height: var(--s5); margin-top: var(--s1); }
-.tl-name > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t12); line-height: var(--l12); font-weight: 700; }
-.tl-name > b.t20 { font-size: var(--t15); line-height: var(--l15); }
-.tl-name > i { flex: none; font-style: normal; font-size: var(--t12); line-height: var(--l12); color: var(--dim); }
-.tl-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--dim); }
-.tl-sub.reign { color: var(--lit); }
-.tl-cell.off .tl-name > b { color: var(--mute); font-weight: 600; }
-@media (min-width: 860px) {
-  .tl-cell { padding: var(--s3) var(--s2) var(--s5); }
-  .tl-medal { padding: var(--s2); }
-  .tl-name > b.t20 { font-size: var(--t20); line-height: var(--l20); }
-}
-
-/* ---------- each group as its kind reads (2026-11-24, draft C) ---------- */
+/* fewer columns than the base: the board is as wide as its cells at the base width, from the start edge */
+.tl-board-medals { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: 0; width: calc(100% * var(--cols) / var(--base)); }
+.tl-cell { display: flex; flex-direction: column; align-items: center; gap: var(--s1); min-width: 0; padding: var(--s3) var(--s1); text-align: center; }
+.tl-cell:disabled { opacity: 1; cursor: default; }
+.tl-cell > .tl-medal { margin-bottom: var(--s2); }
+.tl-cell > b { max-width: 100%; }
+.tl-cell > .six { width: 100%; margin-top: var(--s2); }
+.tl-cell > .tl-gen { align-self: flex-start; }
+.off b { color: var(--mute); font-weight: 600; }
 .tl-gen { display: flex; align-items: flex-end; gap: var(--s1); flex: none; white-space: nowrap; }
-.tl-rmain { display: grid; gap: var(--s2); min-width: 0; }
 .tl-names { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
-.tl-chip { font-weight: 600; }
-.off .tl-rmain > b, .tl-tick.off > b { color: var(--mute); }
-/* the champions, newest first: the reigning one stands largest at the top */
-.tl-crow { display: flex; align-items: center; text-align: left; gap: var(--s3); padding: var(--s5) 0; }
-.tl-crow > .tl-gen { min-width: var(--s13); }
-.tl-crow.now > .tl-gen { min-width: var(--s21); }
-.tl-crow > .tl-medal { flex: none; width: 84px; }
-.tl-crow.now > .tl-medal { width: 132px; }
-/* on a phone under 390 the reigning seal gives way before the champion's name does, down to the past seals' 84: the name keeps 72, or at
-   320 it has 40 and runs off the screen (2026-12-01) */
-.tl-crow.now > .tl-medal { flex-shrink: 1; min-width: 84px; }
-.tl-crow.now > .tl-rmain { flex: 1 1 0; min-width: calc(var(--s13) + var(--s5)); }
-/* the regions in their generations' order, the generation over each */
-.tl-regions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.tl-tick { display: flex; flex-direction: column; align-items: center; gap: var(--s1); min-width: 0; padding: var(--s3) var(--s2) var(--s5); text-align: center; }
-.tl-tick > .tl-gen { align-self: flex-start; }
-.tl-tick > .tl-medal { padding: var(--s2); }
-.tl-tick > .tl-names { justify-content: center; }
-/* the partners by trainer */
-.tl-trainer { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s5) var(--band); }
-.tl-tname { display: grid; gap: var(--s1); }
-.tl-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
-.tl-shelf-cell { display: grid; justify-items: center; gap: var(--s1); min-width: 0; }
-/* one title a row */
-.tl-trow { display: flex; align-items: center; text-align: left; gap: var(--s5); padding: var(--s5) var(--band); }
-.tl-trow > .tl-medal { flex: none; width: 84px; }
+.tl-names > b { font-weight: 600; }
+.tl-cell > .tl-names { justify-content: center; }
+.tl-main { display: grid; gap: var(--s1); min-width: 0; }
+.tl-main > .tl-names { margin-top: var(--s2); }
+
+/* ---------- the reigning champion, large over the 2px rule, and one title a row on a phone ---------- */
+.tl-reign { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s5); width: 100%; padding: var(--s5) var(--band); text-align: left; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
+.tl-reign > .six { grid-column: 1 / -1; }
+.tl-reign > .tl-main > .tl-gen { margin-bottom: var(--s3); }
+.tl-row { display: flex; align-items: center; gap: var(--s5); min-width: 0; padding: var(--s5) var(--band); text-align: left; }
+.tl-row > .tl-gen { min-width: var(--s13); }
+.tl-row > .tl-main { flex: 1 1 0; }
+
+/* ---------- the partners by trainer: a trainer's section is as wide as the Pokémon in it, four to a row ---------- */
+.tl-partners { display: flex; flex-wrap: wrap; }
+.tl-partners > section { width: 100%; }
+.tl-partners h2 { display: flex; align-items: baseline; gap: var(--s2); padding-top: var(--s5); }
+.tl-partners > section > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 860px) {
-  .tl-crow { gap: var(--s5); }
-  .tl-crow > .tl-gen, .tl-crow.now > .tl-gen { min-width: var(--w-col-sm); }
-  .tl-crow > .tl-medal { width: 120px; }
-  .tl-crow.now > .tl-medal { width: 204px; }
-  /* the party the title was won with, on the 439 beside it (2026-12-23) */
-  .tl-crow > .tl-rmain, .tl-crow.now > .tl-rmain { flex: 1 1 0; }
-  .tl-crow > .six { flex: none; width: calc((100% - var(--s13)) * 439 / 1148); }
-  .tl-regions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .tl-trainer { flex-direction: row; align-items: center; gap: var(--s8); }
-  .tl-tname { flex: none; width: 204px; }
-  .tl-shelf { display: flex; flex-wrap: wrap; gap: var(--s5); }
-  .tl-shelf-cell { width: 120px; }
-  .tl-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s8); }
-  .tl-trow > .tl-medal { width: 120px; }
+  .tl-cell { padding: var(--s5) var(--s2); }
+  /* the seal stands over both the words and the party */
+  .tl-reign { column-gap: var(--s13); row-gap: 0; padding-block: var(--s8); }
+  .tl-reign > .tl-medal { grid-row: 1 / 3; }
+  .tl-reign > .tl-main { align-self: end; }
+  .tl-reign > .six { grid-column: 2; align-self: start; max-width: 709px; margin-top: var(--s5); }
+  .tl-partners > section { width: calc(100% * var(--k) / 4); }
+  .tl-partners > section > div { grid-template-columns: repeat(var(--k), minmax(0, 1fr)); }
 }
 
-/* ---------- a title's sheet: its medal beside its holders, 1 to 1.618; a long list hangs from the medal's top ---------- */
+/* ---------- a title's sheet: its seal beside its holders, 1 to 1.618; a long list hangs from the seal's top ---------- */
 .tl-sheet-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); column-gap: var(--s8); align-items: center; }
 .tl-sheet-two:has(.row:nth-child(4)) { align-items: start; }
 .tl-sheet-face { display: grid; justify-content: center; grid-template-columns: minmax(0, 216px); }
-.tl-sheet-face .tl-medal { padding: 0; }
 .tl-sheet-sec h4 { margin-bottom: var(--s1); }
 /* a title just won: the seal, the lit rule, the title's own name and who won it (motion.js moment) */
 .tl-won { display: grid; justify-items: center; gap: var(--s1); margin-top: var(--s5); text-align: center; }
 .tl-won-rule { justify-self: stretch; height: var(--line); margin-bottom: var(--s3); background: var(--lit); transform-origin: 0 50%; }
 .tl-won + .tl-sheet-sec, .tl-sheet-won + .tl-sheet-sec { margin-top: var(--s8); }
 
-/* ---------- the trainer's sheet: the medals they hold on one board, seven a row (four on a phone) ---------- */
-.tl-mine .tl-cell { padding: var(--s1) var(--s1) var(--s2); }
-.tl-mine .tl-medal { padding: var(--s1); }
-/* four across a phone, an English title takes a second line rather than losing its end */
-.tl-mine .tl-name { align-items: flex-start; }
-.tl-mine .tl-name > b { white-space: normal; text-align: center; }
+/* ---------- the trainer's sheet: the seals they hold on one board, seven a row (four on a phone) ---------- */
+.tl-mine .tl-cell { padding: var(--s2) var(--s1); }
+.tl-mine .tl-medal { margin-bottom: 0; }
 
 /* ---------- the operators' editor: the colours as chips ---------- */
 .tl-look-devices { display: flex; flex-wrap: wrap; gap: var(--s2); }

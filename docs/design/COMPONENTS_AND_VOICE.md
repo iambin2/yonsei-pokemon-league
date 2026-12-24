@@ -49,7 +49,7 @@
 **Which edge a line hangs from**
 
 - **Words hang from the start edge, ragged at the end.** Never justified: justified Hangul stretches the gaps between words into rivers.
-- **Centred is for one line that stands alone in a box of its own:** a key's or a choice's word, a grid cell's name (a title medal, a type cell), a figure in a fixed cell, a figure's caption on a page led by its figure. A paragraph, a list of lines, a page title over a stack and a section's head are never centred: a column of centred lines is the first look of a machine-made page.
+- **Centred is for one line that stands alone in a box of its own:** a key's or a choice's word, a grid cell's name (a title's seal, a type cell), a figure in a fixed cell, a figure's caption on a page led by its figure. A paragraph, a list of lines, a page title over a stack and a section's head are never centred: a column of centred lines is the first look of a machine-made page.
 - **Figures in a column hang from the end edge** on their tabular digits, so places line up; a rank number stands centred in its fixed cell.
 - **Two lines that belong together share one start edge** by their ink, a title and its grey line, a label and its value (The eye).
 

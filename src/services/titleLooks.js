@@ -2,25 +2,22 @@ import { t } from "../i18n/t.js";
 import { typeName } from "./teamBuilderCore.js";
 import { TYPE_OPTIONS } from "../data/teamBuilderCupRules.js";
 
-/* ============================== 칭호의 메달 (DESIGN.md "Titles and hall of fame") ==============================
-   모든 칭호는 메달이다. 메달 가운데의 언덕은 칭호의 색(타입 1~3개), 그 위에 솟은 장식(device)은 흰 덩어리다.
-   타입 엑스퍼트는 게임의 그 타입 문양, 지방 엘리트는 그 지방의 풍경, 파트너는 그 포켓몬의 실루엣, 챔피언은 금 테와 왕관과 로마 숫자,
-   그 밖의 칭호는 운영자가 고른 색과 장식(없으면 이름과 설명에서 자동 추천). 몽키매직은 야나프, 바오프, 앗차프의 실루엣, 메가 문양은 받은 그림의 제 색 그대로.
-   문장은 칭호 항목의 look 에 산다 { bands: [타입 id], device?: 장식 id, pokemon?: 포켓몬 이름, text?: 짧은 글자, mark?: "mega" }.
-   여기서는 표현만 정하고 기록은 건드리지 않는다. */
+/* ============================== 칭호의 소인 (DESIGN.md "Titles and hall of fame") ==============================
+   모든 칭호는 잉크 하나로 찍은 소인이다. 타입 엑스퍼트는 게임의 그 타입 문양과 타입의 결, 지방 엘리트는 제 명소에 선 그 지방의 전설,
+   파트너는 그 포켓몬, 챔피언은 월계관 안의 왕관과 방패의 로마 숫자, 그 밖의 칭호는 제 장면이나 운영자가 고른 색과 장식(없으면 이름과 설명에서 자동 추천).
+   문장은 칭호 항목의 look 에 산다 { bands: [타입 id], device?: 장식 id, pokemon?: 포켓몬 이름, text?: 짧은 글자, mark?: "mega", en?: 테두리의 영문 }.
+   잉크는 첫 색이다. 여기서는 표현만 정하고 기록은 건드리지 않는다. 그림은 titleArt.js, 찍는 일은 titleMedal.js. */
 
 export const TITLE_TYPES = TYPE_OPTIONS.map(({ id, korean }) => ({ id, korean }));
 const TYPE_IDS = new Set(TITLE_TYPES.map(type => type.id));
 const VIVID_TYPES = TITLE_TYPES.map(t => t.id).filter(id => id !== "normal");
 
-/* 지방: 그 지방의 풍경 하나와 에나멜 색 하나 (titleMedal.js 의 SCENES 가 같은 이름으로 그린다) */
-export const REGIONS = [
-  ["관동", "fire"], ["성도", "flying"], ["호연", "ground"], ["신오", "steel"], ["하나", "dragon"], // i18n-keep: 저장된 칭호와 메달 풍경의 열쇠(화면은 regionName)
-  ["칼로스", "fairy"], ["알로라", "psychic"], ["가라르", "ice"], ["히스이", "normal"], ["팔데아", "fighting"], // i18n-keep: 저장된 칭호와 메달 풍경의 열쇠(화면은 regionName)
-];
+/* 지방, 세대 순서대로 (titleArt.js 의 REGION 이 같은 이름으로 새긴다) */
+export const REGIONS = ["관동", "성도", "호연", "신오", "하나", "칼로스", "알로라", "가라르", "히스이", "팔데아"]; // i18n-keep: 저장된 칭호와 소인의 열쇠(화면은 regionName)
 
 export const MAX_BANDS = 3;
 export const MAX_TEXT = 4;
+export const MAX_EN = 22;
 export const TITLE_MARKS = ["mega"];
 
 /* 운영자가 고를 수 있는 장식 (그린 것만). 없으면 색의 타입 문양이 선다. */
@@ -32,36 +29,38 @@ export const TITLE_DEVICES = [
   ["hourglass", "모래시계"], ["heart", "하트"], ["note", "음표"], ["flag", "깃발"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
   ["target", "과녁"], ["compass", "나침반"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
   // 기존 고유 칭호 장식
-  ["hangul", "한글 책"], ["nova", "새 별"], ["rookie", "별똥별"], ["n151", "151"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
-  ["torch", "횃불"], ["sprout", "새싹"], ["bus", "운전대"], ["indigo", "불을 이은 새싹"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
-  ["paw", "발자국"], ["engineering", "칩과 플라스크와 톱니"], ["monkey", "세 원숭이"], ["tower", "탑"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
+  ["hangul", "끝말잇기 글자판"], ["nova", "별 속의 코스모그"], ["rookie", "폭포의 잉어킹"], ["n151", "리자몽과 151"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
+  ["torch", "우라오스"], ["sprout", "치고마"], ["bus", "버스를 든 괴력몬"], ["indigo", "푸른 갸라도스"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
+  ["paw", "발자국"], ["engineering", "톱니 속의 플라스크와 칩"], ["monkey", "세 원숭이"], ["tower", "탑 위의 피카츄"], // i18n-keep: 관리자만 봄(칭호 편집기의 장식 이름)
 ];
 const DEVICE_IDS = new Set(TITLE_DEVICES.map(([id]) => id));
 const FALLBACK_DEVICES = [
   "trophy", "laurel", "sword", "shield", "sun", "moon", "snowflake", "blossom",
   "bolt", "wing", "gem", "dice", "hourglass", "heart", "note", "flag", "target", "compass",
-  "nova", "torch", "sprout", "rookie",
 ];
 
 /* 운영자가 문장을 고르기 전의 기본 문장. 뜻은 운영진에게 들은 대로(2026-11-12, 11-13):
-   끝말잇기는 한글날의 대회, 몽키매직은 세 원숭이(풀, 불꽃, 물), 전화기는 전자공학, 화학공학, 기계공학의 준말(전화를 거는 기계가 아니다)로 그 세 모노타입 팀,
-   초신성은 뉴비 대회의 우승(슈퍼루키와 같은 뜻), RED 는 1세대 151마리만 쓴 대회, 스승과 제자는 팀전 멘토와 멘티, 청출어람은 팀전 멘토로 전승 우승(스승의 횃불을 이어받아 더 크게 태우는 새싹, 스승보다 나아간 제자). */
+   끝말잇기는 한글날의 대회(기라티나, 나무지기의 이음), 몽키매직은 세 원숭이(풀, 불꽃, 물), 전화기는 전자공학, 화학공학, 기계공학의 준말(전화를 거는 기계가
+   아니다)로 그 세 모노타입 팀, 초신성은 뉴비 대회의 우승, RED 는 1세대 151마리만 쓴 대회, 스승과 제자는 팀전 멘토와 멘티(우라오스와 치고마).
+   슈퍼루키는 폭포를 오르는 잉어킹이고 청출어람은 그가 된 푸른 갸라도스(쪽에서 나온 푸른색이 쪽보다 푸르다), 버스 드라이버는 팀을 태운 버스를 드는 괴력몬. */
 const PRESETS = {
-  끝말잇기: { bands: ["psychic"], device: "hangul" },
-  몽키매직: { bands: ["grass", "fire", "water"], device: "monkey" },
-  전화기: { bands: ["electric", "poison", "steel"], device: "engineering" },
-  초신성: { bands: ["dragon", "fairy"], device: "nova" },
-  메가진화의계승자: { bands: [], mark: "mega" },
-  RED: { bands: ["fire"], device: "n151" },
-  슈퍼루키: { bands: ["ice"], device: "rookie" },
-  버스드라이버: { bands: ["steel"], device: "bus" },
-  청출어람: { bands: ["water"], device: "indigo" },
-  스승: { bands: ["fighting"], device: "torch" },
-  제자: { bands: ["grass"], device: "sprout" },
+  끝말잇기: { bands: ["psychic"], device: "hangul", en: "WORD CHAIN" },
+  몽키매직: { bands: ["grass"], device: "monkey", en: "MONKEY MAGIC" },
+  전화기: { bands: ["electric"], device: "engineering", en: "ENGINEERS" },
+  초신성: { bands: ["dragon"], device: "nova", en: "SUPERNOVA" },
+  메가진화의계승자: { bands: [], mark: "mega", en: "HEIR TO MEGA EVOLUTION" },
+  RED: { bands: ["fire"], device: "n151", en: "RED" },
+  슈퍼루키: { bands: ["ice"], device: "rookie", en: "SUPER ROOKIE" },
+  버스드라이버: { bands: ["steel"], device: "bus", en: "BUS DRIVER" },
+  청출어람: { bands: ["water"], device: "indigo", en: "BEYOND THE MASTER" },
+  스승: { bands: ["fighting"], device: "torch", en: "MENTOR" },
+  제자: { bands: ["grass"], device: "sprout", en: "PUPIL" },
   // 도전의 탑의 달 1위(tower_history.sql streak_month_tops), 운영 화면에서 달마다 준다
-  탑의정상: { bands: ["dragon"], device: "tower" },
+  탑의정상: { bands: ["dragon"], device: "tower", en: "TOWER SUMMIT" },
 };
 const nameKey = name => String(name || "").replace(/\s+/g, "");
+/* the ring is set in Latin capitals (Albert Sans): anything else is left out */
+export const latinName = value => String(value || "").toUpperCase().replace(/[^A-Z0-9 &'.-]/g, "").replace(/\s+/g, " ").trimStart().slice(0, MAX_EN);
 const trimText = value => [...String(value || "").trim()].slice(0, MAX_TEXT).join("");
 
 /* 저장할 수 있는 문장만 남긴다: 알려진 타입 1~3개, 그린 장식/포켓몬 실루엣/짧은 글자 하나, 또는 메가 문양. */
@@ -70,12 +69,13 @@ export function normalizeTitleLook(look) {
   const mark = TITLE_MARKS.includes(look.mark) ? look.mark : null;
   const bands = (Array.isArray(look.bands) ? look.bands : []).filter(id => TYPE_IDS.has(id)).slice(0, MAX_BANDS);
   if (!bands.length && mark !== "mega") return null;
-  if (mark) return { bands: [], mark };
+  const said = latinName(look.en).trim(), en = said ? { en: said } : {};
+  if (mark) return { bands: [], mark, ...en };
   const pokemon = typeof look.pokemon === "string" ? look.pokemon.trim() : "";
-  if (pokemon) return { bands, pokemon };
+  if (pokemon) return { bands, pokemon, ...en };
   const text = typeof look.text === "string" ? trimText(look.text) : "";
-  if (text) return { bands, text };
-  return { bands, ...(DEVICE_IDS.has(look.device) ? { device: look.device } : {}) };
+  if (text) return { bands, text, ...en };
+  return { bands, ...(DEVICE_IDS.has(look.device) ? { device: look.device } : {}), ...en };
 }
 
 export function titleLook(item) {
@@ -86,7 +86,8 @@ export function titleLook(item) {
 const LOOK_SIG = look => {
   const norm = normalizeTitleLook(look);
   if (!norm) return "";
-  return JSON.stringify([norm.bands, norm.device || "", norm.pokemon || "", norm.text || "", norm.mark || ""]);
+  // the ink is the first colour; only a seal of type symbols shows the others
+  return JSON.stringify([norm.device || norm.pokemon || norm.text ? norm.bands.slice(0, 1) : norm.bands, norm.device || "", norm.pokemon || "", norm.text || "", norm.mark || ""]);
 };
 
 const hashText = text => {
@@ -239,7 +240,7 @@ export function suggestTitleLook({ name = "", desc = "", pokemonList = [], exist
 }
 
 /* the site's own title words in the reader's language (2026-12-01). A title is stored and matched by its Korean name, so the names stay
-   as they are and these say them on the medals and sheets: a type or region title by its type or region, and the seed's group names,
+   as they are and these say them on the seals and sheets: a type or region title by its type or region, and the seed's group names,
    rules and the titles the code names; a name an operator wrote stays as written. */
 const REGION_WORD = {
   관동: () => t("관동"), 성도: () => t("성도"), 호연: () => t("호연"), 신오: () => t("신오"), 하나: () => t("하나"),
@@ -262,9 +263,13 @@ const OWN_WORDS = {
   "파이컵 라이트 등 이벤트 대회 우승": () => t("파이컵 라이트 등 이벤트 대회 우승"),
   "루키 리그 우승": () => t("루키 리그 우승"),
   "전승으로 팀전 우승": () => t("전승으로 팀전 우승"),
+  "팀전 멘티로 참여하여 전승우승": () => t("팀전 멘티로 참여하여 전승우승"),
+  "팀전 멘토로 참여": () => t("팀전 멘토로 참여"),
+  "팀전 멘티로 참여": () => t("팀전 멘티로 참여"),
   "도전의 탑 달 1위": () => t("도전의 탑 달 1위"),
   "슈퍼루키": () => t("슈퍼루키"),
-  "버스드라이버": () => t("버스드라이버"),
+  "버스 드라이버": () => t("버스 드라이버"),
+  "버스드라이버": () => t("버스 드라이버"),
   "탑의 정상": () => t("탑의 정상"),
   "끝말잇기": () => t("끝말잇기"),
   "몽키매직": () => t("몽키매직"),
@@ -289,7 +294,7 @@ export function titleWord(text) {
 
 /* 이름에서 분류의 꼬리를 덜어낸 열쇠: "물 엑스퍼트" → "물", "성도 엘리트" → "성도", "3대 챔피언"/"초대 챔피언" → 3/1 */
 export const typeOfTitle = name => TITLE_TYPES.find(type => String(name || "").replace(/\s*엑스퍼트$/, "").trim() === type.korean)?.id || null;
-export const regionOfTitle = name => REGIONS.find(([region]) => String(name || "").replace(/\s*엘리트$/, "").trim() === region)?.[0] || null;
+export const regionOfTitle = name => REGIONS.find(region => String(name || "").replace(/\s*엘리트$/, "").trim() === region) || null;
 export function generationOfTitle(name) {
   const text = String(name || "").trim();
   if (/^초대/.test(text)) return 1;
@@ -297,26 +302,27 @@ export function generationOfTitle(name) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-/* ---------- 메달 한 개의 설계도 (titleMedal.js 가 그린다). 색은 타입 id 로만 적고, 실제 색은 그릴 때 토큰에서 읽는다. ---------- */
+/* ---------- 소인 한 개의 설계도 (titleArt.js 가 새긴다). 색은 타입 id 로만 적고, 실제 색은 그릴 때 토큰에서 읽는다. ---------- */
 export const typeMedal = id => ({ glyphs: [id], enamel: [id] });
-export const regionMedal = region => ({ scene: region, enamel: [REGIONS.find(([r]) => r === region)?.[1] || "normal"] });
-/* 파트너는 제 타입의 언덕 위에 그 포켓몬의 실루엣(picture: 그 그림의 주소)이 서, 같은 타입의 두 파트너도 메달이 겹치지 않는다.
-   그림을 모르면 발자국 */
+export const regionMedal = region => ({ scene: region });
+/* 파트너는 제 타입의 잉크로 새긴 그 포켓몬(picture: 그 그림의 주소). 그림을 모르면 발자국 */
 export const partnerMedal = (type, picture) => {
   const t = TYPE_IDS.has(type) ? type : "normal";
   return picture ? { partner: picture, enamel: [t] } : { device: "paw", enamel: [t] };
 };
-/* 챔피언은 시즌과 상관없이 모두 왕관 아래 그 대의 로마 숫자 */
-export const championMedal = generation => ({ champ: { gen: generation }, tier: "gold" });
+/* 챔피언은 시즌과 상관없이 모두 같은 왕관과 방패에 그 대의 로마 숫자 */
+export const championMedal = generation => ({ champ: { gen: generation } });
 
 export function ownMedal(item, { pokemonPicture, pokemonList, existingLooks } = {}) {
   const explicit = normalizeTitleLook(item?.look) || normalizeTitleLook(PRESETS[nameKey(item?.name)]);
   const look = explicit || (item?.name ? suggestTitleLook({ name: item.name, desc: item.desc, pokemonList, existingLooks }) : { bands: ["normal"] });
-  if (look.mark === "mega") return { mark: "mega" };
+  // the ring says the title's English name: the operators', the preset's, or the name itself when it is Latin
+  const own = String(item?.name || "").trim(), said = look.en || normalizeTitleLook(PRESETS[nameKey(own)])?.en || (/^[\x20-\x7E]+$/.test(own) ? latinName(own).trim() : ""), en = said ? { en: said } : {};
+  if (look.mark === "mega") return { mark: "mega", ...en };
   if (look.pokemon) {
     const picture = typeof pokemonPicture === "function" ? pokemonPicture(look.pokemon) : "";
-    return picture ? { partner: picture, enamel: look.bands } : { device: "paw", enamel: look.bands };
+    return picture ? { partner: picture, enamel: look.bands, ...en } : { device: "paw", enamel: look.bands, ...en };
   }
-  if (look.text) return { text: look.text, enamel: look.bands };
-  return look.device ? { device: look.device, enamel: look.bands } : { glyphs: look.bands, enamel: look.bands };
+  if (look.text) return { text: look.text, enamel: look.bands, ...en };
+  return look.device ? { device: look.device, enamel: look.bands, ...en } : { glyphs: look.bands, enamel: look.bands, ...en };
 }

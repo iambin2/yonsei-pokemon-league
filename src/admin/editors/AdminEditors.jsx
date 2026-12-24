@@ -11,7 +11,7 @@ import { listAvailableChampionshipEditions } from "../../services/normalizedComp
 import { isAutoCheckedTitle } from "../../services/titleAwards.js";
 import { loadHallOfFameArtworkLookup, resolveHallOfFameArtwork } from "../../services/hallOfFamePresentation.js";
 import { loadRecordsPokemonDirectory } from "../../services/recordsPokemon.js";
-import { MAX_BANDS, MAX_TEXT, TITLE_DEVICES, TITLE_TYPES, normalizeTitleLook, ownMedal, suggestTitleLook, titleLook } from "../../services/titleLooks.js";
+import { MAX_BANDS, MAX_EN, MAX_TEXT, TITLE_DEVICES, TITLE_TYPES, latinName, normalizeTitleLook, ownMedal, suggestTitleLook, titleLook } from "../../services/titleLooks.js";
 import { Medal, usePokemonLookup } from "../../components/TitleFaces.jsx";
 import { copyEventRules, eventNameBase, eventSubtitleOf, formatEventName, isEventLinked } from "../../services/eventName.js";
 import { formatDate } from "../../services/dateFormat.js";
@@ -90,8 +90,8 @@ function HolderPicker({ id, names, value, onChange, placeholder }) {
   </div>);
 }
 
-/* 고유 칭호의 메달(DESIGN.md "Titles and hall of fame"): 색은 1~3개 필수, 가운데 장식은 색의 타입 문양, 장식 아이콘, 포켓몬 실루엣, 짧은 글자, 또는 메가진화 문양 */
-function TitleLookPicker({ look, onChange, onSuggest, pokemonLookup }) {
+/* 고유 칭호의 소인(DESIGN.md "Titles and hall of fame"): 색은 1~3개 필수, 가운데 장식은 색의 타입 문양, 장식 아이콘, 포켓몬, 짧은 글자, 또는 메가진화 문양. 잉크는 첫 색이다 */
+function TitleLookPicker({ name, look, onChange, onSuggest, pokemonLookup }) {
   const picture=look.mark==="mega"?"mega":look.pokemon?"pokemon":look.text?"text":look.device?"device":"types";
   const [monQuery,setMonQuery]=useState(look.pokemon||"");
   useEffect(()=>{ if(look.pokemon) setMonQuery(look.pokemon); },[look.pokemon]);
@@ -116,7 +116,7 @@ function TitleLookPicker({ look, onChange, onSuggest, pokemonLookup }) {
   return (<>
     <div className="field"><span className="field-label">가운데 장식</span>
       <Segmented value={picture} onChange={chooseMode}
-        ariaLabel="칭호의 장식" options={[["types","타입 문양"],["device","장식 아이콘"],["pokemon","포켓몬 실루엣"],["text","짧은 글자"],["mega","메가진화"]]}/></div>
+        ariaLabel="칭호의 장식" options={[["types","타입 문양"],["device","장식 아이콘"],["pokemon","포켓몬"],["text","짧은 글자"],["mega","메가진화"]]}/></div>
     {picture==="device"&&<div className="field"><span className="field-label">장식 아이콘</span>
       <div className="chips tl-look-devices">{TITLE_DEVICES.map(([id,label])=><button type="button" key={id} className={look.device===id?"inv":"pn"} aria-pressed={look.device===id} onClick={()=>set({device:id})}>{label}</button>)}</div></div>}
     {picture==="pokemon"&&<div className="field"><label htmlFor="title-look-pokemon">포켓몬 이름</label>
@@ -126,12 +126,14 @@ function TitleLookPicker({ look, onChange, onSuggest, pokemonLookup }) {
     </div>}
     {picture==="text"&&<div className="field"><label htmlFor="title-look-text">중앙 글자 (최대 {MAX_TEXT}자)</label>
       <input id="title-look-text" maxLength={MAX_TEXT} value={look.text||""} onChange={e=>set({text:e.target.value})} placeholder="예: 100, S6, MVP, 봄"/></div>}
-    {picture!=="mega"&&<div className="field"><span className="field-label">색 (1~{MAX_BANDS}개, 고른 순서대로)</span>
+    {picture!=="mega"&&<div className="field"><span className="field-label">색 (1~{MAX_BANDS}개, 첫 색이 잉크)</span>
       <div className="chips tl-look-devices">{TITLE_TYPES.map(t=>{ const at=look.bands.indexOf(t.id);
         return <button type="button" key={t.id} className={at>=0?"inv":"pn"} aria-pressed={at>=0} onClick={()=>toggle(t.id)}>{at>=0?`${at+1} `:""}{t.korean}</button>; })}</div></div>}
+    <div className="field"><label htmlFor="title-look-en">테두리의 영문 (최대 {MAX_EN}자)</label>
+      <input id="title-look-en" maxLength={MAX_EN} value={look.en||""} onChange={e=>set({en:latinName(e.target.value)})} placeholder="예: SPRING CUP"/></div>
     <div className="field"><span className="field-label">미리보기</span>
       {onSuggest&&<div><Button variant="link" onClick={onSuggest}>이름으로 자동 추천</Button></div>}
-      {preview?<div className="tl-sheet-face"><Medal spec={pokemonLookup?ownMedal({look:preview},{pokemonPicture:pokemonLookup.pictureOf}):null} big/></div>:<div className="bk-hint">색을 하나 이상 고르면 메달이 보입니다.</div>}</div>
+      {preview?<div className="tl-sheet-face"><Medal spec={pokemonLookup?ownMedal({name,look:preview},{pokemonPicture:pokemonLookup.pictureOf}):null} w={216}/></div>:<div className="bk-hint">색을 하나 이상 고르면 소인이 보입니다.</div>}</div>
   </>);
 }
 
@@ -181,7 +183,7 @@ export function TitleItemEditor({ groupKey, item, data, onClose, onSave, onDelet
     <div className="field"><label htmlFor="title-holder">{partner?"파트너 포켓몬":"해당자"}</label>
       <HolderPicker id="title-holder" names={names} value={holders} onChange={setHolders} placeholder={partner?"예: 한카리아스":"예: 정두호"}/></div>
     {isAutoCheckedTitle(groupKey,name.trim())&&<div className="bk-hint fb-reveal">기록 반영 때 조건을 자동으로 확인하는 칭호입니다.</div>}
-    {ownFace&&<TitleLookPicker look={look} onChange={next=>{if(err.look)setErr(x=>({...x,look:""}));handleLookChange(next);}} onSuggest={handleSuggest} pokemonLookup={pokemonLookup}/>}
+    {ownFace&&<TitleLookPicker name={name} look={look} onChange={next=>{if(err.look)setErr(x=>({...x,look:""}));handleLookChange(next);}} onSuggest={handleSuggest} pokemonLookup={pokemonLookup}/>}
     {err.look&&<FormError>{err.look}</FormError>}
     {/* 삭제 is rare: an underlined word at the sheet's end, so the strip stays the one pair 취소 and 저장 (2026-11-24, the owner: a heavy line stood between 삭제 and 취소) */}
     {onDelete&&<div className="ad-cancel"><Button variant="link" onClick={onDelete}>삭제</Button></div>}

@@ -169,4 +169,5 @@ python scripts/build-cry-levels.py     # rebuild src/pages/battle/cryLevels.js (
 node scripts/build-sprite-ink.cjs      # rebuild src/data/sprite-ink.json (Pokémon ink bounds)
 python scripts/build-albert-sans.py <AlbertSans[wght].ttf>  # rebuild Latin font with tabular digits
 npm run font:slices             # re-cut Freesentation & Noto JP into unicode-range slices (deploy.yml reruns automatically)
+python scripts/build-title-engravings.py [slug]  # engrave the title seals' Pokémon into public/brand/engravings/ (focus in src/data/title-engravings.json)
 ```

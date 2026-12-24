@@ -53,7 +53,7 @@ export function buildRecordsPokemonDirectory(detailData, speciesNames) {
       canonicalName,
       baseSpecies: clean(record?.baseSpecies),
       forme: clean(record?.forme),
-      /* a partner medal's colour: its type, the one that is not 노말 when it has two */
+      /* a partner seal's ink: its type, the one that is not 노말 when it has two */
       type: String((record?.types || []).find(t => t !== "Normal") || record?.types?.[0] || "").toLowerCase(),
       displayName: builderNames.get(id) || formDisplayName({ ...record, id }, korean),
     });
