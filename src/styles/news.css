@@ -7,9 +7,10 @@
 
 .nw-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s5); }
 .nw-tools { display: flex; align-items: baseline; gap: var(--s5); }
-/* a page title stands 20 over what follows it (Space: a page title to what follows it), and the search heads the list: under the opening it is a section of its own */
+/* a page title stands 20 over what follows it (Space: a page title to what follows it), and the search heads the list: under the opening it stands 32 off, the
+   field's own air over its words added to that (2026-12-24, the owner: 84 there read as an empty band) */
 .nw-search { margin-top: var(--s5); }
-.nw-lead:has(> .nw-hero) + .nw-search { margin-top: var(--s13); }
+.nw-lead:has(> .nw-hero) + .nw-search { margin-top: var(--s8); }
 .nw-list { margin-top: var(--s5); }
 .nw-list .row { height: var(--h-row2); }
 /* 고정 stands first in a notice's grey line, as on the lead and the notice itself: 고정, 10.28 수 */
@@ -56,7 +57,6 @@
 @media (min-width: 860px) {
   .nw-hero { margin-top: var(--s13); }
   .nw-won { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; column-gap: var(--s8); }
-  .nw-lead:has(> .nw-hero) + .nw-search { margin-top: var(--s21); }
   /* the page name, the event's name and its keys at the left, the figure at the right as tall as the three, all on one lit rule
      (2026-12-24, the owner's draft D: under the page name 120 stood empty) */
   .nw-lead:has(> .nw-hero > .nw-next) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; column-gap: var(--s13); }

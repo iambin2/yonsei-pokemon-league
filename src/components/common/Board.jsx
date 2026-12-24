@@ -351,6 +351,13 @@ export function SwitchRow({ label, hint, checked, onChange, disabled = false, cl
   );
 }
 
+/* A record sheet's opening (.rc-stat, records-board.css): its one figure, 136 (84 on a phone), and its other facts as rows of 44, both
+   ending on one lit rule. rows: [[label, value]] */
+export const SheetFig = ({ label, value, unit }) => <div className="rc-fig" role="group" aria-label={`${label} ${value}${unit}`}>
+  <span className="t12 dim">{label}</span><span className="rc-fig-n"><Fig value={String(value)} h={136} label={`${value}${unit}`} /><span className="t20">{unit}</span></span>
+</div>;
+export const Facts = ({ rows }) => <dl className="rc-facts">{rows.map(([label, value]) => <div key={label}><dt className="t15 dim">{label}</dt><dd className="t15">{value}</dd></div>)}</dl>;
+
 export function SpecRow({ label, value, dim = false, className = "" }) {
   return (
     <div className={"pn spec-row" + (className ? " " + className : "")}>

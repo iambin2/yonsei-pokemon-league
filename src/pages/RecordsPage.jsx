@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import ShareHere from "../components/ShareHere.jsx";
 import { Dropdown, Empty, ErrorNote, FoldOut, FormError, Icon, ListSearch, Loader, Modal, Pager, StandTable, siteConfirm, sitePrompt } from "../components/index.js";
-import { BackLink, Bar, Chips, Counter, Mon, Row, SectionHead, Six, TabsLine, TypeMark, useArrival } from "../components/common/Board.jsx";
+import { BackLink, Bar, Chips, Counter, Facts, Mon, Row, SectionHead, SheetFig, Six, TabsLine, TypeMark, useArrival } from "../components/common/Board.jsx";
 import TeamSheet, { rosterSheet, useTeamDisplay } from "../components/common/TeamSheet.jsx";
 import { buildRecordsSnapshot, displayRecordMeta, displayTeamName, myMatchRecord } from "../services/recordsAnalytics.js";
 import { formatDate } from "../services/dateFormat.js";
@@ -474,12 +474,6 @@ function favoritesOf(rosters) {
   for (const roster of rosters) for (const name of new Set(roster.pokemon || [])) { const c = count.get(name) || { entries: 0, first: count.size }; c.entries += 1; count.set(name, c); }
   return [...count].map(([name, c]) => ({ name, ...c })).sort((a, b) => b.entries - a.entries || a.first - b.first);
 }
-
-/* a record sheet's opening: its one figure under its name, and its facts as rows, the name of each dim and its value bold */
-const SheetFig = ({ label, value, unit }) => <div className="rc-fig" role="group" aria-label={`${label} ${value}${unit}`}>
-  <span className="t12 dim">{label}</span><span className="rc-fig-n"><Fig value={String(value)} h={136} label={`${value}${unit}`} /><span className="t20">{unit}</span></span>
-</div>;
-const Facts = ({ rows }) => <dl className="rc-facts">{rows.map(([label, value]) => <div key={label}><dt className="t15 dim">{label}</dt><dd className="t15">{value}</dd></div>)}</dl>;
 
 function TrainerProfile({ snapshot, profile, onParty, onPokemon, go, finding = false }) {
   const [season, setSeason] = useState("");

@@ -17,7 +17,7 @@ import Modal from "../../components/common/Modal.jsx";
 import ErrorNote from "../../components/common/ErrorNote.jsx";
 import Pager from "../../components/common/Pager.jsx";
 import Fig from "../../components/common/Fig.jsx";
-import { BackLink, Bar, Counter, Dock, Mon, Row, SectionHead, SpecRow, Toast } from "../../components/common/Board.jsx";
+import { BackLink, Bar, Counter, Dock, Facts, Mon, Row, SectionHead, SheetFig, Toast } from "../../components/common/Board.jsx";
 import StandTable from "../../components/common/StandTable.jsx";
 import { siteConfirm } from "../../components/common/SiteDialog.jsx";
 import { useMediaQuery } from "../../components/common/useMediaQuery.js";
@@ -530,7 +530,11 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
   /* a past month's top three (tower_history.sql streak_month_tops) open their run's last game as a replay: in battles for two months,
      the first's kept in tower_archive after. Read once a past month is shown; null before that SQL, and the rows stay plain */
   const [tops, setTops] = useState(null);
-  useEffect(() => { if (!back || tops) return undefined; let on = true; readTowerMonthTops().then(t => on && setTops(t || []), () => {}); return () => { on = false; }; }, [back]);
+  // 내 도전, opened by one's own row on the board (or, with no place on it, by a row under it)
+  const runs = useMyRuns(approved || hasGuestToken(), `${round}|${seen}`);
+  const [mineOpen, setMineOpen] = useState(false);
+  const topsAsked = back > 0 || mineOpen;
+  useEffect(() => { if (!topsAsked || tops) return undefined; let on = true; readTowerMonthTops().then(t => on && setTops(t || []), () => {}); return () => { on = false; }; }, [topsAsked]);
   const topRun = r => (back && tops || []).find(t => String(t.month).slice(0, 10) === month.key && t.place === r.place)?.run_id || null;
   const openRun = async runId => { const id = await runLastGame(runId).catch(() => null); if (id) onOpen(id); };
   const mine = back ? null : rows?.find(r => r.mine);
@@ -597,9 +601,9 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
     : run ? <><Button variant="main" onClick={resume} loading={busy}>{t("이어서 하기")}</Button>{!daily && <Button onClick={start} disabled={busy}>{t("새로 도전")}</Button>}</>
     : doneToday ? <Button variant="main" disabled>{t("오늘 도전 완료")}</Button>
     : <Button variant="main" onClick={start} loading={busy}>{t("도전 시작")}</Button>;
-  // the board as the home's and the records' ranking reads it; a live run opens its game to watch
+  // the board as the home's and the records' ranking reads it; a live run opens its game to watch, and one's own row one's own runs
   const placed = rows?.map(r => ({ rank: r.place, name: r.trainer_name, points: r.wins, live: r.live, mine: r.mine,
-    open: r.live && r.battle_id ? () => onOpen(r.battle_id) : topRun(r) ? () => openRun(topRun(r)) : null }));
+    open: r.mine && runs?.length ? () => setMineOpen(true) : r.live && r.battle_id ? () => onOpen(r.battle_id) : topRun(r) ? () => openRun(topRun(r)) : null }));
   // the other climbers on the tower, all of them, counted by floor there: this board's but one's own (one's own run is the path)
   const climbers = !back && rows ? rows.filter(r => !r.mine).map(r => ({ name: r.trainer_name, wins: r.wins, live: r.live })) : null;
   const ready = run !== undefined && board !== undefined && account !== undefined && (!canClimb || synced);
@@ -633,7 +637,9 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
   const dock = <Dock toast={error ? <Toast error>{error}</Toast> : null}>
     <div ref={keysRef} className="bt-end-keys" style={keysOn ? undefined : { opacity: 0 }}>{keys}</div>
   </Dock>;
-  const best = !held && rows && mine?.wins > 0;
+  /* one's best this month: on a desktop under the tower, so the two columns end near each other (2026-12-24, the owner: "왼쪽 공간이 답도
+     없이 비잖아"); on a phone between the key and the month */
+  const best = !held && rows && mine?.wins > 0 && <RunBoard best={mine.wins} daily={daily} />;
   return (
     <div className="bt-page">
       <h1 className="page-title">{t("배틀")}</h1>
@@ -648,12 +654,13 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
           </div>
           {/* on a phone the doors come first: under the run they were behind the docked key */}
           {!aside && <>{name}{doors}{goOn}{dock}</>}
+          {wide && best}
           {/* 등반전 under the tower: the side holds the way in and the month (2026-11-19: beside them the side outgrew the tower) */}
           <CupList boxRef={cupsRef} style={keysOn ? undefined : { opacity: 0 }} cups={cups} onCup={openCup} onMake={() => setMaking(true)} onRetry={() => setCupsAsked(n => n + 1)} />
         </div>
         <div className="bt-lobby-set streak-side">
           {aside && <div className="streak-go">{name}{goOn}{doors}{dock}</div>}
-          {best && <RunBoard best={mine.wins} daily={daily} />}
+          {!wide && best}
           {making && <CupMake defaultName={nickname || account?.requested_name || ""} onClose={() => setMaking(false)} onMade={id => { setMaking(false); openCup(id); }} />}
           <section aria-labelledby="streak-board">
             <SectionHead id="streak-board" title={t("{0} 순위", [month.label])} link={nextBack ? t("{0} 보기", [other.label]) : t("이번 달 보기")} onLink={() => setBack(nextBack)} />
@@ -661,30 +668,35 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
               : !rows ? <ErrorNote action={t("다시 불러오기")} onRetry={() => setBoardAsked(n => n + 1)}>{t("순위를 불러오지 못했습니다.")}</ErrorNote>
               : !rows.length ? <Row title={t("아직 기록이 없습니다.")} />
               : <StandTable rows={placed} placed open unit={t("연승")} />}
+            {board !== undefined && runs?.length > 0 && !rows?.some(r => r.mine) && <Row title={t("내 도전")} value={t("{0}회", [runs.length])} onClick={() => setMineOpen(true)} />}
           </section>
-          <MyRuns canRead={approved || hasGuestToken()} asked={`${round}|${seen}`} />
+          {mineOpen && runs?.length > 0 && <MyRuns runs={runs} tops={tops} onRun={openRun} onClose={() => setMineOpen(false)} />}
         </div>
       </div>
     </div>
   );
 }
 
-/* 내 도전 (docs/db/tower_history.sql, 2026-11-22): the player's own runs (the account's, or this device's), under the month's board, so a run is still found after its
-   month's board has moved on. Since 2026-11-24 (the owner: 더 보기 ran down without end) the section holds its height: two counters
-   (최고 연승, 이번 달 최고) and a row (도전) say the whole at a glance, then five runs a page with the pager, newest first. Not drawn
-   for a player with no run yet, or before that SQL has run. */
-const RUNS_PAGE = 5;
-function MyRuns({ canRead, asked }) {
+/* 내 도전 (docs/db/tower_history.sql, 2026-11-22): the player's own runs (the account's, or this device's), so a run is still found after
+   its month's board has moved on. A sheet since 2026-12-24 (the owner: "기록에서 나로 되어 있는 것을 클릭하면 팝업으로 보여주는 형식으로"):
+   under the board it ran down past the tower and left the other column empty. null before that SQL has run, or with nothing to read. */
+function useMyRuns(canRead, asked) {
   const [runs, setRuns] = useState(null);
-  const [page, setPage] = useState(1);
   useEffect(() => {
     if (!canRead) { setRuns(null); return undefined; }
     let on = true;
-    // ponytail: the server gives at most 100 runs, so the counters read the last 100; a count past that would need its own read
-    readMyStreakRuns().then(rows => { if (on) { setRuns(rows); setPage(1); } }, () => on && setRuns(null));
+    // ponytail: the server gives at most 100 runs, so the counts read the last 100; a count past that would need its own read
+    readMyStreakRuns().then(rows => on && setRuns(rows), () => on && setRuns(null));
     return () => { on = false; };
   }, [canRead, asked]);
-  if (!runs?.length) return null;
+  return runs;
+}
+
+/* the sheet: the best streak as its figure, this month's best and the count of runs beside it, then five runs a page, newest first.
+   A run that took a past month's first three opens its replay, as its row on that month's board does (tops, onRun) */
+const RUNS_PAGE = 5;
+function MyRuns({ runs, tops, onRun, onClose }) {
+  const [page, setPage] = useState(1);
   const pages = Math.ceil(runs.length / RUNS_PAGE);
   const cur = Math.min(page, pages);
   const shown = runs.slice((cur - 1) * RUNS_PAGE, cur * RUNS_PAGE);
@@ -695,17 +707,16 @@ function MyRuns({ canRead, asked }) {
   const month = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }).slice(0, 7);
   const best = list => list.reduce((n, r) => Math.max(n, r.wins || 0), 0);
   const thisMonth = runs.filter(r => !r.daily && String(r.month).slice(0, 7) === month);
-  return <section className="streak-mine" aria-labelledby="streak-mine">
-    <SectionHead id="streak-mine" title={t("내 도전")} />
-    <div className="stack streak-mine-counts">
-      <Counter label={t("최고 연승")} value={String(best(runs))} />
-      <Counter label={t("이번 달 최고")} value={String(best(thisMonth))} />
+  return <Modal title={t("내 도전")} record className="streak-mine" onClose={onClose}>
+    <div className="rc-stat">
+      <SheetFig label={t("최고 연승")} value={best(runs)} unit={t("연승||win streak")} />
+      <Facts rows={[[t("이번 달 최고"), String(best(thisMonth))], [t("도전||Challenges"), t("{0}회", [runs.length])]]} />
     </div>
-    <SpecRow label={t("도전||Challenges")} value={String(runs.length)} />
     <div className="stack">{shown.map(r => <Row key={r.run_id} title={t("{0}, {1}연승", [label(r), r.wins])} lamp={r.status === "active" ? t("진행 중") : undefined} sig
+      onClick={tops?.some(x => x.run_id === r.run_id) ? () => onRun(r.run_id) : undefined}
       line={r.status === "active" ? formatDate(r.started_at, { time: true }) : [formatDate(r.started_at, { time: true }), r.ended_at ? t("{0} 끝", [formatDate(r.ended_at, { time: true })]) : ""].filter(Boolean).join(sep())} />)}</div>
     <div className="streak-mine-pager"><Pager page={cur} pages={pages} onGo={setPage} /></div>
-  </section>;
+  </Modal>;
 }
 
 /* the swap after a won game (rebuilt 2026-11-09 second round, the user: "내 파티 상대 파티도 이거 텍스트가 붕 떠 있어서 직관적이지도

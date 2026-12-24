@@ -104,6 +104,7 @@
 @media (min-width: 860px) {
   .bt-lobby-main:has(> .streak-cups) > .dock { margin-top: 0; }
   .bt-lobby-main > .streak-cups { margin-top: calc(var(--s5) - var(--s3)); flex: 1 0 auto; display: flex; flex-direction: column; }
+  .bt-lobby-main > .streak-hero + .streak-cups { margin-top: var(--s8); }
   .streak-cups > .stack { flex: 1 0 auto; display: flex; flex-direction: column; }
   .streak-cups > .stack > .row { flex: 1 0 auto; }
 }
@@ -112,7 +113,10 @@
   .cup-side { position: sticky; top: calc(var(--nav-height) + var(--s8)); align-self: start; }
 }
 
-/* 내 도전 (2026-11-24): two counters on the seam and the count of runs as a row, the runs five a page, the pager 12 under them; the section keeps its height */
-.streak-mine > .sh { padding-inline: 0; }
-.streak-mine-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: var(--s3); }
+/* 내 도전, a sheet (2026-12-24): the figure takes its own width, two digits with 연승, and the facts what is left; the pager 12 under the runs */
+.streak-mine .rc-stat { grid-template-columns: max-content minmax(0, 1fr); }
+@media (max-width: 859px) { .streak-mine .rc-stat { column-gap: var(--s3); } }
+/* when a run began and ended is never cut: English on a narrow phone takes a second line */
+.streak-mine .row { height: auto; min-height: var(--h-row2); padding-block: var(--s2); }
+.streak-mine .row-main > .t12 { white-space: normal; }
 .streak-mine-pager { margin-top: var(--s3); }
