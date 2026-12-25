@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { ENGINE, formatId, validateTeam, startBattle, loadBattle, choose, forfeit, readout, replay, randomTeam, setPool } from "../supabase/functions/battle/engine.mjs";
+import { ENGINE, formatId, validateTeam, startBattle, loadBattle, choose, forfeit, readout, replay, randomTeam, setPool, alone } from "../supabase/functions/battle/engine.mjs";
 import { requestKey, slotPasses } from "../src/services/battleLog.js";
 import { explicit, picker } from "./battlePicker.mjs";
 
@@ -245,4 +245,30 @@ test("거꾸로 배틀 inverts the type chart: weakness resists, resistance and 
   assert.equal(validateTeam(formatId("m-c", "doubles", true), TEAM), null);
   assert.equal(randomTeam(formatId("m-b", "singles", true)).length, 6);
   assert.ok(setPool(formatId("m-c", "singles", true)).length > 0);
+});
+
+// docs/SAMPLE_SETS.md 6장, "Partners in a random party"
+test("a doubles random party holds the partner each of its sets needs", () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const m = (species, item, ability, ...moves) => ({ species, item, ability, moves });
+  const f = formatId("m-d", "doubles"), names = team => alone(f, team).map(x => x.species);
+  const seeded = m("Sneasler", "Grassy Seed", "Unburden", "Close Combat"), dozo = m("Dondozo", "Leftovers", "Unaware", "Order Up");
+  assert.deepEqual(names([seeded, dozo]), ["Sneasler", "Dondozo"]);
+  assert.deepEqual(names([seeded, dozo, m("Rillaboom", "Miracle Seed", "Grassy Surge", "Fake Out"), m("Tatsugiri", "Tatsugirinite", "Commander", "Muddy Water")]), []);
+  // the Mega's own weather counts, and a Mega's first ability needs nothing
+  assert.deepEqual(names([m("Venusaur", "Focus Sash", "Chlorophyll", "Sludge Bomb"), m("Charizard", "Charizardite Y", "Blaze", "Heat Wave")]), []);
+  assert.deepEqual(names([m("Venusaur", "Venusaurite", "Chlorophyll", "Sludge Bomb")]), []);
+  const seen = new Set();
+  for (const meta of [false, true]) for (let i = 0; i < 300; i++) {
+    const team = randomTeam(f, random, { meta });
+    assert.deepEqual(names(team), [], team.map(x => `${x.species} [${x.item}]`).join(", "));
+    for (const x of team) seen.add(x.species);
+  }
+  assert.ok(["Dondozo", "Excadrill", "Sneasler"].every(s => seen.has(s)), "the sets that need a partner are still drawn");
+  // where no partner can stand beside it, the Pokémon is still drawn
+  const mc = formatId("m-c", "doubles");
+  let raichu = 0;
+  for (let i = 0; i < 1500 && !raichu; i++) raichu += randomTeam(mc, random).some(x => x.species === "Raichu-Alola");
+  assert.ok(raichu);
 });

@@ -242,6 +242,25 @@ Measured with `sets-benchmark.mjs --kind doubles --ranks 1-80` (against the sets
 
 Kept as equal in strength or a little ahead: no difference is shown across both, and the foes now bring what teams bring. Latios (33% of 78), Salamence (39% of 132) and Flamigo (40% of 42) were the lowest; with 80 species looked at, a few that low are expected by chance.
 
+### Partners in a random party (2026-12-25)
+
+User: "짝 맞춰 뽑기". Some doubles builds have a part that does nothing without a certain partner, and a random party did not look for one: 28% of M-D doubles parties held such a build alone (M-C 28%, M-B 17%). Now `randomTeam` (`engine.mjs`, `pairUp`) brings the partner in.
+
+- What needs a partner: a terrain Seed and Steel Roller (a terrain), Chlorophyll, Swift Swim, Sand Rush, Slush Rush and Surge Surfer (their weather or terrain), Order Up (a Commander) and Commander (Order Up). A Mega's first ability needs nothing, since it changes. A move that is only weaker alone (Weather Ball, Expanding Force) needs nothing either.
+- What answers: the ability, the Mega's ability (리자몽나이트Y) or the move that sets it.
+- How: a member alone keeps its place, and one of the other five is swapped for a partner from its own tier. The six tiers and the sum of the shares hold as before, and the sets are untouched. Dropping the parties without a partner would have made these builds rare instead.
+- Over 1500 parties of each kind, none is left alone in M-D and M-B, and 1 to 2% in M-C (Limits). Such builds come about as often as before (0.37 to 0.42 an M-D party, 0.36 to 0.39 before); 어써러셔 comes twice as often, being what the non-Mega 싸리용 needs too, and the common setters (고릴타, 에써르) more.
+- Even draws (`even`, the computer's benchmark and the tier measurement) are as they were, so older results stay comparable.
+
+Measured in M-D doubles, 50 ms a turn, 400 games each, against the same parties that hold no such build:
+
+| Party | Win rate | Such builds brought with their partner |
+|---|---|---|
+| One alone (before) | 43.3% ± 4.9 | 5 of 300 |
+| Partner in it (now) | 45.8% ± 4.9 | 190 of 329 |
+
+No difference in strength is shown; what changes is that the build works as it was made to.
+
 ### Limits
 
 - The 2026-12-19 cache of the usage pages is no longer on this computer (`build-pokedb-sets.mjs` looks for it at `DEFAULT_CACHE`), so the sets cannot be regenerated until the pages are read again. The corrections above were made from the census taken from it earlier the same day.
@@ -250,4 +269,5 @@ Kept as equal in strength or a little ahead: no difference is shown across both,
 - The database's open files hold species and items only, no moves or points, and Season M-9's is not out while the season runs. Moves and points come from the usage pages and from articles read by hand.
 - Its terms forbid excessive consecutive access and access aimed at collecting data in bulk. Fetching all `/pokemon/show` pages again (`build-pokedb-sets.mjs --fetch`) needs the operator's permission first.
 - Doubles from the 81st down (215 species) are still put together part by part and can carry what `misspent` refuses in singles.
-- A doubles build can need a partner that a random party or `도전의 탑` does not promise: a terrain seed (Sneasler 41% of its builds, Regirock 72%, Gliscor 15%), Tatsugiri's Commander and Dondozo's Order Up. The share is what it was before; giving such a build its partner is a change to how parties are drawn, not to the sets.
+- A Pokémon whose only partners share its tier or its species is drawn without one: 알로라 라이츄 in M-C doubles. Singles parties and `도전의 탑` (singles) do not look for partners.
+- The computer brings a set's partner along in 58% of the games where it brings the set. Making it choose the two together is a change to its team preview, measured under `BATTLE_COMPUTER.md`.

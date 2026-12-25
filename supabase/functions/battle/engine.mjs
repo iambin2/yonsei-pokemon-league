@@ -297,6 +297,7 @@ export function fairPool(formatid, ban) {
 }
 // a sample set's own item: the first it lists (the rest were the species' back-ups before 2026-11-18, never handed on now)
 export const itemOf = set => set.items[0];
+const memberOf = (entry, set) => ({ name: "", species: entry.species, ability: set.ability, item: itemOf(set), moves: [...set.moves], nature: set.nature, evs: { ...set.evs }, ...(set.ivs ? { ivs: { ...set.ivs } } : {}), level: 50 });
 /* one Pokémon from each list in turn (the next of the list that fits): one of each species, one whole set of each drawn by how often
    it is played among its sets whose item is still free. A single list fills all six from it */
 function drawInto(formatid, lists, random) {
@@ -313,10 +314,74 @@ function drawInto(formatid, lists, random) {
       const set = weighted(sets, random);
       bases.add(base);
       items.add(itemOf(set));
-      team.push({ name: "", species: entry.species, ability: set.ability, item: itemOf(set), moves: [...set.moves], nature: set.nature, evs: { ...set.evs }, ...(set.ivs ? { ivs: { ...set.ivs } } : {}), level: 50 });
+      team.push(memberOf(entry, set));
     }
   }
   return team;
+}
+/* Partners in a doubles party (docs/SAMPLE_SETS.md 6장, "Partners in a random party"): what a set brings to its side, and what it needs
+   there or a part of it does nothing: a terrain for its Seed or Steel Roller, the weather or terrain its Speed ability runs on, 싸리용
+   for Order Up, 어써러셔 for Commander. A Mega's ability changes as it evolves, so its first one needs nothing. A move that is only
+   weaker alone (Weather Ball, Expanding Force) needs nothing either */
+const BRINGS = {
+  drought: "sun", sunnyday: "sun", drizzle: "rain", raindance: "rain", sandstream: "sand", sandspit: "sand", sandstorm: "sand",
+  snowwarning: "snow", snowscape: "snow", chillyreception: "snow", grassysurge: "grassy", grassyterrain: "grassy", seedsower: "grassy",
+  psychicsurge: "psychic", psychicterrain: "psychic", electricsurge: "electric", electricterrain: "electric", mistysurge: "misty",
+  mistyterrain: "misty", commander: "commander", orderup: "orderup",
+};
+const TERRAINS = ["grassy", "psychic", "electric", "misty"];
+const NEEDS = {
+  grassyseed: ["grassy"], psychicseed: ["psychic"], electricseed: ["electric"], mistyseed: ["misty"], steelroller: TERRAINS,
+  chlorophyll: ["sun"], swiftswim: ["rain"], sandrush: ["sand"], slushrush: ["snow"], surgesurfer: ["electric"],
+  orderup: ["commander"], commander: ["orderup"],
+};
+const partsOf = new WeakMap(); // a sample set or a party's member -> { brings, needs }
+export function partnersOf(formatid, set) {
+  if (!partsOf.has(set)) {
+    const dex = DEX_OF_FORMAT[formatid], item = set.item ?? itemOf(set), stone = dex.items.get(item).megaStone;
+    // the Mega's own ability is brought too (리자몽나이트Y's 가뭄)
+    const megas = Object.values(stone || {}).map(name => toID(dex.species.get(name).abilities[0]));
+    const moves = set.moves.map(toID), ability = toID(set.ability);
+    partsOf.set(set, {
+      brings: new Set([ability, ...megas, ...moves].map(id => BRINGS[id]).filter(Boolean)),
+      needs: [toID(item), ...(stone ? [] : [ability]), ...moves].map(id => NEEDS[id]).filter(Boolean),
+    });
+  }
+  return partsOf.get(set);
+}
+// the members whose partner is not in the party (a set may bring what it needs itself)
+export const alone = (formatid, team) => {
+  const there = new Set(team.flatMap(m => [...partnersOf(formatid, m).brings]));
+  return team.filter(m => partnersOf(formatid, m).needs.some(any => !any.some(n => there.has(n))));
+};
+/* A drawn party (one member from each list) with every partner in it: for a member alone, one of the others gives its place to a
+   partner from its own list, so the plan's tiers stay. Null when none can: the party is drawn again. Bringing the partner in, not
+   dropping the parties without one, keeps these sets about as common as they were. A member whose only partners stand in its own tier
+   or are its own species (알로라 라이츄 in M-C: 찌르성게, 메가라이츄X) is left alone, or it would never be drawn */
+function pairUp(formatid, team, lists, random, meta) {
+  const dex = DEX_OF_FORMAT[formatid], base = species => dex.species.get(species).baseSpecies;
+  const swap = (at, m) => team.map((x, i) => (i === at ? m : x)); // not Array.with, which older phones lack
+  const answers = (set, m) => partnersOf(formatid, m).needs.some(any => any.some(n => partnersOf(formatid, set).brings.has(n)));
+  const missing = party => alone(formatid, party).filter(m => lists.some((list, at) => party[at] !== m && list.some(e => base(e.species) !== base(m.species) && e.sets.some(set => answers(set, m)))));
+  for (let turn = 0; turn < 6; turn++) {
+    const lonely = missing(team), [one] = lonely, options = [];
+    if (!one) return team;
+    for (const [at, list] of lists.entries()) {
+      if (team[at] === one) continue;
+      const rest = team.filter((_, i) => i !== at), bases = new Set(rest.map(m => base(m.species))), items = new Set(rest.map(m => m.item));
+      for (const entry of list) {
+        if (bases.has(base(entry.species))) continue;
+        for (const set of entry.sets) {
+          if (items.has(itemOf(set))) continue;
+          if (answers(set, one) && missing(swap(at, set)).length < lonely.length) options.push({ at, entry, set, weight: set.weight * (meta ? (entry.usage || 0) + 0.01 : 1) });
+        }
+      }
+    }
+    if (!options.length) return null;
+    const { at, entry, set } = weighted(options, random);
+    team = swap(at, memberOf(entry, set));
+  }
+  return null;
 }
 const tierCache = new Map();
 /* a pool by tier with each tier's mean share, kept for each pool (a format's own, or its pool under a ban), not for each format. Where
@@ -337,12 +402,14 @@ function balancedTeam(formatid, all, random, meta, plan) {
   const { tiers, mean } = tiersOf(formatid, all);
   if (plan.some(t => !tiers[t].length)) return null;
   const target = plan.reduce((s, t) => s + mean[t], 0);
+  const doubles = KIND_OF[formatid][1] === "doubles";
   let best = null, bestGap = Infinity;
   for (let tries = 0; tries < 80; tries++) {
     // the tiers in a new order each time, so the items free for a tier are not always what the strongest left
     const lists = shuffled(plan, random).map(t => (meta ? weightedOrder(tiers[t], e => (e.usage || 0) + 0.01, random) : shuffled(tiers[t], random)));
-    const team = drawInto(formatid, lists, random);
+    let team = drawInto(formatid, lists, random);
     if (team.length !== 6) continue;
+    if (doubles && !(team = pairUp(formatid, team, lists, random, meta))) continue;
     const gap = Math.abs(team.reduce((s, m) => s + ratingOf(formatid, m.species, m), 0) - target);
     if (gap > BAND && gap >= bestGap) continue;
     if (validateTeam(formatid, team)) continue;
