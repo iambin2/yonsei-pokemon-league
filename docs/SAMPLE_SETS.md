@@ -221,6 +221,27 @@ Measured with `sets-benchmark.mjs` (against the sets before, only these 57 speci
 
 No difference is shown across both, but it leans weaker, and bringing the items back did not change that. What it did change is the gap between the rows, 18 points to 5: a foe that expects these builds no longer reads the whole party from them. Kept because the request was for what players bring, not for strength. Porygon-Z (35% of 72), Gliscor (36% of 122) and Snorlax (37% of 54) were the lowest, few games each to judge one alone.
 
+### Top 80 doubles rebuilt (2026-12-25)
+
+User: "상위 80종까지 진행해줘" The doubles builds of the 80 most used species, 199 before, are now 363, whole builds set by hand in the same two files. The other 215 species keep their doubles sets, and singles are unchanged.
+
+- Sources: the Season M-9 doubles usage of 2026-12-19 (item, move, nature and spread rates, each on its own) and, for which parts are brought together, the tournament team sheets of Regulation M-D doubles. According to [Pikalytics](https://www.pikalytics.com/), Reg M-D doubles, read 2026-12-24, one page a species through its pages for AI readers. Each build's item and moves start from a team sheet where one shows them; its weight leans on the item's ladder usage.
+- Every move at 30% or more and every item at 10% or more of the ladder appears in some build. Before, 48 of the 59 species with more than one set differed only by item.
+- Set by hand: which nature and spread goes with which build, since neither source ties them together, and the spreads of a few builds whose most common one puts nothing in the stat their nature raises or breaks a rule (Archaludon, Annihilape, Volcarona, the Trick Room Armarouge and Indeedee).
+- Pikalytics mixes Indeedee with its female and Greninja-Bond with plain Greninja, so those two rest on the ladder's rates alone.
+- Two rules were wrong for doubles and were corrected: Wide Guard and Quick Guard beside Protect are another job, not a second Protect, and a Weakness Policy is a boost for Stored Power.
+- `tests/sampleSets.test.mjs` now holds the hand-set doubles to what the singles answer to, `misspent` included.
+
+Measured with `sets-benchmark.mjs --kind doubles --ranks 1-80` (against the sets before, only these 80 species, 100 ms a turn, 600 games each way):
+
+| Whose sets the computer expects | New builds' win rate |
+|---|---|
+| The new builds | 48.6% ± 3.8 |
+| The old sets | 53.9% ± 3.8 |
+| Both together | 51.2% ± 2.7 (1200 games) |
+
+Kept as equal in strength or a little ahead: no difference is shown across both, and the foes now bring what teams bring. Latios (33% of 78), Salamence (39% of 132) and Flamigo (40% of 42) were the lowest; with 80 species looked at, a few that low are expected by chance.
+
 ### Limits
 
 - The 2026-12-19 cache of the usage pages is no longer on this computer (`build-pokedb-sets.mjs` looks for it at `DEFAULT_CACHE`), so the sets cannot be regenerated until the pages are read again. The corrections above were made from the census taken from it earlier the same day.
@@ -228,3 +249,5 @@ No difference is shown across both, but it leans weaker, and bringing the items 
 - Not read by any tool, whatever they hold: pokesol.app (its terms, Article 4, forbid automated collection; most of the indexed M-9 articles are there), yakkun.com (its robots file refuses AI crawlers), and one FC2 blog (902nd) the browser could not open. Some builds of the steps above were read from pokesol.app before its terms were; those of the species in the M-9 section are gone, and what is left of them in the other species rests on the statistics as well.
 - The database's open files hold species and items only, no moves or points, and Season M-9's is not out while the season runs. Moves and points come from the usage pages and from articles read by hand.
 - Its terms forbid excessive consecutive access and access aimed at collecting data in bulk. Fetching all `/pokemon/show` pages again (`build-pokedb-sets.mjs --fetch`) needs the operator's permission first.
+- Doubles from the 81st down (215 species) are still put together part by part and can carry what `misspent` refuses in singles.
+- A doubles build can need a partner that a random party or `도전의 탑` does not promise: a terrain seed (Sneasler 41% of its builds, Regirock 72%, Gliscor 15%), Tatsugiri's Commander and Dondozo's Order Up. The share is what it was before; giving such a build its partner is a change to how parties are drawn, not to the sets.

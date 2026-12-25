@@ -40,6 +40,9 @@ test("the checks catch what they are for", () => {
   // Rapid Spin's Speed is something to pass, and so are Superpower's drops under Contrary, but not without it
   assert.deepEqual(faults("Tatsugiri", set(["Leftovers"], ["Rapid Spin", "Baton Pass", "Surf"], "Storm Drain")), []);
   assert.deepEqual(faults("Malamar", set(["Leftovers"], ["Superpower", "Baton Pass"], "Contrary")), []);
+  // Wide Guard beside Protect is another job, Protect beside Detect is not; a Weakness Policy is a boost for Stored Power
+  assert.deepEqual(faults("Armarouge", set(["Weakness Policy"], ["Stored Power", "Armor Cannon", "Wide Guard", "Protect"], "Flash Fire", "Modest"), "doubles"), []);
+  assert.ok(faults("Blaziken", set(["Leftovers"], ["Protect", "Detect", "Flare Blitz"], "Speed Boost")).length);
   assert.ok(faults("Malamar", set(["Leftovers"], ["Superpower", "Baton Pass"], "Suction Cups")).length);
   // a player's set as scripts/learn-cpu-sets.mjs reads it has one item, not a list (that threw from 2026-11-09 to 11-23)
   assert.ok(faults("Klefki", { item: "Life Orb", moves: ["Thunder Wave", "Spikes", "Reflect", "Light Screen"], ability: "Prankster" }).length);
@@ -47,9 +50,9 @@ test("the checks catch what they are for", () => {
 
 // The hand-set builds are whole builds (docs/SAMPLE_SETS.md 6장): never the same moves, nature and points under another item, never a
 // Focus Sash on a Pokémon given full HP (but for a build a player's article shows, `from`), and weights that add up to one.
-test("the hand-set m-d singles builds are each a build of their own", () => {
+test("the hand-set m-d builds are each a build of their own", () => {
   const bad = [];
-  for (const [species, list] of Object.entries(RANKER_OVERRIDES_MD.singles)) {
+  for (const kind of ["singles", "doubles"]) for (const [species, list] of Object.entries(RANKER_OVERRIDES_MD[kind])) {
     const seen = new Set();
     if (Math.abs(list.reduce((sum, s) => sum + s.weight, 0) - 1) > 1e-6) bad.push(`${species}: weights`);
     for (const s of list) {
@@ -58,7 +61,7 @@ test("the hand-set m-d singles builds are each a build of their own", () => {
       seen.add(key);
       if (!s.from && s.items[0] === "Focus Sash" && (s.evs.hp || 0) >= 20) bad.push(`${species}: Focus Sash with full HP`);
       if (Object.values(s.evs).reduce((a, b) => a + b, 0) !== 66) bad.push(`${species} [${s.items[0]}]: points`);
-      bad.push(...faults(species, s, "singles").map(f => `${species} [${s.items[0]}]: ${f}`));
+      bad.push(...[...faults(species, s, kind), ...misspent(s)].map(f => `${kind} ${species} [${s.items[0]}: ${s.moves.join(", ")}]: ${f}`));
     }
   }
   assert.deepEqual(bad, []);

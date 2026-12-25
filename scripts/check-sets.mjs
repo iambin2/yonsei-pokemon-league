@@ -49,7 +49,7 @@ const TYPE_ITEM = {
 const ATE = { pixilate: "Fairy", aerilate: "Flying", refrigerate: "Ice", galvanize: "Electric" };
 
 /* the points of a set that work against its nature, item or plan, one line a fault (none: they agree). Held for the current regulation's
-   singles only: the older regulations and the doubles sets were put together part by part and still carry these. A build with `from` (the
+   singles and its hand-set doubles: the older regulations and the other doubles sets were put together part by part and still carry these. A build with `from` (the
    place its player took, scripts/ranker-overrides-md.mjs) was played whole and is taken as it was: the rules here guard sets put together
    from parts, and the winner of the December 2026 Monthly Challenge did bring a full-HP Toxapex with a Focus Sash. */
 export function misspent(set) {
@@ -94,7 +94,7 @@ export function faults(species, set, kind = "singles") {
   if (kind === "singles" && has(ids(["Solar Beam", "Solar Blade"])) && !has(SUN) && !ab(DROUGHT) && item !== "powerherb") out.push("솔라빔인데 쾌청도 파워풀허브도 없음");
   if (has(ids(["Dream Eater"])) && !has(SLEEP)) out.push("꿈먹기인데 재우는 기술이 없음");
   if (has(ids(["Sleep Talk"])) && !has(ids(["Rest"])) && ability !== "comatose") out.push("잠꼬대인데 잠자기가 없음");
-  if (has(ids(["Stored Power"])) && !status.some(m => m.target === "self" && m.boosts) && !ab(SETUP_ABILITY)) out.push("어시스트파워인데 랭크를 올리지 않음");
+  if (has(ids(["Stored Power"])) && !status.some(m => m.target === "self" && m.boosts) && !ab(SETUP_ABILITY) && item !== "weaknesspolicy") out.push("어시스트파워인데 랭크를 올리지 않음");
   if (has(ids(["Acrobatics"])) && item && !it.isGem && !it.isBerry && !/(seed|herb)$/.test(item) && !["airballoon", "focussash", "boosterenergy"].includes(item)) out.push("애크로뱃인데 사라지지 않는 도구를 지님");
   // an item that does nothing for this Pokémon or these moves
   if (item === "blacksludge" && !dex.species.get(species).types.includes("Poison")) out.push("검은진흙인데 독 타입이 아님");
@@ -175,7 +175,8 @@ export function faults(species, set, kind = "singles") {
   if (!status.length && phys.length >= 3 && (ev.atk || 0) < 10 && nat.plus !== "atk" && !ab(ids(["Huge Power", "Pure Power"])) && !has(ids(["Final Gambit"]))) out.push("공격 기술뿐인데 공격에 아무것도 없음");
   if (!status.length && spec.length >= 3 && (ev.spa || 0) < 10 && nat.plus !== "spa") out.push("공격 기술뿐인데 특공에 아무것도 없음");
   // two guards, a stat raised for attacks the set does not have, the weather turned against its own
-  if (mv.filter(m => m.stallingMove || m.id === "protect" || m.id === "detect").length > 1) out.push("방어 기술이 둘");
+  // (Wide Guard and Quick Guard cover the partner too, so beside Protect they are another job)
+  if (mv.filter(m => (m.stallingMove && !["wideguard", "quickguard"].includes(m.id)) || m.id === "protect" || m.id === "detect").length > 1) out.push("방어 기술이 둘");
   if (raise("spa").length && !spec.length) out.push(`${raise("spa")[0].name}인데 특수 기술이 없음`);
   if (raise("atk").length && !phys.length && !raise("atk").every(m => m.boosts.def || m.boosts.spe)) out.push(`${raise("atk")[0].name}인데 물리 기술이 없음`);
   const sets = { drought: "sunnyday", drizzle: "raindance", sandstream: "sandstorm", snowwarning: "snowscape" };
