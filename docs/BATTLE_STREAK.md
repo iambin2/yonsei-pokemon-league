@@ -462,7 +462,7 @@ UI-only change: battle function requests/responses (`streakStart`, `streakDraft`
 
 Screens (`DESIGN.md` "Battle", The draft, The doors, The break in three beats):
 - Draft: each slot's three cards start face-down and flip in sequence once sprites finish loading. The chosen sprite flies to its top slot while the other two dim. Next slot's three sprites preload during idle time after the current flip.
-- Between-match asks one thing per beat: result (win/loss, streak, floor track and lamps, or opponent sets on loss), trade (on win when both full teams are present), and next doors (tower viewed from the base of the next door with doors below, walking into the chosen door via `tower.js towerBreak` and `towerShow`). Server-rejected trades return to the trade beat with that slot disabled.
+- Between-match asks one thing per beat: result (win/loss, streak, floor track and lamps, or opponent sets on loss), trade (on win when both full teams are present), and next doors (the tower with the light stepping up to the next game, the doors below; the camera goes in through the lit gap, `tower.js towerBreak` and `towerDive`). Server-rejected trades return to the trade beat with that slot disabled.
 - Doors display sprites only without type ticks (silhouettes were mocked; plain sprites are default).
 - Run end stays one combined scene (climbed floors plus monthly top three).
 

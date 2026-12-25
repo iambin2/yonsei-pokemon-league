@@ -514,7 +514,6 @@
   "선택까지 {0}초": "{0}s left to choose",
   "{0}월": "{0:month}",
   "{0}년 {1}월": "{1:month} {0}",
-  "{0}층 {1}": "{1}{0:omit}",
   "{0}와 바꿀 수 있는 포켓몬 없음": "No Pokémon to trade for {0}",
   "{0}와 바꿀 수 있는 포켓몬": "Pokémon to trade for {0}",
   "{0} 승리||{0}, Win": "{0}, Win",
@@ -2253,5 +2252,9 @@
   "이미 연 등반전이 있습니다. 그 등반전이 끝나면 새로 열 수 있습니다.": "You already have a cup open. Create a new one after it ends.",
   "입장 방식을 골라 주세요.": "Choose how people join.",
   "참가 정보를 확인하지 못했습니다. 다시 시도해 주세요.": "Couldn't check your entry. Try again.",
-  "코드가 맞지 않습니다.": "That code is wrong."
+  "코드가 맞지 않습니다.": "That code is wrong.",
+  "첫 번째 판": "Game 1",
+  "두 번째 판": "Game 2",
+  "세 번째 판": "Game 3",
+  "네 번째 판": "Game 4"
 }

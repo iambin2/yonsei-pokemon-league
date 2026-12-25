@@ -30,6 +30,7 @@ Screenshots save to `docs/visual-audit/shots/<ID>/` (untracked by git). Run comm
   - `node t3.cjs` and `node t3b.cjs` cover six rooms, waiting, joining, 2-player battles, spectating, and rematches.
   - `node t4.cjs` records tower transitions at 4x CPU throttle; run `python recsheet.py <dir> <ms>` to build a frame sheet.
   - `node t6.cjs 390 844` logs per-frame card opacity, veil, bars, and scroll on entry; `node t7.cjs` checks viewport overflow causes; `node t8.cjs` checks dock overlap.
+  - `node t9.cjs <out> 390x844 dark 0 W,L,L` films every scene of the tower on a real run and prints the frames over 34 ms per scene (works on `vite preview` of a build made against the stand-in too).
   - Starting a fresh tower run requires clicking `새로 도전` and then clicking `새로 도전` again in the confirmation sheet (handled inside `t6` and `t8`).
 
 ## Batch 18 (2026-11-23)

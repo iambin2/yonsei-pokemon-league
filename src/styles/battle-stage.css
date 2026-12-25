@@ -78,26 +78,37 @@
   .bt-stagebox .bs-stage.hud .bs-slot:is([data-pos="foe-d0"], [data-pos="foe-d1"]) { height: min(33%, 28vw); bottom: 55%; }
 }
 
-/* ---------- 도전의 탑's tower (tower.js, towerGL.js; DESIGN.md "Battle", 도전의 탑, The tower; the Almanac Monolith pass 2026-11-25) ----------
-   An architectural monolith set directly on the page's own ground (--ground), with no box, no sky gradient, no fog and no glow:
-   towerGL.js reads the site's semantic tokens directly from :root (Dark, Light, High-Contrast Dark, High-Contrast Light) so every
-   theme switches in one frame with zero mesh rebuild. .tw is the scene laid over a stage; .tw-hall the same scene on the tab. */
+/* ---------- 도전의 탑's tower (tower.js, towerGL.js; docs/design/PAGES.md "The tower", 2026-12-25) ----------
+   A game is a slab and the run is a stack of them, on the page's own ground: the canvas is clear and the page shows through. The words are
+   made once and placed by tower.js with transform and opacity alone. .tw is the scene laid over a stage; .tw-hall the same scene standing
+   on the tab (2 to 1.618, a square on a phone) and in the break; .small a scene under 520 wide or 360 high. */
 .tw { position: absolute; inset: 0; overflow: hidden; background: var(--ground); color: var(--lit); }
 .tw.over { z-index: var(--z-sticky); }
-/* the tab's tower answers a hand (tower.js hand); on a phone vertical touch stays the page's scroll */
-.tw-hall { position: relative; inset: auto; aspect-ratio: 16 / 10; max-height: 72vh; width: 100%; cursor: grab; touch-action: pan-y; user-select: none; }
+/* the tab's tower answers a hand (tower.js pull); an up or down pull on a phone stays the page's scroll */
+.tw-hall { position: relative; inset: auto; aspect-ratio: 2 / 1.618; max-height: 72vh; width: 100%; background: none; cursor: grab; touch-action: pan-y; user-select: none; }
 .tw-hall.held { cursor: grabbing; }
-.tw-cam { position: absolute; inset: 0; }
-.tw-cam > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-/* the month's other climbers by floor (tower.js computeClimbers, leader rules drawn in WebGL2): right column labels */
-.tw-tag { position: absolute; transform: translateY(-50%); display: flex; align-items: baseline; gap: var(--s2); max-width: 40%; color: var(--dim); white-space: nowrap; pointer-events: none; }
-.tw-tag > b { display: inline-flex; align-items: center; gap: var(--s1); overflow: hidden; text-overflow: ellipsis; font-size: var(--t12); line-height: var(--l12); font-weight: 600; }
-.tw-tag > span { font-family: var(--font-fig); font-size: var(--t15); line-height: var(--l15); font-weight: 600; }
+@media (max-width: 639px) { .tw-hall { aspect-ratio: 1; } }
+.tw > .tw-body { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tw-over { position: absolute; inset: 0; pointer-events: none; }
+.tw-over > * { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; }
+/* the floor over the 2px rule: its figure at 120 (52 small), 층 on its baseline, the game under it */
+.tw-over > .tw-fig { top: auto; bottom: 0; padding-left: var(--s5); display: flex; align-items: baseline; gap: var(--s2); }
+.tw-fig > b { height: calc(var(--s21) + var(--s8) + var(--s1)); font: 200 calc((var(--s21) + var(--s8) + var(--s1)) / .72) / calc(var(--s21) + var(--s8) + var(--s1)) var(--font-fig); letter-spacing: var(--ls-fig); font-variant-numeric: proportional-nums; }
+/* a 1 alone carries the air of a wide figure on both sides: its ink starts where the words do */
+.tw-fig > b.one { margin: 0 -.13em 0 -.17em; }
+.tw-fig > span { font-size: var(--t20); line-height: 1; font-weight: 700; }
+.tw-sub { padding-left: var(--s5); font-size: var(--t15); line-height: var(--l15); color: var(--dim); }
+.tw-sub.boss { color: var(--lit); font-weight: 700; }
+/* the month's others at the right, each on a hairline from its floor: the best by name and streak, then each floor's count */
+.tw-tag { display: flex; align-items: center; gap: var(--s2); max-width: 42%; font-size: var(--t12); line-height: var(--l15); color: var(--dim); }
+.tw-tag > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+.tw-tag > span { font-size: var(--t15); font-weight: 600; }
 .tw-tag > span > small { margin-left: var(--seam); font-size: var(--t12); font-weight: 400; color: var(--mute); }
-/* too wide for the room right of the tower (English at 390): the count under the floor (tower.js mark) */
-.tw-tag.tall { flex-direction: column; align-items: flex-start; gap: 0; }
-.tw-tag.on, .tw-tag.on > b { color: var(--lit); }
-.tw-tag.on > b { font-weight: 700; }
-.tw-tag.on > span > small { color: var(--dim); }
-:root[data-contrast="more"] .tw-tag.on,
-:root[data-contrast="more"] .tw-tag.on > b { color: var(--act); }
+.tw-tag.best > b { font-weight: 700; color: var(--lit); }
+.tw-line { width: 1px; height: var(--hair); background: var(--rule); transform-origin: left; }
+.tw.small :is(.tw-fig, .tw-sub) { padding-left: var(--s3); }
+.tw.small .tw-fig { gap: var(--s1); }
+.tw.small .tw-fig > b { height: var(--s13); font-size: calc(var(--s13) / .72); line-height: var(--s13); font-weight: 300; }
+.tw.small .tw-fig > span { font-size: var(--t15); }
+.tw.small .tw-sub { font-size: var(--t12); line-height: var(--l12); }
+.tw.small .tw-tag { gap: var(--s1); }

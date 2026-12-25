@@ -93,7 +93,7 @@ test("src/ contains no dangerous DOM or dynamic code execution sinks", () => {
   const srcFiles = walkFiles(new URL("src/", ROOT)).filter(f => /\.(js|jsx)$/.test(path.basename(f.pathname)));
   const forbidden = /\b(dangerouslySetInnerHTML|eval|new\s+Function)\b|\.(outerHTML)\s*=|document\.write\s*\(/;
   const innerHtmlAssign = /\.innerHTML\s*=/;
-  const allowInnerHtml = new Set(["/src/pages/battle/changeover.js", "/src/pages/battle/tower.js"]);
+  const allowInnerHtml = new Set(["/src/pages/battle/changeover.js"]);
   for (const file of srcFiles) {
     const content = readFileSync(file, "utf8");
     assert.doesNotMatch(content, forbidden, `Forbidden sink found in ${file.pathname}`);
@@ -101,5 +101,4 @@ test("src/ contains no dangerous DOM or dynamic code execution sinks", () => {
       assert.doesNotMatch(content, innerHtmlAssign, `Unexpected innerHTML assignment in ${file.pathname}`);
     }
   }
-  assert.match(read("src/pages/battle/tower.js"), /escapeHTML\(/);
 });

@@ -95,3 +95,18 @@ User feedback: "애니메이션 자체는 좋은데, 뭔가 묘하게 번쩍이�
 | The live door lit its own jambs and sill amber (bounce light) and kept an 85% rim inside the opening; the owner: "호박색 외곽선? 같은 것이 반짝이는", the shimmer meant from the start | As the door filled the screen these read as an amber frame, thin slivers glinting at the jambs' edges as the angle turned, and the frame stayed lit after the opening went dark | The amber door casts no bounce and fills its opening in one colour; a won door's white bounce stays |
 
 After: six runs with sound on, no long task and no frame over 25 ms from the door lighting to the dark. Not recorded: the real tab through the PGlite harness, desktop 1440, a real phone, and the handoff of the dark to team preview (`liftArrive`).
+
+## 8. The tower as a stack of sheets (2026-12-25)
+
+The tower's model and every one of its scenes were rebuilt (`tower.js`, `towerGL.js`; the law is in `docs/design/PAGES.md`, the tower's chapter). Sections 4 to 7 describe the tower with doors, which is gone. Recorded on a production build against the PGlite harness: whole runs at 390 dark (signed in and guest), 390 light and 1440 light, with `scripts/visual-audit-env/streak/t9.cjs`.
+
+| Found in the recording | Measured | Fix |
+|---|---|---|
+| With no climbers read (the break) or a new month, the stack was only as high as one's own run | One or two sheets in an empty stage | Three floors are stone at the least, and the break keeps the last best the tab read (`bestOf`) |
+| Setting out from the draft, the hall went out with the page, so the going in played unseen | Empty page from about 420 to 1500 ms | `.tw-hall` is in `KEEP` (`BattlePage.jsx`) |
+| The ground left behind moved to the next stage over 420, ground on ground, which nobody could see | About 420 ms of nothing added to every game | It stands over the next stage for 160 and clears (`liftArrive`) |
+| On a phone the others' labels ran into the tower, English and 320 wide the worst | Labels over the sheets | The tower stands as far left as keeps 14 between its foot and their column; the floor's label is short on a phone (`stand`, `tag`) |
+
+Measured on the same build: `next` and `fell` at 390 with 4x CPU throttle, no frame over 34 ms; changing the month's climbers, two (50 and 83 ms); standing still, 0 draws in a second; after a drag is let go the last draw comes at about 2.0 s. Reduced motion, no WebGL2 (the flat drawing), a lost and restored context, a theme switch, a 1100 by 620 window, 320 wide in English and Japanese, and a watcher following a run into its next game were each looked at.
+
+What is left: on going in and on the tab's first load a few frames of 50 to 270 ms fall while the next screen mounts, not in the tower's own scenes. About 250 ms of plain ground stands between the dive and team preview. A real phone was not recorded.

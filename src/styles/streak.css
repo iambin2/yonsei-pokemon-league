@@ -26,12 +26,11 @@
 .streak-hero-board > .t20 { line-height: 1; }
 
 
-/* ---------- the dark the camera walked into (tower.js; DESIGN.md "Battle", 도전의 탑, The tower) ----------
-   Going into a game the camera walks in through the amber door, and the room's dark becomes the stage's own ground. That ground
-   stands fixed over the window where the stage stood, outlives the screen, goes to the next screen's stage by transform alone
-   (tower.js liftArrive: it stands at the new box and moves from the old by translate and scale), and the next screen comes up out
-   of it as it fades (2026-11-11: two doors parting on it read as the old elevator's) */
-.tw-veil { position: fixed; z-index: var(--z-sticky); background: var(--ground); pointer-events: none; transform-origin: 0 0; }
+/* ---------- the ground the camera went into (tower.js; docs/design/PAGES.md "The tower") ----------
+   Going into a game the camera passes through the lit gap and what is left is the page's own ground. It stands fixed over the window
+   where the tower stood, outlives the screen, stands over the next screen's stage (liftArrive), and that screen comes up out of it as it
+   fades */
+.tw-veil { position: fixed; z-index: var(--z-sticky); background: var(--ground); pointer-events: none; }
 
 /* a game of a run, beside it: which game, the streak riding on it as a figure of 52 with 연승 on the baseline, the floor under it.
    A floor's gatekeeper is decided, over the 2px lit rule drawn in from the left (tower-play.css) */
@@ -63,10 +62,6 @@
 /* ---------- 2026-11-11 (docs/BATTLE_STREAK.md 13장): the scene's kinds, the opening draft, the doors to the next game ---------- */
 /* the tower and the draft share the scene's place; the two kinds of run stand as a line of chips under the tabs */
 .streak-scene { position: relative; }
-/* before a run the camera stands on the first floor and the scene's last part is bare ground: what follows stands on it, over the scene */
-.streak-scene.idle { margin-bottom: calc((var(--s8) + var(--s2)) * -1); }
-.streak-scene.idle ~ :not(.dock) { position: relative; z-index: var(--z-raised); }
-@media (min-width: 860px) { .streak-scene.idle { margin-bottom: calc(var(--s13) * -1); } }
 /* who climbs, on one line at 20 with the edit mark at its end, as our strip's name is on 배틀 열기 (2026-12-24: at 32 it read as a title) */
 .streak-name { display: grid; gap: var(--s2); }
 .streak-name .bt-name-field { min-height: var(--h-row); padding-inline: var(--pad); }

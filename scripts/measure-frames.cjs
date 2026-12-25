@@ -56,7 +56,7 @@ if (!SCENES[scene]) { console.error(`scenes: ${Object.keys(SCENES).join(", ")}`)
     window.__frames = []; let last = performance.now();
     // [how it moved, what the main thread moved]
     const moving = () => {
-      const el = [...document.querySelectorAll(".bs-stage, .tw")].find(el => el.__gl?.tweens?.length || el.__gl?.sprites?.length || el.tower?.anims?.size);
+      const el = [...document.querySelectorAll(".bs-stage, .tw")].find(el => el.__gl?.tweens?.length || el.__gl?.sprites?.length || el.tower?.moving);
       if (el) return [2, el.className.split(" ")[0]];
       const running = document.getAnimations().filter(a => a.playState === "running"), held = running.find(a => !composited(a));
       return held ? [2, label(held)] : [running.length ? 1 : 0, ""];

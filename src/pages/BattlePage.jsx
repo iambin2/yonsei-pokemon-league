@@ -413,7 +413,7 @@ export async function enterBattle(id, dark) {
    head, whose words switch by tone on the next screen (2026-11-24, recorded: a rematch flipped 종료 to 선출 중 and dropped the turn's
    figure in one frame). The head's figure leaves with the rest. A refusal stands it all up again (standUp) */
 let dimmed = [];
-const KEEP = ".bt-arena, .dock, .bt-head";
+const KEEP = ".bt-arena, .tw-hall, .dock, .bt-head";
 const leavers = (el, keep = KEEP) => [...el.children].flatMap(c => (c.matches(keep) ? [] : c.querySelector(keep) ? leavers(c, keep) : [c]));
 // the head of the match a key was pressed on stays for the next one, which switches its words by tone instead of lighting it anew
 let headStays = false;

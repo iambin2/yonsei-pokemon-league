@@ -65,14 +65,11 @@
 .streak-result-three .mon.out { opacity: var(--opacity-disabled); }
 /* the trade: the table alone, filling the stage's place */
 .streak-break.beat-trade { grid-template-rows: minmax(0, 1fr); }
-/* the next door: the tower takes the stage's place over the doors as the tab sees it (the door it looks up from at its foot, so the
-   doors stand under it, never over it), the game's name at its top left */
+/* the next door: the tower takes the stage's place over the doors, its light stepping up to the next game; its own figure and rule name
+   the game, so only the hearts stand in its corner */
 .streak-break.beat-door { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; gap: var(--seam); padding: var(--s3); }
 .streak-break.beat-door > .tw-hall { position: relative; inset: auto; aspect-ratio: auto; max-height: none; height: 100%; }
-/* over the tower's picture the name stands on a plate of the page's own ground, one solid colour with no edge (--plate: the ground as
-   the break has it, since inside .inv the ground reads as the ink); a gatekeeper's game is decided, its 2px lit rule under the plate */
-.streak-break { --plate: var(--ground); }
-.streak-break-name { position: absolute; top: var(--s3); left: var(--s3); z-index: var(--z-raised); gap: var(--s5); padding: var(--s2) var(--s3); background: var(--plate); box-shadow: none; }
+.streak-break-hearts { position: absolute; top: var(--s5); left: var(--s5); z-index: var(--z-raised); }
 .streak-break.beat-door > .streak-doors { position: relative; z-index: var(--z-raised); }
 /* its head: the run's count beside the next game, one counter high, at 1 to 1.618 */
 .streak-break-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); }
@@ -275,11 +272,11 @@
 .streak-door-mon { display: grid; justify-items: center; min-width: 0; }
 .streak-door-mon > img { width: 100%; max-width: var(--h-strip); height: var(--h-strip); object-fit: contain; }
 @media (hover: hover) { .streak-door:not(.on):hover { background: var(--tint); } }
-/* a gatekeeper's game is decided where its line stands (the stake in the menu, the band on the team preview, the break's name plate):
+/* a gatekeeper's game is decided where its line stands (the stake in the menu, the band on the team preview):
    lit and bold over the 2px lit rule, its ::after, which draws in from the left as the line comes (Streak.jsx drawRule); the hairline
    stays under it (.inv keeps the class the battle's own rules read) */
 :is(.streak-stake-head, .streak-band).inv { position: relative; box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); }
-:is(.streak-stake-head, .streak-band, .streak-break-name).inv::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); background: var(--lit); transform-origin: left; pointer-events: none; }
+:is(.streak-stake-head, .streak-band).inv::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); background: var(--lit); transform-origin: left; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .streak-break { animation: none; }
 }

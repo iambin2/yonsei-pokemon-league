@@ -31,7 +31,7 @@ import { NameError, NameField, nameOf } from "./Stage.jsx";
 import { DUR, EASE_IN, EASE_OUT, STAGGER, climb, forgetLine, place, reduced, slideLine, tone } from "../../components/common/motion.js";
 import { ALIGNMENTS, STAT_KEYS, calculatedStat, onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { toID } from "../../services/battleLog.js";
-import { drawTower, standTower, towerBreak, towerDive, towerDrop, towerShow } from "./tower.js";
+import { fitTower, standTower, towerBreak, towerDive, towerDrop, towerFell, towerShow } from "./tower.js";
 import { warmSound } from "./sfx.js";
 import { MonCard } from "./Sets.jsx";
 import { useLayout } from "./layout.js";
@@ -150,24 +150,22 @@ function FloorTrack({ wins, lost = false, playing = false, whole = false }) {
   </span>;
 }
 
-/* the tower on the tab (tower.js): the stage's place holds the run's own scene, the tower in its place at night, the camera before
-   the door of the game the run will go to, the doors won lit down the road behind it and the month's other climbers marked where
-   they stand. Pressing the key plays the going in on this very picture. climbers: { name, wins, live } */
+/* the tower on the tab (tower.js): a slab for every game, the won ones lit, the one the run stands on amber under the 2px rule, and the
+   month's other climbers beside their floors. Pressing the key goes in through this very picture. climbers: { name, wins, live } */
 /* ready: the run, the board and the account are read. The tower comes in once, on where the run truly stands: drawn before, it came in
    on an empty run and played again as the run and the board arrived (2026-11-19, the user: "탑 등장 애니메이션 ... 그 이후에 또 다시
    애니메이션이 반복되고 ... 하나로 통일해줘"). Once standing, what changes after is the scene's own move (standTower) */
-function TowerHall({ wins, live, climbers = null, ready = true }) {
+function TowerHall({ wins, climbers = null, ready = true }) {
   const ref = useRef(null);
-  const floor = streakFloor(wins), at = floorGame(wins);
-  const key = `${floor}|${at}|${live}|${JSON.stringify(climbers || [])}|${ready}`;
+  const key = `${wins}|${JSON.stringify(climbers || [])}|${ready}|${gameWords(wins)}`;
   useLayoutEffect(() => {
-    const el = ref.current, draw = () => { if (ready || el.tower) standTower(el, { floor, at, live, climbers }); };
+    const el = ref.current, draw = () => { if (ready || el.tower) standTower(el, { wins, climbers }); };
     draw();
     const seen = new ResizeObserver(draw);
     seen.observe(el);
     return () => seen.disconnect();
   }, [key]);
-  return <div ref={ref} className="tw tw-hall" role="img" aria-label={t("{0}층 {1}", [floor, gameWords(wins)])} />;
+  return <div ref={ref} className="tw tw-hall" role="img" aria-label={gameWords(wins)} />;
 }
 
 /* the opening draft (2026-11-11, docs/BATTLE_STREAK.md 13장), in steps (rebuilt the same day, the user: "내가 어떤 포켓몬을 어떻게 얼마나
@@ -427,18 +425,15 @@ function useRun(daily = false, seen = 0) {
   return got?.ask === ask ? got.run : undefined;
 }
 
-/* going into a game of a run is a scene on the tower (tower.js): it arrives over the stage the key was pressed under (on the tab
-   it already stands), the game just won lights and the camera walks on to the next door, or up to the next floor's first after a gatekeeper, all while the
-   game is made and read; then the camera walks in through the lamp's door into its dark, and the next screen comes up out of it
-   (BattlePage.jsx useMatchLit). wins: the wins before the game gone into; null (a game being played, gone back into) plays nothing.
-   again: a lost game gone into again, where no door was won.
-   Returns shown (the tower has been read, and the court is dark) and leave (in through the door while the screen goes out; with
+/* going into a game of a run is a scene on the tower (tower.js): the camera leans in at the tower that stands (or the break's scene comes
+   over a stage with none) while the game is made and read; then it goes in through the lit gap, and the next screen comes up out of the
+   ground it leaves (BattlePage.jsx useMatchLit). wins: the wins before the game gone into; null (a game being played, gone back into)
+   plays nothing. again: a lost game gone into again, where nothing was won.
+   Returns shown (the tower has answered the key, and the court is dark) and leave (in through the gap while the screen goes out; with
    no scene, the screen's own going out, leaveNow) */
 export const floorCall = (dark, scope, wins, leaveNow = async () => {}, again = false) => {
   if (wins == null) return { shown: dark, leave: leaveNow };
-  const shown = towerShow(document.querySelector(`${scope} .tw-hall`) || document.querySelector(`${scope} .bt-stagebox`), {
-    floor: streakFloor(wins), at: floorGame(wins), climbing: !again && wins > 0 && floorGame(wins) === 1, master: streakMaster(wins), again,
-  });
+  const shown = towerShow(document.querySelector(`${scope} .tw-hall`) || document.querySelector(`${scope} .bt-stagebox`), { wins, again });
   return { shown: Promise.all([dark, shown]).catch(() => {}), leave: towerDive };
 };
 
@@ -646,10 +641,10 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
       {segment}
       <div className="bt-lobby">
         <div className="bt-lobby-main">
-          <div className={"streak-scene" + (name ? " idle" : "")}>
+          <div className="streak-scene">
             {drafting && !entering
               ? <DraftBoard res={res} draft={drafting} picks={picks} onPick={(i, sp) => setPicks(p => { const n = [...p]; n[i] = n[i] === sp ? undefined : sp; return n; })} />
-              : <TowerHall key={round} wins={wins} live={Boolean(run?.playing)} climbers={climbers} ready={ready} />}
+              : <TowerHall wins={wins} climbers={climbers} ready={ready} />}
           </div>
           {/* on a phone the doors come first: under the run they were behind the docked key */}
           {!aside && <>{name}{doors}{goOn}{dock}</>}
@@ -795,15 +790,14 @@ export function SwapTable({ rows, chosen, onPick, onInfo = null, up = false }) {
    나가기). Playing the replay puts the break away (away) and the stage shows it; back at the end it lights again. The run rests after a
    win until 다음 판 opens the next game, so 나가기 loses nothing. ours, theirs: the two parties' species, as the team preview showed
    them (none after a reload: then there is no swap) */
-/* the break's last beat: the tower in the stage's place, from the foot of the next game's door (tower.js towerBreak); going in walks
-   in through that door (floorCall finds this hall) */
-function BreakTower({ wins, climbing, again }) {
+/* the break's last beat: the tower in the stage's place, the light stepping up to the next game (tower.js towerBreak); going in goes
+   through its lit gap (floorCall finds this hall) */
+function BreakTower({ wins, again }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    void towerBreak(el, { floor: streakFloor(wins), at: floorGame(wins), climbing, again });
-    // a new size is fitted where the scene stands, its walk to the next door kept (standTower)
-    const seen = new ResizeObserver(() => { if (el.tower) standTower(el, el.tower.st); });
+    void towerBreak(el, { wins, again });
+    const seen = new ResizeObserver(() => fitTower(el));
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
@@ -830,7 +824,6 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
      is left. A lost game not yet told of (the clock, before the view comes back) stands as the run's end until it is */
   const resting = !seat?.ended && (won || typeof seat?.won === "boolean");
   const lives = seat?.lives;
-  const master = streakMaster(wins);
   const best = Boolean(board?.find(r => r.mine && wins > 0 && r.wins === wins));
   const place = board?.find(r => r.mine && wins > 0)?.place ?? null;
   const [shown, setShown] = useState(resting && won && wins > 0 ? wins - 1 : wins);
@@ -846,6 +839,8 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
   const [waited, setWaited] = useState(false);
   useEffect(() => { if (resting) return undefined; const t = setTimeout(() => setWaited(true), 1200); return () => clearTimeout(t); }, [resting]);
   const standing = resting || board !== null || waited;
+  // the tab's tower comes down from here the next time it is seen (tower.js)
+  useEffect(() => { if (!resting) towerFell(wins); }, [resting, wins]);
   useWarm(true);
   useEffect(() => {
     const timer = setTimeout(() => setShown(wins), DUR.light);
@@ -883,9 +878,7 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
       for (let i = 0; i < cells.length; i += 3) rows.push(cells.slice(i, i + 3));
       last = arrive(rows);
     } else {
-      const plate = el.querySelector(".streak-break-name");
-      arrive([plate], STAGGER.row);
-      if (master) drawRule(plate, STAGGER.row);
+      arrive([el.querySelector(".streak-break-hearts")], STAGGER.row);
       last = STAGGER.row * (1 + (seat?.doors?.length || 1));
     }
     keysAfter(keysRef.current, last + DUR.tone);
@@ -957,8 +950,8 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
     </div>}
     {beat === "trade" && <SwapTable rows={rows} up={reach > 0} chosen={chosen} onPick={setChosen} onInfo={onInfo} />}
     {beat === "door" && <>
-      <BreakTower wins={wins} climbing={won && wins > 0 && floorGame(wins) === 1} again={!won} />
-      <b className={(master ? "inv" : "pn") + " t15 streak-named streak-break-name"}>{gameWords(wins)}<RunHearts lives={lives} /></b>
+      <BreakTower wins={wins} again={!won} />
+      <span className="streak-break-hearts"><RunHearts lives={lives} /></span>
       <DoorPick res={res} doors={seat?.doors} value={door} onChange={setDoor} at={STAGGER.row * 2} />
     </>}
   </section> : <section ref={box} className={"streak-break" + (away ? " away" : "")} aria-label={t("도전 끝")}>
@@ -998,7 +991,7 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
           /* a lost game the seat has not been told of yet (the clock, before its view comes back) may still have a heart: 다시 도전 there
              would end the run unasked (2026-11-13), so it waits for the run's answer */
           : !seat?.daily && typeof seat?.won === "boolean" && <Button variant="main" icon="refresh" loading={busy} onClick={async () => {
-            setBusy(true);
+            setBusy(true); towerFell(0);
             try { keepStreakDraft(await startStreakRun(false, { nickname: readBattleName() }), false); onOut(); } catch (e) { setError(e.message); setBusy(false); }
           }}>{t("다시 도전")}</Button>}
         <Button onClick={onOut} disabled={busy}>{t("나가기")}</Button>
