@@ -43,7 +43,8 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
   if (kind === "move") {
     const [id, type, power, pp, hits = ""] = rest;
     /* the damage, right under the move's name so a phone's card shows it unscrolled (2026-11-16, the owner's draft 1-C in B): its range in percent of the foe's whole HP as
-       numbers beside the foe it is for, and as a bar on a track of that HP, the hit mark at the right; in doubles one for each foe */
+       numbers beside the foe it is for, and what it is sure to take as one bar on a track of that HP, as the key's gauge is (2026-12-26), the
+       hit mark at the right; in doubles one for each foe */
     const ranges = hits.split(",").filter(Boolean).map(s => s.split("~").map(Number));
     const markWord = (n, sure) => (n >= 4 ? t("4타 이상") : n > 0 ? (sure ? t("확정 {0}타", [n]) : t("난수 {0}타", [n])) : "");
     const pct = v => `${Math.max(0, Math.min(100, v))}%`;
@@ -58,11 +59,11 @@ export function tipFor(key, { res, own, picks, foeCards = () => [], foeAt = () =
           <span><b>{t("{0}~{1}%||range", [lo, hi])}</b><small>{`${foeAt(slot)} HP ${cur}%`}</small></span>
           {n > 0 && <b>{markWord(n, sure === 1)}</b>}
         </div>
-        <div className="bt-dmg-track" aria-hidden="true"><u style={{ width: pct(lo) }} /><i style={{ left: pct(lo), width: `calc(${pct(hi)} - ${pct(lo)})` }} /></div>
+        <div className="bt-dmg-track" aria-hidden="true"><i style={{ width: pct(lo) }} /></div>
       </div>)}
       <div className="stack bt-tip-cells">{cells.map(([k, v]) => <span key={k} className="pn2"><small>{k}</small><b>{v}</b></span>)}</div>
       {res.info?.moves?.[id] && <p className="bt-tip-say">{res.info.moves[id]}</p>}
-      {ranges.length > 0 && <p className="bt-tip-key">{t("기술 칸 아래 막대는 상대의 남은 HP에서 이 기술이 깎는 몫입니다. 밝은 곳은 확실히, 흐린 곳은 운이 좋으면 깎습니다.")}</p>}
+      {ranges.length > 0 && <p className="bt-tip-key">{t("기술 칸 아래 막대는 상대의 남은 HP에서 이 기술이 확실히 깎는 몫입니다. 끝까지 차면 한 번에 쓰러뜨립니다.")}</p>}
     </div>;
   }
   if (kind === "mega") {
@@ -207,15 +208,8 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
     return trapped || fainted ? null : () => add(`switch ${c.i + 1}`, t("{0} 대신 {1}", [who, name(mon.details)]));
   };
   const standing = foes.filter(Boolean).map(f => monAt(foeSide, f.slot));
-  // how a move of one on our bench would land on the foes out now, the best of the two in doubles; a move that does no damage has none
-  const landsOn = (c, id) => {
-    const data = res.detail.moves[id];
-    if (!data || data.category === "Status" || !foes.some(Boolean)) return null;
-    const type = moveType(id, data.type || "Normal", c, field);
-    return Math.max(...foes.filter(Boolean).map(f => effectiveness(type, f.types, id, inverse)));
-  };
-  const own = <Party cells={party} res={res} pick={goFor} onOpen={onParty} lit={sentIn} narrow={narrow} grow={Boolean((forced || reviving) && !frozen)}
-    hits={c => shownHits(res, standing, c, field, inverse)} landsOn={landsOn} typeOf={(c, id) => moveType(id, res.detail.moves[id]?.type || "Normal", c, field)} />;
+  const own = <Party cells={party} res={res} pick={goFor} onOpen={onParty} lit={sentIn} narrow={narrow} grow={Boolean(forced || reviving)}
+    hits={c => shownHits(res, standing, c, field, inverse)} />;
   /* the four keys, always four and always one size (a locked move, a recharge or Struggle asks one alone: the rest stand off beside it);
      off: all locked. Nothing else ever stands in their grid (2026-12-24, the owner: "사용하고 나면 버튼이 사라지면서 기술 선택 칸의 크기가 바로
      재조정되는 문제가 있어") */
@@ -242,10 +236,12 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
         const hits = moveCat && moveCat !== "Status" ? foes.filter(Boolean).map(f => ({ slot: f.slot, e: hitsOn(calcMove, foeSide, f.slot) })).filter(x => x.e) : [];
         const ko = hits.reduce((m, x) => weaker(m, x.e.mark), null);
         /* the gauge on the key's foot (2026-11-18, the owner's KO draft A without its word; the user: "\"난수 1타\" 와 같은 배틀 도우미가
-           너무 붕 떠 보여"): the foe's HP left now is the key's width, lit what the lowest roll takes, dim what the highest adds, for the
-           foe the mark is for (the lower of two in doubles). The word stays in the key's name for assistive technology and in the held card */
+           너무 붕 떠 보여"): the foe's HP left now is the key's width, and one bar is what the move is sure to take, its lowest roll, for
+           the foe the mark is for (the lower of two in doubles). What luck adds stood after it as a second, dimmer bar until 2026-12-26
+           (the owner: "게이지 표시 줄이 두개야. 뭐가 뭔지 모르겠어"); the range is in the held card, the word in the key's name for assistive
+           technology too */
         const at = hits.find(x => x.e.mark === ko)?.e;
-        const gauge = at && at.cur > 0 ? { "--lo": Math.min(1, at.lo / at.cur).toFixed(3), "--hi": Math.min(1, at.hi / at.cur).toFixed(3) } : null;
+        const gauge = at && at.cur > 0 ? { "--sure": Math.min(1, at.lo / at.cur).toFixed(3) } : null;
         const range = hits.map(x => [x.slot, Math.floor(x.e.lo * 10) / 10, Math.floor(x.e.hi * 10) / 10, x.e.cur, x.e.mark?.n || 0, x.e.mark?.sure ? 1 : 0].join("~")).join(",");
         // two lines, every move alike, as a game's move key: the name and how it lands; its type, category and power, its accuracy and priority, and its PP
         const basePow = powerOf(move);
@@ -272,7 +268,7 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
             {/* a move locked in (Outrage, a charging move) is asked without its PP */}
             <span className="bt-move-pp">{move.pp != null ? `${move.pp}/${move.maxpp}` : ""}</span>
           </span>
-          {gauge && <span className="bt-move-gauge" style={gauge} aria-hidden="true"><i /><u /></span>}
+          {gauge && <span className="bt-move-gauge" style={gauge} aria-hidden="true"><i /></span>}
         </button>;
       })}
     </div>;
@@ -372,7 +368,7 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
     {gKey(tournamentMode || hasDmax, "dynamax", frozen || forced || !hasDmax || dmaxTaken, t("현재 포켓몬은 다이맥스를 쓸 수 없습니다."), "/brand/dynamax.png", t("다이맥스"))}
     {gKey(tournamentMode || hasTera, "terastallize", frozen || forced || !hasTera || teraTaken, t("현재 포켓몬은 테라스탈을 쓸 수 없습니다."), "/brand/terastallize.png", t("테라스탈"), teraType ? <TypeMark id={toID(teraType)} label={res.text.types[teraType] || teraType} /> : null)}
   </div>;
-  // a forced switch: our party grows over the moves' place, so who comes in is chosen from what each can do (2026-12-24)
+  // a forced switch: our party grows over the moves' place, so who comes in is chosen from pictures seen large (2026-12-26)
   if (forced) return <div className={"bt-choices forced" + lockedClass} ref={root}>
     {tournamentMode && gimmickBar}
     {own}
@@ -421,25 +417,26 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
    told twice, and neither said whether switching was wise. One row in the order they were brought, which never changes: the picture, the
    name, the types, the HP over its bar, a status, and how the hardest attack the foe has shown lands on it (shownHits; nothing hidden
    is ever told). A tap sends one in; one that cannot go (it is out, down, or held in) opens our party, as the strip did.
-   grow: who comes in is what is asked, so the cells take the moves' place and each that can go says its four moves and how they land */
-function Party({ cells, res, pick, onOpen, lit, narrow, grow, hits, landsOn, typeOf }) {
+   grow: who comes in is what is asked, so the cells take the moves' place, all in one form: the picture large, the name, the HP, and
+   the one mark of how the foe's hardest attack lands. The rest (types, moves, stats) is a hold away (2026-12-26, the owner of the four
+   moves and the types that stood there: "정보가 너무 많아서 난잡해 보여. 하나도 깔끔해 보이지 않아") */
+function Party({ cells, res, pick, onOpen, lit, narrow, grow, hits }) {
   const typeMark = tp => <TypeMark key={tp} id={toID(tp)} label={res.text.types[tp] || tp} />;
   const moveName = id => res.text.moves[id]?.name || res.detail.moves[id]?.name || id;
   return <div className={"stack bt-party" + (grow ? " grow" : "")} data-n={cells.length} style={{ "--n": cells.length }} role="group" aria-label={t("내 파티")}>
     {cells.map((c, n) => {
-      const go = pick(c), big = grow && go, nm = nameOf(res, c.species);
+      const go = pick(c), nm = nameOf(res, c.species);
       const state = c.fainted ? t("쓰러짐") : c.out ? t("배틀 중") : `${c.hp}/${c.maxhp}`;
       const worst = c.fainted || c.out ? null : hits(c)[0];
       const status = !c.fainted && c.status;
-      return <button key={c.ident} type="button" className={"bt-sw" + (c.out ? " out" : "") + (c.fainted ? " ko" : "") + (lit(c) ? " on" : "") + (big ? " big" : "") + (go ? " go" : "")} onClick={go || onOpen || undefined}
+      return <button key={c.ident} type="button" className={"bt-sw" + (c.out ? " out" : "") + (c.fainted ? " ko" : "") + (lit(c) ? " on" : "") + (go ? " go" : "")} onClick={go || onOpen || undefined}
         data-info={`own:${c.i}`} data-key={(5 + n) % 10} title={narrow ? undefined : t("단축키 {0}", [(5 + n) % 10])}
         aria-label={[c.fainted ? t("{0}, 쓰러짐", [nm]) : t("{0}, HP {1} / {2}", [nm, c.hp, c.maxhp]), status && STATUS[status], c.out && t("배틀 중"), worst && t("상대 {0} {1}", [moveName(worst.id), effLabel(worst.mult)]), go ? t("교체") : t("파티 보기")].filter(Boolean).join(", ")}>
         <span className="bt-sw-in" aria-hidden="true">
           <span className="bt-sw-pic"><img src={spriteUrl(c.species)} alt="" draggable="false" onError={onSpriteError()} />{status && <b className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status] || status}</b>}</span>
-          {big && <span className="bt-sw-moves">{c.moves.map(id => { const m = landsOn(c, id); return <span key={id}>{typeMark(typeOf(c, id))}<span>{moveName(id)}</span>{m != null && m !== 1 && <em className={m > 1 ? "hard" : ""}>{effLabel(m)}</em>}</span>; })}</span>}
           <b className={"bt-sw-name" + (nm.length > (/[ㄱ-힣ぁ-ヿ]/.test(nm) ? 7 : 11) ? " long" : "")}>{nm}</b>
-          <span className="bt-sw-types">{c.types.map(typeMark)}</span>
-          <span className="bt-sw-hp">{state}{c.out && onOpen && <Icon n="chevr" size={12} />}</span>
+          {!grow && <span className="bt-sw-types">{c.types.map(typeMark)}</span>}
+          <span className="bt-sw-hp">{state}{c.out && onOpen && !grow && <Icon n="chevr" size={12} />}</span>
           {worst && <span className={"bt-sw-vs" + (worst.mult > 1 ? " hard" : "")}>{typeMark(worst.type)}<span className="bt-sw-by">{moveName(worst.id)}</span>{effLabel(worst.mult)}</span>}
         </span>
         <Gauge share={c.fainted || !c.maxhp ? 0 : c.hp / c.maxhp} />

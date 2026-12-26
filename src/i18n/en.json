@@ -2159,7 +2159,7 @@
   "사용률 {0}~{1}위": "Usage rank {0} to {1}",
   "사용률 {0}위부터": "Usage rank {0} and below",
   "상대가 보인 기술": "Moves the foe has shown",
-  "기술 칸 아래 막대는 상대의 남은 HP에서 이 기술이 깎는 몫입니다. 밝은 곳은 확실히, 흐린 곳은 운이 좋으면 깎습니다.": "The bar at the foot of a move is the share of the foe's remaining HP it takes. The bright part is certain, the dim part depends on luck.",
+  "기술 칸 아래 막대는 상대의 남은 HP에서 이 기술이 확실히 깎는 몫입니다. 끝까지 차면 한 번에 쓰러뜨립니다.": "The bar at the foot of a move is the share of the foe's remaining HP it is sure to take. Full to the end, it knocks out in one hit.",
   "메가진화하고 무엇을 할까?": "Mega Evolve and do what?",
   "속도": "Speed",
   "다시 고르기": "Choose again",

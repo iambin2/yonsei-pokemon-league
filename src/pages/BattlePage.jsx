@@ -1254,18 +1254,17 @@ const TURN_BEAT = 680; // a replay's turn stands this long before the next one p
 function useMatchLit() {
   useLayoutEffect(() => {
     const main = document.getElementById("ypl-main");
-    /* a 연승 도전 game gone into through its door (tower.js): the dark the camera walked into goes to this screen's stage and lifts there,
-       and what stands under it switches on as it lifts, not before (wait: the time until it starts to lift). The battle's own page frame is set
-       first (on a phone the site's bars step away), so the car is sent to where the stage will stand, not to where it stood a frame
-       before (2026-11-09: it went to the page's old box on a phone) */
+    /* a 도전의 탑 game gone into (tower.js): the slab taken out of the tower is laid down as this screen's court (2026-12-26), and what
+       stands round the court comes once the slab is over most of its way, not before (wait). The battle's own page frame is set first (on a
+       phone the site's bars step away), so the slab goes to where the court will stand, not to where it stood a frame before */
     main?.classList.add("page--battle");
     leftBehind();
     const wait = liftArrive(main?.querySelector(".bt-match .bt-stagebox")) || 0;
-    /* the court stays off until the dark has come over it: while the dark went from the tower's place to the stage's, the preview's
-       court stood lit round it, a silhouette of the arena (2026-11-18, the user: "선출창에 들어가는 연출에 살짝 경기장 실루엣이 보여") */
+    /* the stage stays off until then, and its court until the slab has become it (towerLand.js): lit before, it showed as a silhouette of
+       the arena (2026-11-18, the user: "선출창에 들어가는 연출에 살짝 경기장 실루엣이 보여") */
     if (wait && !reduced()) main.querySelectorAll(".bt-match .bt-stagebox :is(.bt-pv-stage, .bt-arena)").forEach(a => { a.style.opacity = "0"; setTimeout(() => a.style.removeProperty("opacity"), wait); });
     /* a screen with no preview lights whole. A preview drawn a moment after the screen mounted (a run's next game, read from the server)
-       still has its cards lined up as they come, behind the lifting dark (2026-11-23 audit, P-02: they stood lit under the veil) */
+       still has its cards lined up as they come (2026-11-23 audit, P-02) */
     const pv = () => main?.querySelector(".bt-match .bt-preview");
     const first = pv();
     if (!first) light(main);
@@ -1280,7 +1279,7 @@ function useMatchLit() {
        never the bare ground while the rest is still being drawn (2026-11-24, recorded: 117 of nothing after the swap) */
     const head = main.querySelector(".bt-match .bt-head");
     if (stay || (first && !head?.closest(".bt-side"))) tone([...(head?.querySelectorAll(".bt-head-main > *, .bt-head-key") || [])]);
-    if (first) lineup([null, first.querySelector(".bt-pv-room"), first.querySelector(".bt-pv-strip.own")], [], -wait);
+    if (first) lineup([null, wait ? null : first.querySelector(".bt-pv-room"), first.querySelector(".bt-pv-strip.own")], [], -wait);
     // round the cards: the column's parts in order (the menu's own rows one by one) with 기권 at the end, or the dock under a phone's cards
     const round = () => {
       const forfeit = side?.querySelector(".bt-forfeit");

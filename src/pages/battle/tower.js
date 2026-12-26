@@ -3,9 +3,10 @@
      standTower   the tab's tower: comes in once, then moves to whatever the run becomes
      towerBreak   the break between games: the won slab sets and the light steps up, or the same slab lights again after a loss
      towerShow    a key was pressed: the camera leans in while the game is made (over a stage with no tower on it, the break's scene)
-     towerDive    in through the lit gap; the ground it leaves (.tw-veil) outlives the screen
-     liftArrive   that ground stands over the next screen's stage and clears
-     towerDrop    the game was refused, or the screen is left
+     towerDive    the lit slab comes out of the tower, and stands over the window while the screen changes (towerLand.js)
+     liftArrive   it is laid down as the next screen's court
+     towerDrop    the game was refused, or the battle page is left
+     towerLeave   the tab's screen went, a slab that is out goes on
      towerFell    a run ended here: the next tower on the tab comes down from it
    Every value of a scene has its own path and a new scene starts from where each value is, so nothing jumps when a key is pressed in
    the middle of another. At rest nothing is drawn. */
@@ -13,12 +14,13 @@ import { DUR, EASE_IN, EASE_OUT, STAGGER, reduced } from "../../components/commo
 import { sfx } from "./sfx.js";
 import { t } from "../../i18n/t.js";
 import { lang } from "../../i18n/lang.js";
-import { at, cameraOf, clamp, draw, faceOf, half, mix, onRestored, paletteOf, readyTower, ruleY, ss, stand, towerReady, topY } from "./towerGL.js";
+import { at, cameraOf, clamp, draw, faceOf, half, mix, onRestored, paletteOf, readyTower, ruleY, slabOf, ss, stand, towerReady, topY } from "./towerGL.js";
+import { LANDING, laySlab } from "./towerLand.js";
 
 const linear = x => x, soft = x => x * x * (3 - 2 * x), out3 = x => 1 - (1 - x) ** 3, inout = x => (x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
 /* the tower's one motion: leaves from rest, arrives early, settles long. MID is when it passes halfway */
 const settle = x => 1 - (1 - x ** 1.7) ** 3.4, MID = .37;
-const READ = 260, MOVE = 420, BEAT = 160;
+const READ = 260, MOVE = 420;
 const pause = n => new Promise(done => setTimeout(done, n));
 const settled = anim => anim.finished.catch(() => {});
 const fade = (x, from, to, duration, o = {}) => settled(x.animate([{ opacity: from }, { opacity: to }], { duration, easing: EASE_OUT, fill: "both", ...o }));
@@ -35,9 +37,9 @@ if (typeof window !== "undefined") (window.requestIdleCallback || (f => setTimeo
 function mount(el, { wins, climbers = null, brk = false }) {
   const over = make("div", "tw-over"), box = { W: 0, H: 0, small: false, brk, was: bestOf(climbers), best: bestOf(climbers) };
   el.replaceChildren(over);
-  // on: a scene has begun, so there is a picture to move; going: a key was pressed; diving: the camera has set off
-  const S = { wins, climbers, want: null, on: false, going: false, diving: false }, hand = { x: 0, v: 0, id: null };
-  const rest = () => ({ glow: S.wins, spin: 1, rise: 99, yaw: 0, fade: 1, ground: 1, near: 1, amber: 1, open: 0, aim: 0, dive: 0, rule: 1, ui: 1, fig: 1, num: 1, tags: 9999, others: 1, best: 1, turn: 0, turnA: -9, turnB: -9, cur: S.wins });
+  // on: a scene has begun, so there is a picture to move; going: a key was pressed; diving: the slab has set off; out: it has left
+  const S = { wins, climbers, want: null, on: false, going: false, diving: false, out: false }, hand = { x: 0, v: 0, id: null };
+  const rest = () => ({ glow: S.wins, spin: 1, rise: 99, yaw: 0, fade: 1, ground: 1, near: 1, amber: 1, open: 0, aim: 0, only: 0, rule: 1, ui: 1, fig: 1, num: 1, tags: 9999, others: 1, best: 1, turn: 0, turnA: -9, turnB: -9, cur: S.wins });
   const A = rest();
   let pal = paletteOf(), nodes = null;
 
@@ -52,6 +54,7 @@ function mount(el, { wins, climbers = null, brk = false }) {
     if (!box.W || !box.H || !towerReady()) return;
     const { canvas } = towerReady();
     if (canvas.parentNode !== el) el.prepend(canvas);
+    canvas.style.visibility = S.out ? "hidden" : "";
     if (!nodes || nodes.lang !== lang()) build();
     const now = { ...A, yaw: A.yaw + hand.x }, cam = cameraOf(now, box, S.wins);
     draw(now, box, pal, S.wins, cam); words(cam);
@@ -176,13 +179,20 @@ function mount(el, { wins, climbers = null, brk = false }) {
       return scene(620, change);
     },
     lean: on => S.on && !reduced() && void scene(on ? 1100 : MOVE, () => play({ near: [on ? 1.034 : 1, 0, on ? 1100 : MOVE] })),
-    /* going in: the tower shows its face and parts over the lit slab, the gap comes to the middle and the camera goes through it */
-    dive() {
+    /* going in: the lit slab turns its face to the eye and comes out of the stack while the rest goes out, and the eye rises over it; then
+       it is handed over as it stands, in the window's pixels */
+    async takeOut() {
       S.going = S.diving = true; hand.id = null; hand.v = 0; if (hand.x) { A.yaw += hand.x; hand.x = 0; } el.classList.remove("held");
-      return scene(840, () => play({
-        ui: [0, 0, DUR.tone, soft], open: [.62, 0, 620], yaw: [-faceOf(S.wins), 0, 620], aim: [1, 0, 620, inout], dive: [1, 0, 840, x => x * x],
+      await scene(680, () => play({
+        ui: [0, 0, DUR.tone, soft], open: [.44, 0, 520], yaw: [-faceOf(S.wins), 0, 620, inout], only: [1, 40, 300, soft], aim: [1, 0, 680, inout],
         ...(Math.abs(A.glow - S.wins) > .001 ? { glow: [S.wins, 0, 320] } : {}), ...(A.amber < 1 ? { amber: [1, 0, DUR.tone, soft] } : {}),
       }));
+      if (!S.diving || !el.isConnected) return null;
+      const r = el.getBoundingClientRect(), { top, foot } = slabOf(A, box, S.wins, cameraOf(A, box, S.wins)), put = ([x, y]) => [x + r.left, y + r.top];
+      const slab = laySlab({ top: top.map(put), foot: foot.map(put) }, pal.live);
+      (document.querySelector(".ypl") || document.body).append(slab.el);
+      S.out = true; paint();
+      return slab;
     },
     /* a new state of the run: moved to when nothing else holds the tower */
     want(st) {
@@ -190,7 +200,7 @@ function mount(el, { wins, climbers = null, brk = false }) {
       if (JSON.stringify(st.climbers || []) !== JSON.stringify(S.climbers || [])) void T.others(st.climbers);
       if (st.wins !== S.wins) void T.to(st.wins);
     },
-    rest() { if (!S.going) return; S.going = S.diving = false; if (A.aim) { reset(); paint(); } else T.lean(false); if (S.want) T.want(S.want); },
+    rest() { if (!S.going) return; S.going = S.diving = S.out = false; if (A.aim) { reset(); paint(); } else T.lean(false); if (S.want) T.want(S.want); },
   };
 
   /* a hand: pulled sideways the tower turns under the finger, resisting the further it goes; let go it glides back */
@@ -228,7 +238,8 @@ if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") 
 }
 
 /* ---------- what the screens call ---------- */
-let scene = null, veil = null, left = [], fellFrom = 0;
+// slab: the one out of the tower, on its way; covers: the scene laid over a stage with no tower on it, which hides that stage until it goes
+let scene = null, slab = null, covers = null, left = [], fellFrom = 0;
 const letGo = () => { left.forEach(a => a.cancel()); left = []; };
 export const towerFell = wins => { fellFrom = wins; };
 
@@ -272,46 +283,37 @@ export async function towerShow(target, { wins, again = false }) {
   if (scene === mine) await pause(READ);
 }
 
+/* the slab of the game gone into comes out of the tower and stands over the window (towerLand.js); the screen it was on may go */
 export async function towerDive() {
   if (!scene) return;
   const { el, own } = scene; scene = null;
-  const r = el.getBoundingClientRect();
-  if (!reduced()) {
-    // all that stands beside the tower goes out as the camera sets off
-    const main = document.getElementById("ypl-main"), others = [];
-    for (let x = el; x && x !== main && x.parentElement; x = x.parentElement) others.push(...[...x.parentElement.children].filter(y => y !== x && !y.classList.contains("tw")));
-    const was = others.map(x => getComputedStyle(x).opacity);
-    left = others.map((x, i) => x.animate([{ opacity: was[i] }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_IN, fill: "both" }));
-    sfx("swoosh");
-    if (el.tower && towerReady()) await el.tower.dive();
-  }
-  const dark = make("div", "tw-veil"), top = Math.max(0, r.top), bottom = Math.min(innerHeight, r.bottom);
-  dark.setAttribute("aria-hidden", "true");
-  Object.assign(dark.style, { left: `${r.left}px`, top: `${top}px`, width: `${r.width}px`, height: `${Math.max(0, bottom - top)}px` });
-  (document.querySelector(".ypl") || document.body).append(dark);
-  if (own) el.remove();
-  veil = dark;
+  if (own) covers = el;
+  if (reduced() || !el.tower || !towerReady()) return;
+  // all that stands beside the tower goes out as the slab sets off
+  const main = document.getElementById("ypl-main"), others = [];
+  for (let x = el; x && x !== main && x.parentElement; x = x.parentElement) others.push(...[...x.parentElement.children].filter(y => y !== x && !y.classList.contains("tw")));
+  const was = others.map(x => getComputedStyle(x).opacity);
+  left = others.map((x, i) => x.animate([{ opacity: was[i] }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_IN, fill: "both" }));
+  sfx("swoosh");
+  slab = await el.tower.takeOut();
 }
 
-const clearVeil = el => fade(el, 1, 0, DUR.light).then(() => el.remove());
-
-/* the ground left behind stands over the next screen's stage, then clears. Returns how long until it starts to clear. (It moved there over
-   420 until 2026-12-25: ground on the page's ground, so nobody saw it move, only the wait) */
+/* the slab goes to the next screen's court and is laid down as it. Returns how long until what stands round the court may come */
 export function liftArrive(target) {
-  letGo();
-  if (!veil || !target) return null;
-  const el = veil; veil = null;
-  if (reduced()) { el.remove(); return 0; }
-  const r = target.getBoundingClientRect(), top = Math.max(0, r.top), foot = parseFloat(getComputedStyle(target.closest(".page") || document.body).paddingBottom) || 0;
-  Object.assign(el.style, { left: `${r.left}px`, top: `${top}px`, width: `${r.width}px`, height: `${Math.max(0, innerHeight - foot - top)}px` });
-  void pause(BEAT).then(() => { sfx("turn"); return clearVeil(el); });
-  return BEAT;
+  letGo(); covers?.remove(); covers = null;
+  if (!slab || !target) return null;
+  // from here it ends by itself
+  const one = slab; slab = null;
+  one.land(() => sfx("turn"));
+  return LANDING;
 }
 
+// the tab is gone from the screen: its scene goes with it, but a slab already out is on its way to the next screen's court
+export function towerLeave() { const out = slab; slab = null; towerDrop(true); slab = out; }
 export function towerDrop(now = false) {
-  const s = scene, c = veil, cut = now || reduced(); scene = null; veil = null;
-  letGo();
+  const s = scene, c = slab, cut = now || reduced(); scene = null; slab = null;
+  letGo(); covers?.remove(); covers = null;
   if (s?.own) { if (cut) s.el.remove(); else void fade(s.el, 1, 0, DUR.leave).then(() => s.el.remove()); }
   document.querySelectorAll(".tw-hall").forEach(el => el.tower?.rest());
-  if (c) { if (cut) c.remove(); else void clearVeil(c); }
+  c?.drop(cut);
 }

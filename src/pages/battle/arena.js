@@ -32,30 +32,12 @@ const PALETTE = {
   hcLight: { ground: "#FFFFFF", court: "#FFFFFF", line: "#000000" },
 };
 
-function paint(e) {
-  const { W, H } = e, P = PALETTE[e.hc ? (e.light ? "hcLight" : "hcDark") : e.light ? "light" : "dark"];
-  /* painted past the stage on every side by more than the camera ever shows (its pan stops a tenth past the edge, and a shake goes
-     a little further: at a tenth the edge of the picture showed as a dark strip). Drawn finer than the screen, so the lines stay
-     crisp when the camera pushes in */
-  const MX = W * .2, MY = H * .2;
-  const s = Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 1.6), Math.sqrt(6e6 / (W * H * 1.96)));
-  const c = document.createElement("canvas");
-  c.width = Math.round((W + MX * 2) * s); c.height = Math.round((H + MY * 2) * s);
-  const g = c.getContext("2d");
-  g.setTransform(s, 0, 0, s, MX * s, MY * s);
-  const L = -MX, R = W + MX, T = -MY, B = H + MY;
-  g.fillStyle = P.ground; g.fillRect(L, T, R - L, B - T);
-  const at = (X, Z) => P3(W, H, X, 0, Z);
-  // the court's own floor, a little wider than its lines, running past the stage's bottom edge
-  {
-    const ZA = Z_FAR + .2, XA = 1.1, ZN = 1.2;
-    g.fillStyle = P.court; g.beginPath();
-    [at(-XA, ZA), at(XA, ZA), at(XA, ZN), at(-XA, ZN)].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-    g.closePath(); g.fill();
-  }
+/* the marks painted on the court in the context's own fill. at: a floor point [X, Z] to the picture (the stage's own camera, or the slab of
+   도전의 탑 on its way to it, towerLand.js) */
+export function courtMarks(g, at, hc) {
   /* a painted line through floor points [X, Z]: the outline of paint HW of the camera's height wide, as the camera sees it, so a line
      running away is wide and one lying across is narrow, never under 1.2 px. Straight lines get square ends half their width long */
-  const HW = e.hc ? .009 : .006, MIN = e.hc ? 1 : .6;
+  const HW = hc ? .009 : .006, MIN = hc ? 1 : .6;
   const paintLine = (pts, closed = false) => {
     const sp = pts.map(([X, Z]) => at(X, Z)), n = sp.length, left = [], right = [];
     for (let i = 0; i < n; i++) {
@@ -80,12 +62,39 @@ function paint(e) {
   const ring = r => Array.from({ length: 128 }, (_, i) => { const th = i / 128 * Math.PI * 2; return [Math.cos(th) * r / ACROSS, Z_MID + Math.sin(th) * r]; });
   /* the court as a Pokémon battle court is marked, and nothing more: the side lines and the far line, the centre line through a
      Poké Ball (its circle, the band broken at the button, the button's ring) */
-  g.fillStyle = P.line;
   for (const sx of [-1, 1]) paintLine(run(sx, Z_FAR, sx, 1.2));
   paintLine(run(-1, Z_FAR, 1, Z_FAR, 2));
   const RB = .26, RBTN = .08;
   paintLine(run(-1, Z_MID, -RBTN / ACROSS, Z_MID, 8)); paintLine(run(RBTN / ACROSS, Z_MID, 1, Z_MID, 8));
   paintLine(ring(RB), true); paintLine(ring(RBTN), true);
+}
+// the court's tones as the page stands now, and where its floor's far line and side lines run
+export const courtTones = () => { const { theme, contrast } = document.documentElement.dataset, light = theme === "light"; return PALETTE[contrast === "more" ? (light ? "hcLight" : "hcDark") : light ? "light" : "dark"]; };
+export const FLOOR = { X: 1.1, Z: Z_FAR + .2, NEAR: F / (1 - VP) };
+
+function paint(e) {
+  const { W, H } = e, P = PALETTE[e.hc ? (e.light ? "hcLight" : "hcDark") : e.light ? "light" : "dark"];
+  /* painted past the stage on every side by more than the camera ever shows (its pan stops a tenth past the edge, and a shake goes
+     a little further: at a tenth the edge of the picture showed as a dark strip). Drawn finer than the screen, so the lines stay
+     crisp when the camera pushes in */
+  const MX = W * .2, MY = H * .2;
+  const s = Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 1.6), Math.sqrt(6e6 / (W * H * 1.96)));
+  const c = document.createElement("canvas");
+  c.width = Math.round((W + MX * 2) * s); c.height = Math.round((H + MY * 2) * s);
+  const g = c.getContext("2d");
+  g.setTransform(s, 0, 0, s, MX * s, MY * s);
+  const L = -MX, R = W + MX, T = -MY, B = H + MY;
+  g.fillStyle = P.ground; g.fillRect(L, T, R - L, B - T);
+  const at = (X, Z) => P3(W, H, X, 0, Z);
+  // the court's own floor, a little wider than its lines, running past the stage's bottom edge
+  {
+    const ZA = FLOOR.Z, XA = FLOOR.X, ZN = 1.2;
+    g.fillStyle = P.court; g.beginPath();
+    [at(-XA, ZA), at(XA, ZA), at(XA, ZN), at(-XA, ZN)].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath(); g.fill();
+  }
+  g.fillStyle = P.line;
+  courtMarks(g, at, e.hc);
 
   const gl = e.gl;
   if (e.arena?.tex) gl.deleteTexture(e.arena.tex);

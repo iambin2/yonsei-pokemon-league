@@ -11,7 +11,7 @@ export const yOf = k => k * H;
 export const topY = k => k * H + TH / 2;
 export const half = k => R0 * Math.exp(-Math.max(0, k) * TAPER);
 /* how far the lit slab stands from showing its face to the eye */
-export const faceOf = k => { const a = A0 + (k + 1) * TWIST; return a - Math.round(a / (Math.PI / 2)) * Math.PI / 2; };
+export const faceOf = k => { const a = A0 + (k + .5) * TWIST; return a - Math.round(a / (Math.PI / 2)) * Math.PI / 2; };
 
 /* ---------- colour: [the shaded plane, the light plane] of each state ---------- */
 const PAL = {
@@ -55,7 +55,7 @@ function slab(core) {
 /* ---------- shaders ---------- */
 const f = x => (/[.e]/.test(String(x)) ? String(x) : `${x}.`);
 const COMMON = `precision highp float;precision highp int;
-uniform float uYaw,uRise,uNew,uGhostA,uAim,uSpin,uGlow,uOpen,uCur,uTurnA,uTurnB,uTurn,uN,uTop;
+uniform float uYaw,uRise,uNew,uGhostA,uOnly,uSpin,uGlow,uOpen,uCur,uTurnA,uTurnB,uTurn,uN,uTop;
 const float H=${f(H)},GAP=${f(GAP)},TH=${f(TH)};
 float gate(float k){return step(3.5,floor(k+.01)-5.*floor((k+.01)/5.));}
 float spin(float k){float w=smoothstep(0.,1.,clamp((uSpin*1.62-k/uN)/.62,0.,1.));return 1.-(1.-w)*(1.-w);}
@@ -123,9 +123,11 @@ void main(){
  if(uCore>.5)c=mix(mix(uC0,uC1,won),uA0,uAmber*uSpill*.8*exp(-max(dy,0.)*9.)*step(cy,vP.y));
  c=mix(c,uA1*(.72+.28*smoothstep(.1,-.6,dc)),uAmber*op*toward*exp(-max(dy-uOpen,0.)*3.));
  if(uCore<.5&&gl>0.){vec3 e=mix(uA0,uA1,smoothstep(.02,.36,l));e=mix(e,mix(uA1,uHot,smoothstep(-.05,-.8,dc)),max(0.,n.y));c=mix(c,e,uAmber*gl);}
+ // taken out of the stack it is two flat tones, the ones the slab is laid down in (towerLand.js)
+ bool lone=here&&uCore<.5;if(lone)c=mix(c,n.y>.5?uA1:uA0,uOnly);
  // over the month's best nobody has been: the stack goes into the ground
- float al=1.;if(uGhost>.5||g>uTop+.001){float t=clamp((k-uTop)/9.,0.,1.);al=uGhostA*pow(1.-t,1.7)*(1.-smoothstep(uSkyPx*.84,uSkyPx*.98,gl_FragCoord.y));al=mix(al,1.-smoothstep(.12,.7,t),uAim);if(uGhost<.5)al=mix(al,1.,uNew);}
- al*=(1.-smoothstep(uRise-9.,uRise,g+vH))*uFade*mix(1.,smoothstep(0.,max(1.,uFoot),gl_FragCoord.y),step(1.,uFoot));o=vec4((c+dn)*al,al);
+ float al=1.;if(uGhost>.5||g>uTop+.001){float t=clamp((k-uTop)/9.,0.,1.);al=uGhostA*pow(1.-t,1.7)*(1.-smoothstep(uSkyPx*.84,uSkyPx*.98,gl_FragCoord.y));if(uGhost<.5)al=mix(al,1.,uNew);}
+ al*=(1.-smoothstep(uRise-9.,uRise,g+vH))*uFade*(lone?1.:1.-uOnly)*mix(1.,smoothstep(0.,max(1.,uFoot),gl_FragCoord.y),step(1.,uFoot));o=vec4((c+dn)*al,al);
 }`;
 
 /* ---------- the camera ---------- */
@@ -153,15 +155,24 @@ function pin(k, box, best) {
 }
 /* A: the scene's values (tower.js REST); wins: the game stood on */
 export function cameraOf(A, box, wins) {
-  const g = A.glow, g0 = Math.floor(g), best = mix(box.was, box.best, A.best), r = stand(g, box, best, mix(box.colWas ?? box.W, box.col ?? box.W, A.best)), a = A.aim, d = A.dive;
+  const g = A.glow, g0 = Math.floor(g), best = mix(box.was, box.best, A.best), r = stand(g, box, best, mix(box.colWas ?? box.W, box.col ?? box.W, A.best)), a = A.aim;
   const pinned = b => mix(pin(g0, box, b), pin(g0 + 1, box, b), g - g0);
   r.sy += A.best < 1 ? mix(pinned(box.was), pinned(box.best), A.best) : pinned(box.best); r.F *= A.near; r.top = Math.max(best - 1, g);
-  if (d <= 0 && a <= 0) { const v = viewOf({ ...r, pitch: PITCH, D: DIST }, box); return { ...r, VP: v.make(r.sy), e: v.e }; }
-  /* going in: the lit gap comes to the middle of the scene and grows from there; the way is even to the eye (log), 2.3 past the middle */
-  const gap = yOf(wins) + TH + (A.open + GAP) / 2, PASS = 2.3;
-  const v = viewOf({ cy: mix(r.cy, gap, a), pitch: PITCH * (1 - a), D: Math.exp(mix(Math.log(DIST + PASS), Math.log(1.45), d)) - PASS, F: Math.exp(mix(Math.log(r.F), Math.log(1.25), d)), sx: r.sx * (1 - a) }, box);
-  let sy = 0; if (a < 1) { const y = 1 - at({ VP: v.make(0) }, box, 0, gap, 0)[1] / box.H * 2; sy = (r.sy + y) * (1 - a) - y; }
-  return { ...r, VP: v.make(sy), e: v.e };
+  if (a <= 0) { const v = viewOf({ ...r, pitch: PITCH, D: DIST }, box); return { ...r, VP: v.make(r.sy), e: v.e }; }
+  /* going in: the lit slab comes to the middle of the scene, .6 of it wide, while the eye comes nearer and rises to look down on it as
+     on a court; the way is even to the eye (log) */
+  const NEAR = 10, RISE = .5, y0 = topY(wins), F = .6 * Math.min(box.W, box.H * 1.4) * NEAR / (box.H * half(wins)), log = (p, q) => Math.exp(mix(Math.log(p), Math.log(q), a));
+  const v = viewOf({ cy: mix(r.cy, y0, a), pitch: mix(PITCH, RISE, a), D: log(DIST, NEAR), F: log(r.F, F), sx: r.sx * (1 - a) }, box);
+  const y = 1 - at({ VP: v.make(0) }, box, 0, y0, 0)[1] / box.H * 2, from = 1 - at({ VP: viewOf({ ...r, pitch: PITCH, D: DIST }, box).make(r.sy) }, box, 0, y0, 0)[1] / box.H * 2;
+  return { ...r, VP: v.make(from * (1 - a) - y), e: v.e };
+}
+/* the lit slab as it stands on the screen once it shows its face: its top's four corners (far left, far right, near right, near left) and
+   its front's two feet (near right, near left), in the scene's pixels */
+export function slabOf(A, box, wins, cam) {
+  const w = half(wins + .5) * (wins % 5 === 4 ? 1.06 : 1), a = A0 + A.yaw + (wins + .5) * TWIST, c = Math.cos(a), s = Math.sin(a), y = yOf(wins);
+  const p = [[-w, -w], [w, -w], [w, w], [-w, w]].map(([x, z]) => [c * x + s * z, -s * x + c * z]).sort((m, n) => m[1] - n[1]);
+  const [fl, fr] = p.slice(0, 2).sort((m, n) => m[0] - n[0]), [nl, nr] = p.slice(2).sort((m, n) => m[0] - n[0]), put = ([x, z], h) => at(cam, box, x, h, z);
+  return { top: [fl, fr, nr, nl].map(q => put(q, y + TH)), foot: [nr, nl].map(q => put(q, y)) };
 }
 
 /* ---------- one context, its shaders compiled side by side while the page is idle ---------- */
@@ -210,7 +221,7 @@ export function readyTower() {
     ctx = await build(canvas);
     if (ctx.canvas !== canvas) { ctx.canvas.className = canvas.className; ctx.canvas.setAttribute("aria-hidden", "true"); }
     // a first drawing out of sight, so the driver has made its pipelines before a scene moves
-    const box = { W: 64, H: 64, was: 0, best: 0 }, A = { glow: 0, spin: 1, rise: 99, yaw: 0, fade: 1, ground: 1, near: 1, amber: 1, open: 0, aim: 0, dive: 0, rule: 0, ui: 0, best: 1, turn: 0, turnA: -9, turnB: -9, cur: 0 };
+    const box = { W: 64, H: 64, was: 0, best: 0 }, A = { glow: 0, spin: 1, rise: 99, yaw: 0, fade: 1, ground: 1, near: 1, amber: 1, open: 0, aim: 0, only: 0, rule: 0, ui: 0, best: 1, turn: 0, turnA: -9, turnB: -9, cur: 0 };
     draw(A, box, paletteOf(), 0, cameraOf(A, box, 0));
     return ctx;
   })());
@@ -227,8 +238,8 @@ export function draw(A, box, pal, wins, cam) {
   const use = ({ p, u }) => {
     gl.useProgram(p);
     const one = {
-      uSpin: A.spin, uYaw: A.yaw, uAim: A.aim, uRise: A.rise, uGlow: A.glow, uOpen: A.open, uCur: cur, uTurnA: A.turnA, uTurnB: A.turnB, uTurn: A.turn, uN: n, uTop: cam.top, uNew: top > cam.top ? ss(0, .7, cam.top - top + 1) : 1,
-      uShadeA: pal.shadeA, uAmber: A.amber, uSpill: pal.spill, uTexel: 1 / (2 * rad), uDepth: deep, uFade: A.fade, uFoot: A.aim ? 0 : h * .24 * foot, uPre: 0, uWide: w, uSkyPx: h, uGhost: 0, uGhostA: pal.ghost, uCore: 0, uGround: 0, uShadowPass: 0, uK0: 0,
+      uSpin: A.spin, uYaw: A.yaw, uOnly: A.only, uRise: A.rise, uGlow: A.glow, uOpen: A.open, uCur: cur, uTurnA: A.turnA, uTurnB: A.turnB, uTurn: A.turn, uN: n, uTop: cam.top, uNew: top > cam.top ? ss(0, .7, cam.top - top + 1) : 1,
+      uShadeA: pal.shadeA, uAmber: A.amber, uSpill: pal.spill, uTexel: 1 / (2 * rad), uDepth: deep, uFade: A.fade, uFoot: h * .24 * foot * (1 - A.aim), uPre: 0, uWide: w, uSkyPx: h, uGhost: 0, uGhostA: pal.ghost, uCore: 0, uGround: 0, uShadowPass: 0, uK0: 0,
     };
     const three = { uSun: SUN, uEye: cam.e, uS0: pal.stone[0], uS1: pal.stone[1], uW0: pal.won[0], uW1: pal.won[1], uA0: pal.live[0], uA1: pal.live[1], uHot: pal.hot, uC0: pal.core[0], uC1: pal.core[1], uShade: pal.shade };
     for (const k in one) if (u[k]) gl.uniform1f(u[k], one[k]);
@@ -247,18 +258,18 @@ export function draw(A, box, pal, wins, cam) {
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, ctx.tex); gl.bindSampler(1, ctx.raw); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ctx.tex);
-  const floor = (1 - foot) * A.ground * A.fade * (1 - ss(.1, .5, A.dive));
+  const floor = (1 - foot) * A.ground * A.fade * (1 - A.only);
   if (floor > 0) { const g = use(ctx.ground); gl.uniform1f(g.uGround, 1); gl.uniform1f(g.uFade, floor); gl.bindVertexArray(ctx.quad.vao); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.depthMask(true); }
   rule(A, box, pal, cam, w, h, dpr);
   // depth first, then only the faces that are seen are coloured
   u = use(ctx.main); gl.enable(gl.CULL_FACE);
-  const all = (from, count, ghost) => {
-    gl.uniform1f(u.uK0, from);
-    if (!ghost) { gl.bindVertexArray(ctx.core.vao); gl.uniform1f(u.uCore, 1); gl.drawArraysInstanced(gl.TRIANGLES, 0, ctx.core.n, count); gl.uniform1f(u.uCore, 0); }
-    gl.bindVertexArray(ctx.body.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, ctx.body.n, count);
-  };
-  const both = (...a) => { gl.uniform1f(u.uPre, 1); gl.colorMask(false, false, false, false); all(...a); gl.uniform1f(u.uPre, 0); gl.colorMask(true, true, true, true); gl.depthMask(false); all(...a); gl.depthMask(true); };
-  both(0, top + 1, false); gl.uniform1f(u.uGhost, 1); both(top + 1, n - top - 1, true); gl.disable(gl.CULL_FACE);
+  const slabs = (part, from, count) => { if (count <= 0) return; gl.uniform1f(u.uK0, from); gl.bindVertexArray(part.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, part.n, count); };
+  const cores = count => { gl.uniform1f(u.uCore, 1); slabs(ctx.core, 0, count); gl.uniform1f(u.uCore, 0); };
+  const both = all => { gl.uniform1f(u.uPre, 1); gl.colorMask(false, false, false, false); all(); gl.uniform1f(u.uPre, 0); gl.colorMask(true, true, true, true); gl.depthMask(false); all(); gl.depthMask(true); };
+  // while the rest goes out the lit slab is drawn first, whole, so it shows through them as they fade
+  if (A.only > 0) { both(() => slabs(ctx.body, wins, 1)); both(() => { cores(top + 1); slabs(ctx.body, 0, wins); slabs(ctx.body, wins + 1, top - wins); }); }
+  else both(() => { cores(top + 1); slabs(ctx.body, 0, top + 1); });
+  gl.uniform1f(u.uGhost, 1); both(() => slabs(ctx.body, top + 1, n - top - 1)); gl.disable(gl.CULL_FACE);
 }
 export const ruleY = (A, box, cam) => at(cam, box, half(A.glow) * 1.4, topY(A.glow), 0)[1];
 /* the 2px rule, drawn from the tower out. While it moves the rows it half covers are drawn at half, so it slows without steps */
@@ -276,7 +287,7 @@ function drawFlat(A, box, pal, cam, dpr) {
   for (let k = 0; k < top + 9; k++) {
     const r = half(k) * (k % 5 === 4 ? 1.06 : 1), lift = k > wrap(A) ? A.open : 0, a = at(cam, box, -r * 1.2, yOf(k) + TH + lift, 0), b = at(cam, box, r * 1.2, yOf(k) + lift, 0);
     const live = clamp(1 - Math.abs(k - A.glow)) * A.amber, c = k < A.glow ? pal.won[1] : pal.stone[1];
-    g.fillStyle = css(c.map((x, i) => mix(x, pal.live[1][i], live)), A.fade * clamp((A.rise - k) / 9) * (k > top ? pal.ghost * (1 - (k - top) / 9) : 1)); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    g.fillStyle = css(c.map((x, i) => mix(x, pal.live[1][i], live)), A.fade * (k === wrap(A) ? 1 : 1 - A.only) * clamp((A.rise - k) / 9) * (k > top ? pal.ghost * (1 - (k - top) / 9) : 1)); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
   }
 }
 const wrap = A => Math.floor(A.glow + .5);

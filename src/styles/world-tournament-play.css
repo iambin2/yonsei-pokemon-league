@@ -48,7 +48,7 @@
   .ypl:has(.wtp-scene, .wtp-vs-screen) :is(.topbar, .tabbar, .admin-dock, .live-strip) { display: none; }
   .page:has(.wtp-scene, .wtp-vs-screen) { width: auto; max-width: none; margin-inline: 0; padding: var(--s2) max(var(--gutter), env(safe-area-inset-right, 0px)) 0 max(var(--gutter), env(safe-area-inset-left, 0px)); }
   .wtp-vs-screen { min-height: calc(100dvh - var(--s5)); gap: var(--s2); }
-  .wtp-vs-court .bs-stage { aspect-ratio: auto; height: 26dvh; }
+  .wtp-vs-court .bs-stage { aspect-ratio: auto; height: 26svh; }
   .wtp-vs-side .t32 { font-size: var(--t20); line-height: var(--l20); }
   .wtp-scene { gap: var(--s3); }
   .wtp-scene .page-title, .wtp-vs-top .page-title { font-size: var(--t20); line-height: var(--l20); }
@@ -440,13 +440,13 @@
 
 .wtp-vs-court .bs-stage {
   width: 100%;
-  max-height: 36dvh;
+  max-height: 36svh;
 }
 
 @media (min-width: 860px) {
   .wtp-vs-court .bs-stage {
     aspect-ratio: auto;
-    height: min(36dvh, 340px);
+    height: min(36svh, 340px);
   }
 }
 

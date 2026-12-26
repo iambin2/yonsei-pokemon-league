@@ -31,7 +31,7 @@ import { NameError, NameField, nameOf } from "./Stage.jsx";
 import { DUR, EASE_IN, EASE_OUT, STAGGER, climb, forgetLine, place, reduced, slideLine, tone } from "../../components/common/motion.js";
 import { ALIGNMENTS, STAT_KEYS, calculatedStat, onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { toID } from "../../services/battleLog.js";
-import { fitTower, standTower, towerBreak, towerDive, towerDrop, towerFell, towerShow } from "./tower.js";
+import { fitTower, standTower, towerBreak, towerDive, towerDrop, towerFell, towerLeave, towerShow } from "./tower.js";
 import { warmSound } from "./sfx.js";
 import { MonCard } from "./Sets.jsx";
 import { useLayout } from "./layout.js";
@@ -387,7 +387,7 @@ export function StreakBand({ wins, lives = null }) {
 function useWarm(on) {
   useEffect(() => {
     if (!on) return undefined;
-    // the tab is silent, so the dive through the door would be the first sound and build the sound's buses mid-scene (sfx.js warmSound)
+    // the tab is silent, so the slab coming out of the tower would be the first sound and build the sound's buses mid-scene (sfx.js warmSound)
     const warm = () => { if (document.visibilityState === "visible") { void warmBattle(); warmSound(); } };
     warm();
     const timer = setInterval(warm, 45_000);
@@ -426,10 +426,10 @@ function useRun(daily = false, seen = 0) {
 }
 
 /* going into a game of a run is a scene on the tower (tower.js): the camera leans in at the tower that stands (or the break's scene comes
-   over a stage with none) while the game is made and read; then it goes in through the lit gap, and the next screen comes up out of the
+   over a stage with none) while the game is made and read; then the lit slab comes out of the tower and is laid down as the next screen's court, the
    ground it leaves (BattlePage.jsx useMatchLit). wins: the wins before the game gone into; null (a game being played, gone back into)
    plays nothing. again: a lost game gone into again, where nothing was won.
-   Returns shown (the tower has answered the key, and the court is dark) and leave (in through the gap while the screen goes out; with
+   Returns shown (the tower has answered the key, and the court is dark) and leave (the slab out while the screen goes; with
    no scene, the screen's own going out, leaveNow) */
 export const floorCall = (dark, scope, wins, leaveNow = async () => {}, again = false) => {
   if (wins == null) return { shown: dark, leave: leaveNow };
@@ -499,7 +499,7 @@ export function StreakOpen({ res, onOpen, go, tabs, segment = null, enter, going
     (daily ? readDailyBoard() : readStreakBoard(back ? month.key : undefined)).then(rows => on && setBoard(rows), () => on && setBoard(false));
     return () => { on = false; };
   }, [back, daily, account?.status, boardAsked]);
-  useEffect(() => () => towerDrop(true), []);
+  useEffect(() => towerLeave, []);
   const canClimb = true;
   useWarm(canClimb);
   // the run as the server holds it, so a run started or picked elsewhere is shown here (and 새로 도전 asks before ending it)
@@ -791,7 +791,7 @@ export function SwapTable({ rows, chosen, onPick, onInfo = null, up = false }) {
    win until 다음 판 opens the next game, so 나가기 loses nothing. ours, theirs: the two parties' species, as the team preview showed
    them (none after a reload: then there is no swap) */
 /* the break's last beat: the tower in the stage's place, the light stepping up to the next game (tower.js towerBreak); going in goes
-   through its lit gap (floorCall finds this hall) */
+   from it (floorCall finds this hall) */
 function BreakTower({ wins, again }) {
   const ref = useRef(null);
   useLayoutEffect(() => {

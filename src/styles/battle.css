@@ -73,7 +73,7 @@
   .bt-lobby-main > .bt-lobby-arena { flex: 0 0 auto; grid-template-rows: auto auto auto; }
   /* on a low window the court gives its height up, so the key under it stays in the first window (2026-12-24, 1440 by 780: 참가 stood
      under the foot): 460 is the rest of that screen, a joined room's rows and a code's field more */
-  .bt-lobby-arena > .bs-stage { width: 100%; aspect-ratio: 16 / 9; max-height: max(150px, 100dvh - var(--rest)); --rest: 476px; }
+  .bt-lobby-arena > .bs-stage { width: 100%; aspect-ratio: 16 / 9; max-height: max(150px, 100svh - var(--rest)); --rest: 476px; }
   .bt-lobby-main:not(.bt-lobby-tall) > .bt-lobby-arena > .bs-stage { --rest: 556px; }
   .bt-lobby-main:has(#bt-code) > .bt-lobby-arena > .bs-stage { --rest: 656px; }
 }
@@ -444,12 +444,12 @@
 /* the note beside a name gives way before the name does (2026-11-10: a six-letter name was cut to three beside 랜덤 파티) */
 .bt-who-note { flex: 0 99 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--dim); font-size: var(--t15); line-height: var(--l15); font-weight: 600; white-space: nowrap; }
 /* our name, typed in our strip before a battle: the name itself on the strip, as the foe's stands (2026-11-07, the user: a box of
-   another tone round it broke the strip), its line under it lit while it is typed in */
-.bt-name { flex: 0 1 auto; width: auto; min-width: 2em; max-width: 160px; field-sizing: content; height: var(--h-control); padding: 0; background: none; color: var(--lit);
+   another tone round it broke the strip). The line under it is its field's (.bt-name-field), so it draws none of its own: the site's
+   field line stood here too, one line over another (2026-12-26, the owner: "왜 두 줄이 겹쳐있지") */
+.bt-name { flex: 0 1 auto; width: auto; min-width: 2em; max-width: 160px; field-sizing: content; height: var(--h-control); padding: 0; background: none; color: var(--lit); box-shadow: none;
   font-size: var(--t15); line-height: var(--l15); font-weight: 700; }
 .bt-name::placeholder { color: var(--mute); font-weight: 400; }
-.bt-name:focus-visible { outline: none; box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
-@media (hover: hover) { .bt-name:hover:not(:focus-visible) { box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--dim); } }
+.bt-name:is(:focus, [aria-invalid="true"]) { outline: none; box-shadow: none; }
 /* ours: the strip is the key to 내 파티, the word and a chevron at its end; it lights a tone as a panel does, and never shrinks */
 .bt-strip-more { flex: none; display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--dim); font-size: var(--t12); line-height: var(--l12); font-weight: 700; white-space: nowrap; }
 .bt-strip.key:active:not(:disabled) { scale: 1; }
@@ -742,34 +742,31 @@
   .bt-sw-vs { justify-content: flex-start; gap: var(--s1); }
   .bt-sw-by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 14px; }
 }
-/* who comes in is what is asked (a faint, U-turn, Revival Blessing): each that can go takes the moves' place too and says its four
-   moves and how they land on who stands there */
-.bt-sw-moves { grid-area: moves; display: grid; gap: 3px; min-width: 0; margin-bottom: var(--s1); }
-.bt-sw-moves > span { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
-.bt-sw-moves > span > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.bt-sw-moves em { flex: none; margin-left: auto; font-style: normal; color: var(--dim); }
-.bt-sw-moves em.hard { color: var(--lit); font-weight: 700; }
-.bt-sw.big > .bt-sw-in { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto auto; grid-template-areas: "pic pic" "moves moves" "name name" "types types" "hp vs"; }
-@container bt-sw (max-width: 100px) { .bt-sw.big > .bt-sw-in { grid-template-rows: minmax(0, 1fr) auto auto auto auto auto; grid-template-areas: "pic pic" "moves moves" "name name" "types types" "vs vs" "hp hp"; } .bt-sw.big .bt-sw-vs { justify-content: flex-start; } }
-.bt-sw.big .bt-sw-pic { height: 100%; }
-.bt-sw.big .bt-sw-pic > img { width: 100%; height: 100%; max-height: 132px; position: absolute; bottom: 0; }
-.bt-sw.big .bt-sw-types { justify-content: flex-start; padding: 0; }
-@container bt-sw (min-width: 220px) {
-  .bt-sw.big > .bt-sw-in { grid-template-columns: 96px auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto; grid-template-areas: "pic moves moves" "pic name name" "pic vs vs" "pic types hp"; }
-  .bt-sw.big .bt-sw-pic { align-self: stretch; }
-  .bt-sw.big .bt-sw-moves { align-self: end; }
-}
-@media (min-width: 1100px) { @container bt-sw (max-width: 219px) {
-  .bt-match[data-layout="wide"] .bt-party:not([data-n="6"]) .bt-sw.big > .bt-sw-in { grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto; grid-template-areas: "moves moves" "pic name" "pic types" "hp vs"; column-gap: var(--s2); }
-  .bt-match[data-layout="wide"] .bt-sw.big .bt-sw-moves { align-self: end; }
-  .bt-match[data-layout="wide"] .bt-party:not([data-n="6"]) .bt-sw.big .bt-sw-pic > img { position: static; width: 52px; height: 44px; }
-} }
+/* who comes in is what is asked (a faint, U-turn, Revival Blessing): every cell takes the moves' place too, all in one form: the picture
+   large on its own air, the name, and one line of the HP with how the foe's hardest attack lands at its end (2026-12-26, the owner: the
+   four moves, their marks and the types under them were "정보가 너무 많아서 난잡해 보여") */
+.bt-party.grow .bt-sw > .bt-sw-in { grid-template: "pic pic" minmax(0, 1fr) "name name" auto "hp vs" auto / auto minmax(0, 1fr); align-content: stretch; column-gap: var(--s1); row-gap: 0; padding: var(--s2) var(--s2) var(--s3); }
+.bt-party.grow .bt-sw-pic { align-self: stretch; margin-bottom: var(--s1); }
+.bt-party.grow .bt-sw-pic > img { position: absolute; inset: auto 0 0; width: 100%; height: 100%; max-height: 116px; }
+.bt-party.grow .bt-sw-hp { color: var(--dim); }
+.bt-party.grow .bt-sw-by { display: none; }
+.bt-party.grow .bt-sw-vs { justify-content: flex-end; }
+/* one that cannot go in stands back whole, its picture too */
+.bt-party.grow .bt-sw:is(.out, .ko) .bt-sw-in > :not(.bt-sw-pic) { color: var(--mute); }
+.bt-party.grow .bt-sw.out:not(.ko, .on) .bt-sw-pic { opacity: var(--opacity-disabled); }
+/* on a phone, upright or on its side, up to four stand one to a line: the picture, the name at 20 over the HP, the mark at the line's end */
+.bt-match:not([data-layout="wide"]) .bt-party.grow:not([data-n="6"]) { grid-template-columns: minmax(0, 1fr); }
+.bt-match:not([data-layout="wide"]) .bt-party.grow:not([data-n="6"]) .bt-sw > .bt-sw-in { grid-template: "pic name vs" 1fr "pic hp vs" 1fr / 88px minmax(0, 1fr) auto; column-gap: var(--s3); padding: var(--s1) var(--s3) var(--s2) var(--s1); }
+.bt-match:not([data-layout="wide"]) .bt-party.grow:not([data-n="6"]) .bt-sw-name { align-self: end; font-size: var(--t20); line-height: var(--l20); -webkit-line-clamp: 1; }
+.bt-match:not([data-layout="wide"]) .bt-party.grow:not([data-n="6"]) .bt-sw-hp { align-self: start; font-size: var(--t12); line-height: var(--l12); }
+.bt-match:not([data-layout="wide"]) .bt-party.grow:not([data-n="6"]) .bt-sw-pic { margin-bottom: 0; }
+.bt-match:not([data-layout="wide"]) .bt-party.grow:not([data-n="6"]) .bt-sw-name.long { font-size: var(--t15); line-height: var(--l15); -webkit-line-clamp: 2; }
 /* six brought (월드 토너먼트): on a phone and in a low window's column two rows of three, the picture small beside its words */
 @media (max-width: 859px), (max-height: 679px) {
   .bt-party[data-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .bt-party[data-n="6"] .bt-sw:not(.big) > .bt-sw-in { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "pic types types" "hp hp vs"; row-gap: 0; padding-bottom: 6px; }
-  .bt-party[data-n="6"] .bt-sw-pic > img { width: 32px; height: 32px; }
-  .bt-party[data-n="6"] .bt-sw-types { justify-content: flex-start; padding: 0; }
+  .bt-party[data-n="6"]:not(.grow) .bt-sw-in { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "pic types types" "hp hp vs"; row-gap: 0; padding-bottom: 6px; }
+  .bt-party[data-n="6"]:not(.grow) .bt-sw-pic > img { width: 32px; height: 32px; }
+  .bt-party[data-n="6"]:not(.grow) .bt-sw-types { justify-content: flex-start; padding: 0; }
   .bt-party[data-n="6"] .bt-sw-name { font-size: 12px; line-height: 16px; }
 }
 /* 월드 토너먼트 on a low phone (a browser with its bars out): the deck, taller by the gimmicks' row and six cells, covered the message
@@ -786,12 +783,9 @@
   .bt-match[data-layout="tall"][data-six] .wt-speed-btn { display: none; }
   .bt-match[data-layout="tall"][data-six] .bt-party.grow { height: var(--deck-h); }
 }
-/* who comes in is asked and no gimmick can be: on a low window their row gives its height to the six, whose four moves are read there */
+/* who comes in is asked and no gimmick can be: on a low window their row gives its height to the six */
 @media (max-width: 859px) and (max-height: 759px) { .bt-match[data-layout="tall"][data-six] .bt-choices.forced > .wt-gimmick-bar { display: none; } }
 .bt-match[data-layout="short"][data-six] .bt-choices.forced > .wt-gimmick-bar { display: none; }
-.bt-party[data-n="6"] .bt-sw.big > .bt-sw-in { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto auto auto; grid-template-areas: "moves moves moves" "pic name name" "pic types types" "hp hp vs"; }
-.bt-party[data-n="6"] .bt-sw.big .bt-sw-moves { gap: 0; align-self: end; }
-.bt-party[data-n="6"] .bt-sw.big .bt-sw-pic > img { position: static; width: 32px; height: 32px; }
 /* the one out is told, not offered; one that fell is grey; one held in dims. Each still opens our party when pressed */
 .bt-sw.out :is(.bt-sw-name, .bt-sw-hp) { color: var(--dim); font-weight: 600; }
 .bt-sw.ko { color: var(--mute); }
@@ -993,9 +987,10 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 
 /* our name on the strip before a battle: a field, its line always drawn (lit while typed in) and the edit mark after it, so it never
    reads as a caption (2026-11-09: a first visitor read 내 이름 as a label) */
-.bt-name-field { flex: 0 1 auto; display: flex; align-items: center; gap: var(--s1); min-width: 0; color: var(--dim); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--dim); cursor: text; }
-.bt-name-field:focus-within { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
-.bt-name-field > .bt-name:focus-visible { box-shadow: none; }
+.bt-name-field { flex: 0 1 auto; display: flex; align-items: center; gap: var(--s1); min-width: 0; color: var(--dim); position: relative; cursor: text; }
+/* a real line, not an inset shadow: a phone's GPU left a faint upright line at each side of the shadow's box (2026-12-26, the owner's phone) */
+.bt-name-field::after { content: ""; position: absolute; inset: auto 0 0; height: var(--hair); background: var(--dim); pointer-events: none; }
+.bt-name-field:is(:focus-within, :has([aria-invalid="true"]))::after { height: var(--line); background: var(--lit); }
 .bt-name-field > svg { flex: none; }
 .bt-name-error { margin: calc(var(--s2) - var(--s3)) 0 0; }
 /* the long press's sheet has no title: its first line keeps clear of the sheet's × */
@@ -1010,8 +1005,8 @@ button.bt-card:not(:disabled) { cursor: pointer; }
    joined or waited in keeps 16 to 9: its code and its rows stand under the court */
 @media (max-width: 859px) {
   .bt-lobby-arena > .bs-stage { aspect-ratio: 16 / 9; }
-  .bt-lobby-tall > .bt-lobby-arena > .bs-stage { aspect-ratio: auto; height: clamp(150px, 100dvh - 510px, 100vw - 40px); }
-  .bt-foetop + .bt-lobby-tall > .bt-lobby-arena > .bs-stage { height: clamp(150px, 100dvh - 574px, 100vw - 40px); }
+  .bt-lobby-tall > .bt-lobby-arena > .bs-stage { aspect-ratio: auto; height: clamp(150px, 100svh - 510px, 100vw - 40px); }
+  .bt-foetop + .bt-lobby-tall > .bt-lobby-arena > .bs-stage { height: clamp(150px, 100svh - 574px, 100vw - 40px); }
   .bt-foetop .q-label { display: none; }
 }
 /* on a desktop the lobby's key stands right under the court and what it cannot say (a toast) under it, so the key is in the first
@@ -1077,14 +1072,12 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 @media (hover: hover) { .bt-peek-x:hover { color: var(--lit); } }
 /* how much of the foe's HP left now a move takes (battleDamage.js), as the key's own gauge on its foot across its width (2026-11-18,
    the owner's KO draft A without its word, the user: "\"난수 1타\" 와 같은 배틀 도우미가 너무 붕 떠 보여. 마땅히 있어야 할 위치에 있는
-   것이라기 보다는 마치 억지로 붙여놓은 것 같아"): lit what the lowest roll takes, at .45 what the highest adds, on the key's own dark
-   track. A gauge full to its end is a knock-out. The hold's bar is the key's top
+   것이라기 보다는 마치 억지로 붙여놓은 것 같아"): one bar, what the lowest roll takes, on the key's own dark track (2026-12-26, the owner of
+   the dimmer second bar for the highest roll: "뭐가 뭔지 모르겠어"). A gauge full to its end is a sure knock-out. The hold's bar is the key's top
    edge, so the two never meet. It stands inside the key on a track of its own (2026-12-24: on the key's edge its white ran into a light
    page's ground, and the track's end could not be told from the key's) */
 .bt-move-gauge { position: absolute; left: var(--s3); right: var(--s3); bottom: 6px; height: var(--s1); background: var(--bt-track); pointer-events: none; }
-.bt-move-gauge > i, .bt-move-gauge > u { position: absolute; top: 0; bottom: 0; background: var(--white); }
-.bt-move-gauge > i { left: 0; width: calc(var(--lo) * 100%); }
-.bt-move-gauge > u { left: calc(var(--lo) * 100%); width: calc((var(--hi) - var(--lo)) * 100%); opacity: .45; }
+.bt-move-gauge > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--sure) * 100%); background: var(--white); }
 /* the mark the target list carries still: how many hits on each foe beside its name (until 2026-11-18 the move key's first line
    carried it too, after the matchups: a sure one-hit inverted, a chance of one lit, two and three plain, four and more faint) */
 .bt-ko { flex: none; display: inline-flex; align-items: center; height: 20px; margin-left: auto; padding: 0 var(--s1); background: var(--bt-ink-deep); color: var(--bt-eff-fg); font-size: var(--t12); line-height: var(--l12); font-weight: 600; white-space: nowrap; }
@@ -1096,16 +1089,15 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 @container bt-key (max-width: 150px) { .bt-move-name:lang(ja) { font-size: var(--t12); } }
 @media (max-width: 379px), (max-height: 359px) { .bt-move { padding-inline: var(--s2); } .bt-move-gauge { left: var(--s2); right: var(--s2); } }
 .bt-target-line > .bt-ko { margin-left: 0; }
-/* the held card's damage: the range in type, the foe's HP now dim beside it, the mark at the right; under it the range as a lit bar on
-   the track of the foe's whole HP (what every roll takes dim before it), then the track's 0, 50 and 100 (draft 1-C) */
+/* the held card's damage: the range in type, the foe's HP now dim beside it, the mark at the right; under it one lit bar on
+   the track of the foe's whole HP, what every roll takes (2026-12-26) */
 .bt-dmg { display: grid; gap: var(--s1); }
 .bt-dmg-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); font-size: var(--t15); line-height: var(--l15); font-weight: 700; color: var(--lit); }
 .bt-dmg-top > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); min-width: 0; }
 .bt-dmg-top small { font-size: var(--t12); line-height: var(--l12); color: var(--dim); font-weight: 600; }
 .bt-dmg-top b { flex: none; white-space: nowrap; }
 .bt-dmg-track { position: relative; height: var(--s3); background: var(--tint); }
-.bt-dmg-track > u { position: absolute; top: 0; bottom: 0; left: 0; background: var(--dim); opacity: .382; }
-.bt-dmg-track > i { position: absolute; top: 0; bottom: 0; background: var(--lit); }
+.bt-dmg-track > i { position: absolute; inset: 0 auto 0 0; background: var(--lit); }
 
 /* the end's deck (Sets.jsx EndSides, 2026-12-24): each side's brought Pokémon over the HP they stand at where the replay is */
 .bt-endsides { display: grid; grid-auto-rows: max-content; gap: var(--s2) var(--s5); min-width: 0; }
@@ -1123,20 +1115,13 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 /* a side with nobody standing has no plate: the field's tags take its place at the end */
 .bt-match:has(.bt-endsides) .bt-hud-foe .bt-plate.out { display: none; }
 /* a name longer than its place takes a second line before it is cut (영어, 日本語: Toxtricity, アーマーガア): the foe's six, the cards, our
-   party, its moves and the end's row */
-:is(.bt-foe-cell > b, .bt-sw-name, .bt-sw-moves > span > span:not([class]), .bt-em b:not(.bt-rm-q)) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
-:is(.bt-foe-cell > b, .bt-sw-moves > span > span:not([class]), .bt-em b:not(.bt-rm-q)) { line-height: 14px; }
+   party and the end's row */
+:is(.bt-foe-cell > b, .bt-sw-name, .bt-em b:not(.bt-rm-q)) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
+:is(.bt-foe-cell > b, .bt-em b:not(.bt-rm-q)) { line-height: 14px; }
 /* a party asked for a replacement and a tall window's end have the height for a third (Mega Charizard Y), and so have the foe's six where
    the window is not low (Toxtricity (Low Key Form)) */
-:is(.bt-party.grow :is(.bt-sw-name, .bt-sw-moves > span > span:not([class])), .bt-match[data-layout="tall"] .bt-em b:not(.bt-rm-q)) { -webkit-line-clamp: 3; }
+:is(.bt-party.grow[data-n="6"] .bt-sw-name, .bt-match[data-layout="tall"] .bt-em b:not(.bt-rm-q)) { -webkit-line-clamp: 3; }
 @media (min-height: 700px) { .bt-match.bt-match .bt-foe-cell > b { -webkit-line-clamp: 3; } }
-/* four in a narrow row where a replacement is asked: those that can go in stand wider, so their moves are read whole */
-@media (max-width: 639px), (max-height: 520px) {
-  .bt-match:not([data-layout="wide"]) .bt-party.grow[data-n="4"] { display: flex; }
-  .bt-match:not([data-layout="wide"]) .bt-party.grow[data-n="4"] > .bt-sw { flex: 1 1 0; }
-  .bt-match:not([data-layout="wide"]) .bt-party.grow[data-n="4"] > .bt-sw.big { flex-grow: 1.272; }
-  .bt-match:not([data-layout="wide"]) .bt-party.grow[data-n="4"] .bt-sw-hp > .ic { display: none; }
-}
 /* four abreast, and three where a side is narrow: the HP beside the picture and the name under both */
 .bt-endside { container: bt-endside / inline-size; }
 .bt-endside[data-n="4"] .bt-em { grid-template: "pic hp" auto "name name" auto / 32px minmax(0, 1fr); column-gap: 2px; padding: 0 0 5px; }
@@ -1254,7 +1239,7 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 .bt-match[data-layout="short"] .bt-deck { grid-area: deck; position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: var(--s3); min-height: 0; overflow: hidden auto; padding: var(--s3); box-shadow: inset var(--hair) 0 0 var(--rule); }
 .bt-match[data-layout="short"] .bt-deck > .bt-console { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 .bt-match[data-layout="short"] { --sw-h: 88px; }
-.bt-match[data-layout="short"] .bt-sw:not(.big) .bt-sw-pic > img { height: 38px; }
+.bt-match[data-layout="short"] .bt-party:not(.grow) .bt-sw-pic > img { height: 38px; }
 .bt-match[data-layout="short"][data-six] { --sw-h: 122px; }
 .bt-match[data-layout="short"] .bt-deck .bt-choices { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
 .bt-match[data-layout="short"] .bt-deck .bt-choices:has(> .wt-gimmick-bar) { grid-template-rows: auto minmax(0, 1fr) auto; }
@@ -1377,7 +1362,7 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 :root[data-contrast="more"] .bt-team:has(:focus-visible),
 :root[data-contrast="more"] .bt-replay-track:has(:focus-visible) .bt-replay-rail,
 :root[data-contrast="more"] .bt-move:focus-visible { outline-color: var(--hl); }
-:root[data-contrast="more"] .bt-name:focus-visible { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--act); }
+:root[data-contrast="more"] .bt-name-field:focus-within::after { background: var(--act); }
 :root[data-contrast="more"] :is(.bt-team, .bt-card, .bt-mega)::after { background: var(--act); }
 :root[data-contrast="more"] .bt-hp { background: var(--rule); }
 :root[data-contrast="more"] .bt-say { background: var(--ground); box-shadow: inset 0 var(--hair) 0 var(--lit); }
@@ -1400,5 +1385,5 @@ button.bt-card:not(:disabled) { cursor: pointer; }
   .bt-mega[data-key="m"] > span::before { content: "M"; content: "M" / ""; margin-right: var(--s1); }
   :is(.bt-sw, .bt-target:not(.empty))::before { content: attr(data-key); content: attr(data-key) / ""; position: absolute; top: var(--s1); left: var(--s1); }
   /* the small cells of a low window have no ground free for it; the key's title says it there */
-  .bt-match[data-layout="short"] .bt-party[data-n="6"] .bt-sw:not(.big)::before { content: none; }
+  .bt-match[data-layout="short"] .bt-party[data-n="6"]:not(.grow) .bt-sw::before { content: none; }
 }

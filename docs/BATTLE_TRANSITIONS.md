@@ -110,3 +110,16 @@ The tower's model and every one of its scenes were rebuilt (`tower.js`, `towerGL
 Measured on the same build: `next` and `fell` at 390 with 4x CPU throttle, no frame over 34 ms; changing the month's climbers, two (50 and 83 ms); standing still, 0 draws in a second; after a drag is let go the last draw comes at about 2.0 s. Reduced motion, no WebGL2 (the flat drawing), a lost and restored context, a theme switch, a 1100 by 620 window, 320 wide in English and Japanese, and a watcher following a run into its next game were each looked at.
 
 What is left: on going in and on the tab's first load a few frames of 50 to 270 ms fall while the next screen mounts, not in the tower's own scenes. About 250 ms of plain ground stands between the dive and team preview. A real phone was not recorded.
+
+## 9. The slab becomes the court (2026-12-26)
+
+User feedback: "각 층 진입 애니메이션이 너무 어색해. 진입 애니메이션 다시 설계해봐". Recorded the old going in and the new one against the stand-in backend with a software renderer (6 to 12 frames a second), so what is drawn was judged here and smoothness was not.
+
+| Found in the old scene | Fix |
+|---|---|
+| The camera passed between two slabs, so the scene ended as two amber bars cut by the square canvas | The camera no longer goes through: the lit slab comes out of the tower whole (`takeOut`, `uOnly`, `slabOf`) |
+| Plain ground stood between the dive and team preview, so the two screens had nothing in common | The slab stays over the window while the next screen is made and is laid down as its court (`towerLand.js`) |
+| The old tab's unmount cleared the scene, the slab with it | `towerLeave` leaves a slab that is out alone; it goes out by itself after 8 s if no screen takes it |
+| The fading tower's top was cut by the canvas's edge | The rest of the tower is gone (300) before it grows that far |
+
+Looked at: 출발 and 다음 판 at 390 in dark, 390 in light, 1440 in dark. Not recorded: a real phone, a real GPU, and frame times.
