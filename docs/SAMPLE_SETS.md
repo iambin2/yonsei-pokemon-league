@@ -221,6 +221,26 @@ Measured with `sets-benchmark.mjs` (against the sets before, only these 57 speci
 
 No difference is shown across both, but it leans weaker, and bringing the items back did not change that. What it did change is the gap between the rows, 18 points to 5: a foe that expects these builds no longer reads the whole party from them. Kept because the request was for what players bring, not for strength. Porygon-Z (35% of 72), Gliscor (36% of 122) and Snorlax (37% of 54) were the lowest, few games each to judge one alone.
 
+### 눈파티's builds (2026-12-26)
+
+User: "싱글 샘플들은 눈파티의 작은 공간이라는 블로그의 m-d 룰 기반 최신 샘플들을 전부 반영해줘". 24 builds of 15 species from the Korean blogger 눈파티, read from the pictures and text the owner sent (the blog itself is closed to our tools). They carry `from: "눈파티"`, though each also passes every rule without it. The other 280 species and doubles are unchanged.
+
+- A build here replaces the ones with the same item. Builds with another item stay when a Season M-9 article shows them or at least 20% of the species use that item. Left out by this: Empoleon Air Balloon and Cinderace Choice Band.
+- Weights: a replaced build hands its weight on, those of the builds left out are shared among the rest, and a new item (Archaludon Shuca Berry, Latias Rocky Helmet) gets 10%.
+- Where the blogger gives a choice, the first one named or the one recommended is used: Night Slash on Sirfetch’d, Bullet Punch on the Iron Defense Metagross, the first spread of Dragonite, Indeedee and Charizard, Bold on Politoed. Gholdengo's setup build is in twice, Timid with Air Balloon and Modest with Leftovers. Empoleon's lead holds Leftovers and its attacker Shuca Berry.
+- Cinderace's Life Orb build became the same as the new Focus Sash one but for the item, so it took the old Focus Sash build's moves (U-turn for Gunk Shot).
+- Archaludon's build is the third of the blogger's three, made for a rain party: without rain its Electro Shot takes a turn to charge. The first two were not sent.
+
+Measured with `sets-benchmark.mjs` (against the sets before, only these 15 species, 100 ms a turn, 400 games each way):
+
+| Whose sets the computer expects | New builds' win rate |
+|---|---|
+| The new builds | 53.1% ± 4.9 |
+| The old sets | 51.7% ± 4.6 |
+| Both together | 52.4% ± 3.6 (800 games) |
+
+Kept: no difference in strength is shown, and the request was for what a ranker plays. Archaludon (45% of 322) and Indeedee (47% of 340) were the lowest, Gholdengo (60% of 230) the highest.
+
 ### Top 80 doubles rebuilt (2026-12-25)
 
 User: "상위 80종까지 진행해줘" The doubles builds of the 80 most used species, 199 before, are now 363, whole builds set by hand in the same two files. The other 215 species keep their doubles sets, and singles are unchanged.
@@ -270,4 +290,4 @@ No difference in strength is shown; what changes is that the build works as it w
 - Its terms forbid excessive consecutive access and access aimed at collecting data in bulk. Fetching all `/pokemon/show` pages again (`build-pokedb-sets.mjs --fetch`) needs the operator's permission first.
 - Doubles from the 81st down (215 species) are still put together part by part and can carry what `misspent` refuses in singles.
 - A Pokémon whose only partners share its tier or its species is drawn without one: 알로라 라이츄 in M-C doubles. Singles parties and `도전의 탑` (singles) do not look for partners.
-- The computer brings a set's partner along in 58% of the games where it brings the set. Making it choose the two together is a change to its team preview, measured under `BATTLE_COMPUTER.md`.
+- The computer brings a set's partner along in 58% of the games where it brings the set. Making it choose the two together was measured on 2026-12-26 and reverted: no difference shown (`BATTLE_COMPUTER.md` Section 5).

@@ -50,7 +50,7 @@ const ATE = { pixilate: "Fairy", aerilate: "Flying", refrigerate: "Ice", galvani
 
 /* the points of a set that work against its nature, item or plan, one line a fault (none: they agree). Held for the current regulation's
    singles and its hand-set doubles: the older regulations and the other doubles sets were put together part by part and still carry these. A build with `from` (the
-   place its player took, scripts/ranker-overrides-md.mjs) was played whole and is taken as it was: the rules here guard sets put together
+   place its player took or the blogger who wrote it, scripts/ranker-overrides-md.mjs) was played whole and is taken as it was: the rules here guard sets put together
    from parts, and the winner of the December 2026 Monthly Challenge did bring a full-HP Toxapex with a Focus Sash. */
 export function misspent(set) {
   if (set.from) return [];
