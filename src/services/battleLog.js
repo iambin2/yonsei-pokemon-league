@@ -12,7 +12,8 @@ const canonical = value => Array.isArray(value) ? `[${value.map(canonical).join(
   : value && typeof value === "object" ? `{${Object.keys(value).filter(k => value[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canonical(value[k])}`).join(",")}}`
   : JSON.stringify(value ?? null);
 /* 요청에서 i번째 자리가 고를 것 없이 pass인지: 쓰러진 자리, 교체를 묻지 않은 자리, 또는 벤치가 바닥난 자리.
-   더블에서 둘이 함께 쓰러지고 하나만 남으면 쇼다운은 둘 다 묻고 "switch 3, pass"를 받는다. */
+   더블에서 둘이 함께 쓰러지고 하나만 남으면 쇼다운은 둘 다 묻고 "switch 3, pass"를 받는다.
+   어써러셔의 입속에 든 싸리용(사령탑)도 고를 것이 없다. 요청은 그것을 active가 아니라 side.pokemon에 적는다 (2026-12-26). */
 /* Revival Blessing: the engine asks the place of the one who used it to name a fainted Pokémon to bring back (the request marks that
    Pokémon reviving). Only a fainted one can be named there; with none, the place passes (feedback 2026-11-06: the bench offered
    only standing Pokémon, the engine refused them, and the player could choose nothing) */
@@ -21,7 +22,7 @@ export function slotPasses(request, i) {
   const forced = request.forceSwitch, mons = request.side?.pokemon || [];
   if (forced && revives(request, i)) return !mons.some(m => !m.active && String(m.condition).endsWith(" fnt"));
   if (forced) return !forced[i] || forced.slice(0, i).filter((f, k) => f && !revives(request, k)).length >= mons.filter(m => !m.active && !String(m.condition).endsWith(" fnt")).length;
-  return !mons[i] || String(mons[i].condition).endsWith(" fnt") || Boolean(request.active?.[i]?.commanding);
+  return !mons[i] || String(mons[i].condition).endsWith(" fnt") || Boolean(mons[i].commanding);
 }
 
 // a request's moves as four keys: one asked alone (Outrage, a charge, Recharge, Struggle) stands with the Pokémon's others off

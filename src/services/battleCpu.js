@@ -437,7 +437,8 @@ function cover(state, side) {
 const FOE_TARGETS = new Set(["normal", "any", "adjacentFoe"]);
 function slotChoices(state, side, i, active, mons, doubles) {
   const mon = mons[i];
-  if (!mon || mon.fainted || active.commanding) return [{ choice: "pass" }];
+  // 싸리용 in 어써러셔's mouth (Commander) takes no order. The request says so on its side's rows, not on active, so the state is asked
+  if (!mon || mon.fainted || state[side].active[i]?.volatiles.commanding) return [{ choice: "pass" }];
   const out = [];
   let lone = null;
   const foe = other(side);

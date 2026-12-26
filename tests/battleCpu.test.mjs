@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { CPU_NAME, formatId, randomTeam, readCpuRecord, readout, startBattle, choose, replay, setPool } from "../supabase/functions/battle/engine.mjs";
 import { chanceToHit, createCpu, drawChoice, habit, quickChoice, revealed } from "../src/services/battleCpu.js";
 import { LEVELS } from "../src/services/cpuLevels.js";
+import { slotPasses } from "../src/services/battleLog.js";
 
 // a seeded random, so a failure plays the same again
 const seeded = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -316,4 +317,30 @@ test("drawChoice normalizes equilibrium weights when wide subset sums to less th
     { choice: "switch 2", value: 0.95, mix: 0 },
   ];
   assert.equal(drawChoice(valued, 0.03, () => 0.5), "move 1");
+});
+
+// from 2026-12-26: it gave 싸리용 an order from inside 어써러셔's mouth, which the engine refuses, and the battle stood still
+test("the computer plays on while its Tatsugiri commands its Dondozo", () => {
+  const formatid = formatId("m-d", "doubles");
+  const m = (species, item, ability, moves) => ({ name: "", species, item, ability, moves, nature: "Modest", evs: { hp: 32, spe: 32 }, level: 50 });
+  const team = [
+    m("Tatsugiri", "Tatsugirinite", "Commander", ["Muddy Water", "Draco Meteor", "Icy Wind", "Protect"]),
+    m("Dondozo", "Leftovers", "Unaware", ["Wave Crash", "Order Up", "Earthquake", "Protect"]),
+    m("Rillaboom", "Assault Vest", "Grassy Surge", ["Grassy Glide", "Fake Out", "Wood Hammer", "U-turn"]),
+    m("Incineroar", "Sitrus Berry", "Intimidate", ["Fake Out", "Flare Blitz", "Parting Shot", "Protect"]),
+  ];
+  for (const order of ["team 1, 2, 3, 4", "team 2, 1, 3, 4"]) {
+    const battle = startBattle({ formatid, seed: [1, 2, 3, 4], p1: { name: "사람", team }, p2: { name: "컴퓨터", team } });
+    assert.ok(battle.choose("p1", "team 3, 4, 1, 2") && battle.choose("p2", order));
+    const inside = battle.p2.active.findIndex(p => p.volatiles.commanding);
+    assert.ok(inside >= 0);
+    // and a person's screen asks nothing of it either
+    assert.deepEqual([0, 1].map(i => slotPasses(battle.p2.activeRequest, i)), [0, 1].map(i => i === inside));
+    const cpu = createCpu(formatid, { budgetMs: 1, random: seeded(3) });
+    const picked = cpu.decide(battle, "p2");
+    assert.ok(battle.choose("p2", picked), `${picked}: ${battle.p2.choice.error}`);
+    battle.p2.clearChoice();
+    const quick = quickChoice(battle, "p2");
+    assert.ok(battle.choose("p2", quick), `${quick}: ${battle.p2.choice.error}`);
+  }
 });
