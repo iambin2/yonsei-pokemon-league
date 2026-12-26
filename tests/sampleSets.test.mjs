@@ -15,7 +15,7 @@ test("every active and m-c sample set makes sense", () => {
   for (const reg of new Set([DEFAULT_REGULATION_ID, "m-c"])) {
     for (const kind of ["singles", "doubles"]) for (const e of sets[reg][kind]) for (const s of e.sets) {
       const f = faults(e.species, s, kind);
-      if (kind === "singles" && reg === DEFAULT_REGULATION_ID) f.push(...misspent(s));
+      if (reg === DEFAULT_REGULATION_ID) f.push(...misspent(s));
       if (f.length) bad.push(`${reg} ${kind} ${e.species} [${s.items[0]}: ${s.moves.join(", ")}]: ${f.join("; ")}`);
     }
   }

@@ -241,6 +241,30 @@ Measured with `sets-benchmark.mjs` (against the sets before, only these 15 speci
 
 Kept: no difference in strength is shown, and the request was for what a ranker plays. Archaludon (45% of 322) and Indeedee (47% of 340) were the lowest, Gholdengo (60% of 230) the highest.
 
+### Contradictions, second pass (2026-12-26)
+
+User: "브리두라스는 알아서 해. 지금 형태가 어떻게 되지? 그리고 메타몽은 구애스카프, 메가 팬텀은 깹불 병첨 형태로 바꿔줘. 이외에도 상식에서 어긋난 샘플을 찾아 고쳐." Every M-D set of both kinds was read, with a scan for what the checks do not hold (two attacks of one type, points on no move, no attack of its own type, a move that wants weather). 25 species changed in singles (445 builds before, 441 now) and 41 in doubles (578 as before).
+
+- Asked for: Ditto only with Choice Scarf (its doubles points moved out of Speed, which Transform copies from the foe). Mega Gengar only as Hex, Sludge Wave, Will-O-Wisp, Pain Split (38th's). Archaludon loses the Shuca Berry build made for a rain party, since a singles party is not drawn with a rain setter, and keeps Red Card (37%), Choice Specs (35%) and Sitrus Berry (28%).
+- An item lost to its name: the usage pages' ながねぎ was read as the older games' Stick, which the format refuses, so Sirfetch’d and Farfetch’d in doubles went without the item about 80% of them hold. Both have Leek, and `build-pokedb-sets.mjs` reads the name rightly.
+- Two attacks doing one job, the weaker given up for another job: Toxicroak, Pangoro (both kinds), Gogoat, Mabosstiff, Typhlosion, Typhlosion-Hisui, Zoroark-Hisui, and in doubles Porygon-Z, Kangaskhan, Weavile, Infernape, Empoleon, Jolteon, Espeon, Slowbro-Galar, Leafeon, Luxray, Roserade, Musharna, Simipour, Watchog.
+- Moves or points against the plan: Cobalion's Body Press without Defense points (both kinds), Garchomp's Choice Scarf with Stealth Rock, Basculegion-F's Choice Specs with Aqua Jet, Armarouge's and Raichu-Alola's Expanding Force with no Psychic Terrain, Regidrago's second Scarf build without Draco Meteor, Chandelure's Trick Room at full Speed, Castform's Thunder and Blizzard with no weather, Flareon's Guts unused, Meowstic's single screen.
+- No attack of its own type: Infernape, Kangaskhan, Tauros (both kinds) and Watchog in singles, Simisear in doubles.
+- Nature, item or points at odds (`misspent`) in doubles: Malamar, Overqwil, Goodra-Hisui, Slowbro, Banette, Mr. Rime, Mr. Mime, Slowking, Gourgeist-Super, Slurpuff, Polteageist, Ariados, Seviper, Furfrou, Perrserker.
+- Besides the 94th's Gengar and 눈파티's Archaludon above, four players' builds gave way, being right at most for the party they came from: the 493rd's Garchomp with Stealth Rock on a Choice Scarf (now Poison Jab), the 1st's Focus Sash Toxapex (its moves now with Sitrus Berry, at 40%), the 120th's Slowking-Galar (Poison Jab and Earthquake without attack; now the ladder's Sludge Bomb, Flamethrower, Ice Beam, Psychic Noise) and the Master-tier Lucario with Iron Defense and Facade. The rest of the builds with `from` were left: pivoting U-turns, support without attack points and Indeedee's Choice Scarf with Encore (38th and 644th) are played that way on purpose.
+- Found when all the singles were read once more, after the measurement below: Regirock's Iron Defense beside an attacker's points (now Earthquake), Torterra's Earthquake beside Headlong Rush (now Rock Slide) and Liepard's Attack points with only Foul Play to use (now Defense).
+- `misspent` now holds every M-D set of both kinds, in the test, in `build-pokedb-sets.mjs` and in `learn-cpu-sets.mjs`.
+
+Measured with `sets-benchmark.mjs` (against the sets before, only the changed species, 100 ms a turn, 400 games each way):
+
+| Whose sets the computer expects | Singles, new builds' win rate | Doubles, new builds' win rate |
+|---|---|---|
+| The new builds | 49.1% ± 6.3 | 51.3% ± 7.5 |
+| The old sets | 53.8% ± 6.0 | 58.9% ± 7.4 |
+| Both together | 51.4% ± 4.8 (424 games) | 55.1% ± 5.5 (316 games) |
+
+Fewer games than asked for, since parties of two Megas or one item twice are refused and so few species often make one. Kept: no weaker in either kind, with doubles leaning ahead but not shown to be. Lowest in singles were Toxapex (42% of 60), Archaludon (43% of 138) and Cobalion (44% of 142); in doubles the few under 40% had 18 games or fewer.
+
 ### Top 80 doubles rebuilt (2026-12-25)
 
 User: "상위 80종까지 진행해줘" The doubles builds of the 80 most used species, 199 before, are now 363, whole builds set by hand in the same two files. The other 215 species keep their doubles sets, and singles are unchanged.
@@ -288,6 +312,7 @@ No difference in strength is shown; what changes is that the build works as it w
 - Not read by any tool, whatever they hold: pokesol.app (its terms, Article 4, forbid automated collection; most of the indexed M-9 articles are there), yakkun.com (its robots file refuses AI crawlers), and one FC2 blog (902nd) the browser could not open. Some builds of the steps above were read from pokesol.app before its terms were; those of the species in the M-9 section are gone, and what is left of them in the other species rests on the statistics as well.
 - The database's open files hold species and items only, no moves or points, and Season M-9's is not out while the season runs. Moves and points come from the usage pages and from articles read by hand.
 - Its terms forbid excessive consecutive access and access aimed at collecting data in bulk. Fetching all `/pokemon/show` pages again (`build-pokedb-sets.mjs --fetch`) needs the operator's permission first.
-- Doubles from the 81st down (215 species) are still put together part by part and can carry what `misspent` refuses in singles.
+- 8 species never come up in 도전의 탑: Excadrill, Overqwil, Slowbro-Galar, Cryogonal, Glalie, Bastiodon, Avalugg-Hisui and Mr. Rime have one singles build each, and it holds a move or an item the tower bans (`STREAK_BAN`).
+- Doubles from the 81st down (215 species) are still one build each, put together part by part. No nature, item or points contradict each other since 2026-12-26, but which moves are played together is not known.
 - A Pokémon whose only partners share its tier or its species is drawn without one: 알로라 라이츄 in M-C doubles. Singles parties and `도전의 탑` (singles) do not look for partners.
 - The computer brings a set's partner along in 58% of the games where it brings the set. Making it choose the two together was measured on 2026-12-26 and reverted: no difference shown (`BATTLE_COMPUTER.md` Section 5).

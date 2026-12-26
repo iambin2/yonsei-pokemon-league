@@ -107,6 +107,8 @@ const EXTRA_ITEMS = {
 for (const [ja, en] of Object.entries(EXTRA_ITEMS)) {
   if (!jaToEn.items.has(ja) && dex.items.get(en).exists) jaToEn.items.set(ja, dex.items.get(en).name);
 }
+// ながねぎ is two items in the engine: the older games' Stick, which this format refuses, and Leek
+jaToEn.items.set("ながねぎ", "Leek");
 
 // Build pokedex number -> species list for key resolution (e.g. "0485-00" -> "Heatran")
 const BY_NUM = new Map();
@@ -288,7 +290,7 @@ function isLegal(formatid, species, set, kind) {
   }]);
   if (errs) return false;
   if (faults(species, set, kind).length > 0) return false;
-  if (kind === "singles" && misspent(set).length > 0) return false;
+  if (misspent(set).length > 0) return false;
   const it = dex.items.get(set.items[0]);
   const mega = it.megaStone?.[species];
   const fitAb = mega ? dex.species.get(mega).abilities[0] : set.ability;

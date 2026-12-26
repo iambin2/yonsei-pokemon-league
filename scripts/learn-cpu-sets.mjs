@@ -127,7 +127,7 @@ export function learn(sets, records, { validate = (formatid, set) => !validateTe
         .map(({ votes: v, set }) => ({ v, set: { name: "", species: entry.species, ability: set.ability, item: set.item, moves: set.moves, nature: set.nature, evs: set.evs, ...(set.ivs ? { ivs: set.ivs } : {}), level: 50 } }))
         // a set that plays as it should in this kind of battle (no Follow Me in singles, scripts/setFit.mjs) and makes sense (no Light
         // Clay without a screen, scripts/check-sets.mjs)
-        .filter(({ set }) => validate(formatid, set) && !idleMoves({ kind, ...set }).length && !faults(set.species, set, kind).length && !(kind === "singles" && misspent(set).length)).slice(0, NEW_PER_SPECIES);
+        .filter(({ set }) => validate(formatid, set) && !idleMoves({ kind, ...set }).length && !faults(set.species, set, kind).length && !misspent(set).length).slice(0, NEW_PER_SPECIES);
       for (const { v, set } of joining) entry.sets.push({
         weight: alpha * share(v), baseWeight: 0, ypl: true, ability: set.ability, items: [set.item], ...(Dex.items.get(set.item).megaStone ? { mega: true } : {}),
         moves: set.moves, nature: set.nature, evs: set.evs, ...(set.ivs ? { ivs: set.ivs } : {}),

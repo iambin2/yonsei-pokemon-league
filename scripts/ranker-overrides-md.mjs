@@ -1,8 +1,8 @@
 // Curated Regulation M-D (Season M-9) ranker & archetype overrides for flagship meta Pokemon
 // (Japanese ladder top archetypes + Korean ranker archetypes such as 눈파티).
-// Singles: the 80 most used species of Season M-9, whole builds set by hand from articles and statistics, and below them 60 whose
-// one build had parts that worked against each other and Politoed (docs/SAMPLE_SETS.md 6장).
-// Doubles: the 80 most used species, from the usage statistics and the tournament team sheets of Regulation M-D ("Top 80 doubles rebuilt").
+// Singles: the 80 most used species of Season M-9, whole builds set by hand from articles and statistics, and below them 80 whose
+// one build had parts that worked against each other, and Politoed (docs/SAMPLE_SETS.md 6장).
+// Doubles: the 80 most used species, from the usage statistics and the tournament team sheets of Regulation M-D ("Top 80 doubles rebuilt"), and 41 below them corrected ("Contradictions, second pass").
 // from: the build is one player's, taken whole from an article of Season M-9, and this is the place they took (6장, "Season M-9 articles"), or "눈파티" for one of that blogger's Regulation M-D builds (6장, "눈파티's builds"); the builds beside it without one are the common ones from the statistics.
 // Every override is validated by build-pokedb-sets.mjs through validateTeam(), faults(), and idleMoves().
 export const RANKER_OVERRIDES_MD = {
@@ -17,7 +17,7 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 0.36, ability: "Rough Skin", items: ["Sitrus Berry"], moves: ["Earthquake", "Dragon Tail", "Spikes", "Stealth Rock"], nature: "Impish", evs: { hp: 32, def: 25, spd: 9 }, from: "54, 644" },
       { weight: 0.22, ability: "Rough Skin", items: ["Chesto Berry"], moves: ["Earthquake", "Dragon Tail", "Stealth Rock", "Rest"], nature: "Careful", evs: { hp: 32, def: 16, spd: 15, spe: 3 }, from: "38" },
       { weight: 0.14, ability: "Rough Skin", items: ["Garchompite Z"], moves: ["Draco Meteor", "Flamethrower", "Surf", "Power Gem"], nature: "Timid", evs: { def: 1, spa: 32, spd: 1, spe: 32 }, mega: true, from: "눈파티" },
-      { weight: 0.14, ability: "Rough Skin", items: ["Choice Scarf"], moves: ["Earthquake", "Rock Slide", "Outrage", "Stealth Rock"], nature: "Jolly", evs: { atk: 32, def: 2, spe: 32 }, from: "493" },
+      { weight: 0.14, ability: "Rough Skin", items: ["Choice Scarf"], moves: ["Earthquake", "Rock Slide", "Outrage", "Poison Jab"], nature: "Jolly", evs: { atk: 32, def: 2, spe: 32 } },
       { weight: 0.14, ability: "Rough Skin", items: ["Sitrus Berry"], moves: ["Earthquake", "Stealth Rock", "Dragon Tail", "Rock Tomb"], nature: "Impish", evs: { hp: 32, atk: 5, def: 28, spe: 1 }, from: "peak 5" },
     ],
     Golisopod: [
@@ -51,10 +51,9 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 0.07, ability: "Multiscale", items: ["Rocky Helmet"], moves: ["Draco Meteor", "Flamethrower", "Thunderbolt", "Roost"], nature: "Modest", evs: { hp: 32, def: 32, spa: 2 }, from: "Master" },
     ],
     Archaludon: [
-      { weight: 0.41, ability: "Sturdy", items: ["Red Card"], moves: ["Draco Meteor", "Steel Beam", "Stealth Rock", "Roar"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 }, from: "33" },
+      { weight: 0.37, ability: "Sturdy", items: ["Red Card"], moves: ["Draco Meteor", "Steel Beam", "Stealth Rock", "Roar"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 }, from: "33" },
       { weight: 0.28, ability: "Stamina", items: ["Sitrus Berry"], moves: ["Draco Meteor", "Thunderbolt", "Dragon Tail", "Stealth Rock"], nature: "Bold", evs: { hp: 32, def: 3, spd: 27, spe: 4 }, from: "801" },
-      { weight: 0.21, ability: "Stamina", items: ["Choice Specs"], moves: ["Draco Meteor", "Flash Cannon", "Thunderbolt", "Aura Sphere"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
-      { weight: 0.1, ability: "Stamina", items: ["Shuca Berry"], moves: ["Flash Cannon", "Dragon Pulse", "Electro Shot", "Aura Sphere"], nature: "Modest", evs: { hp: 26, def: 1, spa: 32, spd: 1, spe: 6 }, from: "눈파티" },
+      { weight: 0.35, ability: "Stamina", items: ["Choice Specs"], moves: ["Draco Meteor", "Flash Cannon", "Thunderbolt", "Aura Sphere"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
     ],
     Rillaboom: [
       { weight: 0.30, ability: "Grassy Surge", items: ["Choice Band"], moves: ["Grassy Glide", "U-turn", "High Horsepower", "Drum Beating"], nature: "Adamant", evs: { hp: 32, atk: 32, spe: 2 } },
@@ -84,10 +83,9 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 0.1, ability: "Levitate", items: ["Rocky Helmet"], moves: ["Mist Ball", "Ice Beam", "Thunder Wave", "Healing Wish"], nature: "Timid", evs: { hp: 32, def: 2, spe: 32 }, from: "눈파티" },
     ],
     Lucario: [
-      { weight: 0.37, ability: "Inner Focus", items: ["Lucarionite Z"], moves: ["Aura Sphere", "Steel Beam", "Dark Pulse", "Nasty Plot"], nature: "Timid", evs: { hp: 1, spa: 32, spd: 1, spe: 32 }, mega: true, from: "3" },
-      { weight: 0.27, ability: "Inner Focus", items: ["Lucarionite Z"], moves: ["Flash Cannon", "Dark Pulse", "Vacuum Wave", "Nasty Plot"], nature: "Modest", evs: { hp: 30, def: 11, spa: 16, spd: 1, spe: 8 }, mega: true, from: "33" },
-      { weight: 0.27, ability: "Inner Focus", items: ["Lucarionite Z"], moves: ["Aura Sphere", "Flash Cannon", "Dark Pulse", "Nasty Plot"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 }, mega: true, from: "54" },
-      { weight: 0.09, ability: "Inner Focus", items: ["Lucarionite"], moves: ["Drain Punch", "Bullet Punch", "Facade", "Iron Defense"], nature: "Careful", evs: { hp: 32, atk: 4, spd: 30 }, mega: true, from: "Master" },
+      { weight: 0.41, ability: "Inner Focus", items: ["Lucarionite Z"], moves: ["Aura Sphere", "Steel Beam", "Dark Pulse", "Nasty Plot"], nature: "Timid", evs: { hp: 1, spa: 32, spd: 1, spe: 32 }, mega: true, from: "3" },
+      { weight: 0.29, ability: "Inner Focus", items: ["Lucarionite Z"], moves: ["Flash Cannon", "Dark Pulse", "Vacuum Wave", "Nasty Plot"], nature: "Modest", evs: { hp: 30, def: 11, spa: 16, spd: 1, spe: 8 }, mega: true, from: "33" },
+      { weight: 0.3, ability: "Inner Focus", items: ["Lucarionite Z"], moves: ["Aura Sphere", "Flash Cannon", "Dark Pulse", "Nasty Plot"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 }, mega: true, from: "54" },
     ],
     Charizard: [
       { weight: 0.5, ability: "Blaze", items: ["Charizardite X"], moves: ["Flare Blitz", "Dragon Claw", "Thunder Punch", "Dragon Dance"], nature: "Jolly", evs: { hp: 6, atk: 32, spe: 28 }, mega: true, from: "3" },
@@ -100,8 +98,7 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 0.50, ability: "Adaptability", items: ["Choice Scarf"], moves: ["Last Respects", "Wave Crash", "Aqua Jet", "Flip Turn"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
     ],
     Gengar: [
-      { weight: 0.50, ability: "Cursed Body", items: ["Gengarite"], moves: ["Hex", "Sludge Wave", "Will-O-Wisp", "Pain Split"], nature: "Timid", evs: { hp: 24, def: 1, spa: 14, spd: 1, spe: 26 }, mega: true, from: "38" },
-      { weight: 0.50, ability: "Cursed Body", items: ["Gengarite"], moves: ["Shadow Ball", "Sludge Wave", "Icy Wind", "Protect"], nature: "Timid", evs: { hp: 22, spa: 12, spe: 32 }, mega: true, from: "94" },
+      { weight: 1, ability: "Cursed Body", items: ["Gengarite"], moves: ["Hex", "Sludge Wave", "Will-O-Wisp", "Pain Split"], nature: "Timid", evs: { hp: 24, def: 1, spa: 14, spd: 1, spe: 26 }, mega: true, from: "38" },
     ],
     Gliscor: [
       { weight: 0.67, ability: "Poison Heal", items: ["Toxic Orb"], moves: ["Earthquake", "Toxic", "Substitute", "Protect"], nature: "Jolly", evs: { hp: 29, spd: 9, spe: 28 }, from: "1" },
@@ -252,7 +249,7 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 0.22, ability: "Adaptability", items: ["Choice Specs"], moves: ["Tri Attack", "Hyper Beam", "Shadow Ball", "Volt Switch"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
     ],
     "Slowking-Galar": [
-      { weight: 1, ability: "Regenerator", items: ["Assault Vest"], moves: ["Poison Jab", "Flamethrower", "Ice Beam", "Earthquake"], nature: "Sassy", evs: { hp: 31, atk: 3, spd: 32 }, from: "120" },
+      { weight: 1, ability: "Regenerator", items: ["Assault Vest"], moves: ["Sludge Bomb", "Flamethrower", "Ice Beam", "Psychic Noise"], nature: "Modest", evs: { hp: 32, spa: 20, spd: 14 } },
     ],
     Skeledirge: [
       { weight: 0.42, ability: "Unaware", items: ["Leftovers"], moves: ["Torch Song", "Slack Off", "Will-O-Wisp", "Hex"], nature: "Bold", evs: { hp: 32, def: 32, spd: 2 } },
@@ -295,8 +292,8 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 1, ability: "Limber", items: ["Lopunnite"], moves: ["High Jump Kick", "Triple Axel", "Encore", "Swords Dance"], nature: "Jolly", evs: { hp: 3, atk: 31, spe: 32 }, mega: true, from: "9" },
     ],
     Toxapex: [
-      { weight: 0.67, ability: "Regenerator", items: ["Focus Sash"], moves: ["Infestation", "Baneful Bunker", "Haze", "Recover"], nature: "Calm", evs: { hp: 32, def: 2, spd: 32 }, from: "1" },
-      { weight: 0.33, ability: "Regenerator", items: ["Leftovers"], moves: ["Infestation", "Recover", "Toxic", "Haze"], nature: "Calm", evs: { hp: 32, def: 11, spd: 23 }, from: "120" },
+      { weight: 0.6, ability: "Regenerator", items: ["Leftovers"], moves: ["Infestation", "Recover", "Toxic", "Haze"], nature: "Calm", evs: { hp: 32, def: 11, spd: 23 }, from: "120" },
+      { weight: 0.4, ability: "Regenerator", items: ["Sitrus Berry"], moves: ["Infestation", "Baneful Bunker", "Haze", "Recover"], nature: "Calm", evs: { hp: 32, def: 2, spd: 32 } },
     ],
     Hydreigon: [
       { weight: 0.72, ability: "Levitate", items: ["Choice Scarf"], moves: ["Dark Pulse", "Draco Meteor", "Flamethrower", "U-turn"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
@@ -364,13 +361,12 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 0.14, ability: "Justified", items: ["Focus Sash"], moves: ["Stealth Rock", "Earthquake", "Sacred Sword", "Head Smash"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
     ],
     "Zoroark-Hisui": [
-      { weight: 0.45, ability: "Illusion", items: ["Focus Sash"], moves: ["Flamethrower", "Bitter Malice", "Icy Wind", "Shadow Ball"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
+      { weight: 0.45, ability: "Illusion", items: ["Focus Sash"], moves: ["Flamethrower", "Bitter Malice", "Icy Wind", "Nasty Plot"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
       { weight: 0.33, ability: "Illusion", items: ["Focus Sash"], moves: ["Bitter Malice", "Icy Wind", "Focus Blast", "Sludge Bomb"], nature: "Timid", evs: { hp: 1, def: 1, spa: 32, spe: 32 } },
       { weight: 0.22, ability: "Illusion", items: ["Choice Specs"], moves: ["Flamethrower", "Shadow Ball", "Hyper Voice", "Sludge Bomb"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
     ],
     Ditto: [
-      { weight: 0.69, ability: "Imposter", items: ["Choice Scarf"], moves: ["Transform"], nature: "Sassy", evs: { hp: 32, def: 2, spd: 32 } },
-      { weight: 0.31, ability: "Imposter", items: ["Red Card"], moves: ["Transform"], nature: "Relaxed", evs: { hp: 32, def: 32, spd: 2 } },
+      { weight: 1, ability: "Imposter", items: ["Choice Scarf"], moves: ["Transform"], nature: "Sassy", evs: { hp: 32, def: 2, spd: 32 } },
     ],
     Annihilape: [
       { weight: 0.44, ability: "Defiant", items: ["Leftovers"], moves: ["Rage Fist", "Drain Punch", "Bulk Up", "Taunt"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
@@ -389,7 +385,7 @@ export const RANKER_OVERRIDES_MD = {
     ],
     Regidrago: [
       { weight: 0.52, ability: "Dragon's Maw", items: ["Choice Scarf"], moves: ["Dragon Energy", "Draco Meteor", "Earth Power", "Dragon Pulse"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
-      { weight: 0.30, ability: "Dragon's Maw", items: ["Choice Scarf"], moves: ["Dragon Energy", "Earth Power", "Hyper Beam", "Ancient Power"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
+      { weight: 0.3, ability: "Dragon's Maw", items: ["Choice Scarf"], moves: ["Dragon Energy", "Earth Power", "Hyper Beam", "Draco Meteor"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
       { weight: 0.18, ability: "Dragon's Maw", items: ["Choice Specs"], moves: ["Dragon Energy", "Draco Meteor", "Earth Power", "Dragon Pulse"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
     ],
     // below 80th: one build a species, its most used, with the parts that worked against each other put right
@@ -436,7 +432,7 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 0.57, ability: "Water Absorb", items: ["Leftovers"], moves: ["Scald", "Wish", "Protect", "Calm Mind"], nature: "Bold", evs: { hp: 32, def: 32, spd: 2 } },
     ],
     "Basculegion-F": [
-      { weight: 1, ability: "Adaptability", items: ["Choice Specs"], moves: ["Shadow Ball", "Ice Beam", "Surf", "Aqua Jet"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+      { weight: 1, ability: "Adaptability", items: ["Choice Specs"], moves: ["Shadow Ball", "Ice Beam", "Surf", "Flip Turn"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
     ],
     Houndstone: [
       { weight: 1, ability: "Fluffy", items: ["Leftovers"], moves: ["Last Respects", "Shadow Sneak", "Will-O-Wisp", "Play Rough"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
@@ -602,10 +598,52 @@ export const RANKER_OVERRIDES_MD = {
     ],
     Infernape: [
       { weight: 0.45, ability: "Iron Fist", items: ["Life Orb"], moves: ["Flare Blitz", "Close Combat", "Mach Punch", "Thunder Punch"], nature: "Adamant", evs: { atk: 32, def: 2, spe: 32 }, from: "Master" },
-      { weight: 0.55, ability: "Blaze", items: ["Focus Sash"], moves: ["Close Combat", "Stealth Rock", "Mach Punch", "Thunder Punch"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+      { weight: 0.55, ability: "Blaze", items: ["Focus Sash"], moves: ["Close Combat", "Stealth Rock", "Mach Punch", "Flare Blitz"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
     ],
     Politoed: [
       { weight: 1, ability: "Drizzle", items: ["Eject Button"], moves: ["Surf", "Encore", "Perish Song", "Protect"], nature: "Bold", evs: { hp: 32, def: 25, spd: 9 }, from: "눈파티" },
+    ],
+    Cobalion: [
+      { weight: 1, ability: "Justified", items: ["Leftovers"], moves: ["Iron Defense", "Body Press", "Iron Head", "Taunt"], nature: "Jolly", evs: { hp: 2, def: 32, spe: 32 } },
+    ],
+    Armarouge: [
+      { weight: 1, ability: "Weak Armor", items: ["Focus Sash"], moves: ["Armor Cannon", "Destiny Bond", "Psychic", "Endure"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Typhlosion: [
+      { weight: 1, ability: "Flash Fire", items: ["Choice Scarf"], moves: ["Scorching Sands", "Eruption", "Flamethrower", "Shadow Ball"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    "Typhlosion-Hisui": [
+      { weight: 1, ability: "Frisk", items: ["Choice Scarf"], moves: ["Eruption", "Infernal Parade", "Focus Blast", "Flamethrower"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Toxicroak: [
+      { weight: 1, ability: "Dry Skin", items: ["Focus Sash"], moves: ["Sucker Punch", "Close Combat", "Gunk Shot", "Swords Dance"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Pangoro: [
+      { weight: 1, ability: "Iron Fist", items: ["Focus Sash"], moves: ["Bullet Punch", "Drain Punch", "Darkest Lariat", "Ice Punch"], nature: "Adamant", evs: { hp: 1, atk: 32, def: 1, spe: 32 } },
+    ],
+    Gogoat: [
+      { weight: 1, ability: "Sap Sipper", items: ["Choice Band"], moves: ["Horn Leech", "Earthquake", "Play Rough", "Rock Slide"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
+    ],
+    Mabosstiff: [
+      { weight: 1, ability: "Stakeout", items: ["Focus Sash"], moves: ["Jaw Lock", "Psychic Fangs", "Play Rough", "Destiny Bond"], nature: "Adamant", evs: { atk: 32, def: 2, spe: 32 } },
+    ],
+    Tauros: [
+      { weight: 1, ability: "Sheer Force", items: ["Life Orb"], moves: ["Earthquake", "Iron Head", "Throat Chop", "Body Slam"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Watchog: [
+      { weight: 1, ability: "Analytic", items: ["Life Orb"], moves: ["Ice Punch", "Gunk Shot", "Thunder Punch", "Double-Edge"], nature: "Brave", evs: { hp: 32, atk: 32, spd: 2 } },
+    ],
+    Kangaskhan: [
+      { weight: 1, ability: "Scrappy", items: ["Kangaskhanite"], moves: ["Earthquake", "Ice Punch", "Sucker Punch", "Body Slam"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 }, mega: true },
+    ],
+    Regirock: [
+      { weight: 1, ability: "Sturdy", items: ["Weakness Policy"], moves: ["Body Press", "Ice Punch", "Stone Edge", "Earthquake"], nature: "Adamant", evs: { hp: 32, atk: 32, spe: 2 } },
+    ],
+    Torterra: [
+      { weight: 1, ability: "Shell Armor", items: ["White Herb"], moves: ["Shell Smash", "Headlong Rush", "Rock Slide", "Wood Hammer"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Liepard: [
+      { weight: 1, ability: "Prankster", items: ["Focus Sash"], moves: ["Encore", "Foul Play", "Copycat", "Substitute"], nature: "Jolly", evs: { hp: 2, def: 32, spe: 32 } },
     ],
   },
   doubles: {
@@ -1131,6 +1169,129 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 0.16, ability: "Illusion", items: ["Life Orb"], moves: ["Bitter Malice", "Hyper Voice", "Nasty Plot", "Protect"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
       { weight: 0.21, ability: "Illusion", items: ["Choice Specs"], moves: ["Shadow Ball", "Hyper Voice", "Icy Wind", "Psychic"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
       { weight: 0.22, ability: "Illusion", items: ["Choice Scarf"], moves: ["Shadow Ball", "Hyper Voice", "Icy Wind", "Flamethrower"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Ditto: [
+      { weight: 1, ability: "Imposter", items: ["Choice Scarf"], moves: ["Transform"], nature: "Relaxed", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Perrserker: [
+      { weight: 1, ability: "Steely Spirit", items: ["Life Orb"], moves: ["Fake Out", "Iron Head", "Close Combat", "Protect"], nature: "Brave", evs: { hp: 32, atk: 32, spd: 2 } },
+    ],
+    Cobalion: [
+      { weight: 1, ability: "Justified", items: ["Grassy Seed"], moves: ["Protect", "Iron Head", "Body Press", "Iron Defense"], nature: "Impish", evs: { hp: 32, def: 32, spe: 2 } },
+    ],
+    "Porygon-Z": [
+      { weight: 1, ability: "Adaptability", items: ["Choice Specs"], moves: ["Tri Attack", "Ice Beam", "Volt Switch", "Hyper Beam"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Kangaskhan: [
+      { weight: 1, ability: "Scrappy", items: ["Kangaskhanite"], moves: ["Fake Out", "Double-Edge", "Sucker Punch", "Low Kick"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 1, spd: 1 }, mega: true },
+    ],
+    Weavile: [
+      { weight: 1, ability: "Pressure", items: ["Focus Sash"], moves: ["Fake Out", "Knock Off", "Triple Axel", "Protect"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Malamar: [
+      { weight: 1, ability: "Contrary", items: ["Malamarite"], moves: ["Superpower", "Protect", "Knock Off", "Topsy-Turvy"], nature: "Careful", evs: { hp: 32, def: 2, spd: 32 }, mega: true },
+    ],
+    Chandelure: [
+      { weight: 1, ability: "Flash Fire", items: ["Chandelurite"], moves: ["Shadow Ball", "Heat Wave", "Protect", "Energy Ball"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 }, mega: true },
+    ],
+    Overqwil: [
+      { weight: 1, ability: "Intimidate", items: ["Leftovers"], moves: ["Minimize", "Throat Chop", "Protect", "Stockpile"], nature: "Careful", evs: { hp: 32, def: 2, spd: 32 } },
+    ],
+    "Goodra-Hisui": [
+      { weight: 1, ability: "Shell Armor", items: ["Leftovers"], moves: ["Flash Cannon", "Shelter", "Protect", "Body Press"], nature: "Bold", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Empoleon: [
+      { weight: 1, ability: "Competitive", items: ["Assault Vest"], moves: ["Flash Cannon", "Ice Beam", "Hydro Pump", "Icy Wind"], nature: "Modest", evs: { hp: 32, def: 2, spa: 32 } },
+    ],
+    Jolteon: [
+      { weight: 1, ability: "Volt Absorb", items: ["Life Orb"], moves: ["Shadow Ball", "Protect", "Thunderbolt", "Volt Switch"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Meowstic: [
+      { weight: 1, ability: "Prankster", items: ["Light Clay"], moves: ["Light Screen", "Psychic", "Fake Out", "Reflect"], nature: "Bold", evs: { hp: 32, def: 25, spd: 9 } },
+    ],
+    "Sirfetch’d": [
+      { weight: 1, ability: "Scrappy", items: ["Leek"], moves: ["Meteor Assault", "Leaf Blade", "First Impression", "Detect"], nature: "Adamant", evs: { hp: 32, atk: 32, spd: 2 } },
+    ],
+    "Farfetch’d": [
+      { weight: 1, ability: "Defiant", items: ["Leek"], moves: ["Brave Bird", "Protect", "Slash", "Leaf Blade"], nature: "Brave", evs: { hp: 32, atk: 32, def: 2 } },
+    ],
+    Infernape: [
+      { weight: 1, ability: "Blaze", items: ["Focus Sash"], moves: ["Fake Out", "Close Combat", "Protect", "Flare Blitz"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Slowbro: [
+      { weight: 1, ability: "Oblivious", items: ["Slowbronite"], moves: ["Trick Room", "Scald", "Slack Off", "Expanding Force"], nature: "Quiet", evs: { hp: 32, def: 2, spa: 32 }, mega: true },
+    ],
+    Banette: [
+      { weight: 1, ability: "Frisk", items: ["Banettite"], moves: ["Poltergeist", "Destiny Bond", "Encore", "Will-O-Wisp"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 }, mega: true },
+    ],
+    "Slowbro-Galar": [
+      { weight: 1, ability: "Quick Draw", items: ["Quick Claw"], moves: ["Shell Side Arm", "Psychic", "Protect", "Trick Room"], nature: "Quiet", evs: { hp: 32, spa: 32, spd: 2 } },
+    ],
+    "Mr. Rime": [
+      { weight: 1, ability: "Screen Cleaner", items: ["Sitrus Berry"], moves: ["Freeze-Dry", "Trick Room", "Protect", "Psychic"], nature: "Quiet", evs: { hp: 32, def: 2, spa: 32 } },
+    ],
+    "Mr. Mime": [
+      { weight: 1, ability: "Filter", items: ["Sitrus Berry"], moves: ["Wide Guard", "Dazzling Gleam", "Ally Switch", "Fake Out"], nature: "Bold", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Espeon: [
+      { weight: 1, ability: "Magic Bounce", items: ["Focus Sash"], moves: ["Expanding Force", "Power Gem", "Dazzling Gleam", "Shadow Ball"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Slowking: [
+      { weight: 1, ability: "Regenerator", items: ["Leftovers"], moves: ["Trick Room", "Scald", "Chilly Reception", "Protect"], nature: "Relaxed", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    Leafeon: [
+      { weight: 1, ability: "Chlorophyll", items: ["Life Orb"], moves: ["Leaf Blade", "Detect", "Play Rough", "Knock Off"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    "Raichu-Alola": [
+      { weight: 1, ability: "Surge Surfer", items: ["Focus Sash"], moves: ["Rising Voltage", "Protect", "Fake Out", "Psychic"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Luxray: [
+      { weight: 1, ability: "Guts", items: ["Flame Orb"], moves: ["Protect", "Facade", "Psychic Fangs", "Wild Charge"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    "Gourgeist-Super": [
+      { weight: 1, ability: "Frisk", items: ["Normal Gem"], moves: ["Explosion", "Poltergeist", "Trick Room", "Power Whip"], nature: "Brave", evs: { hp: 32, atk: 32, spd: 2 } },
+    ],
+    Pangoro: [
+      { weight: 1, ability: "Scrappy", items: ["Life Orb"], moves: ["Knock Off", "Bullet Punch", "Detect", "Storm Throw"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
+    ],
+    Slurpuff: [
+      { weight: 1, ability: "Unburden", items: ["Psychic Seed"], moves: ["Draining Kiss", "Cotton Guard", "Calm Mind", "Protect"], nature: "Bold", evs: { hp: 17, def: 13, spd: 25, spe: 11 } },
+    ],
+    Flareon: [
+      { weight: 1, ability: "Guts", items: ["Toxic Orb"], moves: ["Facade", "Flare Blitz", "Protect", "Superpower"], nature: "Adamant", evs: { hp: 32, atk: 32, spe: 2 } },
+    ],
+    Roserade: [
+      { weight: 1, ability: "Poison Point", items: ["Focus Sash"], moves: ["Sludge Bomb", "Protect", "Giga Drain", "Sleep Powder"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Musharna: [
+      { weight: 1, ability: "Telepathy", items: ["Sitrus Berry"], moves: ["Trick Room", "Expanding Force", "Moonblast", "Protect"], nature: "Quiet", evs: { hp: 32, def: 2, spa: 32 } },
+    ],
+    Polteageist: [
+      { weight: 1, ability: "Weak Armor", items: ["White Herb"], moves: ["Shadow Ball", "Shell Smash", "Baton Pass", "Stored Power"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Ariados: [
+      { weight: 1, ability: "Insomnia", items: ["Sitrus Berry"], moves: ["Rage Powder", "Protect", "Cross Poison", "Toxic Thread"], nature: "Impish", evs: { hp: 32, def: 20, spd: 14 } },
+    ],
+    Seviper: [
+      { weight: 1, ability: "Infiltrator", items: ["Focus Sash"], moves: ["Gunk Shot", "Glare", "Coil", "Protect"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Furfrou: [
+      { weight: 1, ability: "Fur Coat", items: ["Leftovers"], moves: ["Double-Edge", "Ice Fang", "Psychic Fangs", "Snarl"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Watchog: [
+      { weight: 1, ability: "Analytic", items: ["Life Orb"], moves: ["Low Kick", "Gunk Shot", "Double-Edge", "Protect"], nature: "Brave", evs: { hp: 12, atk: 32, def: 11, spd: 11 } },
+    ],
+    Castform: [
+      { weight: 1, ability: "Forecast", items: ["Leftovers"], moves: ["Rain Dance", "Weather Ball", "Thunder", "Protect"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Simipour: [
+      { weight: 1, ability: "Torrent", items: ["Focus Sash"], moves: ["Ice Beam", "Scald", "Protect", "Fake Out"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Simisear: [
+      { weight: 1, ability: "Blaze", items: ["Charcoal"], moves: ["Fake Out", "Heat Wave", "Protect", "Taunt"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
+    ],
+    Tauros: [
+      { weight: 1, ability: "Sheer Force", items: ["Life Orb"], moves: ["Rock Slide", "Iron Head", "Throat Chop", "Body Slam"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
     ],
   },
 };
