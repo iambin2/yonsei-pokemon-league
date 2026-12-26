@@ -192,6 +192,8 @@ function mount(el, { wins, climbers = null, brk = false }) {
       const slab = laySlab({ top: top.map(put), foot: foot.map(put) }, pal.live);
       (document.querySelector(".ypl") || document.body).append(slab.el);
       S.out = true; paint();
+      // on the screen and moving before the next one is made: that holds the page, and the slab goes on by itself only once it is drawn
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
       return slab;
     },
     /* a new state of the run: moved to when nothing else holds the tower */

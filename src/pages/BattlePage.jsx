@@ -1283,7 +1283,8 @@ function useMatchLit() {
     // round the cards: the column's parts in order (the menu's own rows one by one) with 기권 at the end, or the dock under a phone's cards
     const round = () => {
       const forfeit = side?.querySelector(".bt-forfeit");
-      const parts = side ? [...side.children].flatMap(el => (el.classList.contains("bt-menu") ? [...el.children] : [el])).filter(el => el !== forfeit && !(stay && el === head))
+      // the pick's key under the cards comes with the column: it stood lit alone on the bare page before anything else had come (2026-12-26)
+      const parts = side ? [...main.querySelectorAll(".bt-match .bt-deck > .bt-pickdock"), ...[...side.children].flatMap(el => (el.classList.contains("bt-menu") ? [...el.children] : [el])).filter(el => el !== forfeit && !(stay && el === head))]
         : [...main.querySelectorAll(".bt-match .bt-deck > *")];
       return forfeit ? [...parts, forfeit] : parts;
     };

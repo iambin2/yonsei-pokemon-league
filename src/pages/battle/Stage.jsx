@@ -11,7 +11,7 @@ import { actorFlipped } from "./spriteFacing.js";
 import { cry, loadCry } from "./cries.js";
 import { sfx, conditionSound } from "./sfx.js";
 import { DUR, EASE_OUT, reduced } from "../../components/common/motion.js";
-import { arrive, previewLeaves, ruleLeaves, stageOpens } from "./changeover.js";
+import { arrive, previewLeaves, ruleLeaves, slabOut, stageOpens } from "./changeover.js";
 import { HIDDEN_VOLATILES, STAT, STATUS, currentTypes, effLabel, effectType, effectWord, effectiveness, maxPP } from "./battleWords.js";
 // the words and the matchups live in battleWords.js (plain JS, so the battle tests read them as the screen does)
 export { STATUS, effLabel, effectWord, effectiveness };
@@ -155,6 +155,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
   const reader = useRef(null);
   const done = useRef(0);
   const running = useRef(false);
+  const taken = useRef(null); // the log last read, or being read
   const seenEpoch = useRef(epoch);
   // the language the log was read in: a switch reads it again from the start in the other one
   const seenText = useRef(res.text);
@@ -176,6 +177,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
 
   useEffect(() => {
     if (running.current || log == null) return;
+    taken.current = log;
     const all = String(log).split("\n");
     if (epoch !== seenEpoch.current || all.length < done.current || seenText.current !== res.text) {
       seenEpoch.current = epoch; seenText.current = res.text; reset(); lines.set([]); said.set([]);
@@ -539,8 +541,12 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
     })();
   }, [log, kick, epoch, res.text]);
 
+  /* a log that has just grown is playing from the render that brings it, not from the one after: in between, the next turn's keys stood in
+     the locked ones' place and the move chosen lost its light (2026-12-26, recorded). One already taken in, or cut short, is not waited for */
+  const due = !playing && log !== taken.current && log != null && done.current > 0 && !fx.instant() && epoch === seenEpoch.current && seenText.current === res.text && String(log).split("\n").length > done.current;
+
   // read: how many lines of the log the stage has taken in, so a replay knows when a turn has finished playing
-  return { scene, lines, said, playing, stageRef, read: done.current, ready: () => warming.current || Promise.resolve(), state: reader.current.state, speciesName: reader.current.speciesName };
+  return { scene, lines, said, playing: playing || due, stageRef, read: done.current, ready: () => warming.current || Promise.resolve(), state: reader.current.state, speciesName: reader.current.speciesName };
 }
 
 /* ---------- the stage ---------- */
@@ -892,12 +898,14 @@ export function LobbyStage({ leads: asked, doubles, label, awaiting = false, ran
   const scene = { p1: { active: leads.map(species => ({ name: species, species, volatiles: [] })) }, p2: { active: foeLead ? [{ name: foeLead, species: foeLead, volatiles: [] }] : [] } };
   /* the first court of a visit comes once the stage's paintings are there (stageFx whenPainted), a few frames after its frame, and
      switches on as it comes; every court after it stands at once. Until then nobody stands in it */
-  const [painted, setPainted] = useState(fx.painted);
-  const late = useRef(!painted);
+  /* under a slab of 도전의 탑 being laid down as this court (towerLand.js) the stage is built once the slab lies there, its own picture
+     until then: built with the screen, it held the slab still for as long as it took (2026-12-26) */
+  const [painted, setPainted] = useState(() => fx.painted() && !slabOut());
+  const late = useRef(!fx.painted());
   useEffect(() => {
     if (painted) return undefined;
     let on = true;
-    fx.whenPainted().then(() => { if (on) setPainted(true); });
+    Promise.all([fx.whenPainted(), slabOut()]).then(() => { if (on) setPainted(true); });
     return () => { on = false; };
   }, []);
   /* before paint, so a new lead never shows for a frame before it comes out of the light. Every time the court stands, its Pokémon come

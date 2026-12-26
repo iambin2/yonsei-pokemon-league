@@ -29,7 +29,13 @@
 /* ---------- the slab on its way (towerLand.js; docs/design/PAGES.md "The tower", Going in) ----------
    Going into a game the lit slab leaves the tower and is laid down as the next screen's court. Its picture stands over the window and
    outlives the screen it left */
-.tw-land { position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--z-sticky); pointer-events: none; }
+.tw-land { position: fixed; inset: 0; overflow: hidden; contain: strict; z-index: var(--z-sticky); pointer-events: none; }
+.tw-land :is(i, canvas) { position: absolute; top: 0; left: 0; }
+.tw-land :is(.tw-land-edge, .tw-land-in) { width: 100%; height: 100%; }
+.tw-land-edge { overflow: hidden; }
+.tw-land-air { opacity: 0; }
+.tw-land-face { width: 120px; height: 120px; }
+.tw-land :is(.tw-land-face, canvas) { transform-origin: 0 0; will-change: transform, opacity; }
 
 /* a game of a run, beside it: which game, the streak riding on it as a figure of 52 with 연승 on the baseline, the floor under it.
    A floor's gatekeeper is decided, over the 2px lit rule drawn in from the left (tower-play.css) */

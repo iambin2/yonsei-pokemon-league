@@ -675,8 +675,9 @@
 .bt-move { display: grid; align-content: center; gap: 2px; min-height: 0; padding: var(--s1) var(--s3) var(--s3); text-align: left; color: var(--white);
   background: color-mix(in srgb, var(--type) var(--mix), var(--bt-ink-deep)); transition: scale var(--move-press), background-color var(--move-tone); }
 @media (hover: hover) { .bt-move:hover:not(:disabled) { background: color-mix(in srgb, var(--type) var(--mix-on), var(--bt-ink-deep)); } }
-/* the chosen move keeps its colour, a step lit, and a white rule under it */
-.bt-move.on { background: color-mix(in srgb, var(--type) var(--mix-on), var(--bt-ink-deep)); box-shadow: inset 0 calc(var(--line) * -2) 0 var(--white); }
+/* the chosen move keeps its colour, a step lit, and a white rule under it, just inside the key's edge: on the edge itself it ran into a
+   light page's white ground and could not be seen (2026-12-26) */
+.bt-move.on { --key: color-mix(in srgb, var(--type) var(--mix-on), var(--bt-ink-deep)); background: var(--key); box-shadow: inset 0 calc(var(--line) * -1) 0 var(--key), inset 0 calc(var(--line) * -3) 0 var(--white); }
 /* a locked key (the turn playing, the other player choosing) keeps its colour, dimmed as every disabled control is; a move that
    cannot be used now (no PP, Disable, a Choice item's lock) keeps its place and its words, its colour gone grey, so no key ever
    leaves the grid (feedback 2026-11-06) */
@@ -1037,6 +1038,9 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 /* the one chosen keeps its light and its white line while the turn plays, and so does ours that is out (2026-12-24, the owner's pick of
    draft A: every key dimmed alike and what had been pressed was gone) */
 .bt-match .bt-choices.locked :is(.bt-move, .bt-sw):not(.on, .out) { opacity: var(--opacity-disabled); }
+/* its words too: a disabled button's went muted (tokens.css) on the one key still lit (2026-12-26) */
+.bt-match .bt-choices .bt-move.on { color: var(--white); }
+.bt-match .bt-choices .bt-sw.on { color: var(--lit); }
 .bt-match .bt-choices.locked .bt-sw.on { box-shadow: inset 0 var(--line) 0 var(--lit); }
 @starting-style {
   .bt-match .bt-choices.locked:not(.fresh) :is([data-was], .bt-sw) { opacity: 1; }
@@ -1077,6 +1081,10 @@ button.bt-card:not(:disabled) { cursor: pointer; }
    edge, so the two never meet. It stands inside the key on a track of its own (2026-12-24: on the key's edge its white ran into a light
    page's ground, and the track's end could not be told from the key's) */
 .bt-move-gauge { position: absolute; left: var(--s3); right: var(--s3); bottom: 6px; height: var(--s1); background: var(--bt-track); pointer-events: none; }
+/* one line at a key's foot, never two (2026-12-26, the owner: "여전히 기술 아래 선이 두 줄인데?"): chosen, what it takes is no longer the question,
+   so its gauge gives the foot to the white line that says it was chosen; a gimmick's line stands on the top edge
+   (world-tournament-play.css) */
+.bt-move.on > .bt-move-gauge { opacity: 0; }
 .bt-move-gauge > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--sure) * 100%); background: var(--white); }
 /* the mark the target list carries still: how many hits on each foe beside its name (until 2026-11-18 the move key's first line
    carried it too, after the matchups: a sure one-hit inverted, a chance of one lit, two and three plain, four and more faint) */
@@ -1370,7 +1378,7 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 :root[data-contrast="more"] .bt-move:is(:hover, :active, .on):not(:disabled),
 :root[data-contrast="more"] .bt-cmove,
 :root[data-contrast="more"] .bt-st { background: color-mix(in srgb, var(--type) 40%, var(--hc-black)); color: var(--white); }
-:root[data-contrast="more"] .bt-move.on { box-shadow: inset 0 calc(var(--line) * -2) 0 var(--white); }
+:root[data-contrast="more"] .bt-move.on { --key: color-mix(in srgb, var(--type) 40%, var(--hc-black)); }
 :root[data-contrast="more"] :is(.bt-move-type, .bt-move-gauge) { background: var(--hc-black); }
 :root[data-contrast="more"] :is(.bt-move-kind > span, .bt-move-pp) { opacity: 1; }
 :root[data-contrast="more"] .bt-eff { opacity: 1; }

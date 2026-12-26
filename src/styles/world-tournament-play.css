@@ -565,11 +565,13 @@
   box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
 }
 
-.bt-moves[data-gimmick="mega"] .bt-move:not(.off),
-.bt-moves[data-gimmick="zmove"] .bt-move.wtp-powered:not(.off),
-.bt-moves[data-gimmick="dynamax"] .bt-move.wtp-powered:not(.off),
-.bt-moves[data-gimmick="terastallize"] .bt-move:not(.off) {
-  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
+/* just inside the key's top edge: its foot is the gauge's, and the chosen one's own line (battle.css .bt-move-gauge) */
+.bt-moves[data-gimmick="mega"] .bt-move:not(.off, .on),
+.bt-moves[data-gimmick="zmove"] .bt-move.wtp-powered:not(.off, .on),
+.bt-moves[data-gimmick="dynamax"] .bt-move.wtp-powered:not(.off, .on),
+.bt-moves[data-gimmick="terastallize"] .bt-move:not(.off, .on) {
+  --key: color-mix(in srgb, var(--type) var(--mix), var(--bt-ink-deep));
+  box-shadow: inset 0 var(--line) 0 var(--key), inset 0 calc(var(--line) * 2) 0 var(--white);
 }
 
 /* =========================================================================
@@ -770,15 +772,16 @@
   box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit);
 }
 
-:root[data-contrast="more"] .wtp-ev-quick.on,
-:root[data-contrast="more"] .bt-moves[data-gimmick="mega"] .bt-move:not(.off),
-:root[data-contrast="more"] .bt-moves[data-gimmick="zmove"] .bt-move.wtp-powered:not(.off),
-:root[data-contrast="more"] .bt-moves[data-gimmick="dynamax"] .bt-move.wtp-powered:not(.off),
-:root[data-contrast="more"] .bt-moves[data-gimmick="terastallize"] .bt-move:not(.off) {
-  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--act);
-}
 :root[data-contrast="more"] .wtp-ev-quick.on {
   color: var(--act);
+  box-shadow: inset 0 calc(var(--line) * -1) 0 var(--act);
+}
+:root[data-contrast="more"] .bt-moves[data-gimmick="mega"] .bt-move:not(.off, .on),
+:root[data-contrast="more"] .bt-moves[data-gimmick="zmove"] .bt-move.wtp-powered:not(.off, .on),
+:root[data-contrast="more"] .bt-moves[data-gimmick="dynamax"] .bt-move.wtp-powered:not(.off, .on),
+:root[data-contrast="more"] .bt-moves[data-gimmick="terastallize"] .bt-move:not(.off, .on) {
+  --key: color-mix(in srgb, var(--type) 40%, var(--hc-black));
+  box-shadow: inset 0 var(--line) 0 var(--key), inset 0 calc(var(--line) * 2) 0 var(--act);
 }
 
 .wtp-party-head {

@@ -122,4 +122,26 @@ User feedback: "각 층 진입 애니메이션이 너무 어색해. 진입 애�
 | The old tab's unmount cleared the scene, the slab with it | `towerLeave` leaves a slab that is out alone; it goes out by itself after 8 s if no screen takes it |
 | The fading tower's top was cut by the canvas's edge | The rest of the tower is gone (300) before it grows that far |
 
-Looked at: 출발 and 다음 판 at 390 in dark, 390 in light, 1440 in dark. Not recorded: a real phone, a real GPU, and frame times.
+Looked at: 출발 and 다음 판 at 390 in dark, 390 in light, 1440 in dark. Not recorded: a real phone, a real GPU, and frame times (measured the same day, section 10).
+
+## 10. The slab's frames (2026-12-26)
+
+User feedback: "층이 경기장이 되는 그 전환이 좀 버벅여". Recorded with a real GPU (Radeon 780M) against the stand-in backend, by the screencast's frames; a phone is 390 at 3x with the CPU slowed 4 times.
+
+| Found | Fix |
+|---|---|
+| The slab stood still for 517 to 651 ms on the phone while the next screen was made: React's mount took about 390 of it and the WebGL stage, built inside the mount, about 220 | The slab comes nearer by 6.2% on the compositor while the main thread is busy; the stage is built only once the slab lies down (`slabOut`, `slabGoes` in `changeover.js`) |
+| Then it moved in frames of 67 to 167 ms: a canvas the size of the window was painted again for every frame | The slab is planes moved by transform and opacity alone, their steps worked out once before the landing. The court's lines are painted once |
+| A `matrix3d` between two steps leapt out of shape | Each step is a translate, a matrix and a perspective of its own, so the steps between hold the shape |
+| The first landing frame put the slab back at its smaller size | The landing starts on the next frame, and the approach is never cancelled, only counted out |
+| On a desktop 3마리 더 고르기 stood lit alone on the bare page before anything else had come | It joins the line-up (`useMatchLit`) |
+
+| Longest gap between frames while the slab goes in | Before | After |
+|---|---|---|
+| 390 dark, CPU 4 times slower | 517 to 651 | 34 (67 once, after it lies) |
+| 375 by 600 light, CPU 4 times slower | not recorded | 34 (67 once, after it lies) |
+| 390 light, between two games, CPU 4 times slower | not recorded | 33 |
+| 1440 light | 133 | 33 (50 once, after it lies) |
+| 1440 dark | not recorded | 34 |
+
+The main thread is still held for 384 to 484 ms on the slowed phone; nothing on the screen waits for it now. Under reduced motion there is no slab, and team preview takes the tab's place at once. Not recorded: a real phone.

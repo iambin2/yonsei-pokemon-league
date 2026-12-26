@@ -56,3 +56,13 @@ export async function ruleLeaves(rule) {
   await settled(rule.animate(OUT, { duration: DUR.leave, easing: EASE_IN, fill: "forwards" }));
   rule.remove();
 }
+
+/* the slab of 도전의 탑 that is out (towerLand.js), until it lies on its court or is let go: the stage under it is built after
+   (Stage.jsx LobbyStage). slabGoes returns what says it lies; slabOut is null while none is out */
+let out = null;
+export const slabOut = () => out;
+export function slabGoes() {
+  let lies;
+  const mine = out = new Promise(done => { lies = done; });
+  return () => { lies(); if (out === mine) out = null; };
+}
