@@ -3,7 +3,7 @@
 import { Dex } from "@pkmn/sim";
 import { CPU_NAME, choose, formatId, itemOf, randomTeam, shuffled, startBattle, weighted } from "./engine.mjs";
 import { createCpu, quickChoice } from "../../../src/services/battleCpu.js";
-import { STREAK_BAN, STREAK_BATTLE_FORMAT, STREAK_REGULATION, doorsOf, streakCpuOptions, swapTier } from "../../../src/services/streak.js";
+import { STREAK_BAN, STREAK_BATTLE_FORMAT, STREAK_REGULATION, doorsOf, foePlan, streakCpuOptions, swapTier } from "../../../src/services/streak.js";
 import { towerFoe, wholePool } from "./towerBuild.mjs";
 
 export const STREAK_FORMAT = formatId(STREAK_REGULATION, STREAK_BATTLE_FORMAT);
@@ -38,9 +38,10 @@ export function computerTurns(engine, wins, memory, random = Math.random, hard =
 
 /* ---------- the foes (2026-11-11, docs/BATTLE_STREAK.md 15장) ----------
    A foe is a party built for its game from the whole random pool by one of four builders that learned from the ladder's top teams
-   (towerBuild.mjs), one species from each usage tier as the draft gives the player (21장). seen: the species this run
-   has been shown, which a foe seldom brings again (none on a daily run). */
-export const foeTeam = (random = Math.random, seen = []) => towerFoe(random, seen);
+   (towerBuild.mjs), one species from each usage tier as the draft gives the player (21장), a gatekeeper's from the third floor of the
+   upper tiers (wins: before its game; 22장). seen: the species this run has been shown, which a foe seldom brings again (none on a
+   daily run). */
+export const foeTeam = (random = Math.random, seen = [], wins = 0) => towerFoe(random, seen, undefined, foePlan(wins));
 // a list of species with the newest last, each once, at most SEEN_KEPT (15.6)
 const SEEN_KEPT = 36;
 export const seenWith = (seen, more) => [...new Set([...(seen || []), ...more].reverse())].reverse().slice(-SEEN_KEPT);
@@ -52,7 +53,7 @@ export const seenWith = (seen, more) => [...new Set([...(seen || []), ...more].r
 export function streakGame(name, wins, random = Math.random, party = null, foe = null, hard = false, seen = []) {
   const seed = Array.from({ length: 4 }, () => Math.floor(random() * 0x10000));
   const p1Team = party || randomTeam(STREAK_FORMAT, random, { ban: STREAK_BAN });
-  const against = foe?.team ? foe : foeTeam(random, seen);
+  const against = foe?.team ? foe : foeTeam(random, seen, wins);
   const engine = startBattle({
     formatid: STREAK_FORMAT, seed,
     p1: { name, team: p1Team },
@@ -67,7 +68,7 @@ export function streakGame(name, wins, random = Math.random, party = null, foe =
 export function streakDoors(wins, random = Math.random, seen = []) {
   let known = seen || [];
   return doorsOf(wins).map(kind => {
-    const foe = foeTeam(random, known);
+    const foe = foeTeam(random, known, wins);
     known = seenWith(known, foe.team.map(m => m.species));
     return { kind, team: foe.team };
   });

@@ -185,7 +185,7 @@ test("a tier is 25 ranks of the ladder's usage, the last from 126th, and the tab
   for (const t of [0, 1, 2, 3, 4, 5]) assert.ok(POOL.filter(s => swapTier(s) === t).length >= 20, `tier ${t}`);
 });
 
-test("every foe has one species of each usage tier, as the draft gives; a gatekeeper too, with no Mega set at its head (21장)", async () => {
+test("every foe has one species of each usage tier, as the draft gives; the gatekeepers of the first two floors too, with no Mega set at its head (21장)", async () => {
   const { streakDoors } = await import("../supabase/functions/battle/streakEngine.mjs");
   const { validateTeam } = await import("../supabase/functions/battle/engine.mjs");
   const { MEGA_STONE } = await import("../src/services/streak.js");
@@ -199,4 +199,19 @@ test("every foe has one species of each usage tier, as the draft gives; a gateke
     if (MEGA_STONE.test(gate.team[0].item)) ledByMega++;
   }
   assert.ok(ledByMega < 40, "a Mega is not always the first of the six");
+  // from the third floor a gatekeeper's six stand higher (22장), and nothing else does
+  for (let i = 0; i < 40; i++) {
+    const wins = 14 + 5 * (i % 4), [gate] = streakDoors(wins, seeded(`high:${i}`));
+    assert.equal(validateTeam(STREAK_FORMAT_ID, gate.team), null);
+    assert.deepEqual(tiers(gate.team), [0, 0, 1, 1, 2, 3]);
+    assert.equal(new Set(gate.team.map(m => m.item)).size, 6);
+    for (const door of [...streakDoors(9, seeded(`second:${i}`)), ...streakDoors(wins - 1, seeded(`hard:${i}`))]) assert.deepEqual(tiers(door.team), [0, 1, 2, 3, 4, 5]);
+  }
+});
+
+test("every species of the regulation has a set the tower may use (22장)", async () => {
+  const { setPool } = await import("../supabase/functions/battle/engine.mjs");
+  const { wholePool } = await import("../supabase/functions/battle/towerBuild.mjs");
+  const pool = new Set(wholePool().map(e => e.species));
+  assert.deepEqual(setPool(STREAK_FORMAT_ID).map(e => e.species).filter(sp => !pool.has(sp)), []);
 });

@@ -128,9 +128,10 @@ export const towerLesson = learn;
 
 /* ---------- building (15.5, 15.6) ---------- */
 /* a party being built: its members ({ species, set, item, role }), the base species and the items held. open: the tiers of its places
-   still empty, one of each (streak.js swapTier) as the draft gives the player, a gatekeeper's too (21장: only its computer is stronger) */
-function party(random, seen) {
-  return { random, seen, open: [...PLAN], members: [], bases: new Set(), items: new Set(), hazards: random() < learn().hazards };
+   still empty, one of each (streak.js swapTier) as the draft gives the player, or a gatekeeper's own from the third floor (streak.js
+   foePlan, 22장) */
+function party(random, seen, plan) {
+  return { random, seen, open: [...plan], members: [], bases: new Set(), items: new Set(), hazards: random() < learn().hazards };
 }
 const SEEN_WEIGHT = 0.05;
 /* one more member whose set meets want(role) and holds an item the party does not (a set is whole, its own item with it, 2026-11-18;
@@ -231,11 +232,11 @@ export const BUILDER_NAMES = Object.keys(BUILDERS);
 
 const TRIES = 40;
 /* a foe of 도전의 탑: a builder drawn alike from the four, then parties of it until one is legal. seen: species this run has been shown
-   (none on a daily run, 15.6) */
-export function towerFoe(random = Math.random, seen = [], builder = pick(BUILDER_NAMES, random)) {
+   (none on a daily run, 15.6). plan: the tiers of its six (streak.js foePlan) */
+export function towerFoe(random = Math.random, seen = [], builder = pick(BUILDER_NAMES, random), plan = PLAN) {
   const known = new Set(seen);
   for (let tries = 0; tries < TRIES; tries++) {
-    const p = party(random, known);
+    const p = party(random, known, plan);
     // a ranker's shape can be six walls (read through the sets of 2026-12-25), and fill has no place left for an attacker then
     if (!BUILDERS[builder](p) || !p.members.some(m => offensive(m.role))) continue;
     const team = p.members.map(m => member(m.species, m.set, m.item));

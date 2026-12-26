@@ -596,7 +596,7 @@ Rules now:
 - The draft offers three from each tier and names the tier over the cards (사용률 1~25위). Trades keep their rule: same tier, or one up after a gatekeeper or a strong door.
 - The draft and the foes share one pool, all 295 species. The ranker-only pool (`towerPool`) is gone.
 - Every foe has one species from each tier, so every row of the trade table has a match in the same tier. This replaces the rating sum (`PLAN`/`BAND` target).
-- A gatekeeper's six are built like any other's. Only its computer is stronger, one step up. No Mega is forced, put first, brought against the computer's choice (`withLeader`) or lit on the team preview. Megas come as in any party.
+- A gatekeeper's six are built like any other's. Only its computer is stronger, one step up. (From the third floor its six are stronger too since chapter 22.) No Mega is forced, put first, brought against the computer's choice (`withLeader`) or lit on the team preview. Megas come as in any party.
 - Ordinary computer battles still balance by `species-power.json` (`randomTeam`).
 
 Floor 1 against a random draft played by the full computer (local PC, 100 ms/move, PC under load):
@@ -611,3 +611,23 @@ Floor 1 against a random draft played by the full computer (local PC, 100 ms/mov
 - If a week live shows floor 1 too hard, lower the first step of `STREAK_STEPS` rather than the parties.
 
 A run already going keeps the foes it was offered. Deploy order: battle function, then site.
+
+## 22. A stronger gatekeeper from the third floor, and every species in the pool (2026-12-26)
+
+The owner, told that a gatekeeper from the third floor is no different from an ordinary foe and that eight species never come: "둘 다 진행해서 배포해줘."
+
+**The gatekeeper.** Its computer is one step up (chapter 21), but the steps end at 폴리곤Z, which every foe of the third floor already plays. So from the third floor (`foePlan` in `streak.js`) its six stand in the usage tiers 1, 1, 2, 2, 3 and 4 in place of one from each. The first two floors, the ordinary doors and the strong door keep one of each tier, and no Mega is forced.
+
+A random draft played by the full computer (100 ms a move) against the third floor's gatekeeper, the same 291 drafts and the same draw for each plan:
+
+| The gatekeeper's tiers | Draft-side win rate | Against the same drafts |
+|---|---|---|
+| 1 2 3 4 5 6 (before) | 49.5% ± 5.7 | |
+| **1 1 2 2 3 4 (kept)** | 40.5% ± 5.6 | -8.9 ± 8.0 |
+| 1 1 2 2 3 3 | 43.3% ± 5.7 | -6.2 ± 7.7 |
+
+- The two stronger plans cannot be told apart. The kept one is the one whose drop is outside its error, and its lower tier leaves more of the party something to trade for.
+- A player there holds a party traded up over ten games, so their real rate should be above the draft's. That was not measured.
+- The trade table draws a party that is not one of each tier as it is: a row with nothing to take says 바꿀 상대 없음.
+
+**The pool.** `STREAK_BAN` left out every build of eight species: Excadrill, Overqwil, Slowbro-Galar, Cryogonal, Glalie, Bastiodon, Avalugg-Hisui and Mr. Rime. Each has a second singles build without the banned move or item (docs/SAMPLE_SETS.md chapter 6), so all 295 species come, and `tests/streak.test.mjs` fails when one drops out again.

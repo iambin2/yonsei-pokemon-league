@@ -504,7 +504,8 @@ export const RANKER_OVERRIDES_MD = {
       { weight: 1, ability: "Sturdy", items: ["Rocky Helmet"], moves: ["Body Press", "Recover", "Iron Defense", "Mirror Coat"], nature: "Impish", evs: { hp: 32, atk: 2, def: 32 } },
     ],
     "Avalugg-Hisui": [
-      { weight: 1, ability: "Sturdy", items: ["Quick Claw"], moves: ["Mountain Gale", "Mirror Coat", "Earthquake", "Stone Edge"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
+      { weight: 0.6, ability: "Sturdy", items: ["Quick Claw"], moves: ["Mountain Gale", "Mirror Coat", "Earthquake", "Stone Edge"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
+      { weight: 0.4, ability: "Sturdy", items: ["Weakness Policy"], moves: ["Mountain Gale", "Earthquake", "Stone Edge", "Recover"], nature: "Adamant", evs: { hp: 32, atk: 32, def: 2 } },
     ],
     Farigiraf: [
       { weight: 1, ability: "Armor Tail", items: ["Sitrus Berry"], moves: ["Trick Room", "Psychic", "Dazzling Gleam", "Thunderbolt"], nature: "Quiet", evs: { hp: 32, def: 2, spa: 32 } },
@@ -644,6 +645,34 @@ export const RANKER_OVERRIDES_MD = {
     ],
     Liepard: [
       { weight: 1, ability: "Prankster", items: ["Focus Sash"], moves: ["Encore", "Foul Play", "Copycat", "Substitute"], nature: "Jolly", evs: { hp: 2, def: 32, spe: 32 } },
+    ],
+    Excadrill: [
+      { weight: 0.6, ability: "Mold Breaker", items: ["Choice Scarf"], moves: ["Earthquake", "Iron Head", "Rock Slide", "Horn Drill"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+      { weight: 0.4, ability: "Mold Breaker", items: ["Focus Sash"], moves: ["Earthquake", "Iron Head", "Stealth Rock", "Rapid Spin"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    Overqwil: [
+      { weight: 0.6, ability: "Intimidate", items: ["Leftovers"], moves: ["Minimize", "Throat Chop", "Substitute", "Barb Barrage"], nature: "Jolly", evs: { hp: 17, def: 17, spe: 32 } },
+      { weight: 0.4, ability: "Intimidate", items: ["Sitrus Berry"], moves: ["Barb Barrage", "Throat Chop", "Swords Dance", "Aqua Jet"], nature: "Adamant", evs: { hp: 2, atk: 32, spe: 32 } },
+    ],
+    "Slowbro-Galar": [
+      { weight: 0.7, ability: "Quick Draw", items: ["Quick Claw"], moves: ["Shell Side Arm", "Ice Beam", "Psychic", "Flamethrower"], nature: "Modest", evs: { hp: 32, def: 2, spa: 32 } },
+      { weight: 0.3, ability: "Regenerator", items: ["Assault Vest"], moves: ["Shell Side Arm", "Ice Beam", "Psychic", "Flamethrower"], nature: "Modest", evs: { hp: 32, spa: 20, spd: 14 } },
+    ],
+    Cryogonal: [
+      { weight: 0.6, ability: "Levitate", items: ["Leftovers"], moves: ["Freeze-Dry", "Sheer Cold", "Recover", "Acid Armor"], nature: "Timid", evs: { hp: 2, spa: 32, spe: 32 } },
+      { weight: 0.4, ability: "Levitate", items: ["Sitrus Berry"], moves: ["Freeze-Dry", "Recover", "Acid Armor", "Haze"], nature: "Timid", evs: { hp: 32, def: 2, spe: 32 } },
+    ],
+    Glalie: [
+      { weight: 0.6, ability: "Moody", items: ["Leftovers"], moves: ["Protect", "Substitute", "Sheer Cold", "Freeze-Dry"], nature: "Timid", evs: { hp: 22, def: 26, spe: 18 } },
+      { weight: 0.4, ability: "Inner Focus", items: ["Glalitite"], moves: ["Explosion", "Earthquake", "Ice Shard", "Spikes"], nature: "Jolly", evs: { hp: 2, atk: 32, spe: 32 }, mega: true },
+    ],
+    Bastiodon: [
+      { weight: 0.6, ability: "Sturdy", items: ["Leftovers"], moves: ["Metal Burst", "Fissure", "Body Press", "Stealth Rock"], nature: "Impish", evs: { hp: 32, def: 32, spd: 2 } },
+      { weight: 0.4, ability: "Sturdy", items: ["Rocky Helmet"], moves: ["Metal Burst", "Foul Play", "Body Press", "Stealth Rock"], nature: "Impish", evs: { hp: 32, def: 32, spd: 2 } },
+    ],
+    "Mr. Rime": [
+      { weight: 0.6, ability: "Screen Cleaner", items: ["Focus Sash"], moves: ["Freeze-Dry", "Psychic", "Sheer Cold", "Mirror Coat"], nature: "Modest", evs: { hp: 2, spa: 32, spe: 32 } },
+      { weight: 0.4, ability: "Screen Cleaner", items: ["Assault Vest"], moves: ["Freeze-Dry", "Psychic", "Mirror Coat", "Thunderbolt"], nature: "Modest", evs: { hp: 32, def: 2, spa: 32 } },
     ],
   },
   doubles: {

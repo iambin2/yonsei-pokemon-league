@@ -69,6 +69,10 @@ export const gameWords = wins => (streakMaster(wins) ? t("{0}층 수문장", [st
 export const streakMaster = wins => floorGame(wins) === STREAK_STEP;
 // 이 판이 층의 첫 판인가: 층마다 파티를 새로 받는다(그 안에서는 이어 가고, 이길 때마다 상대와 같은 급끼리 바꿀 수 있다)
 export const streakFresh = wins => floorGame(wins) === 1;
+/* 3층부터 수문장의 여섯이 서는 티어 (docs/BATTLE_STREAK.md 22장, 2026-12-26): 3층부터는 보통 상대도 가장 센 컴퓨터라 수문장이 다를 것이
+   없었다. 사용률 1~25위 둘, 26~50위 둘, 51~75위와 76~100위 하나씩. 그 밖의 판은 undefined, 티어마다 하나씩(towerBuild.mjs PLAN) */
+const GATE_PLAN = [0, 0, 1, 1, 2, 3];
+export const foePlan = wins => (streakMaster(wins) && streakFloor(wins) >= 3 ? GATE_PLAN : undefined);
 
 /* 도전의 판들을 차례로 읽는다(중계, battleService.js runGames): 판마다 그 판 전에 이긴 판 수(at)와 그 판에 들어갈 때 켜져 있던
    하트(lives). 진 판 뒤에도 도전이 이어지므로 판의 자리가 곧 연승이 아니다. games: [{ id, status, winner }], 열린 순서.
