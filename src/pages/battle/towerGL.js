@@ -1,4 +1,4 @@
-/* 도전의 탑's model (docs/design/PAGES.md "The tower", 2026-12-25): one game is one slab, five make a floor, and the stack twists as it
+/* 도전의 탑's model (DESIGN.md "The tower", 2026-12-25): one game is one slab, five make a floor, and the stack twists as it
    rises. One slab mesh drawn as instances in one WebGL2 context, whose canvas goes to whichever scene is on the screen; the page shows
    through it. The scenes, the words and the public calls are tower.js. Every number here is the document's. */
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;

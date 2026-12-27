@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createPortal } from "react-dom";
-import { desktop, handOff, light, place } from "../../components/common/motion.js";
+import { desktop, light, passOn, place } from "../../components/common/motion.js";
 import Button from "../../components/common/Button.jsx";
 import Icon from "../../components/common/Icon.jsx";
 import { Dock, TypeMark, TypeMarks } from "../../components/common/Board.jsx";
@@ -168,8 +169,12 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
     if (i >= slots.length) send(slots.map((_, k) => next[k] || "pass").join(", "), next.said.filter(Boolean).join(sep()));
   };
   const reset = () => { aimGen.current += 1; setPicks([]); setMega(false); setGimmick(""); setAiming(null); };
-  // the picker gives the moves' place back as it took it: it dims to the locked light, the moves come up from there
-  function back() { const g = aimGen.current; handOff(root.current?.querySelector(".bt-targets")).then(() => { if (aimGen.current === g) setAiming(null); }); }
+  // the moves and the party under them give their place to the target picker, and it gives it back, each as one thing (motion.js passOn)
+  const turnTo = next => {
+    const g = aimGen.current, parts = () => [...(root.current?.querySelectorAll(":scope > :is(.bt-moves, .bt-party, .bt-targets, .btn)") || [])];
+    return passOn(parts(), () => { if (aimGen.current === g) flushSync(() => setAiming(next)); }, parts);
+  };
+  function back() { turnTo(null); }
   const switchedIn = new Set(picks.filter(p => p?.startsWith?.("switch")).map(p => Number(p.split(" ")[1]) - 1));
 
   /* sent (or on its way) or locked: the same keys stay where they stood, every one off, and the message box says what was chosen
@@ -242,9 +247,9 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
            (the owner: "게이지 표시 줄이 두개야. 뭐가 뭔지 모르겠어"); the range is in the held card, the word in the key's name for assistive
            technology too */
         const at = hits.find(x => x.e.mark === ko)?.e;
-        const sure = at && at.cur > 0 ? Math.min(1, at.lo / at.cur) : null, pct = sure == null ? "" : `${Math.floor(sure * 100)}%`;
+        const sure = at && at.cur > 0 && !move.disabled && !zDisabled ? Math.min(1, at.lo / at.cur) : null, pct = sure == null ? "" : `${Math.floor(sure * 100)}%`;
         const range = hits.map(x => [x.slot, Math.floor(x.e.lo * 10) / 10, Math.floor(x.e.hi * 10) / 10, x.e.cur, x.e.mark?.n || 0, x.e.mark?.sure ? 1 : 0].join("~")).join(",");
-        // two lines, every move alike, as a game's move key: the name and how it lands; its type, category and power, its accuracy and priority, and its PP
+        // every move alike, as a game's move key: its type's symbol stands by two lines, the name and how it lands over its category, power and PP
         const basePow = powerOf(move);
         const power = zInfo ? (zInfo.basePower || basePow) : maxInfo ? (maxInfo.basePower || basePow) : basePow;
         const moved = Boolean(zInfo || maxInfo) || power !== (data.basePower || 0);
@@ -257,7 +262,8 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
         const shownName = zInfo ? (res.text.moves[displayMoveId]?.name || (zInfo.move?.startsWith("Z-") ? `Z-${moveName(move.id)}` : zInfo.move)) : maxInfo ? (res.text.moves[displayMoveId]?.name || maxInfo.move) : moveName(move.id);
         return <button key={move.id} type="button" className={`bt-move type-${toID(type)}${aiming === i || (frozen && chosenMove === i) ? " on" : ""}${move.disabled || zDisabled ? " off" : ""}${best === 0 ? " none" : ""}${(zInfo || maxInfo) ? " wtp-powered" : ""}`} disabled={off || move.disabled || zDisabled || sending} data-was={move.disabled ? undefined : ""} onClick={() => choose(move, i)} aria-pressed={aiming === i}
           data-info={info} data-key={n + 1} title={narrow ? undefined : t("단축키 {0}", [n + 1])}
-          aria-label={`${shownName}, ${res.text.types[type] || type}, ${CATEGORY()[moveCat] || ""}${power > 0 ? (moved && data.basePower > 0 ? t(" 위력 {0}, 기본 {1}", [power, data.basePower]) : t(" 위력 {0}", [power])) : ""}, ${zInfo || maxInfo || data.accuracy === true ? t("필중") : t("명중 {0}", [data.accuracy])}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko ? `, ${ko.word}` : ""}${pct ? `, ${t("최소 {0}", [pct])}` : ""}`}>
+          aria-label={`${shownName}, ${res.text.types[type] || type}, ${CATEGORY()[moveCat] || ""}${power > 0 ? (moved && data.basePower > 0 ? t(" 위력 {0}, 기본 {1}", [power, data.basePower]) : t(" 위력 {0}", [power])) : ""}, ${zInfo || maxInfo || data.accuracy === true ? t("필중") : t("명중 {0}", [data.accuracy])}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko && pct ? `, ${ko.word}` : ""}${pct ? `, ${t("최소 {0}", [pct])}` : ""}`}>
+          <span className="bt-move-type" title={res.text.types[type] || type} aria-hidden="true">{res.text.types[type] || type}</span>
           <span className="bt-move-top">
             <b className="bt-move-name">{shownName}</b>
             {/* why a key cannot be used now stands where its effect would (2026-12-26: it only went grey) */}
@@ -265,11 +271,10 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
               : best !== 1 && <span className={effClass(best)} aria-hidden="true">{best === 0 ? t("효과 없음") : effLabel(best)}</span>}
           </span>
           <span className="bt-move-line" aria-hidden="true">
-            <span className="bt-move-type" title={res.text.types[type] || type}>{res.text.types[type] || type}</span>
             {/* the power it goes out with now, with an arrow when that is not its book power (feedback 2026-11-07: 어시스트파워, 웨더볼) */}
             <span className="bt-move-kind"><span>{KEY_CATEGORY()[moveCat] || ""}</span>{power > 0 && <b className="bt-move-pow">{power}{moved && data.basePower > 0 && power !== data.basePower && <small>{power > data.basePower ? "▲" : "▼"}</small>}</b>}{foot.map(([word, sign]) => <span key={word} className="bt-move-fact"><span>{word}</span><span>{sign}</span></span>)}</span>
             {/* a move locked in (Outrage, a charging move) is asked without its PP */}
-            <span className={"bt-move-pp" + (move.pp <= move.maxpp / 4 ? " low" : "")}>{move.pp != null ? `${move.pp}/${move.maxpp}` : ""}</span>
+            <span className={"bt-move-pp" + (move.pp <= move.maxpp / 4 ? " low" : "")}>{move.pp != null && <>{move.pp}<span>/{move.maxpp}</span></>}</span>
           </span>
           {pct && <span className="bt-move-gauge" style={{ "--sure": sure.toFixed(3) }} aria-hidden="true"><i /><b>{pct}</b></span>}
         </button>;
@@ -341,9 +346,7 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
       if (place) { aim.targeting(...place).onPick(); return; }
     }
     // otherwise the moves give way to the targets, as Showdown and Champions ask: the field as it stands, foes over us
-    // the moves hand their place to the picker: they dim to the locked light, then it comes up from there
-    const g = aimGen.current;
-    handOff(root.current?.querySelector(".bt-moves")).then(() => { if (aimGen.current === g) setAiming(index); });
+    turnTo(index);
     onAim?.();
   };
   /* the keys at the message window's end (2026-12-24, the owner's pick of draft A), out of the moves' grid, so no key under a finger ever
@@ -419,7 +422,8 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
 /* our party (2026-12-24, the owner's pick of draft A): the strip under the stage and the bench under the moves were the same three
    told twice, and neither said whether switching was wise. One row in the order they were brought, which never changes: the picture, the
    name, the types, the HP over its bar, a status, and how the hardest attack the foe has shown lands on it (shownHits; nothing hidden
-   is ever told). A tap sends one in; one that cannot go (it is out, down, or held in) opens our party, as the strip did.
+   is ever told), said only when it is not ×1, as a move key does. The symbols by the picture are its own types and no other: a narrow cell
+   says the attack by its number alone (2026-12-27). A tap sends one in; one that cannot go (it is out, down, or held in) opens our party, as the strip did.
    grow: who comes in is what is asked, so the cells take the moves' place, all in one form: the picture large, the name, the HP, and
    the one mark of how the foe's hardest attack lands. The rest (types, moves, stats) is a hold away (2026-12-26, the owner of the four
    moves and the types that stood there: "정보가 너무 많아서 난잡해 보여. 하나도 깔끔해 보이지 않아") */
@@ -440,7 +444,7 @@ function Party({ cells, res, pick, onOpen, lit, narrow, grow, hits, now = null }
           <b className={"bt-sw-name" + (nm.length > (/[ㄱ-힣ぁ-ヿ]/.test(nm) ? 7 : 11) ? " long" : "")}>{nm}</b>
           {!grow && <span className="bt-sw-types">{c.types.map(typeMark)}</span>}
           <span className="bt-sw-hp">{state}{c.out && onOpen && !grow && <Icon n="chevr" size={12} />}</span>
-          {worst && <span className={"bt-sw-vs" + (worst.mult > 1 ? " hard" : "")}>{typeMark(worst.type)}<span className="bt-sw-by">{moveName(worst.id)}</span>{effLabel(worst.mult)}</span>}
+          {worst && worst.mult !== 1 && <span className={"bt-sw-vs" + (worst.mult > 1 ? " hard" : "")}>{typeMark(worst.type)}<span className="bt-sw-by">{moveName(worst.id)}</span>{effLabel(worst.mult)}</span>}
         </span>
         <Gauge share={c.fainted || !c.maxhp ? 0 : c.hp / c.maxhp} />
       </button>;

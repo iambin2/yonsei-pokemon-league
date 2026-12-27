@@ -30,9 +30,10 @@
 .ho-fact { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: var(--s2); padding: 0 0 var(--s3); color: var(--dim); font-size: var(--t12); line-height: var(--l12); text-align: right; }
 .ho-champ { color: var(--dim); }
 .ho-champ b { color: var(--lit); font-size: var(--t15); line-height: var(--l15); font-weight: 700; }
-.ho-keys { gap: var(--s2) var(--s8); }
-/* a finger's 44 on every width, and a short word ends where the column ends */
-.ho-key { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s2); padding: var(--s3) 0; margin-block: calc(var(--s1) * -1); color: var(--lit); font-size: var(--t15); line-height: var(--l15); font-weight: 700; text-align: left; }
+.ho-keys { gap: var(--s2) var(--s5); }
+/* a short word keeps its own width, so the keys stand evenly apart; a finger's 44 reaches past it (::after) */
+.ho-key { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s2); padding: var(--s3) 0; margin-block: calc(var(--s1) * -1); color: var(--lit); font-size: var(--t15); line-height: var(--l15); font-weight: 700; text-align: left; }
+.ho-key::after { content: ""; position: absolute; inset: 0 calc(var(--s2) * -1); }
 .ho-key.done { color: var(--dim); }
 .ho-key-sub { color: var(--dim); font-size: var(--t12); line-height: var(--l12); font-weight: 400; }
 @media (hover: hover) { .ho-key:hover { text-decoration: underline; text-underline-offset: 4px; } }

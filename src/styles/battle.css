@@ -332,6 +332,10 @@
    stand its height at its right end, so the deck keeps the height the moves had; on a phone the keys stand under the result */
 .bt-end { display: grid; gap: var(--s3); min-width: 0; }
 .bt-end-row { display: grid; gap: var(--seam); min-width: 0; }
+/* a run's trade and next opponent: the last game's replay and result are over. A phone gives the break their room; a wide window has room
+   to spare and keeps their places empty, so the keys stay where they were pressed */
+.bt-match.past :is(.bt-replay, .bt-end-head) { visibility: hidden; }
+@media (max-width: 859px) { .bt-match.past :is(.bt-replay, .bt-end-head) { display: none; } }
 /* on a phone the filled key stands clear of the result's rule: 2 apart the two read as one thick edge (2026-12-27) */
 @media (max-width: 859px) { .bt-end-row { row-gap: var(--s2); } }
 .bt-end-head { display: grid; align-content: center; gap: var(--s1); min-width: 0; padding: var(--s3) var(--pad); animation: y-fade var(--move-tone) backwards; }
@@ -497,7 +501,7 @@
    each side's name and HP on a band of its own, the foe's over the court and ours under it, over the message window, so nothing is written
    over the court but at its corners. --foe-h, --own-h and --msg-h are the three heights; the stage lies under the last two, so our Pokémon
    stand on our band's top edge (--say-h). data-band says where a side's party stands: beside (side), on the names' line (line), on a line
-   of its own (rows), or in the head (bare); data-low is a low window. Distances are set on the ink (docs/design/BATTLE.md) */
+   of its own (rows), or in the head (bare); data-low is a low window. Distances are set on the ink */
 .bt-arena { --foe-h: 76px; --own-h: 58px; --msg-h: 64px; }
 .bt-arena[data-band="rows"] { --foe-h: 90px; --own-h: 52px; }
 .bt-arena[data-band="rows"][data-both] { --own-h: 90px; }
@@ -579,14 +583,15 @@
    our Pokémon's feet; on a wide window ours stand on our band's own empty right */
 .bt-hud-foe, .bt-hud-own { position: absolute; display: grid; gap: var(--seam); }
 .bt-hud-foe { top: 0; left: 0; right: 0; justify-items: start; }
+/* what they say stands on the court itself, edged in the page's ground so it reads over any weather, any field and any Pokémon in both
+   themes: a solid box to each tag stacked into two rows and shut the court's top off (2026-12-27) */
+.bt-hud-foe > *, .bt-hud-own > .bt-fieldchips, .bt-hud-own > .bt-corner { --e: var(--ground); text-shadow: 1px 0 var(--e), -1px 0 var(--e), 0 1px var(--e), 0 -1px var(--e), 1px 1px var(--e), -1px 1px var(--e), 1px -1px var(--e), -1px -1px var(--e), 0 0 3px var(--e), 0 0 6px var(--e); }
 .bt-hud-own { z-index: 1; right: 0; bottom: var(--say-h); width: 46%; justify-items: end; }
 .bt-corner { display: grid; min-width: 0; width: 100%; }
 .bt-hud-foe > .bt-corner { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s5); }
-/* the tag on the stage's edge runs out to it and its words stand on the band's own line, so it reads as a tab of the band */
-.bt-hud-foe :is(.bt-corner > .bt-marks:first-child > .bt-mark:first-child, .bt-fieldchips > span:first-child) { padding-left: var(--pad); }
-.bt-hud-own :is(.bt-corner > .bt-marks > .bt-mark:last-child, .bt-corner > .bt-marks > .bt-mark:has(+ [hidden]), .bt-fieldchips > span:last-child) { padding-right: var(--pad); }
-/* on a phone the tags fold onto a second line, so each starts there */
-@media (max-width: 859px) { .bt-hud-foe > .bt-fieldchips > span { padding-left: var(--pad); } .bt-hud-own > .bt-fieldchips > span { padding-right: var(--pad); } }
+/* their words stand on the band's own line */
+.bt-hud-foe .bt-corner > .bt-marks:first-child > .bt-mark:first-child { padding-left: var(--pad); }
+.bt-hud-own .bt-corner > .bt-marks > :is(.bt-mark:last-child, .bt-mark:has(+ [hidden])) { padding-right: var(--pad); }
 .bt-hud-foe .bt-corner > .bt-marks:not(:first-child) { margin-left: calc((var(--s2) + var(--pad)) / -2 + 2px); }
 .bt-hud-own > .bt-fieldchips { flex-wrap: wrap-reverse; justify-content: flex-end; }
 /* pushed to the end by a margin: what does not fit then runs over at the end, where Marks measures it */
@@ -618,9 +623,9 @@
 /* one line whose width is the plate's, never its own (so a long run of marks never widens the plate); what does not fit folds into its
    count at the end (Stage.jsx Marks, 2026-11-30, the owner's pick of draft D4 a) */
 .bt-marks { display: flex; flex-wrap: nowrap; align-items: center; min-width: 0; overflow: hidden; contain: inline-size; }
-.bt-marks-who { flex: none; padding: 0 var(--s1) 0 var(--s2); background: var(--ground); font-size: var(--t12); line-height: 24px; font-weight: 700; }
+.bt-marks-who { flex: none; padding: 0 var(--s1) 0 var(--s2); font-size: var(--t12); line-height: 24px; font-weight: 700; }
 .bt-marks > [hidden] { display: none; }
-.bt-mark { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--s2); background: var(--ground); font-size: var(--t12); line-height: var(--l12); font-weight: 600; white-space: nowrap; }
+.bt-mark { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--s2); font-size: var(--t12); line-height: var(--l12); font-weight: 600; white-space: nowrap; }
 .bt-mark-more { flex: none; color: var(--dim); font-weight: 700; }
 .bt-mark.up { font-weight: 700; box-shadow: none; }
 .bt-mark.down { color: var(--dim); }
@@ -634,14 +639,14 @@
 /* the tags: the foe's conditions and the field's effects at the stage's top left, ours at its bottom right, each with its turns; a side's
    condition leads with a short rule in the type of the move that laid it. A tag lights in as it comes (rises 12) and goes out where it
    stood before it leaves (Tags in Stage.jsx), so nothing on the frame grows or jumps when a hazard is laid or a screen ends */
-.bt-fieldchips { display: flex; flex-wrap: wrap; gap: var(--seam); max-width: 100%; pointer-events: none; }
+.bt-fieldchips { display: flex; flex-wrap: wrap; column-gap: var(--s3); max-width: 100%; padding: 0 var(--pad); pointer-events: none; }
 .bt-fieldchips:empty { display: none; }
-.bt-fieldchips > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s1); min-height: 24px; padding: 0 var(--s2); background: var(--ground); box-shadow: none; font-size: var(--t12); line-height: var(--l12); font-weight: 700; white-space: nowrap;
+.bt-fieldchips > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s1); min-height: 24px; font-size: var(--t12); line-height: var(--l12); font-weight: 700; white-space: nowrap;
   animation: y-fade var(--move-tone) backwards; transition: opacity var(--move-leave); }
 /* a side's condition carries its type as the site's type tag does: an 8 square in the type's colour, never a bar down its edge */
 .bt-fieldchips > [class*="type-"]::before { content: ""; width: var(--s2); height: var(--s2); flex: none; background: var(--type); }
 .bt-fieldchips > .out { opacity: 0; }
-.bt-fieldchips > span > span { color: var(--dim); font-weight: 400; }
+.bt-fieldchips > span > span { font-weight: 400; }
 
 /* the message window: a solid band across the bottom of the stage, a hairline over it */
 .bt-say { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--s3); height: var(--msg-h, 64px); padding: 0 var(--pad); background: var(--ground); box-shadow: inset 0 var(--hair) 0 var(--rule); pointer-events: none; }
@@ -733,7 +738,7 @@
 .bt-move::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--s1); background: var(--white); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
 .bt-move.holding::after { transform: scaleX(1); transition: transform var(--t-light) linear; }
 /* a move card: one solid colour, the type's own darkened toward the night so white words read on every type */
-.bt-move { display: grid; align-content: center; gap: 0; min-height: 0; padding: 0 var(--s3) 14px; text-align: left; color: var(--white);
+.bt-move { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: var(--s2); min-height: 0; padding: 0 var(--s3) 14px; text-align: left; color: var(--white);
   background: var(--k); transition: scale var(--move-press), background-color var(--move-tone); }
 @media (hover: hover) { .bt-move:hover:not(:disabled) { background: color-mix(in srgb, var(--k) 94%, var(--white)); } }
 /* the chosen move keeps its colour, a step lit, and a white rule under it, just inside the key's edge: on the edge itself it ran into a
@@ -747,18 +752,21 @@
 .bt-move:focus-visible { outline: var(--line) solid var(--white); outline-offset: calc(var(--line) * -1); }
 .bt-move-top { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .bt-move-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: var(--t15); line-height: var(--l15); }
-/* the second line: the type in its own square, the category and power (and accuracy or priority when they matter), the PP at the end */
+/* the second line: the category and power (and accuracy or priority when they matter), the PP at the end */
 .bt-move-line { display: flex; align-items: center; gap: var(--s2); min-width: 0; white-space: nowrap; font-size: 12px; line-height: 20px; }
-/* a move key is already its type's colour: the symbol on it stands in the key's white words, with nothing under it */
-.bt-move-type { --type-mark: var(--white); flex: none; font-weight: 700; }
+/* a move key is already its type's colour: its symbol stands in white at the key's start, as tall as the two lines beside it */
+.bt-move .bt-move-type { --type-mark: var(--white); grid-row: 1 / 3; align-self: center; width: 32px; height: 32px; }
+.bt-move-type::before { content: none; }
+.bt-move .bt-move-type::after { --sheet-of: image-set(url("/brand/type-symbols-40.webp") 1x, url("/brand/type-symbols-80.webp") 2x, url("/brand/type-symbols-120.webp") 3x); }
 .bt-move-kind { display: flex; align-items: baseline; column-gap: 6px; min-width: 0; }
 /* a fact is a word where the key is wide enough for it and its sign where it is not (명중 90, 90%): it never drops out with the width */
 .bt-move-fact > :last-child { display: none; }
-@container bt-key (max-width: 165px) { .bt-move-fact > :first-child { display: none; } .bt-move-fact > :last-child { display: inline; } }
-@container bt-key (max-width: 170px) { .bt-move-line { gap: 5px; } .bt-move-type { margin-right: 2px; } .bt-move-type::after { inset: -2px; } }
-@container bt-key (max-width: 136px) { .bt-move-line { gap: 1px; letter-spacing: -.03em; } }
-/* English says it in longer words (Accuracy 90) */
-@container bt-key (max-width: 215px) { :root:lang(en) .bt-move-fact > :first-child { display: none; } :root:lang(en) .bt-move-fact > :last-child { display: inline; } }
+@container bt-key (max-width: 215px) { .bt-move-fact > :first-child { display: none; } .bt-move-fact > :last-child { display: inline; } }
+@container bt-key (max-width: 165px) { .bt-move .bt-move-type { width: 28px; height: 28px; } .bt-move-line { gap: 6px; } .bt-move-kind { column-gap: 4px; } }
+@container bt-key (max-width: 155px) { .bt-move-line { letter-spacing: -.04em; } }
+@container bt-key (max-width: 145px) { .bt-move-pp > span { display: none; } }
+/* two facts beside each other leave no room for the PP's whole */
+@container bt-key (max-width: 215px) { .bt-move-line:has(.bt-move-fact + .bt-move-fact) > .bt-move-pp > span { display: none; } }
 /* the power is what the four keys are compared by, so it is the line's one large word (2026-12-26: the PP was the bold one); one that is not
    the move's book power (어시스트파워 after its boosts, 웨더볼 in its weather) carries an arrow */
 .bt-move-pow { font-size: var(--t15); font-weight: 700; }
@@ -778,33 +786,35 @@
 
 /* our party under the moves (Choices.jsx Party): one row in the order they were brought, each standing over its HP. A cell reads by its
    own width: 220 and up, the picture at the left with everything beside it and the attack that lands hardest by name; narrower, the
-   picture and the types over the name, the HP and that attack's type */
+   picture with its types beside it, the name, and the HP with how hard that attack lands at the line's end */
 .bt-party { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: var(--seam); height: var(--sw-h); }
 .bt-party.grow { height: calc(var(--moves-h) + var(--s3) + var(--sw-h)); }
 .bt-sw { container: bt-sw / inline-size; position: relative; display: block; min-width: 0; height: 100%; min-height: 0; padding: 0; overflow: hidden; text-align: left; color: var(--lit); }
 .bt-sw > .bt-hp { position: absolute; left: 0; right: 0; bottom: 0; height: var(--s1); }
-.bt-sw-in { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "pic types" "pic vs" "name name" "hp hp"; align-content: end; align-items: center; column-gap: var(--s1); row-gap: 0; height: 100%; padding: var(--s1) var(--s1) var(--s2); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.bt-sw-in { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "pic types types" "name name name" "hp hp vs"; align-content: end; align-items: center; column-gap: var(--s1); row-gap: 0; height: 100%; padding: var(--s1) var(--s1) var(--s2); font-size: 12px; line-height: 16px; white-space: nowrap; }
 .bt-sw-pic { grid-area: pic; position: relative; display: block; align-self: end; min-width: 0; min-height: 0; }
 .bt-sw-pic > img { display: block; width: 44px; height: 44px; object-fit: contain; object-position: 50% 100%; }
 .bt-sw-pic > .bt-st { position: absolute; left: 0; top: 0; }
-.bt-sw-types { grid-area: types; display: flex; gap: 2px; justify-content: flex-end; }
+.bt-sw-types { grid-area: types; display: flex; gap: 2px; }
 .bt-sw-name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--t15); line-height: var(--l15); font-weight: 700; }
 .bt-sw-hp { grid-area: hp; display: flex; align-items: center; gap: 2px; font-weight: 600; }
 .bt-sw-vs { grid-area: vs; display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; color: var(--dim); }
+.bt-sw-vs > .tb-type { display: none; }
+.bt-party.grow .bt-sw-vs > .tb-type { display: inline-flex; }
 .bt-sw-vs.hard { color: var(--lit); font-weight: 700; }
 .bt-sw-by { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bt-sw-in :is(.tb-type, .bt-sw-types > *) { flex: none; }
 /* a long name takes the small size before it is cut */
 .bt-sw-name.long { font-size: 12px; line-height: 13px; }
-@container bt-sw (max-width: 100px) { .bt-sw-in { column-gap: 0; grid-template-columns: 40px minmax(0, 1fr); } .bt-sw-pic > img { width: 40px; height: 40px; } .bt-sw-name { font-size: 12px; line-height: 16px; } .bt-sw-name.long { line-height: 13px; } .bt-sw-in:has(.bt-sw-name.long) .bt-sw-pic > img { height: 36px; } }
-@container bt-sw (max-width: 90px) { .bt-sw-in { grid-template-columns: 34px minmax(0, 1fr); } .bt-sw-pic > img { width: 34px; height: 40px; } .bt-sw-types, .bt-sw-vs { gap: 0; } .bt-sw-in .tb-type { scale: .85; margin-inline: -2px; } }
+@container bt-sw (max-width: 100px) { .bt-sw-in { column-gap: 0; grid-template-columns: 40px minmax(0, 1fr) auto; } .bt-sw-pic > img { width: 40px; height: 40px; } .bt-sw-name { font-size: 12px; line-height: 16px; } .bt-sw-name.long { line-height: 13px; } .bt-sw-in:has(.bt-sw-name.long) .bt-sw-pic > img { height: 36px; } }
+@container bt-sw (max-width: 90px) { .bt-sw-in { grid-template-columns: 34px minmax(0, 1fr) auto; } .bt-sw-pic > img { width: 34px; height: 40px; } .bt-sw-types { gap: 0; } .bt-sw-in .tb-type { scale: .85; margin-inline: -2px; } }
 @container bt-sw (min-width: 220px) {
-  .bt-sw-in { grid-template-columns: 64px auto minmax(0, 1fr); grid-template-areas: "pic name name" "pic vs vs" "pic types hp"; column-gap: var(--s3); row-gap: 2px; padding: var(--s2) var(--s3) var(--s3); font-size: var(--t12); }
+  .bt-sw-in { grid-template-columns: 64px auto minmax(0, 1fr); grid-template-areas: "pic name name" "pic vs vs" "pic types hp"; grid-template-rows: auto minmax(20px, auto) auto; column-gap: var(--s3); row-gap: 2px; padding: var(--s2) var(--s3) var(--s3); font-size: var(--t12); }
   .bt-sw-pic { align-self: end; }
   .bt-sw-pic > img { width: 64px; height: 64px; }
-  .bt-sw-types { justify-content: flex-start; align-self: center; padding-top: 0; }
   .bt-sw-name.long { font-size: var(--t15); }
   .bt-sw-vs { justify-content: flex-start; gap: var(--s1); }
+  .bt-sw-vs > .tb-type { display: inline-flex; }
   .bt-sw-by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 14px; }
 }
 /* who comes in is what is asked (a faint, U-turn, Revival Blessing): every cell takes the moves' place too, all in one form: the picture
@@ -829,9 +839,8 @@
 /* six brought (월드 토너먼트): on a phone and in a low window's column two rows of three, the picture small beside its words */
 @media (max-width: 859px), (max-height: 679px) {
   .bt-party[data-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .bt-party[data-n="6"]:not(.grow) .bt-sw-in { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "pic types types" "hp hp vs"; row-gap: 0; padding-bottom: 6px; }
+  .bt-party[data-n="6"]:not(.grow) .bt-sw-in { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "pic types types" "hp hp vs"; padding-bottom: 6px; }
   .bt-party[data-n="6"]:not(.grow) .bt-sw-pic > img { width: 32px; height: 32px; }
-  .bt-party[data-n="6"]:not(.grow) .bt-sw-types { justify-content: flex-start; padding: 0; }
   .bt-party[data-n="6"] .bt-sw-name { font-size: 12px; line-height: 16px; }
 }
 /* 월드 토너먼트 on a low phone (a browser with its bars out): the deck, taller by the gimmicks' row and six cells, covered the message
@@ -842,7 +851,7 @@
   .bt-match[data-layout="tall"][data-six] .bs-stage.hud { min-height: 0; }
   .bt-match[data-layout="tall"][data-six] .bt-choices { gap: var(--s2); }
   .bt-match[data-layout="tall"][data-six] .bt-deck { padding-block: var(--s2) calc(var(--s2) + env(safe-area-inset-bottom, 0px)); }
-  .bt-match[data-layout="tall"][data-six] .bt-move { gap: 0; padding-block: 2px 10px; }
+  .bt-match[data-layout="tall"][data-six] .bt-move { padding-block: 2px 10px; }
   .bt-match[data-layout="tall"][data-six] .bt-move-gauge { bottom: 5px; height: 3px; margin-right: 0; }
   .bt-match[data-layout="tall"][data-six] .bt-move-gauge > b { display: none; }
   .bt-match[data-layout="tall"][data-six] .wt-speed-btn { display: none; }
@@ -941,6 +950,7 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 .bt-card-facts b.unknown { color: var(--mute); font-weight: 400; }
 .bt-card-moves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--seam); }
 .bt-cmove { display: flex; align-items: center; gap: var(--s2); min-width: 0; min-height: 32px; padding: 0 var(--s2); background: var(--k); color: var(--white); font-size: 13px; line-height: 18px; }
+.bt-cmove > .bt-move-type { --type-mark: var(--white); }
 .bt-cmove > b { flex: 1; min-width: 0; font-weight: 700; line-height: 16px; }
 /* a card is read whole: a name, an item or a move too long for its line takes the next, never an ellipsis */
 :is(.bt-card-name, .bt-card-facts b, .bt-cmove > b) { word-break: keep-all; overflow-wrap: anywhere; }
@@ -989,9 +999,12 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 .bt-infosheet .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
 .bt-infosheet .chips > * { min-width: 0; min-height: var(--h-control); justify-content: center; }
 .bt-infosheet .bt-info-body > * { overflow: visible; }
-.bt-infosheet .bt-info-body > .bt-log { height: min(60dvh, 439px); overflow: hidden auto; }
-/* one height whichever tab stands, so the sheet's top never jumps as the tabs change (the menu is shorter than the log) */
-.bt-infosheet .bt-info-body { min-height: min(60dvh, 439px); align-content: start; }
+/* one height whichever tab stands, so the sheet's top never jumps as the tabs change: the log fills it, a party longer than it scrolls */
+.bt-infosheet:has(.bt-info) { height: 85dvh; }
+.bt-infosheet:has(.bt-info) > .modal { flex: 1; display: flex; flex-direction: column; }
+.bt-infosheet .bt-info { flex: 1 0 auto; }
+.bt-infosheet .bt-info-body { position: relative; align-content: start; }
+.bt-infosheet .bt-info-body > .bt-log { position: absolute; inset: 0; overflow: hidden auto; }
 
 /* ---------- the team preview: the foe's six small along the top, ours large as the sets they are, chosen by a tap ---------- */
 .bt-preview { display: grid; gap: var(--s5); align-content: start; }
@@ -1037,9 +1050,8 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 /* the target picker (doubles; Choices in BattlePage.jsx): the move keys give way to the field as the stage shows it, the foe's two
    over ours, each place a key the moves' height with the picture, the name, the HP and how the move lands there; a place the move
    cannot reach is muted. 돌아가기 under it brings the moves back */
-/* the picker takes the moves' place by light: it comes up from the locked keys' light as they go, never from nothing (2026-11-09, measured) */
 @keyframes bt-take { from { opacity: var(--opacity-disabled); } }
-.bt-targets { display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--seam); height: calc(var(--moves-h) + var(--sw-h) - var(--h-row)); animation: bt-take var(--move-tone) backwards; }
+.bt-targets { display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--seam); height: calc(var(--moves-h) + var(--sw-h) - var(--h-row)); }
 .bt-target-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--seam); }
 .bt-target { position: relative; display: flex; align-items: center; gap: var(--s3); min-width: 0; min-height: 0; padding: 0 var(--s3) 0 var(--s2); text-align: left; color: var(--lit); box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule); transition: scale var(--move-press), background-color var(--move-tone); }
 .bt-target img { flex: none; width: var(--h-row2); height: var(--h-row2); object-fit: contain; }
@@ -1169,7 +1181,7 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 .bt-move { container: bt-key / inline-size; }
 @container bt-key (max-width: 150px) { .bt-move-name:lang(ja) { font-size: var(--t12); } }
 /* a key a counter high opens its three rows a step, with one air over the name and under the gauge */
-@media (max-width: 859px) and (min-height: 760px), (min-width: 1100px) { .bt-move { gap: 1px; padding-bottom: 22px; } .bt-move-gauge { bottom: 13px; } }
+@media (max-width: 859px) and (min-height: 760px), (min-width: 1100px) { .bt-move { row-gap: 1px; padding-bottom: 22px; } .bt-move-gauge { bottom: 13px; } }
 @media (max-width: 379px), (max-height: 359px) { .bt-move { padding-inline: var(--s2); } .bt-move-gauge { left: var(--s2); right: var(--s2); } }
 /* in the target list the words lie on the page, not on a key's colour, so they take the page's own tones: written white, 확정 1타 could not
    be read on the light page, and the dark box was unseen on the dark one but pushed its word 4 in. The sure one is the filled mark
@@ -1325,7 +1337,7 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 .bt-match[data-layout="short"] .bt-deck .bt-moves { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(var(--h-control), 1fr); }
 /* a key a finger high has no line left for the gauge's number; the bar says it and the held card holds it */
 @media (max-height: 520px) {
-  .bt-match[data-layout="short"] .bt-deck .bt-move { gap: 0; padding-block: 2px 10px; }
+  .bt-match[data-layout="short"] .bt-deck .bt-move { padding-block: 2px 10px; }
   .bt-match[data-layout="short"] .bt-deck .bt-move-gauge { bottom: 5px; height: 3px; margin-right: 0; }
   .bt-match[data-layout="short"] .bt-deck .bt-move-gauge > b { display: none; }
 }
@@ -1458,12 +1470,9 @@ button.bt-card:not(:disabled) { cursor: pointer; }
 /* the keyboard's own keys, written on the choices where there is a keyboard: 1 to 4 the moves or the places, 5 on our party, M Mega
    Evolution (2026-12-24: they were told only to a pointer resting on a key) */
 @media (min-width: 860px) and (hover: hover) and (pointer: fine) {
-  :is(.bt-move-name, .bt-sw, .bt-target, .bt-mega.sign)::before { color: inherit; font-size: var(--t12); line-height: var(--l12); font-weight: 400; opacity: .62; }
-  .bt-moves { counter-reset: bt-key; }
-  .bt-move { counter-increment: bt-key; }
-  .bt-move-name::before { content: counter(bt-key); content: counter(bt-key) / ""; margin-right: var(--s1); }
+  :is(.bt-move, .bt-sw, .bt-target, .bt-mega.sign)::before { color: inherit; font-size: var(--t12); line-height: var(--l12); font-weight: 400; opacity: .62; }
   .bt-mega.sign::before { content: "M"; content: "M" / ""; position: absolute; top: 0; left: 2px; font-size: var(--t12); line-height: var(--l12); opacity: .62; }
-  :is(.bt-sw, .bt-target:not(.empty))::before { content: attr(data-key); content: attr(data-key) / ""; position: absolute; top: var(--s1); left: var(--s1); }
+  :is(.bt-move, .bt-sw, .bt-target:not(.empty))::before { content: attr(data-key); content: attr(data-key) / ""; position: absolute; top: var(--s1); left: var(--s1); }
   /* the small cells of a low window have no ground free for it; the key's title says it there */
   .bt-match[data-layout="short"] .bt-party[data-n="6"]:not(.grow) .bt-sw::before { content: none; }
 }

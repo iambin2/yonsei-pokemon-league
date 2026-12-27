@@ -1,5 +1,5 @@
 // A move's key is its type's own key colour (--bt-key-*, battle.css): all 18 stand 3 to 1 or more off the battle's dark ground, and their white
-// words keep 4.5 to 1 at rest, under a pointer, pressed and while they wait (DESIGN.md "Emphasis", docs/design/BATTLE.md "Choices").
+// words keep 4.5 to 1 at rest, under a pointer, pressed and while they wait (DESIGN.md "What must not break").
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

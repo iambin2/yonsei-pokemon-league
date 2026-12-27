@@ -31,7 +31,7 @@
    every one; 2026-12-24: beside it a held-sideways phone's names broke inside a word, and one line cut a form's) */
 @media (max-width: 639px), (max-height: 520px) {
   .streak-break .streak-take { flex-direction: column; justify-content: center; gap: 0; min-width: 0 !important; padding: 0; text-align: center; }
-  .streak-break .streak-take > img { flex: 0 1 var(--h-strip); min-height: 0; }
+  .streak-break .streak-take > img { flex: 0 1 var(--h-control); min-height: 0; }
   .streak-break .streak-take > b { flex: none; max-width: 100%; -webkit-line-clamp: 2; line-height: 14px; word-break: keep-all; overflow-wrap: anywhere; font-weight: 600; }
   /* four or more to take: their column takes the golden share, and ours a smaller picture, so no one of them runs off the edge */
   .streak-break .streak-trades:has(.streak-takes > :nth-child(4)) { grid-template-columns: minmax(0, 1fr) var(--s5) minmax(0, 1.618fr); }
@@ -65,6 +65,8 @@
 .streak-result-three .mon.out { opacity: var(--opacity-disabled); }
 /* the trade: the table alone, filling the stage's place */
 .streak-break.beat-trade { grid-template-rows: minmax(0, 1fr); }
+.streak-break.beat-trade > .streak-swap { max-height: calc(var(--h-strip) + var(--h-counter) * 6 + var(--seam) * 6); }
+.streak-break.beat-trade .streak-trade > img { width: var(--h-row); height: var(--h-row); }
 /* the next door: the tower takes the stage's place over the doors, its light stepping up to the next game; its own figure and rule name
    the game, so only the hearts stand in its corner */
 .streak-break.beat-door { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; gap: var(--seam); padding: var(--s3); }
@@ -126,12 +128,14 @@
 .streak-swap { display: grid; gap: var(--seam); }
 .streak-trades { grid-template-columns: minmax(0, 1fr) var(--h-strip) minmax(0, 1.618fr); gap: var(--seam); }
 .streak-takes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--seam); min-width: 0; }
+/* the row's line runs whole under it, however few it has to take: a place left empty stood as a line under nothing (2026-12-27) */
+.streak-takes > .pn { box-shadow: none; }
 .streak-take { position: relative; display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: 0 var(--s2); color: inherit; text-align: left; transition: scale var(--move-press), background-color var(--move-tone); }
 .streak-take > img { flex: 0 1 auto; width: var(--h-control); min-width: 0; height: var(--h-control); object-fit: contain; }
 /* a form's longer name (Paldean Tauros (Aqua Breed), Vivillon (Poké Ball Pattern)) takes up to three lines of the row's height before it gives way */
 .streak-take > b { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: var(--t12); line-height: var(--l12); font-weight: 700; }
 .streak-takes:has(> :nth-child(4)) > .streak-take > img { width: var(--s8); }
-.streak-take-none { grid-column: 1 / -1; display: grid; place-items: center; color: var(--mute); }
+.streak-take-none { grid-column: 1 / -1; display: grid; place-items: center; color: var(--dim); }
 .streak-take.off { cursor: default; color: var(--mute); }
 .streak-take.off > img { opacity: var(--opacity-disabled); }
 @media (hover: hover) { .streak-take.pn:not(.off, .on):hover { background: var(--tint); } }
@@ -145,8 +149,6 @@
 /* the table's name as its own top strip across all three columns */
 .streak-trades-title { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-width: 0; min-height: var(--h-strip); padding: 0 var(--pad); font-size: var(--t15); line-height: var(--l15); font-weight: 700; color: var(--lit); }
 .streak-trades-title > b { flex: none; white-space: nowrap; }
-/* the draft's usage tier stands by the name, the count at the end */
-.streak-trades-title > b + .dim { margin-right: auto; }
 .streak-trades-head { display: flex; align-items: center; min-height: var(--h-strip); padding: 0 var(--pad); font-size: var(--t12); line-height: var(--l12); font-weight: 600; color: var(--dim); }
 .streak-trade { position: relative; display: flex; align-items: center; gap: var(--s2); min-width: 0; min-height: var(--h-control); padding: 0 var(--s2); color: var(--lit); text-align: left; }
 .streak-trade > img { flex: none; width: var(--h-control); height: var(--h-control); object-fit: contain; }

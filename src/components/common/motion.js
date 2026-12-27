@@ -270,11 +270,16 @@ export function goOut(els) {
   if (reduced()) return [];
   return [].concat(els).filter(Boolean).map(el => el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_IN, fill: "forwards" }));
 }
-/* one set of keys hands its place to another (the moves to the target picker and back, 2026-11-09): what is left dims to the locked
-   keys' light (press length), and what comes up starts from that light, so the swap is never lit keys vanishing in one frame */
-export function handOff(els) {
-  if (reduced()) return Promise.resolve();
-  return Promise.all([].concat(els).filter(Boolean).map(el => settled(el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: .382 }], { duration: DUR.press, easing: EASE_IN, fill: "forwards" }))));
+/* one thing gives its place to another on the same screen (the moves to the target picker, a sheet's tab, a page's tab; 2026-12-27): what
+   goes darkens whole over the press's length, change() draws what comes in one frame while the place is dark, and that lights. Until then
+   the old was swapped for the new while both were seen, a cut. into: what comes, when nothing else lights it (lightAfter does a tab's) */
+export function passOn(els, change, into = null) {
+  const dark = reduced() ? [] : [].concat(els).filter(Boolean).map(el => el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: DUR.press, easing: EASE_IN, fill: "forwards" }));
+  return Promise.all(dark.map(settled)).then(() => {
+    change();
+    dark.forEach(a => a.cancel());
+    if (into && !reduced()) into().forEach(el => el.animate(FADE, { duration: DUR.tone, easing: EASE_OUT }));
+  });
 }
 /* the team preview arrives as a scene of its own (DESIGN.md "Battle", Going in): the other side's six switch on one after another,
    62 apart, as a board announces a line-up, then a beat, then ours rise into their places the same way. first, then: the elements in

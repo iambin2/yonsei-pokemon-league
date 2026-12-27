@@ -352,10 +352,9 @@
   /* the words on a filled lit thing (the main key, a check that is on): the ground's colour that a decided entry does not redefine */
   --on-lit: var(--navy-0);
   /* the veil behind a sheet (2026-11-24, the owner: a sheet the colour of the page was not seen as one): the page under it goes a deep
-     navy near black (#010813 at .8), so the sheet stands as a lit page laid over a dimmed one. The page went down to the deep navy on
-     2026-12-27 and a sheet in it read 1.03 to the veiled page, not seen as one again, so in dark a sheet is a page in the navy itself
-     (1.18, where it stood before) */
-  --veil: rgb(1 8 19 / .8); --sheet: var(--navy);
+     navy near black, so the sheet stands as a lit page laid over a dimmed one. A sheet is the page's own ground (2026-12-27, the owner), and
+     its hairline (components.css .sheet) is what parts the two */
+  --veil: rgb(1 4 10 / .8); --sheet: var(--ground);
 }
 /* 고대비 (2026-11-22; a real high contrast 2026-11-24, then on the platform's own convention the same day, the owner: "노란색이 더 많았던
    것 같은데"). Windows' contrast themes and the browsers' forced colours (Chrome's, read 2026-11-24: Canvas #000, CanvasText #FFF,

@@ -13,6 +13,14 @@
    (stageFx goIn, hideAll), the court fades into the ground, never into a black or navy slab */
 .bs-stage { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--ground); isolation: isolate; }
 @media (min-width: 860px) { .bs-stage { aspect-ratio: 16 / 9; } }
+/* the court carried from one screen to the next (court.js): under the page, in the window */
+.bt-carry { position: fixed; z-index: -1; overflow: hidden; contain: strict; pointer-events: none; transform-origin: 0 0; will-change: transform; }
+.bt-carry > canvas { position: absolute; top: 0; will-change: transform; }
+.bt-still { position: absolute; z-index: 0; pointer-events: none; }
+.bt-carry > .bt-still { left: 0; width: 100%; height: 100%; }
+/* over it nothing lays its own ground, and the real court stays unseen till the picture lies on it, whatever lights the page */
+.bs-stage.bt-carried, .bt-arena:has(> .bt-carried) { background: none; }
+.bs-stage.bt-unlit > :is(.bs-gl, .bs-world) { opacity: 0 !important; }
 /* a battle on a phone stands a little taller (4 to 3), so the HUD over it has room above and below the Pokémon */
 @media (max-width: 859px) { .bs-stage.hud { aspect-ratio: 4 / 3; } }
 .bs-world { position: absolute; inset: 0; will-change: transform; }
@@ -72,7 +80,7 @@
   .bt-stagebox .bs-stage.hud .bs-slot:is([data-pos="foe-d0"], [data-pos="foe-d1"]) { height: min(33%, 28vw); bottom: 55%; }
 }
 
-/* ---------- 도전의 탑's tower (tower.js, towerGL.js; docs/design/PAGES.md "The tower", 2026-12-25) ----------
+/* ---------- 도전의 탑's tower (tower.js, towerGL.js; DESIGN.md "The tower", 2026-12-25) ----------
    A game is a slab and the run is a stack of them, on the page's own ground: the canvas is clear and the page shows through. The words are
    made once and placed by tower.js with transform and opacity alone. .tw is the scene laid over a stage; .tw-hall the same scene standing
    on the tab (2 to 1.618, a square on a phone) and in the break; .small a scene under 520 wide or 360 high. */

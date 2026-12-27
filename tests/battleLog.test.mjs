@@ -60,6 +60,19 @@ test("josa follows the last syllable", () => {
   assert.equal(reader.state.sides.p1.active[0].maxhp, 185, "a fainted Pokémon keeps its maximum HP");
 });
 
+test("someone watching reads each Pokémon by its trainer, never as the opponent's", () => {
+  const lines = whose => {
+    const reader = createBattleReader({ text, moves, perspective: "p1", whose });
+    return ["|player|p1|레드||", "|player|p2|그린||", "|switch|p1a: Garchomp|Garchomp, L50, M|185/185", "|switch|p2a: Charizard|Charizard, L50, F|100/100", "|move|p1a: Garchomp|Earthquake|p2a: Charizard", "|move|p2a: Charizard|Heat Wave|p1a: Garchomp"]
+      .map(line => (reader.read(line)?.lines || []).join("\n")).join("\n");
+  };
+  const watched = lines({ mon: (trainer, name) => `${trainer}의 ${name}`, team: trainer => trainer });
+  assert.match(watched, /레드의 /);
+  assert.match(watched, /그린의 /);
+  assert.doesNotMatch(watched, /상대/);
+  assert.match(lines(null), /상대/);
+});
+
 test("a whole battle reads as Korean, with no placeholder left and the field as the engine has it", () => {
   for (const kind of ["singles", "doubles"]) for (const seed of [[1, 2, 3, 4], [7, 7, 7, 7], [2, 9, 4, 1]]) {
     const battle = play(kind, seed);

@@ -1,11 +1,13 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Chips, Dock, TypeMark } from "../../components/common/Board.jsx";
 import Fig from "../../components/common/Fig.jsx";
 import { Busy } from "../../components/common/Loader.jsx";
 import Button from "../../components/common/Button.jsx";
+import { passOn } from "../../components/common/motion.js";
 import { onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { parseHP, toID } from "../../services/battleLog.js";
-import { Gauge, Hp, LobbyStage, STATUS, STATUS_TYPE, nameOf, typesOf } from "./Stage.jsx";
+import { Gauge, Hp, LobbyStage, MoveRow, STATUS, STATUS_TYPE, nameOf, typesOf } from "./Stage.jsx";
 import { maxPP, moveType } from "./battleWords.js";
 import { sep, t } from "../../i18n/t.js";
 
@@ -51,9 +53,7 @@ export function MonCard({ res, species, hp, share, status, fainted, ability, ite
       <span className="bt-card-moves">
         {moves.length ? moves.map(m => {
           const type = m.type || res.detail.moves[toID(m.id)]?.type || "Normal";
-          return <span key={m.id} className={`bt-cmove type-${toID(type)}${m.empty ? " empty" : ""}`}>
-            <b>{named(res, "moves", m.id)}</b>{m.pp && <i>{m.pp}</i>}
-          </span>;
+          return <MoveRow key={m.id} res={res} type={type} name={named(res, "moves", m.id)} pp={m.pp} empty={m.empty} />;
         }) : <span className="bt-card-note">{t("아직 보인 기술이 없습니다.")}</span>}
       </span>
       {explain && (says(res, "abilities", ability) || says(res, "items", item)) && <span className="bt-card-says">
@@ -235,9 +235,12 @@ export function PartyCards({ res, cards, sheet = false }) {
    the head's key on a tall or short one. tabs: [{ key, label, body }] */
 export function InfoPanel({ tabs, tab, onTab }) {
   const shown = tabs.find(t => t.key === tab) || tabs[0];
+  const ref = useRef(null);
   if (!shown) return null;
+  // the body goes and comes as one thing (data-rise): lit part by part, a set's coloured moves stood there before their words
+  const turn = key => { if (key !== shown.key) passOn(ref.current, () => { flushSync(() => onTab(key)); const box = ref.current?.closest(".modal"); if (box) box.scrollTop = 0; }); };
   return <section className="bt-info">
-    {tabs.length > 1 && <Chips label={t("정보")} value={shown.key} onChange={onTab} options={tabs.map(t => [t.key, t.label])} />}
-    <div className="bt-info-body">{shown.body}</div>
+    {tabs.length > 1 && <Chips label={t("정보")} value={shown.key} onChange={turn} options={tabs.map(t => [t.key, t.label])} />}
+    <div className="bt-info-body" ref={ref} data-rise="">{shown.body}</div>
   </section>;
 }

@@ -104,7 +104,7 @@ Engine logic lives in `supabase/functions/battle/streakEngine.mjs` (match creati
 
 ## 8. Screens
 
-Read `DESIGN.md` first and reuse existing components. Verify at 390 px and 1440 px in both themes using "Composing a screen" and "Judging the stage", then play several live matches.
+Read `DESIGN.md` first and reuse existing components. Verify at 390 px and 1440 px in both themes by DESIGN.md "How to judge", then play several live matches.
 
 - Entry point is the `연승 도전` tab on the battle page, with no explanatory blurb or popup (`DESIGN.md` "Composing a screen" 22, 2026-11-08).
 - Match stakes (2026-11-08): below move buttons and forfeit sit the floor and match label, current streak (7-segment size 32, unit `연승`), and the floor's match track. No sentence explaining what is at stake (user: "4연승이 걸린 판 과 같은 설명들은 굳이 필요 없어", `DESIGN.md` "Composing a screen" 22).

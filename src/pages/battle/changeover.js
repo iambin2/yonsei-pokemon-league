@@ -25,6 +25,8 @@ export async function previewLeaves(box) {
     ...document.querySelectorAll(".bt-match .bt-pickdock")];
   const inner = el => (el.classList.contains("bt-pick") ? [...el.querySelectorAll(":scope > .bt-card > *, :scope > .bt-info-key")] : [...el.children]);
   const words = entries.flatMap((el, i) => inner(el).map(c => settled(c.animate(OUT, { duration: DUR.leave, delay: step(i), easing: EASE_IN, fill: "forwards" }))));
+  // the column beside it gives its place to the battle's with them
+  document.querySelectorAll(".bt-match .bt-lookcard").forEach(el => words.push(settled(el.animate(OUT, { duration: DUR.leave, easing: EASE_IN, fill: "forwards" }))));
   const last = step(entries.length - 1);
   const lines = entries.map(el => settled(el.animate(OUT, { duration: DUR.leave, delay: last, easing: EASE_IN, fill: "forwards" })));
   await Promise.all([...words, ...lines]);

@@ -135,7 +135,7 @@ export function swapTier(m) {
   return TOWER_TIERS[id(species)] ?? TOWER_TIERS[id(base(species))] ?? 5;
 }
 // a tier's ranks in words, the draft's rows
-export const tierWords = tier => (tier < 5 ? t("사용률 {0}~{1}위", [tier * TIER_RANKS + 1, (tier + 1) * TIER_RANKS]) : t("사용률 {0}위부터", [tier * TIER_RANKS + 1]));
+export const tierWords = tier => (tier < 5 ? t("사용률 {0}~{1}위", [tier * TIER_RANKS + 1, (tier + 1) * TIER_RANKS]) : t("사용률 {0}위 이하", [tier * TIER_RANKS + 1]));
 export const MEGA_STONE = /^(?!Eviolite$).+ite( [XYZ])?$/;
 /* reach (2026-11-11, 13장 승급): 수문장이나 강한 상대를 이긴 판의 교환은 한 급 위까지 닿는다(1). 그 밖에는 같은 급끼리(0). 아래로
    내려가는 교환은 받지 않는다 */

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { THEMES } from "../components/layout/themes.js";
-import { Choice, Mon, Row, SwitchRow } from "../components/common/Board.jsx";
+import { Choice, Row, SwitchRow } from "../components/common/Board.jsx";
 import Icon from "../components/common/Icon.jsx";
 import { alertsSeenAt, readInbox, readPushKinds } from "../services/announcementPush.js";
 import { PUSH_KINDS, unreadCount } from "../services/announcementPushPolicy.js";
@@ -92,13 +92,12 @@ export default function MorePage({ data, go, themePref, onTheme, contrast = fals
   const account = useAccount();
   const own = accountsEnabled() && Boolean(account);
   const language = useLang();
-  // the doors say what stands behind them today: the newest post, the reigning champion and the Pokémon that opened the party
+  // the doors say what stands behind them today: the newest post, the reigning champion
   const reigning = useChampions(data, admin)[0];
   const { posts } = useCommunityList(FREE_BOARD_KEY);
   const newest = [...(posts || [])].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))[0];
   const [climber, setClimber] = useState(null);
   useEffect(() => { let on = true; readStreakBoard().then(rows => on && setClimber(rows?.[0] || null), () => {}); return () => { on = false; }; }, []);
-  const pictures = { champions: reigning?.party[0]?.img };
   const today = { ...(climber && { battle: t("이번 달 도전의 탑 1위 {0}, {1}연승", [climber.trainer_name, climber.wins]) }), board: newest && (newest.title || newest.body || "").slice(0, 60), champions: reigning && `${reigning.label} ${reigning.name}` };
   return (
     <section className="more">
@@ -109,7 +108,7 @@ export default function MorePage({ data, go, themePref, onTheme, contrast = fals
           <p className="t12 dim more-label">{label}</p>
           <div className="stack opens">
             {items.filter(([key]) => !(own && key === "alerts")).map(([key, text, about]) => <Row key={key} title={text} line={today[key] || about || (key in today ? READING : undefined)}
-              value={<>{pictures[key] && <span className="stand row-mon" aria-hidden="true"><i className="floor" /><Mon src={pictures[key]} small /></span>}{key === "alerts" && fresh && <span className="t12 more-new">{t("새 알림")}</span>}<Icon n="chevr" size={20} /></>} onClick={() => go(key)} href={viewHref(key)} />)}
+              value={<>{key === "alerts" && fresh && <span className="t12 more-new">{t("새 알림")}</span>}<Icon n="chevr" size={20} /></>} onClick={() => go(key)} href={viewHref(key)} />)}
           </div>
         </div>
       ))}

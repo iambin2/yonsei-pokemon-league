@@ -91,8 +91,9 @@ const newMon = (side, name, slot) => ({ ident: `${side}: ${name}`, side, name, s
 const GUARDS = new Set(["protect", "detect", "spikyshield", "kingsshield", "banefulbunker", "silktrap", "burningbulwark", "obstruct", "maxguard", "wideguard", "quickguard"]);
 
 /* text: battle-text-ko.json. moves: champions-data.json의 기술 표(분류, 타입, 대상). pokedex: 같은 파일의 포켓몬 표(폼이 바뀔 때의 특성).
-   perspective: 이 화면의 주인(p1 또는 p2). trainerName: a trainer's name as the screen says it (the battle's language names the computer). */
-export function createBattleReader({ text, moves = {}, pokedex = {}, perspective = "p1", trainerName = name => name }) {
+   perspective: 이 화면의 주인(p1 또는 p2). trainerName: a trainer's name as the screen says it (the battle's language names the computer).
+   whose: { mon(trainer, name), team(trainer) } for someone watching, to whom neither side is theirs or the opponent's: each is said by its trainer. */
+export function createBattleReader({ text, moves = {}, pokedex = {}, perspective = "p1", trainerName = name => name, whose = null }) {
   const state = newBattleState();
   const tables = { move: text.moves, ability: text.abilities, item: text.items };
 
@@ -109,11 +110,11 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
       || side.team[who.name]
       || (side.team[who.name] = newMon(who.side, who.name, who.slot));
   };
-  const monWord = mon => {
-    if (!mon) return "";
-    const template = mon.side === perspective ? text.default.default.pokemon : text.default.default.opposingPokemon;
-    return template.replace("{NICKNAME}", speciesName(mon.species));
-  };
+  const watched = side => (whose && state.players[side] ? state.players[side] : "");
+  const ours = side => side === perspective && !watched(side);
+  const said = (side, name) => (watched(side) ? whose.mon(watched(side), name)
+    : (ours(side) ? text.default.default.pokemon : text.default.default.opposingPokemon).replace("{NICKNAME}", name));
+  const monWord = mon => (mon ? said(mon.side, speciesName(mon.species)) : "");
   const pokemonWord = ident => monWord(monOf(ident));
   // Transform lasts while it stays out: leaving or falling gives the Pokémon back its own form
   const untransform = mon => { if (mon?.transformedFrom) { mon.species = mon.transformedFrom; delete mon.transformedFrom; } };
@@ -121,7 +122,7 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
   const entered = {};
   const snapshot = mon => ({ species: mon.species, hp: mon.hp, maxhp: mon.maxhp, status: mon.status, fainted: mon.fainted,
     item: mon.item, ability: mon.ability, moves: [...mon.moves], ppUsed: { ...mon.ppUsed } });
-  const teamWord = side => (side === perspective ? text.default.default.team : text.default.default.opposingTeam);
+  const teamWord = side => (watched(side) ? whose.team(watched(side)) : ours(side) ? text.default.default.team : text.default.default.opposingTeam);
   const effectName = effect => {
     const { kind, id, name } = parseEffect(effect);
     return (kind ? tables[kind]?.[id]?.name : tables.move[id]?.name || tables.ability[id]?.name || tables.item[id]?.name || text.default[id]?.weatherName) || name;
@@ -296,7 +297,7 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
       case "switch": case "drag": {
         const who = parseIdent(args[0]);
         const previous = setActive(args[0], args[1], args[2], cmd === "switch");
-        const own = who.side === perspective;
+        const own = ours(who.side);
         // after U-turn, Volt Switch, Flip Turn or Parting Shot it goes back on its own ("…의 곁으로 돌아간다"), with no "돌아와"
         const back = kw.from && template(kw.from, "switchOut");
         if (previous && cmd === "switch") say(back || (own ? D("switchOutOwn") : D("switchOut")), { TRAINER: state.players[who.side], NICKNAME: speciesName(previous.species), POKEMON: monWord(previous) });
@@ -327,7 +328,7 @@ export function createBattleReader({ text, moves = {}, pokedex = {}, perspective
         // the form has already changed (detailschange comes first), but the messages name the Pokémon before it evolved
         const mon = monOf(args[0]);
         markGimmick(mon.side, "mega");
-        const before = (mon.side === perspective ? text.default.default.pokemon : text.default.default.opposingPokemon).replace("{NICKNAME}", speciesName(args[1]));
+        const before = said(mon.side, speciesName(args[1]));
         say(D("mega"), { POKEMON: before, ITEM: effectName(`item: ${args[2]}`), TRAINER: state.players[mon.side] });
         say(D("transformMega"), { POKEMON: before, SPECIES: speciesName(args[1]) });
         event = { verb: "mega", ident: args[0] };

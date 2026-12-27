@@ -1,4 +1,4 @@
-/* going into a game of 도전의 탑: the slab taken out of the tower is laid down as the court the game is played on (docs/design/PAGES.md
+/* going into a game of 도전의 탑: the slab taken out of the tower is laid down as the court the game is played on (DESIGN.md
    "The tower", Going in, 2026-12-26). tower.js brings the slab out and hands over where it stands; from there it is a picture over the
    whole window that outlives the screen it left: it comes on slowly while the next one is made, then flies to that screen's court, thins
    into the floor, cools from amber to the court's own tone and shows its lines. At the end it is the court's own picture, point for

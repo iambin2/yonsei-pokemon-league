@@ -28,13 +28,7 @@ In-run 도전의 탑 flows (draft start, between-match to next match, floor tran
 
 ## 3. Transition rules
 
-Rules applied from phase 3 onward:
-
-1. The stage is the screen. Scene changes on the battle page (lobby, team preview, opening, active match, finish, between-match, tower entry) happen on the stage without blank pages, page swaps, or off-stage tile flips. Once mounted, the stage keeps its position and dimensions.
-2. Show only ready content. Never flash disabled gray controls, empty segment boxes, or incrementally built lists. Hold the current scene until the next one is ready, then swap cleanly.
-3. Follow reading order: stage, Pokémon, plates, copy, then controls. Unavailable buttons stay dimmed and brighten when input opens.
-4. Use one motion timing set (`DESIGN.md` "Battle" Time tokens) for entries, exits, and moves. Do not replay full intro choreography on a tab switch when returning to a scene already viewed.
-5. Show one-time hints once, persist them on the device, and place them where they cover nothing.
+The direction is DESIGN.md "Motion" and "Battle": one stadium seen in turn, only what is ready is shown, what stays between two scenes stays in sight. Since 2026-12-27 `src/pages/battle/court.js` carries the court from screen to screen (lobby, team preview, battle, result, rematch), and the sections below are the record of how each scene got there.
 
 ## 4. Fixes (2026-11-18)
 
@@ -98,7 +92,7 @@ After: six runs with sound on, no long task and no frame over 25 ms from the doo
 
 ## 8. The tower as a stack of sheets (2026-12-25)
 
-The tower's model and every one of its scenes were rebuilt (`tower.js`, `towerGL.js`; the law is in `docs/design/PAGES.md`, the tower's chapter). Sections 4 to 7 describe the tower with doors, which is gone. Recorded on a production build against the PGlite harness: whole runs at 390 dark (signed in and guest), 390 light and 1440 light, with `scripts/visual-audit-env/streak/t9.cjs`.
+The tower's model and every one of its scenes were rebuilt (`tower.js`, `towerGL.js`; the reasons are in the comments of both files). Sections 4 to 7 describe the tower with doors, which is gone. Recorded on a production build against the PGlite harness: whole runs at 390 dark (signed in and guest), 390 light and 1440 light, with `scripts/visual-audit-env/streak/t9.cjs`.
 
 | Found in the recording | Measured | Fix |
 |---|---|---|
@@ -145,3 +139,18 @@ User feedback: "층이 경기장이 되는 그 전환이 좀 버벅여". Recorde
 | 1440 dark | not recorded | 34 |
 
 The main thread is still held for 384 to 484 ms on the slowed phone; nothing on the screen waits for it now. Under reduced motion there is no slab, and team preview takes the tab's place at once. Not recorded: a real phone.
+
+## 11. What cut on the battle screens (2026-12-27)
+
+User request: "배틀 화면에서 창의 전환이 이루어질 때도 급작스러운 것이 많음", then the nine findings that followed. Recorded on the dev server against the stand-in backend: 390 dark throughout, 390 light and 1440 in both themes for the stills, 1440 light for the tower's trade.
+
+| Found | Fix |
+|---|---|
+| Doubles: the moves were swapped for the target picker while both were seen | `passOn` (`motion.js`): the old goes dark in 100, the new is drawn in the dark and lights in 160 |
+| The info sheet changed height with its tabs, and its bars came before its words | One height for every tab, and `passOn` |
+| The battle page's tabs emptied in one frame, and the lobby's Pokémon came out again each time | `passOn`; a lobby already seen on this visit to the page stands as it was. Opening the page still brings the Pokémon out of the light (section 4, T1) |
+| 도전의 탑, between games: the last game's replay, result and turn stayed under the trade and the next opponent | They leave with the result. A phone gives the break their room; a wide window keeps their places empty, so the keys do not move |
+| The next beat replaced the old one 38 ms before it was dark, at three quarters of its light | It waits for the old one to go (`leave`) |
+| A trade that cannot be made came up whole, then dropped to its dim light in a frame | A picture lights up to its own opacity |
+
+What is left: about 200 ms of plain ground stands between the trade and the tower, and 월드 토너먼트 shows the site's bars and a loader for about 0.4 s between its VS screen and team preview. Not recorded: a real phone, and frame rates at phone speed.

@@ -199,11 +199,14 @@
   max-height: calc(100dvh - 52px - env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; outline: none;
 }
 .grip { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; cursor: grab; }
-/* the sheet (DESIGN.md "Sheets"): one solid panel plate (2026-11-23: a hairline on its top edge read as a tone not meant), a 32 by 4 grip, its title at 20 and a × */
+/* the sheet (DESIGN.md "Sheets"): the page's own ground inside a hairline, a 32 by 4 grip, its title at 20 and a × */
 .grip::after { content: ""; width: var(--s8); height: var(--s1); background: var(--mute); }
 /* the sheet is itself a panel, so every panel on it stands one tone up, a Pokémon's cell included (nothing is painted under a
    Pokémon, so its cell is the only thing it stands in), and a hover lifts to the hairline tone. An inverted row stays inverted. */
-.sheet { --ground: var(--sheet); --panel: var(--sheet); --panel-2: var(--sheet); background: var(--ground); }
+.sheet { --ground: var(--sheet); --panel: var(--sheet); --panel-2: var(--sheet); background: var(--ground); border: 1px solid var(--rule); }
+/* risen from the bottom it has no lower edge, and across a whole phone only its top */
+@media (max-width: 859px) { .sheet { border-bottom-width: 0; } }
+@media (max-width: 639px) { .sheet { border-inline-width: 0; } }
 @media (hover: hover) { .sheet button.pn:not(.inv):not(:disabled):hover, .sheet .pn.search-in:hover { background: var(--tint); } }
 /* a sheet only scrolls down: nothing in it may push it sideways, and its rows of chips wrap instead of running off */
 .modal {
@@ -289,7 +292,7 @@
 /* Compact desktop controls keep a full touch target on phones and touch screens.
    The floor's height has no weight (:where), so it raises a 36px control to 44 but never lowers a 48px field or a 60px row. */
 @media (max-width: 639px), (pointer: coarse) {
-  .ypl button:not(.tab):not(.navlink):not(.seg-track > button):not(.tabsline > button):not(.rc-name-link), .ypl [role="button"], .ypl .btn, .ypl .ann-link { min-width: var(--h-control); }
+  .ypl button:not(.tab):not(.navlink):not(.seg-track > button):not(.tabsline > button):not(.rc-name-link):not(.ho-key), .ypl [role="button"], .ypl .btn, .ypl .ann-link { min-width: var(--h-control); }
   :where(.ypl button:not(.tab):not(.navlink):not(.seg-track > button):not(.tabsline > button):not(.rc-name-link), .ypl [role="button"], .ypl .btn, .ypl .ann-link) { min-height: var(--h-control); }
   /* a 36px segment and a 40px bar link keep their look; a finger gets 44 */
   :is(.navlink, .seg-track > button)::after { content: ""; position: absolute; inset: calc(var(--s1) * -1) 0; }

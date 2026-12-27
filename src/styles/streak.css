@@ -26,7 +26,7 @@
 .streak-hero-board > .t20 { line-height: 1; }
 
 
-/* ---------- the slab on its way (towerLand.js; docs/design/PAGES.md "The tower", Going in) ----------
+/* ---------- the slab on its way (towerLand.js; DESIGN.md "The tower", Going in) ----------
    Going into a game the lit slab leaves the tower and is laid down as the next screen's court. Its picture stands over the window and
    outlives the screen it left */
 .tw-land { position: fixed; inset: 0; overflow: hidden; contain: strict; z-index: var(--z-sticky); pointer-events: none; }

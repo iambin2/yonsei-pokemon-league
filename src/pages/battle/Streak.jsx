@@ -77,7 +77,8 @@ function drawRule(el, delay = 0, keys = DRAW, duration = DUR.light) {
 }
 // a picture comes on by tone: at delay when it is drawn already, else the moment it has loaded, so none pops in
 function toneIn(im, delay) {
-  const on = d => im.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.tone, delay: d, easing: EASE_OUT, fill: "backwards" });
+  // up to its own light: one that stands off (a trade held back) came up whole and dropped to it in a frame
+  const on = d => im.animate([{ opacity: 0 }, { opacity: getComputedStyle(im).opacity }], { duration: DUR.tone, delay: d, easing: EASE_OUT, fill: "backwards" });
   if (im.complete && im.naturalWidth) { on(delay); return; }
   im.style.opacity = "0";
   const done = () => { im.style.opacity = ""; on(0); };
@@ -288,11 +289,10 @@ export function DraftBoard({ res, draft, picks, onPick }) {
       {c.mega && <img className="streak-mega-mark" src={MEGA} alt={t("메가진화")} draggable="false" />}
     </span>;
   });
-  const done = picks.filter(Boolean).length;
   // a short window (layout.js) gives the draft the window in two columns, as the battle has it (tower-play.css)
   const layout = useLayout();
   return <section className="streak-draft" data-layout={layout} aria-labelledby="streak-draft-title">
-    <div ref={head} className="pn streak-trades-title"><b id="streak-draft-title">{t("파티 고르기")}</b><span className="t12 dim">{tierWords(step)}</span><span className="t12 dim">{done} / {draft.length}</span></div>
+    <div ref={head} className="pn streak-trades-title"><b id="streak-draft-title">{t("{0}번째 포켓몬 선택", [step + 1])}</b><span className="t12 dim">{tierWords(step)}</span></div>
     <div className="stack streak-party" ref={strip}>
       {draft.map((_, k) => {
         const sp = picks[k], shut = !sp && k > reached;
@@ -761,7 +761,7 @@ export function SwapTable({ rows, chosen, onPick, onInfo = null, up = false }) {
             {onInfo && <b className="bt-i" aria-hidden="true">i</b>}
           </button>
           <span className={"pn streak-trades-mark" + (mine ? " on" : "") + (none ? " off" : "")} aria-hidden="true"><Icon n="swap" size={20} /></span>
-          <span className="streak-takes" role="group" aria-label={(none ? t("{0}와 바꿀 수 있는 포켓몬 없음", [r.name]) : t("{0}와 바꿀 수 있는 포켓몬", [r.name]))} style={{ "--n": Math.max(3, r.can.length + r.held.length) }}>
+          <span className="pn streak-takes" role="group" aria-label={(none ? t("{0}와 바꿀 수 있는 포켓몬 없음", [r.name]) : t("{0}와 바꿀 수 있는 포켓몬", [r.name]))} style={{ "--n": Math.max(3, r.can.length + r.held.length) }}>
             {r.can.map(them => {
               const on = mine && chosen.take === them.species;
               return <button key={them.species} type="button" className={"pn streak-take" + (on ? " on" : "")} aria-pressed={on}
@@ -773,8 +773,7 @@ export function SwapTable({ rows, chosen, onPick, onInfo = null, up = false }) {
               onClick={() => onInfo?.(`swap:foe:${them.species}:${them.why}`)}>
               <img src={spriteUrl(them.species)} alt="" draggable="false" onError={onSpriteError()} /><b>{them.word}</b>
             </button>)}
-            {/* the places left in a row of fewer than three stand as empty panels, so the board's grid stays whole */}
-            {none && !r.held.length ? <span className="pn t12 streak-take-none">{t("바꿀 상대 없음")}</span> : Array.from({ length: Math.max(0, 3 - r.can.length - r.held.length) }, (_, k) => <span key={`e${k}`} className="pn" />)}
+            {none && !r.held.length && <span className="t12 streak-take-none">{t("바꿀 상대 없음")}</span>}
           </span>
         </React.Fragment>;
       })}
@@ -803,7 +802,7 @@ function BreakTower({ wins, again }) {
   }, []);
   return <div ref={ref} className="tw tw-hall" role="img" aria-label={t("다음 판 {0}", [gameWords(wins)])} />;
 }
-export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, standUp, leaveNow = async () => {}, settle = async () => {}, onInfo = null, stage = null, away = false, mine = [], ours: ourSix = [], theirs: theirSix = [] }) {
+export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, standUp, leaveNow = async () => {}, settle = async () => {}, onInfo = null, stage = null, away = false, onBeat = null, mine = [], ours: ourSix = [], theirs: theirSix = [] }) {
   const seat = readSeat(id);
   const board = useBoard(Boolean(seat?.daily));
   // the door to the next game, the even one unless chosen (2026-11-11)
@@ -814,7 +813,9 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
   const [chosen, setChosen] = useState(null);
   /* the break a run rests on asks one thing at a time (2026-11-18, the owner's draft B, Task 9): the result, then the trade (after a
      won game whose sixes are known), then the next door, the deck's key going from one to the next */
-  const [beat, setBeat] = useState("result");
+  const [beat, setBeatOnly] = useState("result");
+  // the battle screen follows it: past the result, the last game's head line, replay and result step away (BattlePage.jsx between)
+  const setBeat = next => { setBeatOnly(next); onBeat?.(next); };
   // the doors' and the trade's pictures are read ahead while the result stands, so no picture of a later beat pops in
   useEffect(() => readAhead([...(seat?.doors?.flatMap(d => d.species) || []), ...ourSix.map(m => m.species), ...theirSix.map(m => m.species)]), []);
   // trades the server refused (what the screen could not see: a run from before the sets were sent): they stand off with its reason
@@ -881,17 +882,19 @@ export function StreakEnd({ id, won, res = null, onOpen, onOut, enter, goingIn, 
       arrive([el.querySelector(".streak-break-hearts")], STAGGER.row);
       last = STAGGER.row * (1 + (seat?.doors?.length || 1));
     }
-    keysAfter(keysRef.current, last + DUR.tone);
+    // the keys rise once, after the first beat; from there they stand, and only the way on's word changes (2026-12-27: they went dark with
+    // each beat and came back .4 s after it, a deck with nothing to press)
+    if (beat === "result") keysAfter(keysRef.current, last + DUR.tone);
+    else tone(keysRef.current?.querySelector(".btn--main"));
   }, [beat, stage, standing]);
-  // the beat goes (260, its key with it) and the next one's entries rise in its place
+  // the beat goes (260, and what is left of the last game with it) and the next one's entries rise in its place; the keys stand
   const toBeat = next => {
     const el = box.current;
     if (leaving.current) return;
     if (!el || reduced()) { setBeat(next); return; }
     leaving.current = true;
-    // the next beat comes in as the old one is nearly gone (222 of its 260), so no frame stands empty between them
-    const anims = [...el.children, keysRef.current].filter(can).map(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_IN, fill: "forwards" }));
-    setTimeout(() => { flushSync(() => setBeat(next)); anims.forEach(x => x.cancel()); leaving.current = false; }, DUR.leave - STAGGER.row);
+    // the next beat comes in once the old one is dark: taken away 38 before that, it was cut off at three quarters of its light (2026-12-27)
+    leave([...el.children, ...document.querySelectorAll(".bt-match .bt-replay, .bt-match .bt-end-head")]).then(anims => { flushSync(() => setBeat(next)); anims.forEach(x => x.cancel()); leaving.current = false; });
   };
   // ours in tier order (streak.js swapTier, by usage), the most used first, each its row; theirs in tier order within a row (SwapTable)
   const byTier = list => [...list].sort((a, b) => swapTier(a) - swapTier(b));

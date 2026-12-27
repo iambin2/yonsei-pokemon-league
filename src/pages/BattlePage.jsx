@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { LANGS, lang, setLang, trainerName } from "../i18n/lang.js";
 import { liveRow, sep, t } from "../i18n/t.js";
 import { useLang } from "../i18n/useLang.js";
-import { DUR, desktop, goOut, handOff, light, lineup, place, reduced, tone } from "../components/common/motion.js";
+import { DUR, desktop, goOut, light, lineup, passOn, place, reduced, tone } from "../components/common/motion.js";
 import { useMediaQuery } from "../components/common/useMediaQuery.js";
 import { attachBattleWorker, spawnCpuWorker as cpuWorker, workerError } from "./battle/workerClient.js";
 import { replaceQueryParams } from "../components/common/useQueryState.js";
@@ -23,7 +24,7 @@ import { championsData } from "../services/index.js";
 import { onSpriteError, spriteUrl } from "../services/teamBuilderCore.js";
 import { readSavedTeams, showdownTeam } from "../services/battleTeams.js";
 import { createBattleReader, fourMoves, parseHP, requestKey, revives, slotPasses, toID } from "../services/battleLog.js";
-import { LobbyArena, LobbyStage, NameError, NameField, ResultBand, STATUS, SideParty, Stage, effLabel, effectiveness, nameOf, other, sceneOf, typesOf, useBox, useStageTape } from "./battle/Stage.jsx";
+import { LobbyArena, LobbyStage, NameError, NameField, ResultBand, STATUS, SideParty, Stage, WATCHED, effLabel, effectiveness, nameOf, other, sceneOf, typesOf, useBox, useStageTape } from "./battle/Stage.jsx";
 import { goIn, prewarm, standBack, setSpeed as setStageSpeed } from "./battle/stageFx.js";
 import { sfx } from "./battle/sfx.js";
 import { TRACK_TITLES, currentTrack, nextTrack, onTrack, useMusic } from "./battle/music.js";
@@ -44,6 +45,8 @@ import { EndSides, FoeSix, InfoPanel, MonCard, PartyCards, PickDock, TeamPick, W
 import { firstInfoTab, showCastLog, useLayout } from "./battle/layout.js";
 import { StreakBand, StreakEnd, StreakOpen, StreakStake, TrackBar, floorCall, useAccount } from "./battle/Streak.jsx";
 import { liftArrive, towerDrop } from "./battle/tower.js";
+import { dropCourt, holdCourt, landCourt, turnStage } from "./battle/court.js";
+import { arrive } from "./battle/changeover.js";
 import { floorGame, runTrack, streakFloor, streakMaster } from "../services/streak.js";
 import { LiveCard, LiveHall, useLabels, useLiveBoards } from "./battle/Live.jsx";
 import { Choices, tipFor } from "./battle/Choices.jsx";
@@ -292,7 +295,7 @@ const focusName = () => document.getElementById("bt-name")?.focus();
    규정과 파티의 시트(PartyPick). below는 경기장 아래에 서는 것(참가하는 사람의 방 줄과 방 코드). 여는 사람과 참가하는 사람이 같은
    화면을 쓴다.
    foe는 참가하는 쪽에서 본 연 사람의 이름(없으면 foeHint를 흐리게), foeNote는 그 뒤의 흐린 말(컴퓨터의 난이도). */
-function Lobby({ res, teams, teamId, setTeamId, name, setName, nameError = "", foe, foeHint = t("링크로 참가"), foeNote = "", foeWord = "", foeLead = null, doubles, foePick = null, foeSheet = null, rules = null, rulesLine = "", below = null, action, tabs, before, after, onEnter }) {
+function Lobby({ res, teams, teamId, setTeamId, name, setName, nameError = "", foe, foeHint = t("링크로 참가"), foeNote = "", foeWord = "", foeLead = null, doubles, foePick = null, foeSheet = null, rules = null, rulesLine = "", below = null, action, tabs, before, after, onEnter, stood = false }) {
   const team = teams.find(t => t.id === teamId);
   const random = Boolean(team?.random);
   const six = random ? [] : (team?.members || []).map(m => res.detail.pokedex[m.pokemonId]?.name || m.pokemonName);
@@ -320,7 +323,7 @@ function Lobby({ res, teams, teamId, setTeamId, name, setName, nameError = "", f
           <LobbyArena res={res} foe={foe || foeHint} foeMuted={!foe} foeNote={foeNote} foeWord={foeWord} six={six}
             oursWord={random ? `${t("무작위 여섯 마리")}${sep()}${reg}` : ""} onFoe={foeSheet && !laid ? () => setSheet("foe") : null} onOurs={laid ? null : () => setSheet("party")}
             ours={<NameField id="bt-name" value={name} onChange={setName} onEnter={onEnter} error={nameError} />}>
-            <LobbyStage leads={leads} doubles={doubles} random={random} foeLead={foeLead} label={`${stageLabel}${foeLead ? `, ${t("상대")} ${nameOf(res, foeLead)}` : ""}`} />
+            <LobbyStage stood={stood} leads={leads} doubles={doubles} random={random} foeLead={foeLead} label={`${stageLabel}${foeLead ? `, ${t("상대")} ${nameOf(res, foeLead)}` : ""}`} />
           </LobbyArena>
           {nameError && <NameError id="bt-name">{nameError === NAME_MISSING ? t("이름을 입력해 주세요.") : nameError}</NameError>}
           {below}
@@ -408,8 +411,8 @@ export async function enterBattle(id, dark) {
   const [, got] = await Promise.all([dark, ready]);
   primed.set(id, got);
 }
-/* the court of the screen a key was pressed on dims toward the page's ground as its Pokémon are called back (goIn), and the rest of
-   that screen leaves (260, ease-in) at once: what stays is the court's own frame, the key pressed (busy in its dock) and a match's
+/* the Pokémon of the court a key was pressed on are called back (goIn), and the rest of that screen leaves (260, ease-in) at once:
+   what stays is the court, lit, in its own frame, the key pressed (busy in its dock) and a match's
    head, whose words switch by tone on the next screen (2026-11-24, recorded: a rematch flipped 종료 to 선출 중 and dropped the turn's
    figure in one frame). The head's figure leaves with the rest. A refusal stands it all up again (standUp) */
 let dimmed = [];
@@ -417,8 +420,6 @@ const KEEP = ".bt-arena, .tw-hall, .dock, .bt-head";
 const leavers = (el, keep = KEEP) => [...el.children].flatMap(c => (c.matches(keep) ? [] : c.querySelector(keep) ? leavers(c, keep) : [c]));
 // the head of the match a key was pressed on stays for the next one, which switches its words by tone instead of lighting it anew
 let headStays = false;
-// the court a key was pressed on is going dim (goIn), so it stands to the swap
-let courtDim = false;
 /* court false: the court stands lit as it is and the tower comes up over it (a watcher following a run into its next game, as the
    player goes from the break: 2026-11-24, the owner: "관전에서는 여전히 탑 진입 애니메이션이 옛날 것") */
 export const goingIn = (scope, court = true) => {
@@ -429,19 +430,16 @@ export const goingIn = (scope, court = true) => {
      came back to call its Pokémon to their balls, and the walk in through the door played unseen under it) */
   const hall = document.querySelector(`${scope} .bt-stagebox .streak-break .tw-hall`);
   if (page) dimmed = goOut([...leavers(page, hall ? `${KEEP}, .streak-break` : KEEP), ...page.querySelectorAll(".bt-head .bt-win")]);
-  if (hall) { courtDim = false; return Promise.resolve(); }
+  if (hall) return Promise.resolve();
   /* going in from a page scrolled past its stage (a phone choosing a 연승 도전 swap, a rematch under the result) comes back to the
      stage first, so the court is seen going dark and the floor called on it (2026-11-09) */
   const stage = document.querySelector(`${scope} .bs-stage`);
   if (stage && stage.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
-  courtDim = court && Boolean(stage);
   return court ? goIn(stage).catch(() => {}) : Promise.resolve();
 };
 export const standUp = () => {
-  dimmed.forEach(a => a.cancel()); dimmed = []; headStays = false; courtDim = false; leftBehind();
-  // the court comes back to its light
-  document.querySelectorAll("#ypl-main .bs-gl").forEach(c => c.getAnimations().forEach(a => a.cancel()));
-  // and the Pokémon called back stand on it again (2026-12-24: a refused start left the lobby's court empty until the page was left)
+  dimmed.forEach(a => a.cancel()); dimmed = []; headStays = false; leftBehind(); dropCourt();
+  // the Pokémon called back stand on it again (2026-12-24: a refused start left the lobby's court empty until the page was left)
   standBack(document.querySelector("#ypl-main .bs-stage"));
 };
 /* the screen being left goes all the way out (260) the moment before the next one takes its place, so the change is a fade and a
@@ -456,13 +454,11 @@ export async function leaveNow() {
   leftBehind();
   const main = document.getElementById("ypl-main");
   /* what stays to the swap: a match's head (the battle's bar: it goes on into the next match, or gives its place to the site's bars
-     going back), and the court gone dim, so the last frame before the next screen is never the bare ground (2026-11-24, recorded:
-     the whole page stood out for 190 while the next screen was drawn) */
-  const keep = [main?.querySelector(".bt-match .bt-head") && ".bt-head", courtDim && ".bs-stage"].filter(Boolean).join(", ");
-  const going = main && keep ? leavers(main, keep) : [...(main?.children || [])];
+     going back), and the court, whose picture goes on to the next screen's court (court.js) */
+  holdCourt();
+  const going = main?.querySelector(".bt-match .bt-head") ? leavers(main, ".bt-head") : [...(main?.children || [])];
   const bars = desktop() || main?.classList.contains("page--battle") ? [] : [...document.querySelectorAll(".topbar, .tabbar")];
   leaving = goOut([...going, ...bars]);
-  courtDim = false;
   await Promise.all(leaving.map(a => a.finished.catch(() => {})));
   setTimeout(leftBehind, 2000);
 }
@@ -654,6 +650,8 @@ function BattleOpen({ res, onOpen, go, preset, admin = false }) {
     const back = main?.classList.contains("page--battle");
     main?.classList.remove("page--battle");
     leftBehind();
+    // only the lobby has a court for the picture to land on; under any other tab it goes out as the page lights
+    if (tab === "open") landCourt("#ypl-main .bt-lobby-arena > .bs-stage"); else dropCourt();
     light(main);
     if (back && !desktop()) place([...document.querySelectorAll(".topbar, .tabbar")]);
   }, []);
@@ -676,10 +674,13 @@ function BattleOpen({ res, onOpen, go, preset, admin = false }) {
   const [rooms, rereadRooms] = useRooms();
   const [live, rereadLive] = useLiveBoards();
   // 방 만들기 on the list opens the lobby with 방 만들기 chosen as the opponent
-  const [firstFoe, setFirstFoe] = useState("cpu");
+  const [firstFoe, setFirstFoe] = useState(null);
+  // the lobby once seen: coming back to it from another tab, its Pokémon stand where they stood
+  const lobbySeen = useRef(false);
+  useEffect(() => { if (tab === "open") lobbySeen.current = true; }, [tab]);
   const changeTab = t => {
-    setTab(t);
-    replaceQueryParams({ tab: t !== "open" ? t : null });
+    if (t === tab) return;
+    passOn([...document.querySelectorAll("#ypl-main .bt-page > .bt-tabs ~ *")], () => { flushSync(() => { setTab(t); if (t !== "open") setFirstFoe(null); }); replaceQueryParams({ tab: t !== "open" ? t : null }); });
   };
   const changeChallengeMode = next => {
     setChallengeMode(next);
@@ -706,23 +707,26 @@ function BattleOpen({ res, onOpen, go, preset, admin = false }) {
   if (tab === "streak") return admin && challengeMode === "tournament" ? <WorldTournamentOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} /> : <StreakOpen res={res} onOpen={onOpen} go={go} tabs={tabs} segment={challengeSegment} enter={enterBattle} goingIn={goingIn} standUp={standUp} leaveNow={leaveNow} />;
   return tab === "rooms"
     ? <div className="bt-page"><h1 className="page-title">{t("배틀")}</h1>{tabs}<RoomHall rooms={rooms} onOpen={onOpen} onMake={() => { setFirstFoe("room"); changeTab("open"); }} onRetry={rereadRooms} /></div>
-    : <BattleSetup res={res} onOpen={onOpen} preset={preset} tabs={tabs} firstFoe={firstFoe} />;
+    : <BattleSetup res={res} onOpen={onOpen} preset={preset} tabs={tabs} firstFoe={firstFoe} stood={lobbySeen.current} />;
 }
-function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
+// what the lobby was last set to: another tab, or a battle and back, finds it as it was left (2026-12-27)
+let lobbyKept = {};
+function BattleSetup({ res, onOpen, preset, tabs, firstFoe, stood }) {
   const teams = useMemo(() => [...readSavedTeams().filter(team => REGULATIONS[team.regulationId]), ...randomTeams(Object.keys(REGULATIONS))], []);
   const [name, setName] = useBattleName();
   const [nameError, setNameError] = useState("");
   // the name starts filled: the account's trainer name when this device has none of its own yet
   const account = useAccount();
   useEffect(() => { if (account?.status === "approved" && account.requested_name) setName(n => n || account.requested_name); }, [account?.status]);
-  const [format, setFormat] = useState("singles");
-  const [inverse, setInverse] = useState(false);
-  const [foe, setFoe] = useState(firstFoe);
-  const [room, setRoom] = useState("open");
-  const [level, setLevel] = useState(DEFAULT_LEVEL);
+  const [format, setFormat] = useState(lobbyKept.format || "singles");
+  const [inverse, setInverse] = useState(lobbyKept.inverse || false);
+  const [foe, setFoe] = useState(firstFoe || lobbyKept.foe || "cpu");
+  const [room, setRoom] = useState(lobbyKept.room || "open");
+  const [level, setLevel] = useState(lobbyKept.level ?? DEFAULT_LEVEL);
   const saved = readCpuBattle();
   // the team builder's 이 팀으로 배틀 opens here with its team chosen
-  const [teamId, setTeamId] = useState((teams.some(t => t.id === preset) ? preset : teams[0]?.id) || "");
+  const [teamId, setTeamId] = useState(([preset, lobbyKept.teamId].find(id => teams.some(t => t.id === id)) ?? teams[0]?.id) || "");
+  useEffect(() => { lobbyKept = { format, inverse, foe, room, level, teamId }; });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const team = teams.find(t => t.id === teamId);
@@ -769,7 +773,7 @@ function BattleSetup({ res, onOpen, preset, tabs, firstFoe }) {
   };
   const typeName = v => { setName(v); setNameError(""); };
   const roomRow = ROOMS.find(([key]) => key === room);
-  return <Lobby res={res} teams={teams} teamId={teamId} setTeamId={setTeamId} name={name} setName={typeName} nameError={nameError} doubles={format === "doubles"} onEnter={submit}
+  return <Lobby res={res} teams={teams} teamId={teamId} setTeamId={setTeamId} name={name} setName={typeName} nameError={nameError} doubles={format === "doubles"} onEnter={submit} stood={stood}
     foe={foe === "cpu" ? t("컴퓨터") : null} foeNote={foe === "cpu" ? `${t("난이도")} ${levelOf(level).label}` : ""} foeHint={roomRow[2]} foeLead={foe === "cpu" ? levelOf(level).species : null}
     foeWord={`${FORMATS.find(([key]) => key === format)[1]}${inverse ? `, ${t("거꾸로")}` : ""}`}
     before={saved?.status === "active" && <Row className="bt-resume" title={t("컴퓨터와의 배틀")} line={`${t("난이도")} ${levelOf(saved.level ?? saved.start?.level).label}`} lamp={t("진행 중")} onClick={() => onOpen(CPU_ROOM)} label={t("컴퓨터와의 배틀 이어서 하기")} />}
@@ -1262,6 +1266,8 @@ function useMatchLit() {
     main?.classList.add("page--battle");
     leftBehind();
     const wait = liftArrive(main?.querySelector(".bt-match .bt-stagebox")) || 0;
+    // any other way in: the court of the screen left comes to stand as this one's
+    const carried = !wait && landCourt("#ypl-main .bt-match .bs-stage");
     /* the stage stays off until then, and its court until the slab has become it (towerLand.js): lit before, it showed as a silhouette of
        the arena (2026-11-18, the user: "선출창에 들어가는 연출에 살짝 경기장 실루엣이 보여") */
     if (wait && !reduced()) main.querySelectorAll(".bt-match .bt-stagebox :is(.bt-pv-stage, .bt-arena)").forEach(a => { a.style.opacity = "0"; setTimeout(() => a.style.removeProperty("opacity"), wait); });
@@ -1276,12 +1282,11 @@ function useMatchLit() {
        court stood in one frame while the cards lined up) */
     const stay = headStays;
     headStays = false;
-    courtDim = false;
     /* the head is the battle's bar on a phone and stands at once, its words coming up by tone, so the first frame of the new screen is
        never the bare ground while the rest is still being drawn (2026-11-24, recorded: 117 of nothing after the swap) */
     const head = main.querySelector(".bt-match .bt-head");
     if (stay || (first && !head?.closest(".bt-side"))) tone([...(head?.querySelectorAll(".bt-head-main > *, .bt-head-key") || [])]);
-    if (first) lineup([null, wait ? null : first.querySelector(".bt-pv-room"), first.querySelector(".bt-pv-strip.own")], [], -wait);
+    if (first) lineup([null, wait || carried ? null : first.querySelector(".bt-pv-room"), first.querySelector(".bt-pv-strip.own")], [], -wait);
     // round the cards: the column's parts in order (the menu's own rows one by one) with 기권 at the end, or the dock under a phone's cards
     const round = () => {
       const forfeit = side?.querySelector(".bt-forfeit");
@@ -1414,7 +1419,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     if (start?.turn != null) jump(turnStop(replay.stops, start.turn));
     else if (!local) { jump(replay.stops[0].at); setAutoplay(true); setRevealed(false); }
   }, [log]);
-  useEffect(() => { if (!revealed && at >= (replay?.total ?? 0) && !tape.playing && (tape.scene?.ended ?? true)) setRevealed(true); });
+  useEffect(() => { if (!revealed && at >= (replay?.total ?? 0) && !tape.playing && (tape.scene?.ended ?? true)) void turnEnd(() => setRevealed(true)); });
   // the replay's keyboard (replayKey in Replay.jsx), while a finished battle stands
   const keyed = useRef(null);
   keyed.current = action => {
@@ -1506,7 +1511,26 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   const endStood = useRef(null);
   const endNow = ended && (held || cue != null || (tape.scene?.ended ?? true));
   if (endNow) endStood.current = row.id;
-  const shownEnded = ended && (endNow || endStood.current === row.id);
+  const endCame = ended && (endNow || endStood.current === row.id);
+  /* the battle's screen becomes the result's in two breaths, never in one frame: its words, bands and keys go out over the court, then the
+     stage goes to its new place with all that stands on it and the result comes round it (turnEnd). A run's game has the tower for its end */
+  const [endUp, setEndUp] = useState(endCame);
+  const shownEnded = endCame && endUp;
+  const turning = useRef(false);
+  const turnEnd = async set => {
+    if (turning.current) return;
+    if (reduced() || row.kind === "streak") { set(); return; }
+    turning.current = true;
+    const parts = q => [...document.querySelectorAll(q.split(", ").map(x => `#ypl-main .bt-match ${x}`).join(", "))];
+    const WORDS = ".bt-band, .bt-say, .bt-clock, .bt-hud-foe, .bt-hud-own, .bt-deck > *, .bt-side > :not(.bt-head)";
+    const gone = goOut(parts(WORDS));
+    await Promise.all(gone.map(a => a.finished.catch(() => {})));
+    turnStage(parts(".bs-stage.hud")[0], () => flushSync(set));
+    gone.forEach(a => a.cancel());
+    arrive(parts(WORDS), DUR.tone);
+    turning.current = false;
+  };
+  useEffect(() => { if (!endCame) setEndUp(false); else if (!endUp) void turnEnd(() => setEndUp(true)); }, [endCame]);
   const names = { p1: trainerName(row.p1_name), p2: trainerName(row.p2_name) };
   // a choice goes the moment it is made, as Champions sends it; false when it did not go, so the choices stay open
   // once a choice goes, the stage comes into view (on a phone the moves sit under it), so the turn is watched, not scrolled to
@@ -1625,7 +1649,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
      도전의 탑 gatekeeper's game. The number brought is a player's own (the request); a watcher's music stays as it is */
   const battleTrack = tournament?.roundId ? `wt-${tournament.roundId}` : row.kind === "streak" && seat && streakMaster(seat.wins ?? 0) ? "tower-boss" : "battle";
   useMusic(shownEnded ? null : !started ? "lobby" : battleTrack);
-  const nameAt = (side, slot) => { const m = scene?.[side]?.active?.[slot]; return m ? `${side === perspective ? "" : t("상대 ")}${nameOf(res, m.species)}` : t("빈 자리"); };
+  const nameAt = (side, slot) => { const m = scene?.[side]?.active?.[slot]; if (!m) return t("빈 자리"); const name = nameOf(res, m.species); return ownView ? `${side === perspective ? "" : t("상대 ")}${name}` : WATCHED.mon(names[side], name); };
   // the typing as it stands now (a Soak, a Roost, a Trick-or-Treat), not the species' own
   const typesAt = (side, slot) => { const m = scene?.[side]?.active?.[slot]; return m && !m.fainted ? currentTypes(res, m) : null; };
   const monAt = (side, slot) => scene?.[side]?.active?.[slot] || null;
@@ -1738,8 +1762,8 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   useHeight(consoleRef, consoleOn, h => { consoleH.current = h; });
   useLayoutEffect(() => {
     const el = consoleRef.current;
-    if (el) el.style.minHeight = !choosing && !ended && consoleH.current ? `${consoleH.current}px` : "";
-  }, [choosing, ended, consoleOn]);
+    if (el) el.style.minHeight = !choosing && !shownEnded && consoleH.current ? `${consoleH.current}px` : "";
+  }, [choosing, shownEnded, consoleOn]);
   /* Information at hand. A move held (a finger, or the mouse's button) fills a light along its key as the hold counts, and once full
      its card stands in the deck's own place over the moves and the bench until it is let go: the deck keeps its size, nothing grows
      over the stage, and nothing comes up because a pointer rests on a key (2026-11-10, the user: "커서만 올려놔도 계속 설명이 뜨는 것도
@@ -1889,6 +1913,10 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   const leave = !seat && onOpen ? () => onOpen(null, null, "live") : onLeave;
   const [again, setAgain] = useState(false);
   const rematch = onRematch && (async () => { if (again) return; setAgain(true); try { await settle(); await onRematch(); } finally { setAgain(false); } });
+  /* between two games of 도전의 탑, past the result (its trade, its next opponent): the screen is about what comes, so the last game's
+     turn, replay and result step away and the break has their room (2026-12-27: they held a third of a phone) */
+  const [beat, setBeat] = useState("result");
+  const between = Boolean(streak && shownEnded && beat !== "result");
   const endTitle = row.ended_by === "void" ? t("무효") : row.winner === "tie" || !winnerName ? t("무승부") : seat ? (row.winner === seat.side ? t("승리") : t("패배")) : t("{0} 승리", [winnerName]);
   const endLine = [row.ended_by === "void" ? t("운영진이 무효로 처리했습니다.") : row.ended_by === "forfeit" ? t("{0}의 기권으로 끝났습니다.", [loserName]) : row.ended_by === "timeout" ? t("{0}의 시간이 다 되어 끝났습니다.", [loserName]) : t("{1} 대 {2}, {0}턴", [shownTurn, names[perspective], names[foe]]), bracketLine].filter(Boolean).join(" ");
   /* The play screen (DESIGN.md "Battle", The play screen, 2026-11-09): the head, the stage and the deck, always in the same places,
@@ -1907,15 +1935,15 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     <div className="pn bt-head-main">
       {/* what this match is (an official one's event and round, a run's game) and, while it is played, how many are watching; while the
           other side chooses, the busy cell and whose choice is awaited, so a player always knows whether they are the one waited for */}
-      <span className="status t12">{shownEnded ? t("종료") : waitWords ? <><Busy h={32} />{waitWords}</> : <><i className="lamp sig" aria-hidden="true" />{started ? t("진행 중") : t("선출 중")}</>}{headParty && <span className="dim">{names[foe]}</span>}{official && <span className="dim">{labels[row.id] || t("공식 경기")}</span>}{/* a run's game is said by the floor track beside the head and by the stake in the menu; its words here were cut to 2층 네 … on a
+      <span className="status t12">{between ? t("도전의 탑") : shownEnded ? t("종료") : waitWords ? <><Busy h={32} />{waitWords}</> : <><i className="lamp sig" aria-hidden="true" />{started ? t("진행 중") : t("선출 중")}</>}{headParty && <span className="dim">{names[foe]}</span>}{official && <span className="dim">{labels[row.id] || t("공식 경기")}</span>}{/* a run's game is said by the floor track beside the head and by the stake in the menu; its words here were cut to 2층 네 … on a
           desktop (2026-11-24, the owner: 그냥 없애줘), so only 도전의 탑 stands, where the place is not known */}{row.kind === "streak" && gameAt == null && <span className="dim">{t("도전의 탑")}</span>}{!ended && watchers > 0 && <span className="dim bt-head-watch">{t("관전 {0}", [watchers])}</span>}</span>
-      {headParty ? <SideParty side={foe} scene={scene} who={names[foe]} res={res} onParty={() => openInfo(foeKey)} /> : <b className={"bt-head-names" + ((names[perspective] || "").length + (names[foe] || "").length > 9 ? " long" : "")}>{t("{0} 대 {1}", [names[perspective], names[foe]])}</b>}
+      {headParty ? <SideParty side={foe} scene={scene} who={names[foe]} res={res} onParty={() => openInfo(foeKey)} /> : <b className={"bt-head-names" + ((names[perspective] || "").length + (names[foe] || "").length > 9 ? " long" : "")}>{between ? beat === "trade" ? t("교환") : t("다음 상대") : t("{0} 대 {1}", [names[perspective], names[foe]])}</b>}
     </div>
     {/* the floor as its track: its number with its unit (2026-11-30: two bare figures side by side, the floor's and the turn's, read as
         one count) over its five games, this one lit (2026-11-09: the stair glyph went with the stairs) */}
     {gameAt != null && <span className="pn bt-win bt-win-floor"><span className="bt-win-fig"><Fig value={String(streakFloor(gameAt))} h={40} label={t("{0}층", [streakFloor(gameAt)])} /><span className="bt-win-unit" aria-hidden="true">{t("층")}</span></span><TrackBar at={floorGame(gameAt)} playing={!ended} mini /></span>}
     {/* the turn: a muted dash through the opening (it stood as a big 0), then the figure switches in place and brightens once (Fig) */}
-    {started && <span className="pn bt-win"><span className="bt-win-fig"><Fig value={shownTurn > 0 ? String(Math.min(99, shownTurn)) : ""} h={40} label={shownTurn > 0 ? t("{0}턴", [shownTurn]) : t("턴 시작 전")} />{shownTurn > 0 && <span className="bt-win-unit" aria-hidden="true">{t("턴||turn unit", [shownTurn])}</span>}</span></span>}
+    {started && !between && <span className="pn bt-win"><span className="bt-win-fig"><Fig value={shownTurn > 0 ? String(Math.min(99, shownTurn)) : ""} h={40} label={shownTurn > 0 ? t("{0}턴", [shownTurn]) : t("턴 시작 전")} />{shownTurn > 0 && <span className="bt-win-unit" aria-hidden="true">{t("턴||turn unit", [shownTurn])}</span>}</span></span>}
     {compact && <button type="button" className="pn bt-head-key" onClick={() => setInfoOpen(true)} aria-label={t("정보와 메뉴")} aria-haspopup="dialog"><Icon n="more" size={24} /></button>}
   </div>;
   /* the pick stands until the team preview goes, locked once it is sent (2026-11-09, measured: it vanished in the frame 선출 확정 was
@@ -1963,14 +1991,14 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     <LangQuestion id="bt-lang" />
   </>;
   const sameName = names.p1 === names.p2, povOpts = sameName ? [`${names.p1} (1P)`, `${names.p2} (2P)`] : [names.p1, names.p2];
-  const povRow = (!seat || ended) && <Question id="bt-pov" label={t("시점")} group>
+  const povRow = (!seat || shownEnded) && <Question id="bt-pov" label={t("시점")} group>
     <Choice name="bt-pov" options={povOpts} value={povOpts[perspective === "p1" ? 0 : 1]} onChange={who => turnTo(who === povOpts[0] ? "p1" : "p2")} />
   </Question>;
   const links = <>
-    {(!seat || ended) && <Button size="sm" onClick={shareHere}>{ended ? t("리플레이 공유") : t("링크 공유")}</Button>}
-    {ended && <Button size="sm" onClick={shareToBoard}>{t("게시판에 공유")}</Button>}
+    {(!seat || shownEnded) && <Button size="sm" onClick={shareHere}>{ended ? t("리플레이 공유") : t("링크 공유")}</Button>}
+    {shownEnded && <Button size="sm" onClick={shareToBoard}>{t("게시판에 공유")}</Button>}
     {official && <Button size="sm" onClick={() => go?.("bracket", { eventId: row.event_id })}>{t("대진표")}</Button>}
-    {ended && log && <Button size="sm" onClick={() => downloadReplay({ row, log, res, perspective, names })}>{t("기록 내려받기")}</Button>}
+    {shownEnded && log && <Button size="sm" onClick={() => downloadReplay({ row, log, res, perspective, names, whose: ownView ? null : WATCHED })}>{t("기록 내려받기")}</Button>}
   </>;
   const stake = row.kind === "streak" && seat && !ended && <StreakStake wins={seat.wins ?? 0} lives={seat.lives} line={!compact} />;
   const menu = <div className="stack bt-menu">
@@ -1979,16 +2007,16 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     {stake}
     {/* the links' row stands only when it holds a link: empty, it kept a row of the menu's grid and doubled the gap over 기권 (2026-11-23) */}
     {/* keys of one kind joined on the seam, not words floating on the ground (2026-11-24, the owner) */}
-    {(!seat || ended || official) && <div className="stack bt-links">{links}</div>}
+    {(!seat || shownEnded || official) && <div className="stack bt-links">{links}</div>}
     {/* 기권 stands here and nowhere else: a key that ends the match is never one slip from the moves (2026-11-09) */}
-    {seat && !ended && <Button className="bt-forfeit" onClick={() => { setInfoOpen(false); giveUp(); }}>{t("기권")}</Button>}
+    {seat && !shownEnded && <Button className="bt-forfeit" disabled={ended} onClick={() => { setInfoOpen(false); giveUp(); }}>{t("기권")}</Button>}
   </div>;
   /* the column's foot on a wide window (2026-12-24, the owner's pick of draft A): what is set once and what leaves, as quiet keys under
      what is read, never the heaviest thing in the window */
   const sideFoot = <div className="stack bt-sidefoot">
     <Button size="sm" onClick={() => setSetOpen(true)}>{t("배틀 설정")}</Button>
     {links}
-    {seat && !ended && <Button size="sm" onClick={giveUp}>{t("기권")}</Button>}
+    {seat && !shownEnded && <Button size="sm" disabled={ended} onClick={giveUp}>{t("기권")}</Button>}
   </div>;
   /* the information column's tabs: 기록, the parties (a seat reads the foe's first, its own last), and on a sheet the menu. A strip opens
      its side's tab; on a wide window the column stands open, so it only turns to it */
@@ -2021,7 +2049,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     // a won 도전의 탑 game's beaten six are known whole (2026-11-18), so a trade's foe opens its whole set
     beaten: () => (readSeat(row.id)?.beaten || []).map((m, i) => ({ key: m.species + i, species: m.species, ability: m.ability, item: m.item, moves: (m.moves || []).map(id => ({ id: toID(id), pp: "" })) })) });
   return (
-    <div className={"bt-page bt-match" + (cast ? " cast" : "") + (theater ? " theater" : "")} data-layout={layout} data-bar={tournament || (lockedAsk?.active || []).some(a => a?.canZMove || a?.canDynamax || a?.canTerastallize) ? "" : undefined} data-six={partyNow.length > 4 ? "" : undefined} onPointerDown={pressStart} onPointerMove={pressEnd} onPointerUp={pressEnd} onPointerCancel={pressEnd}
+    <div className={"bt-page bt-match" + (cast ? " cast" : "") + (theater ? " theater" : "") + (between ? " past" : "")} data-layout={layout} data-bar={tournament || (lockedAsk?.active || []).some(a => a?.canZMove || a?.canDynamax || a?.canTerastallize) ? "" : undefined} data-six={partyNow.length > 4 ? "" : undefined} onPointerDown={pressStart} onPointerMove={pressEnd} onPointerUp={pressEnd} onPointerCancel={pressEnd}
       onClickCapture={pressClick} onContextMenu={pressMenu}>
       <div className="bt-main">
         {(compact || theater) && head}
@@ -2030,7 +2058,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
           {/* a finished battle stands on its stage from the first moment, empty until the leads come out: its replay opens on the
               board saying who plays, never on the team preview (2026-11-07, the user: "처음에 선택 창이 미묘하게 보이는 문제") */}
           {started || ended
-            ? <Stage scene={scene} stageRef={tape.stageRef} perspective={perspective} doubles={doubles} res={res} names={names} clock={left ?? pausedLeft} held={pausedLeft != null} mine={Boolean(seat && !waiting)} dark={Boolean(opening?.play)}
+            ? <Stage scene={scene} stageRef={tape.stageRef} perspective={perspective} watching={!ownView} doubles={doubles} res={res} names={names} clock={left ?? pausedLeft} held={pausedLeft != null} mine={Boolean(seat && !waiting)} dark={Boolean(opening?.play)}
                 said={tape.said} ask={boxAsk} note={error || (hint && choosing && !peek ? t("기술을 길게 누르면 설명이 나옵니다.") : "")} error={Boolean(error)} onTail={setTail}
                 strips={endSides && revealed ? "none" : playingSeat ? "foe" : "both"} band={band} low={low} tight={!short && (lowest || (lowTall && six))} asked={choosing ? askedAt : null}
                 known={ownView ? known.current : []} onParty={scene && ownKey ? () => openInfo(ownKey) : null} onFoeParty={compact && scene && foeKey ? () => openInfo(foeKey) : null} result={short ? null : endBand} tournament={tournament} />
@@ -2068,14 +2096,14 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
               <span className={"bt-end-line" + (offered ? " offer" : "")}>{offered ? t("{0:subject} 다시하기를 원합니다.", [names[foe]]) : endLine}</span>
             </div>}
             {streak ? <StreakEnd id={row.id} won={row.winner === seat?.side} res={res} {...streak} settle={settle} onInfo={setSheetTip}
-              stage={stageBox} away={autoplay || cue != null}
+              stage={stageBox} away={autoplay || cue != null} onBeat={setBeat}
               mine={broughtOf(seat?.side ?? perspective).map(m => ({ species: m.species, out: m.fainted }))}
               ours={(preview[perspective]?.preview || []).map(mon)} theirs={(preview[foe]?.preview || []).map(mon)} /> : tournament ? <Dock><div className={"bt-end-keys" + (revealed ? "" : " wait")}><Button variant="main" onClick={tournament.onContinue}>{!row.winner || row.winner === "tie" ? t("대진표로 돌아가기") : row.winner === seat?.side ? (tournament.isFinal ? t("우승 대관식으로") : t("다음 라운드로")) : t("결과 보기")}</Button></div></Dock> : (rematch || official || leave) && <Dock>
               <div className={"bt-end-keys" + (revealed ? "" : " wait")}>
                 {/* while the replay plays its own keys lead, and the way on steps back to a plain key */}
                 {rematch ? <Button variant={autoplay ? "second" : "main"} loading={again} onClick={rematch}>{offered ? t("다시하기 수락") : t("다시하기")}</Button>
                   : official ? <Button variant="main" onClick={() => go?.("bracket", { eventId: row.event_id })}>{t("대진표")}</Button> : null}
-                {leave && <Button onClick={leave}>{t("나가기")}</Button>}
+                {leave && <Button onClick={goBack}>{t("나가기")}</Button>}
               </div>
             </Dock>}
           </div>
@@ -2109,10 +2137,10 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
         {/* what is read while choosing stands open together: what the foe has shown, and the log (2026-12-24, the owner's pick of draft A;
             the tabs kept one behind the other). One watching, and a finished battle, read by the tabs */}
         {previewing && lookAt && <div className="bt-lookcard"><MonCard res={res} {...lookAt} key={lookAt.key} explain /></div>}
-        {seat && !ended && started && scene ? <div className="bt-read">
+        {seat && !shownEnded && started && scene ? <div className="bt-read">
           <section aria-labelledby="bt-read-foe"><h3 className="t20 inv" id="bt-read-foe">{t("{0}의 파티", [names[foe]])}</h3><PartyCards res={res} cards={infoSides[0]?.cards || []} /></section>
           <section aria-labelledby="bt-read-log"><h3 className="t20 inv" id="bt-read-log">{t("기록||Log")}</h3><Log box={tape.lines} live /></section>
-        </div> : (started || (ended && scene)) && info}
+        </div> : (started || (shownEnded && scene)) && info}
         {/* the other battles being played, so a watcher goes from one to the next without the lobby: the same event's first */}
         {othersBox}
         {sideFoot}

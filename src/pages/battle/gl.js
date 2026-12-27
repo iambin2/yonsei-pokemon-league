@@ -806,8 +806,11 @@ class Engine {
     // 1. the scene: the arena, the floor, the Pokémon and every effect, with what glows written to a second target
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneRT.fb);
     gl.viewport(0, 0, W, H);
+    /* the lamps going down: in the dark theme the court sinks into the page's own ground, so the stage never shows as a darker box on it */
+    const sink = this.light ? null : hex(this.hc ? "#000000" : "#050D1F");
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (this.arena) this.drawQuad(this.arena.tex, this.arena.rect, view, { bright: g.dim });
+    if (sink) gl.clearBufferfv(gl.COLOR, 0, sink);
+    if (this.arena) this.drawQuad(this.arena.tex, this.arena.rect, view, sink ? { alpha: g.dim } : { bright: g.dim });
     const sp = P.sprite;
     // reflections on the floor
     if (!this.hc) for (const a of this.ordered()) this.drawActor(a, view, true);

@@ -3,7 +3,7 @@
    타입의 파편, 히트 스톱, 카메라의 반동). 맞은 쪽의 결과 줄은 맞는 순간에 함께 뜬다.
    말(턴, 승자, 특성, 이름)은 무대 밖의 판(.bs-over)이고 보드의 판(battle.css)이다.
    speed: 1 보통, .5 빠르게, 0 건너뛰기(연출 없이 상태만). */
-import { DUR, EASE_IN, EASE_OUT, INOUT, reduced } from "../../components/common/motion.js";
+import { DUR, EASE_IN, EASE_OUT, reduced } from "../../components/common/motion.js";
 import { makeDraw, recipeOf, playScript } from "./moveFx.js";
 import { atlasPainted, atlasStep, glOf, rand, lerp, clamp, typeId, colorOf, TYPE_COLOR } from "./gl.js";
 import { paintAway, takeAtlas } from "./atlas.js";
@@ -789,17 +789,14 @@ export function hideAll(stage, { dark = false } = {}) {
   for (const a of e.actors.values()) { e.cancel(a); a.base.alpha = 0; }
   if (dark && !instant()) { e.canvas.getAnimations().forEach(a => a.cancel()); e.canvas.style.opacity = "0"; }
 }
-/* going in from the lobby (DESIGN.md "Battle", Going in): the court's Pokémon are called back and the stadium's lamps go down as they go,
-   the mirror of the opening (2026-11-07, the user: 배틀 시작 on the lobby wants an entrance). The court dims toward the page's own ground,
-   never to black or to a navy slab (2026-11-24, the almanac) */
+/* going in from the lobby: the court's Pokémon are called back, and the court stays lit: it is what goes on to the next screen (court.js) */
 let calledBack = null;
 export async function goIn(stage) {
   const e = E(stage);
   if (!e || instant()) return;
   e.sync();
   calledBack = { stage, keys: [...e.actors].filter(([, a]) => a.base.alpha > 0).map(([key]) => key) };
-  const lamps = done(e.canvas.animate([{ opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: .18 }], { duration: reduced() ? DUR.leave : 1100, easing: INOUT, fill: "forwards" }));
-  await Promise.all([lamps, ...[...e.actors.keys()].map(key => leave(stage, key))]);
+  await Promise.all([...e.actors.keys()].map(key => leave(stage, key)));
 }
 /* the going in refused: those it called back come out of the light again, as they do when the lobby's court first stands */
 export function standBack(stage) {

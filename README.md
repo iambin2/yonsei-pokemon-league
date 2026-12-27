@@ -129,9 +129,7 @@ Navigation uses `?view=` query strings with no router library (`src/services/app
 
 ### Design system
 
-The site uses the **YPL League Almanac** visual system (which replaced YPL Scoreboard on 2026-11-24). Nothing stands on a box or surface: entries are set directly on the navy ground in type, closed by 1px `--rule` hairlines, and each section opens with a 2px `--lit` rule. Big numbers render as thin Albert Sans figures (`Fig`), and a single 8px amber mark signals anything live right now. Emphasis is expressed through size, weight, and the 2px rule rather than color or frames, and spacing, type sizes, heights, and durations derive from one golden ratio.
-
-[`DESIGN.md`](DESIGN.md) is the sole authority for visual rules and rationale, and [`PRODUCT.md`](PRODUCT.md) defines product and brand rules. Token values live in `src/styles/tokens.css`, shared Almanac parts live in `src/components/common/Board.jsx` (re-exported from `src/components/index.js`) and `src/styles/board.css`, and `tests/designLaw.test.mjs` checks all CSS against these rules. Both light and dark themes (plus high contrast) run on `<html data-theme>`, so hardcoding colors breaks themes silently. See [`docs/ADDING_A_FEATURE.md`](docs/ADDING_A_FEATURE.md) for a step-by-step recipe when adding a new page or UI element.
+The site is the league's almanac: quiet type and generous space on deep navy, large thin numbers, Pokémon as the only pictures, and one amber mark for what is live. [`DESIGN.md`](DESIGN.md) gives the direction as a short set of principles, [`PRODUCT.md`](PRODUCT.md) the scope. Values live in `src/styles/tokens.css` and shared parts in `src/components/index.js` and `src/styles/board.css`; `tests/designLaw.test.mjs` checks only what protects people (contrast, theme colours, readable sizes, motion, copy). Dark, light and high contrast run on `<html data-theme>`, so a hardcoded colour breaks a theme silently. See [`docs/ADDING_A_FEATURE.md`](docs/ADDING_A_FEATURE.md) when adding a page or UI element.
 
 ---
 

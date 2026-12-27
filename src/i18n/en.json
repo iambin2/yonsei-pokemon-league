@@ -397,7 +397,7 @@
   "스피": "Spe",
   "스피||Speed": "Speed",
   "메가진화": "Mega Evolution",
-  "파티 고르기": "Pick your team",
+  "{0}번째 포켓몬 선택": "Choose Pokémon {0}",
   "{0}번째 자리": "Slot {0}",
   "보통 상대": "Normal opponent",
   "강한 상대": "Strong opponent",
@@ -2156,7 +2156,7 @@
   "챔피언스 시리즈의 점수는 누적 랭킹에만 들어갑니다.": "Champions Series points count only toward the all-time ranking.",
   "루키 리그와 파이컵 라이트는 점수가 없습니다.": "The Rookie League and PY-CUP Lite award no points.",
   "사용률 {0}~{1}위": "Usage rank {0} to {1}",
-  "사용률 {0}위부터": "Usage rank {0} and below",
+  "사용률 {0}위 이하": "Usage rank {0} and below",
   "상대가 보인 기술": "Moves the foe has shown",
   "기술 칸 아래 막대는 상대의 남은 HP에서 이 기술이 확실히 깎는 몫입니다. 끝까지 차면 한 번에 쓰러뜨립니다.": "The bar at the foot of a move is the share of the foe's remaining HP it is sure to take. Full to the end, it knocks out in one hit.",
   "메가진화하고 무엇을 할까?": "Mega Evolve and do what?",
@@ -2260,5 +2260,6 @@
   "PP 없음": "No PP",
   "사용 불가": "Can't use",
   "진동": "Vibration",
-  "기술을 고를 때와 크게 맞았을 때 울립니다.": "Buzzes when you choose a move and when you take a big hit."
+  "기술을 고를 때와 크게 맞았을 때 울립니다.": "Buzzes when you choose a move and when you take a big hit.",
+  "{0}||a trainer's side": "{0}'s team"
 }

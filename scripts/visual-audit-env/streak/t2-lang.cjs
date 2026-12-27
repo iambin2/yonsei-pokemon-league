@@ -25,7 +25,7 @@ const PLAN = (process.argv[2] || "W,W,L,W,W,W,W,L,L,L,L").split(",");
   for (let k = 0; k < 6; k++) {
     await page.evaluate(() => { const p = document.querySelector(".streak-draft-row .streak-pick"); (p.querySelector(".streak-pick-stats") || p.querySelector("button")).click(); });
     await page.waitForTimeout(1500);
-    if (k === 0) { const done = await page.evaluate(() => document.querySelector(".streak-trades-title .t12:last-child")?.textContent); log("after first pick", done);
+    if (k === 0) { const done = await page.evaluate(() => String(document.querySelectorAll(".streak-slot.full").length)); log("after first pick", done);
       if (/^0/.test(done)) { await page.evaluate(() => document.querySelector(".streak-draft-row .streak-pick button").click()); await page.waitForTimeout(1500); } }
     if (k === 2) await snap("TWR-05", "draft-3");
   }

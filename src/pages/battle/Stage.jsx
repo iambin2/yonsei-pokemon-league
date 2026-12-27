@@ -10,7 +10,8 @@ import * as cam from "./stageCamera.js";
 import { actorFlipped } from "./spriteFacing.js";
 import { buzz, cry, loadCry } from "./cries.js";
 import { sfx, conditionSound } from "./sfx.js";
-import { DUR, EASE_OUT, reduced } from "../../components/common/motion.js";
+import { DUR, EASE_IN, EASE_OUT, reduced } from "../../components/common/motion.js";
+import { courtOut, dropCourt, holdCourt, landCourt } from "./court.js";
 import { arrive, previewLeaves, ruleLeaves, slabOut, stageOpens } from "./changeover.js";
 import { HIDDEN_VOLATILES, STAT, STATUS, currentTypes, effLabel, effectType, effectWord, effectiveness, maxPP } from "./battleWords.js";
 // the words and the matchups live in battleWords.js (plain JS, so the battle tests read them as the screen does)
@@ -147,6 +148,8 @@ export const useBox = box => useSyncExternalStore(box.sub, box.get);
 // epoch: a jump (a replay's seek, a change of side) starts the tape again from the top and catches up at once, as a page opened mid-battle does
 // live: a battle being played (not a replay); a replay at its start readies its pictures before the opening (below)
 // seated: the one watching plays it, so the end's board names the rows 상대 and 나
+/* how a side is said to someone watching: by its trainer, never as 상대 (2026-12-27) */
+export const WATCHED = { mon: (trainer, name) => t("{0}의 {1}", [trainer, name]), team: trainer => t("{0}||a trainer's side", [trainer]) };
 export function useStageTape(log, res, perspective, epoch = 0, live = false, seated = false) {
   const liveRef = useRef(live);
   liveRef.current = live;
@@ -172,7 +175,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
   // the newest log, read when a run ends: lines that came while it played are played next, not left until the log moves again
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const reset = () => { reader.current = createBattleReader({ text: res.text, moves: res.detail.moves, pokedex: res.detail.pokedex, trainerName, perspective }); done.current = 0; };
+  const reset = () => { reader.current = createBattleReader({ text: res.text, moves: res.detail.moves, pokedex: res.detail.pokedex, trainerName, perspective, whose: seatedRef.current ? null : WATCHED }); done.current = 0; };
   if (!reader.current) reset();
 
   useEffect(() => {
@@ -223,7 +226,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
       const own = key => key.startsWith(perspective);
       // the cry of the one standing in a slot (DESIGN.md "Battle", Cries): its own as it comes out, lower as it falls
       const cryOf = (key, rate = 1) => { const mon = R.state.sides[key.slice(0, 2)].active[key.charCodeAt(2) - 97]; return cry(cryKey(res, mon?.species), rate); };
-      const word = key => { const mon = R.state.sides[key.slice(0, 2)].active[key.charCodeAt(2) - 97]; return mon ? `${own(key) ? "" : t("상대 ||Opposing ")}${R.speciesName(mon.species)}` : ""; };
+      const word = key => { const mon = R.state.sides[key.slice(0, 2)].active[key.charCodeAt(2) - 97]; const name = mon && R.speciesName(mon.species), who = !seatedRef.current && R.state.players[key.slice(0, 2)]; return !mon ? "" : who ? WATCHED.mon(who, name) : `${own(key) ? "" : t("상대 ||Opposing ")}${name}`; };
       // the blow being played: who struck with what, and what the lines after it said about each target
       const freshBlow = () => ({ from: "", type: "", crit: new Set(), strong: new Set(), weak: new Set(), hit: new Set(), hits: {}, on: false });
       let blow = freshBlow();
@@ -371,6 +374,10 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
             standing.delete(k); show(); toWide(); break;
           }
           case "enter": {
+            /* a Pokémon that changes places takes its name and HP with it, and the next one's light as it comes out of its ball: written over
+               at once, the plate told of one not there yet for close to a second */
+            const plate = () => stageRef.current?.closest(".bt-arena")?.querySelector(`.bt-plate[data-bar="${k}"]`);
+            const swaps = R.state.turn > 0 && !fx.instant() && !reduced(), old = swaps && event.leaving && plate()?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.leave, easing: EASE_IN, fill: "forwards" });
             if (event.leaving) { await fx.leave(stage, k, { drag: event.drag }); }
             const first = !opened && R.state.turn === 0;
             /* going in from the team preview (DESIGN.md "Battle", Going in): the stage stands in the preview's place with its lamps off,
@@ -390,11 +397,14 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
               return [...parts, forfeit].filter(Boolean);
             };
             const stood = new Set(fresh ? sideParts() : []);
-            if (fresh) await previewLeaves(document.querySelector(".bt-match .bt-stagebox"));
+            // the preview's court goes on as the battle's (court.js): its picture stands under the entries as they leave
+            if (fresh) { holdCourt(); await previewLeaves(document.querySelector(".bt-match .bt-stagebox")); }
             standing.delete(k);
             show();
+            if (swaps) { const el = plate(); if (el) el.style.opacity = "0"; old?.cancel(); }
             // the stage mounts with the first lead, so it is read again here
             const st = stageRef.current;
+            const carried = fresh && landCourt("#ypl-main .bt-match .bs-stage.hud", { lights: false });
             const ruled = fresh ? stageOpens(st) : null;
             /* what is new beside it and under it (the party in the column, the keys) comes in reading order after the stage, 기권 last,
                each at its own light: a locked deck at the locked light, never lit first (2026-11-24, recorded: the moves stood in full
@@ -418,6 +428,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
               }
               fx.sceneOn(); opening = true;
               await fx.opening(st);
+              if (carried) dropCourt(true);
               if (ruled) ruled.then(ruleLeaves);
             }
             if (opener && text.length) { shown = text; flushSync(() => said.set(shown)); saidAt = performance.now(); }
@@ -429,6 +440,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
             if (R.state.turn === 0 && !partnered) push(k, R.state.gameType === "doubles" ? 1.16 : 1.3, 420);
             else if (R.state.turn > 0 && !chain) push(k, 1.08, 420);
             const call = () => fx.orSkipped(cryOf(k));
+            const lit = () => { const el = swaps && plate(); if (!el?.style.opacity) return; el.style.removeProperty("opacity"); el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.light, easing: EASE_OUT }); };
             if (R.state.turn === 0 && !event.leaving) {
               /* a lead: its side's plates switch on as it comes out of its ball, and the next lead's ball is thrown before this one
                  has landed (260 after, its partner and the other side alike since the time ladder, 2026-11-16); what follows the leads waits for them all */
@@ -437,7 +449,7 @@ export function useStageTape(log, res, perspective, epoch = 0, live = false, sea
               leads.push(fx.enter(st, k, { cry: call, out: up }).then(up, up));
               if (/^\|switch\|/.test(next)) await fx.wait(260);
               else { await Promise.all(leads); leads = []; opened0(); }
-            } else if (chain) { fx.enter(st, k, { cry: call }); await fx.wait(260); } else await fx.enter(st, k, { cry: call });
+            } else if (chain) { fx.enter(st, k, { cry: call, out: lit }).then(lit, lit); await fx.wait(260); } else await fx.enter(st, k, { cry: call, out: lit }).then(lit, lit);
             break;
           }
           case "change": {
@@ -558,6 +570,11 @@ export function Hp({ of: text }) {
   const [left, full] = String(text).split("/");
   return full ? <span>{left}<small className="bt-hp-of">/{full}</small></span> : text;
 }
+/* a move told in a row (a set's card, a Pokémon's sheet): its type's colour with the type's symbol in white, as the move keys have it */
+export function MoveRow({ res, type, name, pp, empty = false }) {
+  const word = res.text.types[type] || type;
+  return <span className={`bt-cmove type-${toID(type)}${empty ? " empty" : ""}`}><span className="bt-move-type" title={word}>{word}</span><b>{name}</b>{pp && <i>{pp}</i>}</span>;
+}
 const hpTone = share => (share <= .2 ? "type-fire" : share <= .5 ? "type-electric" : "type-grass");
 // HP as one bar that empties from the right, green while half stands, yellow to a fifth, red under it; stageFx.drain moves it
 export function Gauge({ share }) {
@@ -570,7 +587,7 @@ export function Gauge({ share }) {
 const goneOf = mon => mon.fainted && (!mon.standing || mon.falling);
 // a long name in half a band takes the small size before it is cut
 const longName = name => name.length > (/[ㄱ-힣ぁ-ヿ]/.test(name) ? 7 : 11);
-function Plate({ slotKey: key, mon, own, res, two, now, onInfo }) {
+function Plate({ slotKey: key, mon, own, who = "", res, two, now, onInfo }) {
   if (!mon) return <span />;
   const exact = own && mon.maxhp !== 100;
   const share = mon.fainted || !mon.maxhp ? 0 : mon.hp / mon.maxhp;
@@ -583,7 +600,7 @@ function Plate({ slotKey: key, mon, own, res, two, now, onInfo }) {
   const state = mon.fainted ? t("쓰러짐||fainted") : `HP ${hp}${exact ? ` / ${mon.maxhp}` : "%"}`;
   return (
     <button type="button" className={"bt-plate" + (own ? " own" : "") + (gone ? " out" : "") + (now ? " now" : "")} data-bar={key} onClick={onInfo}
-      aria-label={(own ? t("{0} 정보, {1}", [name, state]) : t("상대 {0} 정보, {1}", [name, state]))}>
+      aria-label={(who ? t("{0} 정보, {1}", [WATCHED.mon(who, name), state]) : own ? t("{0} 정보, {1}", [name, state]) : t("상대 {0} 정보, {1}", [name, state]))}>
       <span className="bt-plate-top">
         <b className={"bt-plate-name" + (two && longName(name) ? " long" : "")}>{name}</b>
         {mon.gender && <i className={`bt-sex ${mon.gender}`} aria-hidden="true">{mon.gender === "M" ? "♂" : "♀"}</i>}
@@ -642,9 +659,9 @@ function Marks({ items, lead = "" }) {
     <span className="bt-mark bt-mark-more" hidden />
   </span>;
 }
-const plates = (side, scene, own, doubles, res, onInfo, asked = null) => (doubles ? [0, 1] : [0]).map(slot => {
+const plates = (side, scene, own, doubles, res, onInfo, asked = null, who = "") => (doubles ? [0, 1] : [0]).map(slot => {
   const key = slotKey(side, slot);
-  return <Plate key={key} slotKey={key} mon={scene?.[side]?.active?.[slot]} own={own} res={res} two={doubles} now={doubles && asked === slot} onInfo={() => onInfo?.(key)} />;
+  return <Plate key={key} slotKey={key} mon={scene?.[side]?.active?.[slot]} own={own} who={who} res={res} two={doubles} now={doubles && asked === slot} onInfo={() => onInfo?.(key)} />;
 });
 
 /* where each of the ones chosen stands on the team preview's court (LobbyStage line): the ones that go out first near and large at the
@@ -801,7 +818,7 @@ function Clock({ left, mine, held = false }) {
 /* strips: which of the two party strips stand. "both" for one watching; "foe" for a seat, whose own party stands in the deck under the
    moves (Choices.jsx Party), told once; "none" once the end's deck shows both sides (Sets.jsx EndSides). foeName: whether the foe's strip
    says the name the head beside it already says */
-export function Stage({ scene, stageRef, perspective, doubles, res, names, said, ask, known, onParty, onFoeParty = null, clock = null, held = false, mine = false, dark = false, result = null, tournament = null, note = "", error = false, onTail = null, strips = "both", band = "line", low = false, tight = false, asked = null }) {
+export function Stage({ scene, stageRef, perspective, doubles, res, names, said, ask, known, onParty, onFoeParty = null, clock = null, held = false, mine = false, dark = false, result = null, tournament = null, note = "", error = false, onTail = null, watching = false, strips = "both", band = "line", low = false, tight = false, asked = null }) {
   const foe = other(perspective);
   const curLang = useLang();
   const [info, setInfo] = useState(null);
@@ -861,7 +878,7 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
     <div className="bt-arena" data-band={strips === "none" ? "none" : band} data-low={tight ? "tight" : low ? "" : undefined} data-both={strips === "both" ? "" : undefined}>
       {strips !== "none" && <div className={"bt-band foe" + (doubles ? " two" : "")}>
         {band !== "bare" && <SideParty side={foe} scene={scene} name={strips === "both" ? names[foe] : ""} who={names[foe]} res={res} onParty={onFoeParty} />}
-        <div className="bt-mons">{plates(foe, scene, false, doubles, res, setInfo)}</div>
+        <div className="bt-mons">{plates(foe, scene, false, doubles, res, setInfo, null, watching ? names[foe] : "")}</div>
       </div>}
       <div className="bs-stage hud" ref={stageRef} onPointerDown={() => fx.skip(stageRef.current)}>
         {/* the arena, the Pokémon, every effect, the field and the camera are one GPU picture (gl.js) under these places */}
@@ -874,17 +891,17 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
         {/* over the stage only its corners say anything: what changed on the foe's and the field's tags at the top left, ours at the bottom
             right; under the court our band, then the message window */}
         <div className="bt-hud">
-          <div className="bt-hud-foe"><CornerMarks side={foe} scene={scene} doubles={doubles} res={res} /><Tags tags={[...sideTags(foe), ...chips]} /></div>
-          <div className="bt-hud-own"><Tags tags={sideTags(perspective)} /><CornerMarks side={perspective} scene={scene} doubles={doubles} own res={res} /></div>
+          <div className="bt-hud-foe">{strips !== "none" && <CornerMarks side={foe} scene={scene} doubles={doubles} res={res} />}<Tags tags={[...sideTags(foe), ...chips]} /></div>
+          <div className="bt-hud-own"><Tags tags={sideTags(perspective)} />{strips !== "none" && <CornerMarks side={perspective} scene={scene} doubles={doubles} own res={res} />}</div>
           {strips !== "none" && <div className={"bt-band own" + (doubles ? " two" : "")}>
             {strips === "both" && <SideParty side={perspective} scene={scene} name={names[perspective]} res={res} known={known} mine={mine} onParty={onParty} />}
-            <div className="bt-mons">{plates(perspective, scene, true, doubles, res, setInfo, asked)}</div>
+            <div className="bt-mons">{plates(perspective, scene, true, doubles, res, setInfo, asked, watching ? names[perspective] : "")}</div>
           </div>}
           <Say said={said} ask={ask} note={note} error={error} quote={callout} onTail={onTail} result={result} />
           <Clock left={clock} held={held} mine={mine} />
         </div>
       </div>
-      {info && scene && <MonInfo res={res} mon={scene[info.slice(0, 2)].active[info.charCodeAt(2) - 97]} own={info.startsWith(perspective)} onClose={() => setInfo(null)} />}
+      {info && scene && <MonInfo res={res} mon={scene[info.slice(0, 2)].active[info.charCodeAt(2) - 97]} own={info.startsWith(perspective)} who={watching ? names[info.slice(0, 2)] : ""} onClose={() => setInfo(null)} />}
     </div>
   );
 }
@@ -899,7 +916,7 @@ export function Stage({ scene, stageRef, perspective, doubles, res, names, said,
    ball: the team preview's court (2026-11-18, the user: "그냥 정보 없이 배틀 무대로 하자. 몬스터볼 등장 연출 그대로 활용해서"): each lead
    chosen is thrown from its ball as in a battle, every time, and one that gives its place up is called back first.
    line: how many are brought; everyone chosen stands there in order, not the lead alone (2026-12-24) */
-export function LobbyStage({ leads: asked, doubles, label, awaiting = false, random = false, foeLead = null, ball = false, res = null, line = 0 }) {
+export function LobbyStage({ leads: asked, doubles, label, awaiting = false, random = false, foeLead = null, ball = false, res = null, line = 0, stood = false }) {
   const ref = useRef(null);
   const [held, setHeld] = useState(asked);
   const leads = ball ? held : asked;
@@ -914,28 +931,32 @@ export function LobbyStage({ leads: asked, doubles, label, awaiting = false, ran
   /* the first court of a visit comes once the stage's paintings are there (stageFx whenPainted), a few frames after its frame, and
      switches on as it comes; every court after it stands at once. Until then nobody stands in it */
   /* under a slab of 도전의 탑 being laid down as this court (towerLand.js) the stage is built once the slab lies there, its own picture
-     until then: built with the screen, it held the slab still for as long as it took (2026-12-26) */
-  const [painted, setPainted] = useState(() => fx.painted() && !slabOut());
+     until then: built with the screen, it held the slab still for as long as it took (2026-12-26). So with a court carried here (court.js) */
+  const [painted, setPainted] = useState(() => fx.painted() && !slabOut() && !courtOut());
   const late = useRef(!fx.painted());
   useEffect(() => {
     if (painted) return undefined;
     let on = true;
-    Promise.all([fx.whenPainted(), slabOut()]).then(() => { if (on) setPainted(true); });
+    Promise.all([fx.whenPainted(), slabOut(), courtOut()]).then(() => { if (on) setPainted(true); });
     return () => { on = false; };
   }, []);
   /* before paint, so a new lead never shows for a frame before it comes out of the light. Every time the court stands, its Pokémon come
      out of the light (2026-11-18, the user: "배틀 창에서 포켓몬이 등장하는 애니메이션이 없어"; T1 had kept one already seen standing) */
   const before = useRef([]);
+  // stood: this court was seen a moment ago and is only drawn again (another of the page's tabs and back), so whoever stood on it stands
+  const kept = useRef(stood ? { own: leads.join("|"), foe: foeLead } : {});
+  const still = (side, who) => { if (kept.current[side] !== who) kept.current[side] = null; return kept.current[side] === who; };
   useLayoutEffect(() => {
     if (!painted) return;
     fx.sync(ref.current);
+    const same = still("own", leads.join("|"));
     // in the team preview only the lead that is new to its place is thrown; the one that kept its place stands
     // and it cries as it comes out of its ball, its own cry, as in a battle (res: the dex its number is read from). 2026-11-22, the owner:
     // "원본 울음소리가 완전히 없어": the court had only the ball's sound
-    leads.forEach((sp, slot) => { if (sp && (!ball || before.current[slot] !== sp)) fx.enter(ref.current, slotKey("p1", slot), { ball, cry: ball && res ? () => cry(cryKey(res, sp)) : null }); });
+    leads.forEach((sp, slot) => { if (sp && !same && (!ball || before.current[slot] !== sp)) fx.enter(ref.current, slotKey("p1", slot), { ball, cry: ball && res ? () => cry(cryKey(res, sp)) : null }); });
     before.current = leads;
   }, [painted, leads.join("|"), doubles]);
-  useLayoutEffect(() => { if (!painted) return; fx.sync(ref.current); if (foeLead) fx.enter(ref.current, slotKey("p2", 0), { ball: false }); }, [painted, foeLead, doubles]);
+  useLayoutEffect(() => { if (!painted) return; fx.sync(ref.current); if (foeLead && !still("foe", foeLead)) fx.enter(ref.current, slotKey("p2", 0), { ball: false }); }, [painted, foeLead, doubles]);
   useLayoutEffect(() => {
     if (painted && late.current && !reduced()) ref.current?.querySelector(".bs-gl")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.tone, easing: EASE_OUT });
   }, [painted]);
@@ -1004,7 +1025,7 @@ const STAT_KEYS = ["hp", "atk", "def", "spa", "spd", "spe"];
    stage's changes beside them, the Lv50 speed range), and what hits it (약점 and 무효 as type tags). Lit is what is known, dim what
    is not. */
 const STAT_SHORT = k => (k === "hp" ? "HP" : STAT[k]);
-function MonInfo({ res, mon, own, onClose }) {
+function MonInfo({ res, mon, own, who = "", onClose }) {
   if (!mon) return null;
   const dex = res.detail.pokedex[toID(mon.species)] || {};
   const types = currentTypes(res, mon);
@@ -1021,7 +1042,7 @@ function MonInfo({ res, mon, own, onClose }) {
   const effects = (mon.volatiles || []).filter(v => !HIDDEN_VOLATILES.has(v));
   const mark = k => { const v = mon.boosts?.[k]; return v ? <span className={"bt-mark " + (v > 0 ? "up" : "down")}>{multiplier(k, v)}</span> : null; };
   return (
-    <Modal title={`${own ? "" : t("상대 ||Opposing ")}${nameOf(res, mon.species)}`} onClose={onClose}>
+    <Modal title={who ? WATCHED.mon(who, nameOf(res, mon.species)) : `${own ? "" : t("상대 ||Opposing ")}${nameOf(res, mon.species)}`} onClose={onClose}>
       <div className="bt-info">
         <div className="pn stand bt-info-hero">
           <span className="floor" />
@@ -1042,9 +1063,7 @@ function MonInfo({ res, mon, own, onClose }) {
           <div className="bt-info-moves">
             {moves.map(m => {
               const data = res.detail.moves[toID(m)] || {}, max = maxPP(res, m), used = mon.ppUsed?.[toID(m)] || 0;
-              return <span key={m} className={`bt-cmove type-${toID(data.type || "Normal")}`}>
-                <b>{res.text.moves[toID(m)]?.name || m}</b>{max && <i>{`${Math.max(0, max - used)}/${max}`}</i>}
-              </span>;
+              return <MoveRow key={m} res={res} type={data.type || "Normal"} name={res.text.moves[toID(m)]?.name || m} pp={max && `${Math.max(0, max - used)}/${max}`} />;
             })}
             {Array.from({ length: unseen }, (_, i) => <span key={`u${i}`} className="bt-info-unseen">{t("모름")}</span>)}
           </div>

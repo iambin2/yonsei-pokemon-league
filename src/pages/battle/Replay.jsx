@@ -77,8 +77,8 @@ export function replayKey(e) {
 }
 
 // the replay as a text file: the game's own words turn by turn, then Showdown's protocol, which any Showdown reader can play
-export function downloadReplay({ row, log, res, perspective, names }) {
-  const reader = createBattleReader({ text: res.text, moves: res.detail.moves, pokedex: res.detail.pokedex, trainerName, perspective });
+export function downloadReplay({ row, log, res, perspective, names, whose = null }) {
+  const reader = createBattleReader({ text: res.text, moves: res.detail.moves, pokedex: res.detail.pokedex, trainerName, perspective, whose });
   const out = [
     t("{0} 대 {1}", [names.p1, names.p2]),
     (row.kind === "official" ? t("공식 배틀") : row.kind === "cpu" ? t("컴퓨터와의 배틀||Computer battle") : t("친선 배틀")) + `, ${formatWord(row.format_id)}, ${formatDate(row.created_at)}`,

@@ -1,4 +1,4 @@
-/* 도전의 탑's scenes (docs/design/PAGES.md "The tower", 2026-12-25). The model, its colours and its camera are towerGL.js; here is what
+/* 도전의 탑's scenes (DESIGN.md "The tower", 2026-12-25). The model, its colours and its camera are towerGL.js; here is what
    moves it, the words on it, and the calls the screens make:
      standTower   the tab's tower: comes in once, then moves to whatever the run becomes
      towerBreak   the break between games: the won slab sets and the light steps up, or the same slab lights again after a loss

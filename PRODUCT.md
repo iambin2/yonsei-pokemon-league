@@ -37,15 +37,11 @@ Not a generic club homepage: every record on the site is derived from real, oper
 
 ## Brand Commitments
 
-- Name: YPL — Yonsei Pokémon League, 포켓몬 센터 연세점.
-- The site has one hue, navy `#081C3D` (a darkened Yonsei blue), in solid fills only: in dark it is the ground, taken near black (`#050D1F`) since 2026-12-27, in light it is the words, so the whole site is one colour on one ground. The one other colour is the amber lamp, which means live and is never text. No gradient, no status hue; champions' `--gold` is reserved solely for the hall of fame rail, banner cap, and generation figure (never a surface or body text). The user prefers complete solid colours like psacard.com.
-- The brand mark is the user-approved Wing Y (`public/brand/ypl-wing-y.svg`), the user's 2026-10-12 mark as refined on 2026-10-27 (candidate H, the user's pick): two raised wings, each a broad top feather and one shorter one, meet in a Y; under a straight band cut across the neck, a fan tail of three feathers split by two slits. Every edge is straight and the mark is exactly symmetric. Preserve its proportions. The wordmark is the solid slanted YPL (`public/brand/ypl-wordmark.svg`). Both are used as drawn, never redrawn. Earlier marks live only in git history.
-- Copy is plain Korean prose in 합니다체: no middle-dot (·) separators, no exclamation marks, no em dashes (DESIGN.md "Voice and tone").
-- Tone: an official league site, not a fan site, as plain as psacard.com. The home is the league's cover: the three words (`Yonsei`, `Pokémon`, `League`) with their facts, and the small action keys on the League line. Rankings, notices and champions stay on their own pages.
-- Channel roles: this site is the league's first and official source of notices and records; Discord is where battles are actually played and streamed. Copy must not call Discord the first place for news.
+- Name: YPL, Yonsei Pokémon League, 포켓몬 센터 연세점. The marks in `public/brand/` (the Wing Y and the solid wordmark, the owner's picks) are used as drawn.
+- An official league site, not a fan page: restrained, spacious, confident, precise. It has one hue, navy, and its own history as its material.
+- This site is the league's first and official source of notices and records; Discord is where battles are played and streamed. Copy must not call Discord the first place for news.
 - Unofficial fan site: Pokémon trademarks belong to Nintendo, Creatures and GAME FREAK; the footer disclaimer stays.
-- Standing direction preference (2026-09-11): the category standard — a professional league site (esports-league canon: schedule, results, standings, champions) played straight, held to the craft bar of Apple / Nike brand sites (restraint, generous space, confident type, precise motion). No novelty concept worlds.
-- Visual system: YPL League Almanac, live since 2026-11-24 (replacing YPL Scoreboard). `DESIGN.md` is its only authority (its Philosophy and "The cover is the standard" chapters say why): the league's almanac in navy, with no surfaces or boxes — entries are set on the page in type and closed by 1px hairlines, sections open with a 2px rule, large announced numbers are thin Albert Sans figures, one amber mark means live, and every measure comes from phi. Smooth motion comes first: whatever moves runs on the compositor.
+- How it looks, moves and speaks is `DESIGN.md`.
 
 ## Evidence on Hand
 
