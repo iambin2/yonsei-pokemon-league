@@ -7,8 +7,8 @@ const VPS = (process.env.VPS || "360x740,390x844,430x932,844x390,667x375,740x360
 // the information a player needs, by group; each a selector
 const GROUPS = {
   "머리: 대전자": ".bt-head-names", "머리: 상태": ".bt-head .status", "머리: 턴/층": ".bt-win",
-  "상대 줄(파티)": ".bt-strip.foe", "내 줄(파티)": ".bt-party, .bt-strip.own",
-  "상대 이름표": ".bt-plate:not(.own)", "내 이름표": ".bt-plate.own", "HP 숫자": ".bt-plate-num", "랭크/상태변화": ".bt-marks", "상태이상": ".bt-plate .bt-st",
+  "상대 줄(파티)": ".bt-band.foe", "내 줄(파티)": ".bt-party, .bt-band.own .bt-mons",
+  "상대 이름표": ".bt-band.foe .bt-plate", "내 이름표": ".bt-band.own .bt-plate", "HP 숫자": ".bt-plate-num", "랭크/상태변화": ".bt-marks", "상태이상": ".bt-plate .bt-st",
   "필드/날씨/벽": ".bt-fieldchips > span", "메시지": ".bt-say p, .bt-say.bt-result", "시계": ".bt-clock",
   "기술 키": ".bt-move", "기술 PP": ".bt-move-pp", "기술 상성": ".bt-move .bt-eff", "교체 키": ".bt-sw", "메가": ".bt-mega", "대상": ".bt-target",
   "선출 카드": ".bt-pick", "선출 확정": ".bt-pickdock button",

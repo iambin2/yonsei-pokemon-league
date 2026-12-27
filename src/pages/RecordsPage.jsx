@@ -356,7 +356,7 @@ function TrainerView({ snapshot, onOpen, finding = false }) {
       <div className="ctl-row rc-ctl">
         <ListSearch q={query} setQ={setQuery} placeholder={finding ? t("내 트레이너 이름") : t("트레이너 검색")} count={visible.length} />
         {!finding && <Chips value={order} onChange={setOrder} options={[["points", t("포인트순")], ["games", t("출전순")], ["name", t("이름순")]]} label={t("정렬")} />}
-        {!finding && seasons.length > 1 && <Dropdown value={season} onChange={setSeason} ariaLabel={t("시즌")} options={[{ value: "", label: t("모든 시즌") }, ...seasons.map(s => ({ value: s, label: displaySeasonLabel(s) }))]} />}
+        {!finding && seasons.length > 1 && <Dropdown className={season ? "" : "rest"} value={season} onChange={setSeason} ariaLabel={t("시즌")} options={[{ value: "", label: t("모든 시즌") }, ...seasons.map(s => ({ value: s, label: displaySeasonLabel(s) }))]} />}
       </div>
       {finding && <FindMe query={query} exact={exact} onOpen={onOpen} part="name" />}
       {visible.length ? (<>
@@ -939,7 +939,7 @@ function TournamentArchiveView({ snapshot, data, admin, setModal, onParty, onNam
       <ListSearch q={query} setQ={setQuery} placeholder={t("대회명, 시즌, 룰, 입상자, 포켓몬 검색")} count={selectedTour ? sortRounds(selectedTour.rounds).filter((r) => roundMatches(selectedTour, r)).length : allRows.length} />
       <Chips value={selectedTour ? selectedTour.key : "all"} onChange={setCategory} label={t("대회 종류")}
         options={[["all", t("전체 {0}", [(snapshot.archives || []).length])], ...otours.map((tour) => [tour.key, `${leagueName(tour.label)} ${(tour.rounds || []).length}`])]} />
-      {seasons.length > 1 && <Dropdown value={season} onChange={setSeason} ariaLabel={t("시즌")} options={[{ value: "", label: t("모든 시즌") }, ...seasons.map((s) => ({ value: s, label: displaySeasonLabel(s) }))]} />}
+      {seasons.length > 1 && <Dropdown className={season ? "" : "rest"} value={season} onChange={setSeason} ariaLabel={t("시즌")} options={[{ value: "", label: t("모든 시즌") }, ...seasons.map((s) => ({ value: s, label: displaySeasonLabel(s) }))]} />}
     </div>
 
     {selectedTour ? (() => {

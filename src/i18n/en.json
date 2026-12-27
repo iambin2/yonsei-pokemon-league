@@ -711,7 +711,7 @@
   "{0} 개설": "by {0}",
   "입력 마치기": "Done",
   "사설 대진표는 리그 기록에 남지 않습니다.": "Private brackets don't count toward league records.",
-  "대진표, 개설자, 참가자 검색": "Search brackets, organizers, players",
+  "대진표, 개설자, 참가자": "Bracket, organizer, player",
   "맞는 대진표가 없습니다.": "No matching brackets.",
   "아직 사설 대진표가 없습니다.": "No private brackets yet.",
   "우승 {0}": "Winner {0}",
@@ -1848,7 +1848,6 @@
   "조문": "Articles",
   "제{0}조": "Art. {0}",
   "오류": "Error",
-  "찾는 페이지": "The page you want",
   "홈으로": "Go home",
   "신청을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.": "Couldn't save your entry. Try again in a moment.",
   "본문으로 건너뛰기": "Skip to content",
@@ -2256,5 +2255,10 @@
   "첫 번째 판": "Game 1",
   "두 번째 판": "Game 2",
   "세 번째 판": "Game 3",
-  "네 번째 판": "Game 4"
+  "네 번째 판": "Game 4",
+  "최소 {0}": "At least {0}",
+  "PP 없음": "No PP",
+  "사용 불가": "Can't use",
+  "진동": "Vibration",
+  "기술을 고를 때와 크게 맞았을 때 울립니다.": "Buzzes when you choose a move and when you take a big hit."
 }

@@ -2,7 +2,7 @@
    (2026-11-24; the scoreboard's board of modules running in from both edges, meeting and ringing out went with the scoreboard): the
    preview's entries leave top to bottom, 38 apart, each over 260 (ease-in), their words and pictures first and their hairlines last;
    the stage keeps its box, and once the battle's frame stands in it one 2px lit rule draws in from the start edge across the stage's
-   top (420) while the frame's strips rise into place; the court then tones in under it out of the page's own ground (stageFx opening),
+   top (420) while the frame's bands rise into place; the court then tones in under it out of the page's own ground (stageFx opening),
    and the rule leaves. It runs for every 도전의 탑 game too. Transform and opacity only. Reduced motion: things stand at once. */
 import { DUR, EASE_IN, EASE_OUT, STAGGER, reduced } from "../../components/common/motion.js";
 
@@ -37,12 +37,12 @@ export function arrive(els, start = 0) {
   els.filter(Boolean).forEach((el, i) => el.animate(RISE, { duration: DUR.light, delay: start + step(i), easing: EASE_OUT, fill: "backwards" }));
 }
 
-/* the battle's frame stands in the stage's box: its strips rise into place and one 2px lit rule draws in from the start edge across the
+/* the battle's frame stands in the stage's box: its bands rise into place and one 2px lit rule draws in from the start edge across the
    stage's top (420). Resolves with the rule once drawn; ruleLeaves takes it away once the court has toned in */
 export async function stageOpens(stage) {
   const arena = stage?.closest(".bt-arena");
   if (!arena || reduced()) return null;
-  arrive([...arena.querySelectorAll(":scope > .bt-strip")]);
+  arrive([...arena.querySelectorAll(".bt-band")]);
   const over = stage.querySelector(".bs-over");
   if (!over) return null;
   const rule = document.createElement("i");

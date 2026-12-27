@@ -12,7 +12,7 @@ import Fig from "../components/common/Fig.jsx";
 import Empty from "../components/common/Empty.jsx";
 import ErrorNote from "../components/common/ErrorNote.jsx";
 import Loader, { Busy } from "../components/common/Loader.jsx";
-import { Bar, Chips, Choice, Counter, Dock, Mon, OptionRows, Question, Row, SectionHead, SpecRow, TabsLine, Toast } from "../components/common/Board.jsx";
+import { Bar, Chips, Choice, Counter, Dock, Mon, OptionRows, Question, Row, SectionHead, SpecRow, SwitchRow, TabsLine, Toast } from "../components/common/Board.jsx";
 import ListSearch from "../components/common/ListSearch.jsx";
 import Pager from "../components/common/Pager.jsx";
 import { siteConfirm } from "../components/common/SiteDialog.jsx";
@@ -23,11 +23,11 @@ import { championsData } from "../services/index.js";
 import { onSpriteError, spriteUrl } from "../services/teamBuilderCore.js";
 import { readSavedTeams, showdownTeam } from "../services/battleTeams.js";
 import { createBattleReader, fourMoves, parseHP, requestKey, revives, slotPasses, toID } from "../services/battleLog.js";
-import { LobbyArena, LobbyStage, NameError, NameField, ResultBand, STATUS, Stage, effLabel, effectiveness, nameOf, other, sceneOf, typesOf, useBox, useStageTape } from "./battle/Stage.jsx";
+import { LobbyArena, LobbyStage, NameError, NameField, ResultBand, STATUS, SideParty, Stage, effLabel, effectiveness, nameOf, other, sceneOf, typesOf, useBox, useStageTape } from "./battle/Stage.jsx";
 import { goIn, prewarm, standBack, setSpeed as setStageSpeed } from "./battle/stageFx.js";
 import { sfx } from "./battle/sfx.js";
 import { TRACK_TITLES, currentTrack, nextTrack, onTrack, useMusic } from "./battle/music.js";
-import { CHANNELS, audio, madeAudio, mixOf, onMix, setMix, setSoundOn, soundOn, whenAudio } from "./battle/cries.js";
+import { CHANNELS, audio, buzz, buzzOn, canBuzz, madeAudio, mixOf, onMix, setBuzz, setMix, setSoundOn, soundOn, whenAudio } from "./battle/cries.js";
 import { readRunState } from "../services/battleService.js";
 import { BOARD_DRAFT_KEY, battleHref, battlePollDelay, canRematch, cancelBattle, chooseInBattle, createBattle, recordCpuBattle, readCpuReplay, forfeitBattle, forgetSeat, formatWord, isDoubles, isInverse, joinBattle, listEventBattles, listOpenRooms, playerViewIsCurrent, readBattleRow, readBattleVersion, readSeat, rematchBattle, runGames, takeOfficialSeat, viewBattle, warmBattle } from "../services/battleService.js";
 import { parseBoutKey } from "../services/teamBouts.js";
@@ -1178,6 +1178,7 @@ function readSpeed(defaultSpeed = 1) {
    A slider moved turns its channel back on; 전체 off quiets every channel without losing their levels */
 function SoundSheet() {
   const [m, setM] = useState(mixOf);
+  const [shake, setShake] = useState(buzzOn);
   const [track, setTrack] = useState(currentTrack);
   useEffect(() => onMix(setM), []);
   useEffect(() => onTrack(setTrack), []);
@@ -1197,6 +1198,7 @@ function SoundSheet() {
         onChange={e => setMix(k, { v: Number(e.target.value) / 100, mute: false })} /></Bar>
     </div>;
   })}
+  {canBuzz && <SwitchRow label={t("진동")} hint={t("기술을 고를 때와 크게 맞았을 때 울립니다.")} checked={shake} onChange={() => setShake(setBuzz(!shake))} />}
   {trackTitle && <div className="pn bt-mix bt-mix-track">
     <span className="t12 dim">{t("현재 곡")}</span>
     <b className="t15">{trackTitle}</b>
@@ -1490,6 +1492,8 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     go?.("board");
   };
   const [ask, setAsk] = useState("");
+  // in doubles, the place the choice is asked for: its half of our band stands lit (Stage.jsx Plate now)
+  const [askedAt, setAskedAt] = useState(null);
   const [chosenSay, setChosenSay] = useState("");
   const [error, setError] = useState("");
   // the result waits for the stage: a battle that ended while its last turn still plays does not tell its end before the stage does;
@@ -1522,6 +1526,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     watch();
     sent.current = { key: requestKey(view?.turn, request), ...sentOf(choice, request) };
     // the request it answers goes with it: the server refuses a choice whose request has moved on (a stale screen, a lost answer sent again)
+    buzz(8);
     try { setChosenSay(said); onView(await api.choose(row.id, choice, requestKey(view?.turn, request))); return true; }
     catch (e) { sent.current = null; setChosenSay(""); setError(e.message); return false; }
   };
@@ -1699,6 +1704,12 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
   if (watching) castOf.current = row.id;
   const cast = castOf.current === row.id;
   const compact = narrow;
+  /* how the two bands stand (DESIGN.md "Battle", The bands): beside its party on a wide window (side), the party on the names' own line
+     (line), on a line of its own (rows), or in the head, where a low window has no line left for it (bare) */
+  const lowTall = useMediaQuery("(max-width: 859px) and (max-height: 759px)"), lowest = useMediaQuery("(max-width: 859px) and (max-height: 599px)");
+  const slim = useMediaQuery("(max-width: 1199px)");
+  const low = short || lowTall, six = partyNow.length > 4, playingSeat = Boolean(seat && !shownEnded);
+  const band = !narrow && (!slim || (playingSeat && !doubles)) ? "side" : !playingSeat ? "rows" : low && (doubles || six || lowest) ? "bare" : doubles ? "rows" : "line";
   /* both heights are told by the browser when they change (useHeight), never read after a draw: read in every draw of the match they
      forced a layout for each line the stage played, twice (2026-11-10, measured at a phone's speed). The deck's floor only rises: with
      it set the deck stands at least as tall, so its height is the most it has stood */
@@ -1890,14 +1901,15 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
     await leaveNow();
     (leave || onLeave)?.();
   };
+  const headParty = band === "bare" && started && scene;
   const head = <div className="bt-head">
     {(leave || onLeave) && <button type="button" className="pn bt-head-key" onClick={goBack} aria-label={t("나가기")}><Icon n="back" size={24} /></button>}
     <div className="pn bt-head-main">
       {/* what this match is (an official one's event and round, a run's game) and, while it is played, how many are watching; while the
           other side chooses, the busy cell and whose choice is awaited, so a player always knows whether they are the one waited for */}
-      <span className="status t12">{shownEnded ? t("종료") : waitWords ? <><Busy h={32} />{waitWords}</> : <><i className="lamp sig" aria-hidden="true" />{started ? t("진행 중") : t("선출 중")}</>}{official && <span className="dim">{labels[row.id] || t("공식 경기")}</span>}{/* a run's game is said by the floor track beside the head and by the stake in the menu; its words here were cut to 2층 네 … on a
+      <span className="status t12">{shownEnded ? t("종료") : waitWords ? <><Busy h={32} />{waitWords}</> : <><i className="lamp sig" aria-hidden="true" />{started ? t("진행 중") : t("선출 중")}</>}{headParty && <span className="dim">{names[foe]}</span>}{official && <span className="dim">{labels[row.id] || t("공식 경기")}</span>}{/* a run's game is said by the floor track beside the head and by the stake in the menu; its words here were cut to 2층 네 … on a
           desktop (2026-11-24, the owner: 그냥 없애줘), so only 도전의 탑 stands, where the place is not known */}{row.kind === "streak" && gameAt == null && <span className="dim">{t("도전의 탑")}</span>}{!ended && watchers > 0 && <span className="dim bt-head-watch">{t("관전 {0}", [watchers])}</span>}</span>
-      <b className={"bt-head-names" + ((names[perspective] || "").length + (names[foe] || "").length > 9 ? " long" : "")}>{t("{0} 대 {1}", [names[perspective], names[foe]])}</b>
+      {headParty ? <SideParty side={foe} scene={scene} who={names[foe]} res={res} onParty={() => openInfo(foeKey)} /> : <b className={"bt-head-names" + ((names[perspective] || "").length + (names[foe] || "").length > 9 ? " long" : "")}>{t("{0} 대 {1}", [names[perspective], names[foe]])}</b>}
     </div>
     {/* the floor as its track: its number with its unit (2026-11-30: two bare figures side by side, the floor's and the turn's, read as
         one count) over its five games, this one lit (2026-11-09: the stair glyph went with the stairs) */}
@@ -2020,7 +2032,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
           {started || ended
             ? <Stage scene={scene} stageRef={tape.stageRef} perspective={perspective} doubles={doubles} res={res} names={names} clock={left ?? pausedLeft} held={pausedLeft != null} mine={Boolean(seat && !waiting)} dark={Boolean(opening?.play)}
                 said={tape.said} ask={boxAsk} note={error || (hint && choosing && !peek ? t("기술을 길게 누르면 설명이 나옵니다.") : "")} error={Boolean(error)} onTail={setTail}
-                strips={endSides && revealed ? "none" : seat && !shownEnded ? "foe" : "both"} foeName={!(compact && seat) || gameAt != null}
+                strips={endSides && revealed ? "none" : playingSeat ? "foe" : "both"} band={band} low={low} tight={!short && (lowest || (lowTall && six))} asked={choosing ? askedAt : null}
                 known={ownView ? known.current : []} onParty={scene && ownKey ? () => openInfo(ownKey) : null} onFoeParty={compact && scene && foeKey ? () => openInfo(foeKey) : null} result={short ? null : endBand} tournament={tournament} />
             : seat && previewParty.current
             ? <TeamPick res={res} foe={preview[foe].preview} foeName={names[foe]} pokemon={previewParty.current} count={pickCount.current}
@@ -2080,7 +2092,7 @@ export function Arena({ row, view, seat, res, onView, go, say, start, onLeave, o
             {tipView(peek)}
           </div>}
           {choosing ? <Choices key={requestKey(view?.turn, request)} request={request} party={partyNow} tail={tail} onParty={openParty} doubles={doubles} res={res} foes={foes} typesAt={typesAt} nameAt={nameAt} monAt={monAt}
-            field={moveField} perspective={perspective} onSend={send} setAsk={setAsk} onAim={watch} narrow={narrow} screensAt={screensAt} formatId={row.format_id} tournamentMode={Boolean(tournament)} />
+            field={moveField} perspective={perspective} onSend={send} setAsk={setAsk} onAsked={setAskedAt} onAim={watch} narrow={narrow} screensAt={screensAt} formatId={row.format_id} tournamentMode={Boolean(tournament)} />
             : lockedAsk && <Choices key="locked" locked fresh={!lastAsked.current} request={lockedAsk} chosen={chosen} party={partyNow} onParty={openParty} doubles={doubles} res={res} foes={foes} typesAt={typesAt} nameAt={nameAt} monAt={monAt}
             field={moveField} perspective={perspective} onSend={send} setAsk={setAsk} narrow={narrow} screensAt={screensAt} formatId={row.format_id} tournamentMode={Boolean(tournament)} />}
         </div>}

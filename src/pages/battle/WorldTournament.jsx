@@ -844,7 +844,7 @@ export function TournamentDraft({ res, run, onPick, onConfirm, onBack, onAbort }
           </span>
           {slotMeta.hintKey && <p className="t12 dim" style={{ margin: "var(--s1) 0 0" }}>{t(slotMeta.hintKey)}</p>}
         </div>
-        <Counter label={t("선발 진행")} value={`${doneCount} / ${draft.length}`} h={52} />
+        <Counter label={t("선발 진행")} value={doneCount} unit={`/ ${draft.length}`} h={52} />
       </div>
 
       <div ref={stripRef} className="stack streak-party" role="tablist" aria-label={t("드래프트 슬롯")}>

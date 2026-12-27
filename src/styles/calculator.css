@@ -29,10 +29,11 @@
 .calc-vs-label { position: absolute; left: 0; top: var(--s2); z-index: var(--z-raised); }
 /* an empty side: the + stands in the middle of the whole panel, its words on the band below */
 .calc-vs-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); }
-.calc-vs-band { display: grid; align-content: start; gap: var(--s1); padding: var(--s2) 0 0; }
+.calc-vs-band { display: grid; align-content: start; gap: var(--s1); padding: var(--s1) 0 0; }
 /* the x that empties a side stands in the panel's top corner, beside its label */
 .calc-vs-slot { position: relative; min-width: 0; }
-.calc-vs-x { top: 0; translate: none; z-index: var(--z-raised); }
+/* on the label's own line */
+.calc-vs-x { top: calc(var(--s2) + (var(--l12) - var(--h-control)) / 2); translate: none; z-index: var(--z-raised); }
 .calc-vs-band > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* who moves first, and the key that turns the two around at the row's end */
 .calc-speed-row { display: flex; align-items: center; gap: var(--s3); min-height: var(--h-control); }
@@ -41,7 +42,7 @@
 
 /* ---------- damage: the chosen move as a large figure, the other moves as ruled rows ---------- */
 /* a phone reads the damage right under the two, and who moves first after it (2026-12-23: the result was cut by the tab bar at 844) */
-@media (max-width: 859px) { .calc-bout { display: flex; flex-direction: column; } .calc-bout > .calc-speed-row { order: 1; } .calc-bout > .calc-directions { margin-top: var(--s3); } .calc-vs { height: calc(var(--h-counter) + var(--h-row2) + var(--h-row) - var(--s3)); } }
+@media (max-width: 859px) { .calc-bout { display: flex; flex-direction: column; } .calc-bout > .calc-speed-row { order: 1; } /* the attack's 2px rule lies on the hairline that closes the two: one line, not two a finger apart (2026-12-27) */ .calc-bout > .calc-directions { position: relative; margin-top: calc(var(--line) * -1); } .calc-vs { height: calc(var(--h-counter) + var(--h-row2) + var(--h-row) - var(--s3)); } }
 .calc-directions { display: grid; gap: var(--s5); align-items: start; }
 @media (max-width: 859px) { .calc-moves > .spare { display: none; } }
 .calc-direction { display: grid; gap: var(--s3); min-width: 0; }
@@ -102,7 +103,7 @@
 
 /* ---------- speed: the basis as a large figure, the line as ruled rows ---------- */
 .calc-speed-me { display: grid; grid-template-columns: var(--w-col-sm) minmax(0, 1fr) auto; align-items: stretch; gap: var(--s3); }
-.calc-speed-me > .btn { align-self: center; }
+.calc-speed-me > .btn { align-self: center; justify-content: flex-end; }
 .calc-speed-board { display: grid; gap: var(--s1); padding: var(--s3) 0; }
 .calc-speed-none { display: grid; gap: var(--s3); justify-items: start; padding: var(--s5) 0; }
 .calc-speed-controls { display: grid; gap: var(--seam); }
@@ -112,7 +113,7 @@
 .calc-tier-wrap { display: grid; gap: 0; }
 .calc-tiers { list-style: none; display: grid; gap: 0; margin: 0; padding: 0; box-shadow: inset 0 var(--line) 0 var(--lit); }
 /* a line of the speed line: the speed, the Pokémon's picture, its name, its base */
-.calc-tier { display: grid; grid-template-columns: var(--s13) var(--h-control) minmax(0, 1fr) auto; align-items: center; gap: var(--s3); min-height: var(--h-row); padding: 0; content-visibility: auto; contain-intrinsic-size: auto 52px; }
+.calc-tier { display: grid; grid-template-columns: var(--s13) var(--h-control) minmax(0, 1fr) auto; align-items: center; gap: var(--s3); min-height: var(--h-row); padding: 0 var(--band); content-visibility: auto; contain-intrinsic-size: auto 52px; }
 .calc-tier-mon { width: var(--h-control); height: var(--h-control); }
 .calc-tier-mon .mon { height: calc(100% - var(--floor)); }
 .calc-tier > b { font-weight: 700; }
@@ -156,11 +157,12 @@
 .calc-table { width: 100%; border-collapse: collapse; font-size: var(--t15); }
 .calc-table th { padding: var(--s2); font-size: var(--t12); font-weight: 600; color: var(--dim); text-align: left; white-space: nowrap; height: var(--h-control); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
 .calc-table td { padding: var(--s2); height: var(--h-row); vertical-align: middle; white-space: nowrap; content-visibility: auto; box-shadow: inset 0 -1px 0 var(--rule); }
-.calc-table :is(th, td):first-child { padding-left: 0; }
+/* a table keeps the inset of the search and the lists around it (DESIGN.md "Panels" 10) */
+.calc-table :is(th, td):first-child { padding-left: var(--band); }
 /* under the tools that filter it the table keeps no opening rule of its own: the tools' lines are its opening (one line, board.css) */
 .calc-move-tools:has(+ .calc-table-wrap) { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--lit); }
 .calc-move-tools + .calc-table-wrap .calc-table th { box-shadow: inset 0 -1px 0 var(--rule); }
-.calc-table :is(th, td):last-child { padding-right: 0; }
+.calc-table :is(th, td):last-child { padding-right: var(--band); }
 .calc-table td strong { display: block; font-weight: 600; }
 .calc-table td small { display: block; font-size: var(--t12); color: var(--mute); }
 .calc-table .num { text-align: right; }

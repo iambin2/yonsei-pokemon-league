@@ -53,6 +53,13 @@ export const mixOf = () => mix;
 // a channel that would make no sound is not played at all (no node is built for it)
 export const heard = k => level("all") > 0 && level(k) > 0;
 export const soundOn = () => !mix.all.mute;
+/* a phone's vibration (DESIGN.md "Battle", The play screen): a tick as a choice goes, a longer one as ours is hit hard. Android only (iOS has
+   no such call), with its own switch on the sound sheet */
+const BUZZ_KEY = "ypl-battle:buzz";
+export const canBuzz = typeof navigator !== "undefined" && typeof navigator.vibrate === "function" && typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+export const buzzOn = () => { try { return localStorage.getItem(BUZZ_KEY) !== "off"; } catch { return true; } };
+export const setBuzz = on => { try { localStorage.setItem(BUZZ_KEY, on ? "on" : "off"); } catch { /* this visit only */ } if (on) navigator.vibrate(8); return on; };
+export const buzz = ms => { if (canBuzz && buzzOn()) navigator.vibrate(ms); };
 const gains = new Map();
 /* the mix's end (2026-11-20, measured with earshot on a recorded battle: the output reached +1.4 dBTP with 2,763 clipped samples, the
    cries 10 dB over the music): 전체 goes through a limiter before the speakers, and the music through its own duck (duck below) */

@@ -7,6 +7,8 @@
 /* the page's blocks stand 20 apart; the line under the title 8 */
 .tb-page.sec, .calc-page.sec { gap: var(--s5); }
 .tb-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s5); }
+/* a word key keeps a finger's 44 on a phone; its ink stands on the page's edge, not in the middle of that room */
+.tb-head > .btn { justify-content: flex-end; }
 .tb-steps, .calc-tabs { margin-bottom: 0; }
 /* 실전 파티에서 시작: one line a party on a phone (its words, then its six), three beside each other on a desktop */
 .tb-start-one { display: grid; grid-template-columns: minmax(0, 1fr) 204px; column-gap: var(--s3); align-items: end; width: 100%; min-height: var(--h-row2); padding-inline: var(--band); text-align: left; }

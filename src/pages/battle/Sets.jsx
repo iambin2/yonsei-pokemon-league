@@ -5,7 +5,7 @@ import { Busy } from "../../components/common/Loader.jsx";
 import Button from "../../components/common/Button.jsx";
 import { onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { parseHP, toID } from "../../services/battleLog.js";
-import { Gauge, LobbyStage, STATUS, STATUS_TYPE, nameOf, typesOf } from "./Stage.jsx";
+import { Gauge, Hp, LobbyStage, STATUS, STATUS_TYPE, nameOf, typesOf } from "./Stage.jsx";
 import { maxPP, moveType } from "./battleWords.js";
 import { sep, t } from "../../i18n/t.js";
 
@@ -38,7 +38,7 @@ export function MonCard({ res, species, hp, share, status, fainted, ability, ite
       </span>
       {pick ? pick.order > 0 && <span className="bt-card-order" aria-hidden="true">{pick.order}</span>
         : <span className="bt-card-hp">
-          <span className="bt-card-num">{fainted ? t("쓰러짐") : unseen ? "" : hp}</span>
+          <span className="bt-card-num">{fainted ? t("쓰러짐") : unseen ? "" : <Hp of={hp} />}</span>
           {status && !fainted && <span className={`bt-st type-${STATUS_TYPE[status] || "normal"}`}>{STATUS[status] || status}</span>}
         </span>}
     </span>

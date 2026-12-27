@@ -12,9 +12,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- 주소창은 상단 바와 이어지고, 상단 바는 두 테마 모두 네이비다 -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#081c3d" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#081c3d" />
+    <!-- 주소창은 어두운 바탕과 이어진다. 밝은 테마의 네이비는 App.jsx가 건다 -->
+    <meta name="theme-color" content="#050d1f" />
     <meta name="color-scheme" content="light dark" />
     <!-- Search Console 소유권 인증: 지우면 인증이 풀린다 -->
     <meta name="google-site-verification" content="tlLuIjLPySYysyw6-PQBduAT_UdUacMrTIZpcYX48XI" />
@@ -45,7 +44,7 @@
     <script>try{if(localStorage.getItem("ypl:lang:v1")==="ja")["/fonts/noto-sans-jp/slices/400-core.b2aff325.woff2", "/fonts/noto-sans-jp/slices/600-core.999ec130.woff2"].forEach(function(h){var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="";l.href=h;document.head.appendChild(l)})}catch(e){}</script>
     <!-- font-preloads:end -->
     <!-- 첫 그림부터 네이비: CSS가 오기 전의 빈 화면이 흰색이면 네이비 첫 화면으로 넘어갈 때 번쩍인다 -->
-    <style>html{background:#081c3d}</style>
+    <style>html{background:#050d1f}</style>
     <!-- 첫 그림부터 고른 테마로: 번들이 도는 뒤에 바꾸면 다크를 고른 사람에게 흰 화면이 잠깐 보인다 -->
     <script>var t,c;try{t=localStorage.getItem("ypl-theme");c=localStorage.getItem("ypl-contrast");if(c==="more"||(c!=="normal"&&(t==="contrast"||(t==="system"&&matchMedia("(prefers-contrast: more)").matches))))document.documentElement.dataset.contrast="more";if(t==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}catch(e){}if(t==="light"){document.documentElement.dataset.theme="light";document.documentElement.style.colorScheme="light";document.documentElement.style.background="#fff"}else if(document.documentElement.dataset.contrast==="more"){document.documentElement.style.background="#000"}</script>
     <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />

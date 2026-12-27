@@ -11,10 +11,15 @@
 .rc-list { display: grid; min-width: 0; }
 /* the control rows (board.css .ctl-row): on a phone the search, then the kinds, which scroll, beside the season */
 .rc-tour-tools > .chips { flex: 1 1 calc(100% - var(--w-col-sm) - var(--s3)); max-width: calc(100% - var(--w-col-sm) - var(--s3)); }
+/* the kinds slide away under a hairline at the season's edge, so a word cut there reads as going on, not as cropped (2026-12-27) */
 .rc-tour-tools > .dd { flex: none; width: var(--w-col-sm); margin-left: var(--s3); }
+.rc-tour-tools > .dd::before { content: ""; position: absolute; left: 0; top: var(--s3); bottom: var(--s3); width: var(--hair); background: var(--rule); }
+/* 모든 시즌 has narrowed nothing: it waits dim, and only the chosen order or kind beside it is lit; a season chosen lights */
+.ctl-row > .dd.rest .dd-btn { color: var(--dim); }
 @media (min-width: 860px) {
   .rc-tour-tools > .chips { flex: none; max-width: none; }
   .rc-tour-tools > .dd, .rc-season .dd { width: var(--w-dd); }
+  .rc-tour-tools > .dd::before { content: none; }
 }
 /* a table or a chapter opens with its own 2px rule, so the controls right over it draw none and leave no gap: one line, not two (2026-12-23) */
 :is(.rc-tour-tools, .rc-ctl):has(+ :is(.rc-rounds, .rc-table), + * > .rc-rounds) > :not(.search), .rc-season > .ctl-row > * { box-shadow: none; }

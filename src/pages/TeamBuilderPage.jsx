@@ -1015,7 +1015,7 @@ export default function TeamBuilderPage({ go, flash, admin = false } = {}) {
       const korean = moveName(detailData, id);
       return {
         value: id, label: korean,
-        sub: `${TYPE_KO[move?.type] || move?.type || ""} ${CATEGORY_KO[move?.category] || ""}${move?.category !== "Status" && move?.basePower ? `${sep()}${t("위력 {0}", [move.basePower])}` : ""}`,
+        sub: `${TYPE_KO[move?.type] || move?.type || ""} ${CATEGORY_KO[move?.category] || ""}`,
         trailing: move?.category === "Status" ? null : move?.basePower || null,
         search: `${korean}${moveEnglishName(detailData, id)}`,
       };

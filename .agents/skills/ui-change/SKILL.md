@@ -17,7 +17,7 @@ description: Pre- and post-flight for any visual or presentation change in the Y
 
 These come from the site owner and override generic design instincts:
 
-- One hue, navy `#081C3D`; emphasis is size, weight and the rule (lit, dim, muted, and bold over the 2px rule for the decided thing). Amber is the one 8px mark, for live things, and never text. No status hue; champions' `--gold` is reserved solely for the hall of fame rail, banner cap, and generation figure.
+- One hue, navy `#081C3D` (the dark page is `#050D1F`, its sheets the navy); emphasis is size, weight and the rule (lit, dim, muted, and bold over the 2px rule for the decided thing). Amber is the one 8px mark, for live things, and never text. No status hue; champions' `--gold` is reserved solely for the hall of fame rail, banner cap, and generation figure.
 - No radius, border, outline, shadow, gradient, glow or blur. Entries close by a 1px `--rule` hairline, and sections open with a 2px `--lit` rule.
 - Big numbers are thin Albert Sans figures (`Fig`, `src/components/common/Fig.jsx`), never under 32; everything read in a line is type.
 - A Pokémon stands in a panel on its floor, placed by its ink; it never floats or gets a box. `.stand > .mon` in `board.css` centers horizontally by default — never repeat `left: 0; right: 0; margin-inline: auto;` on `.mon` rules, and never duplicate inherited `tabular-nums`, global `:focus-visible`, dead tokens, or battle/tower/WT shared CSS rules.

@@ -102,7 +102,7 @@ const BKM=BKF;
 /* 이미지는 테마와 상관없이 네이비 판이다. 색은 토큰에서 읽어 사이트와 어긋나지 않는다. */
 let BKC=null;
 function bkInks(){ const css=getComputedStyle(document.documentElement), v=n=>css.getPropertyValue(n).trim();
-  BKC={ bg:v("--navy"), ink:v("--white"), t2:v("--mist"), t5:v("--mist"), rule:v("--navy-3") }; }
+  BKC={ bg:v("--navy-0"), ink:v("--white"), t2:v("--mist"), t5:v("--mist"), rule:v("--navy-3") }; }
 async function bkFonts(){ bkInks(); try{ if(document.fonts&&document.fonts.load){ await Promise.all(["700","600","400"].flatMap(w=>[document.fonts.load(w+' 40px "Freesentation"',"가"),document.fonts.load(w+' 40px "Albert Sans"',"A")])); await document.fonts.ready; } }catch(e){} } // i18n-keep: 글꼴을 부르는 견본 글자
 function bkPage(ctx,W,H){ ctx.fillStyle=BKC.bg; ctx.fillRect(0,0,W,H); }
 /* YPL 워드마크: 사이트 상단 바와 같은 그린 글자. x는 align 기준점, y는 글자 아래끝, h는 글자 높이. */
@@ -1635,7 +1635,7 @@ function PrivateBrackets({ admin, flash, tabs }){
     <Row className="bk-private-note" title={t("사설 대진표는 리그 기록에 남지 않습니다.")}/>
     {/* the search with its main action at the row's right end, as the board's 글쓰기 stands (DESIGN.md "Controls": beside a search it
         keeps its own width): alone over the search it was a white bar across the whole 1200 (2026-11-10) */}
-    <div className="bd-tools stack"><ListSearch q={q} setQ={setQ} placeholder={t("대진표, 개설자, 참가자 검색")} count={shown.length}/><Button variant="main" icon="plus" onClick={()=>setCreating(true)}>{t("새 사설 대진표")}</Button></div>
+    <div className="bd-tools stack"><ListSearch q={q} setQ={setQ} placeholder={t("대진표, 개설자, 참가자")} count={shown.length}/><Button variant="main" icon="plus" onClick={()=>setCreating(true)}>{t("새 사설 대진표")}</Button></div>
     {loadError&&<ErrorNote action={t("다시 불러오기")} onRetry={reload}>{loadError}</ErrorNote>}
     {!list?(!loadError&&<Loader/>):shown.length===0
       ? (kw?<Empty className="search-none swap" title={t("맞는 대진표가 없습니다.")}/>

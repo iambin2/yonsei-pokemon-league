@@ -25,7 +25,7 @@
 /* a scene of the game, not a page of the site: its name is said small, so what is chosen stands in the first window (2026-12-24) */
 .wtp-scene .page-title, .wtp-vs-top .page-title { font-size: var(--t32); line-height: 1.2; }
 @media (min-width: 860px) {
-  .wtp-scene .page-title, .wtp-vs-top .page-title { font-size: 52px; line-height: 1.1; }
+  .wtp-scene .page-title, .wtp-vs-top .page-title { font-size: var(--t52); line-height: var(--l52); }
   /* the key that goes on stays in the window however long the scene runs */
   .wtp-scene > .dock { position: sticky; z-index: var(--z-sticky); bottom: 0; margin-top: 0; padding-block: var(--s3); background: var(--ground); box-shadow: inset 0 var(--hair) 0 var(--rule); }
   .is-admin .wtp-scene > .dock { bottom: var(--admin-height); }
@@ -55,7 +55,7 @@
   .wtp-scene .dock { min-height: 0; padding: var(--s2) max(var(--gutter), env(safe-area-inset-right, 0px)) var(--s2) max(var(--gutter), env(safe-area-inset-left, 0px)); }
 }
 
-.wtp-head > .counter { flex: none; }
+.wtp-head > .counter { flex: none; box-shadow: none; } /* the head's own rule closes it: its hairline lay 10 over that rule (2026-12-27) */
 .wtp-head > .counter .counter-label { white-space: nowrap; }
 
 .wtp-head-meta {
@@ -570,7 +570,7 @@
 .bt-moves[data-gimmick="zmove"] .bt-move.wtp-powered:not(.off, .on),
 .bt-moves[data-gimmick="dynamax"] .bt-move.wtp-powered:not(.off, .on),
 .bt-moves[data-gimmick="terastallize"] .bt-move:not(.off, .on) {
-  --key: color-mix(in srgb, var(--type) var(--mix), var(--bt-ink-deep));
+  --key: var(--k);
   box-shadow: inset 0 var(--line) 0 var(--key), inset 0 calc(var(--line) * 2) 0 var(--white);
 }
 

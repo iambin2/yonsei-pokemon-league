@@ -126,7 +126,10 @@
 :is(.tb-type, .pick-type)[class*=" type-"]::before, .bt-move-type::before { content: ""; width: var(--s5); height: var(--s5); flex: none; background: none; }
 :is(.tb-type, .pick-type)[class*=" type-"]::after, .bt-move-type::after {
   content: ""; position: absolute; inset: calc(var(--s1) * -1); background: var(--type-mark, var(--type));
-  -webkit-mask: url("/brand/type-symbols.webp") var(--sym) / 600% 300% no-repeat; mask: url("/brand/type-symbols.webp") var(--sym) / 600% 300% no-repeat;
+  /* the sheet is cut at 28, 56 and 84 a cell, the size it is drawn at 1, 2 and 3 dots a pixel: a browser takes a mask down from the
+     384 sheet by the nearest dot, and every edge came out in steps (2026-12-27) */
+  --sheet-of: image-set(url("/brand/type-symbols-28.webp") 1x, url("/brand/type-symbols-56.webp") 2x, url("/brand/type-symbols-84.webp") 3x);
+  -webkit-mask: var(--sheet-of) var(--sym) / 600% 300% no-repeat; mask: var(--sheet-of) var(--sym) / 600% 300% no-repeat;
 }
 /* the least of the words' colour each type needs to read at 3:1 on both grounds (tokens' --ground in dark and light) */
 .type-ground{--type-mark:color-mix(in srgb, var(--type) 92%, var(--lit))} .type-ghost{--type-mark:color-mix(in srgb, var(--type) 85%, var(--lit))} .type-dark{--type-mark:color-mix(in srgb, var(--type) 85%, var(--lit))} .type-normal{--type-mark:color-mix(in srgb, var(--type) 89%, var(--lit))} .type-electric{--type-mark:color-mix(in srgb, var(--type) 68%, var(--lit))} .type-ice{--type-mark:color-mix(in srgb, var(--type) 68%, var(--lit))} .type-fighting{--type-mark:color-mix(in srgb, var(--type) 88%, var(--lit))} .type-flying{--type-mark:color-mix(in srgb, var(--type) 77%, var(--lit))} .type-bug{--type-mark:color-mix(in srgb, var(--type) 95%, var(--lit))} .type-rock{--type-mark:color-mix(in srgb, var(--type) 84%, var(--lit))} .type-steel{--type-mark:color-mix(in srgb, var(--type) 95%, var(--lit))} .type-fairy{--type-mark:color-mix(in srgb, var(--type) 88%, var(--lit))}

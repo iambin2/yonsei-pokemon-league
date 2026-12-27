@@ -31,6 +31,7 @@
   .alerts-set { grid-area: 2 / 2; margin-bottom: 0; }
 }
 .alerts-h { margin-bottom: var(--s5); }
+.alerts .error-note { margin-bottom: var(--s8); }
 .alerts-day + .alerts-day { margin-top: var(--s8); }
 .alerts-day-h { padding-inline: var(--band); padding-bottom: var(--s3); font-weight: 700; color: var(--dim); }
 .alerts-row { height: auto; min-height: var(--h-row2); padding-block: var(--s3); }

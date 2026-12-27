@@ -25,7 +25,7 @@ export const flatAt = (H, y) => clamp((y / H - VP) / (F * ACROSS), .16, .7);
 /* the site's own tones (tokens.css), one to a theme. Every mark is solid paint: one filled outline per line in the tone it is, never
    a translucent stroke laid piece by piece (2026-11-07: the pieces' round ends overlapped at every joint and showed as dots) */
 const PALETTE = {
-  dark: { ground: "#081C3D", court: "#12294F", line: "#8196B9" },
+  dark: { ground: "#050D1F", court: "#081C3D", line: "#8196B9" },
   light: { ground: "#DDE2EA", court: "#FFFFFF", line: "#8196B9" },
   // 고대비 (tokens.css --hc-*): one black court with white lines at full contrast in dark, one white court with black lines in light
   hcDark: { ground: "#000000", court: "#000000", line: "#FFFFFF" },

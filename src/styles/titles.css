@@ -24,7 +24,8 @@
 .tl-cell > b { max-width: 100%; }
 .tl-cell > .six { width: 100%; margin-top: var(--s2); }
 .tl-cell > .tl-gen { align-self: flex-start; }
-.off b { color: var(--mute); font-weight: 600; }
+/* the title's cell alone: written for every .off, it greyed the names on a battle's unusable move and an unpicked card (2026-12-27) */
+.tl-cell.off b { color: var(--mute); font-weight: 600; }
 .tl-gen { display: flex; align-items: flex-end; gap: var(--s1); flex: none; white-space: nowrap; }
 .tl-names { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
 .tl-names > b { font-weight: 600; }

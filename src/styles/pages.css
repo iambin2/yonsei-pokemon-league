@@ -217,7 +217,7 @@
 .status-board { height: auto; margin-top: var(--s5); }
 @media (max-width: 859px) { .status-board .fig { font-size: calc((var(--s21) + var(--s13)) / .72); line-height: calc(var(--s21) + var(--s13)); } }
 @media (min-width: 860px) { .status-board { margin-top: var(--s8); } }
-.status-page .status-title { margin-top: var(--s8); padding-top: var(--s5); box-shadow: inset 0 var(--line) 0 var(--lit); max-width: 439px; }
+.status-page .status-title { margin-top: var(--s8); padding-top: var(--s5); box-shadow: inset 0 var(--line) 0 var(--lit); }
 
 /* the battle's credits, one quiet line at the very end of 소개 */
 .ab-credit { margin-top: var(--s21); font-weight: 400; }

@@ -157,6 +157,7 @@ export default function App() {
     root.style.colorScheme=dark?"dark":"light";
     // 고대비(2026-11-22, the owner's draft 11 A): the board with its dim words and seams a step stronger (tokens.css)
     if(contrast) root.dataset.contrast="more"; else delete root.dataset.contrast;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content",getComputedStyle(root).getPropertyValue(dark?"--ground":"--lit").trim());
   },[dark,contrast]);
   /* 탭 제목 — 뒤로 가기 목록과 브라우저 탭에서 어디에 있었는지 구분되게 화면 이름을 붙인다. */
   useEffect(()=>{

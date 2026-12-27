@@ -101,7 +101,10 @@
   padding: 0 var(--s2);
   background: transparent;
   color: var(--dim);
-  box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--rule);
+  /* a word key, underlined as every one is: a key's hairline at its foot lay 4 over the row's own (2026-12-27) */
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: var(--hair);
   font-size: var(--t12);
   line-height: var(--l12);
   font-weight: 600;

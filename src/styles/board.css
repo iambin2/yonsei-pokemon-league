@@ -285,6 +285,9 @@
 @media (hover: hover) { .tabsline > button:not(.on):hover { color: var(--dim); } }
 /* a short word keeps a finger's width: the target runs 12 past it on each side */
 .tabsline > button::after { content: ""; position: absolute; inset: 0 calc(var(--s3) * -1); }
+/* the keyboard's ring goes round that target, not round the word's own box, where it cut the first and last letters (2026-12-27) */
+.tabsline > button:focus-visible { outline: none; }
+.tabsline > button:focus-visible::after { outline: var(--line) solid var(--lit); outline-offset: calc(var(--line) * -1); }
 
 /* ---------- a status at a row's end ---------- */
 .status { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; }
@@ -332,7 +335,9 @@
 .push-kind:disabled .box { background: var(--tint); }
 
 /* ---------- errors and empty (DESIGN.md "Errors and empty"): the ! square and a sentence, then one way out ---------- */
-.error-note { display: grid; gap: var(--s3); padding: var(--pad) 0; }
+.error-note { display: grid; gap: var(--s3); padding: var(--pad) var(--band); }
+/* its key closes the note with its own line; a second hairline under that one read as a fault (2026-12-27) */
+.error-note:has(> .btn--second) { padding-bottom: 0; box-shadow: none; }
 /* on a desktop its one way out is as wide as its word, at the start (Composing a screen 27; 2026-11-23 audit, R-07) */
 @media (min-width: 860px) { .error-note > .btn { justify-self: start; width: auto; } }
 /* a note that follows a page's head or its search stands a block below it, not on it (measured 0 under 대진표, 공지 and the home's screen) */
@@ -375,6 +380,8 @@
 /* ---------- the cursor: a desktop pointer gets an answer from everything it can press, by tone and underline. Nothing grows or nudges. ---------- */
 .mon { transition: opacity var(--move-tone); }
 .sh-link, .btn--link, .site-foot-admin { transition: scale var(--move-press), color var(--move-tone); }
+/* a word key is no wider than its word: its ring stands 4 clear of the letters and their underline (2026-12-27) */
+:is(.sh-link, .btn.btn--link, .site-foot-admin):focus-visible { outline-offset: var(--s1); }
 @media (hover: hover) {
   .site-foot-admin:hover { color: var(--lit); }
   .row:not(.inv):hover .row-main > b { color: var(--lit); }
@@ -406,8 +413,8 @@
 
 /* ---------- a page's name (the almanac, 2026-11-24): the page title set as the records draft sets 기록, 52 on a phone and 84 on desktop.
    A thing opened inside a page (a notice, a post, a bracket) keeps its title at 32. ---------- */
-.page-title, .big-name { font-size: var(--s13); line-height: calc(var(--s13) + var(--s2)); font-weight: 700; letter-spacing: var(--ls32); }
-@media (min-width: 860px) { .page-title, .big-name { font-size: var(--s21); line-height: calc(var(--s21) + var(--s2)); } }
+.page-title, .big-name { font-size: var(--t52); line-height: var(--l52); font-weight: 700; letter-spacing: var(--ls32); }
+@media (min-width: 860px) { .page-title, .big-name { font-size: var(--t84); line-height: var(--l84); } }
 
 /* ---------- 고대비 (tokens.css, DESIGN.md "Colour and light"): the platform's high-contrast convention in the board's own parts. Words
    and section rules stay the ink; everything a finger can act on or that is chosen takes --act (yellow on black, the link blue on white):
@@ -434,4 +441,12 @@
   :where(.ypl) :is(input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])), textarea):focus) { box-shadow: inset 0 calc(var(--line) * -1) 0 var(--act); }
 @media (hover: hover) { :root[data-contrast="more"] :is(.popover .mi:hover, .dd-opt:hover:not(:disabled)) { background: var(--ground); } }
 :root[data-contrast="more"] :is(.popover .mi:focus-visible, .dd-opt:focus-visible) { background: var(--ground); outline: var(--line) solid var(--hl); outline-offset: calc(var(--line) * -1); }
+:root[data-contrast="more"] .tabsline > button:focus-visible::after { outline-color: var(--hl); }
 :root[data-contrast="more"] :is(:focus-visible:not(.btn--main, .skip-link), .choice-opt:has(:focus-visible), .cell:has(.dd-btn:focus-visible), .opt-row:has(:focus-visible), .bar:has(:focus-visible)) { outline-color: var(--hl); }
+
+/* ---------- Windows' own high contrast (forced-colors): the system takes every background and shadow away, so what says "chosen", how much
+   is left and which type is drawn again in the system's colours or keeps its own (DESIGN.md "Colour and light") ---------- */
+@media (forced-colors: active) {
+  :is(.tabsline > button.on, .navlink:is([aria-current="page"], [data-current]), .seg-track > button[aria-selected="true"], .chips > .inv, .choice-opt.inv, .opt-row.inv, .step.inv)::before { background: Highlight; }
+  :is(.btn--main, .lamp, .bt-hp, .bt-move, .bt-roster, .bt-rm-st, .bt-st, .tb-type, .pick-type) { forced-color-adjust: none; }
+}

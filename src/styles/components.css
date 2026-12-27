@@ -203,7 +203,7 @@
 .grip::after { content: ""; width: var(--s8); height: var(--s1); background: var(--mute); }
 /* the sheet is itself a panel, so every panel on it stands one tone up, a Pokémon's cell included (nothing is painted under a
    Pokémon, so its cell is the only thing it stands in), and a hover lifts to the hairline tone. An inverted row stays inverted. */
-.sheet { background: var(--ground); }
+.sheet { --ground: var(--sheet); --panel: var(--sheet); --panel-2: var(--sheet); background: var(--ground); }
 @media (hover: hover) { .sheet button.pn:not(.inv):not(:disabled):hover, .sheet .pn.search-in:hover { background: var(--tint); } }
 /* a sheet only scrolls down: nothing in it may push it sideways, and its rows of chips wrap instead of running off */
 .modal {
@@ -323,6 +323,8 @@
    there the tag is its colour square alone, as a status is in the battle's strips; the word is in the list it was picked from */
 @media (max-width: 639px) { .pick-field:has(.pick-clear) .pick-type { width: var(--s5); padding: 0 0 0 calc((var(--s5) - var(--s2)) / 2); gap: var(--s3); justify-content: flex-start; overflow: hidden; white-space: nowrap; } }
 .pick-clear { right: var(--s2); }
+/* in a cell the x stands where an empty field's fold stands: on the value's line, over the same point */
+.cell .pick-clear { top: auto; right: calc(var(--pad) + (var(--l12) - var(--h-control)) / 2); bottom: calc((var(--l15) - var(--h-control)) / 2 + (var(--h-row) - var(--l12) - var(--s1) - var(--l15)) / 2); translate: none; }
 
 /* ---------- the case: a record on the plane, two flush planes with no frame: a light label over one navy window ---------- */
 .case { display: flex; flex-direction: column; width: 100%; height: 100%; color: var(--lit); text-align: left; }

@@ -328,7 +328,7 @@
 
 /* ---------- primitives: raw values. Only the semantic layer below reads these; components never do. ---------- */
 :root {
-  --navy: #081C3D; --navy-1: #0E2449; --navy-3: #1D365F; --white: #FFFFFF;
+  --navy-0: #050D1F; --navy: #081C3D; --navy-1: #0E2449; --navy-3: #1D365F; --white: #FFFFFF;
   --mist: #A8B8D3; --haze: #8196B9; --amber: #FFB21A;
   --paper-1: #E8ECF2; --paper-3: #CED5E0; --slate: #46536C; --slate-2: #56637A; --amber-deep: #B36F00;
   --gold-1: #D9B45A; --gold-2: #7A5C12;
@@ -346,14 +346,16 @@
   color-scheme: dark;
   /* the almanac (2026-11-24): nothing stands on a surface; --panel and --panel-2 are the ground itself, and --tint is the one step a door
      takes under a pointer. --rule is the hairline between entries, --lit the thick rule that opens a section and marks the decided one. */
-  --ground: var(--navy); --panel: var(--navy); --panel-2: var(--navy); --tint: var(--navy-1); --rule: var(--navy-3);
+  --ground: var(--navy-0); --panel: var(--navy-0); --panel-2: var(--navy-0); --tint: var(--navy-1); --rule: var(--navy-3);
   --lit: var(--white); --dim: var(--mist); --mute: var(--haze); --signal: var(--amber); --off: .08;
   --gold: var(--gold-1);
   /* the words on a filled lit thing (the main key, a check that is on): the ground's colour that a decided entry does not redefine */
-  --on-lit: var(--navy);
+  --on-lit: var(--navy-0);
   /* the veil behind a sheet (2026-11-24, the owner: a sheet the colour of the page was not seen as one): the page under it goes a deep
-     navy near black (#010813 at .8), so the sheet, the ground itself with no edge, stands as a lit page laid over a dimmed one */
-  --veil: rgb(1 8 19 / .8);
+     navy near black (#010813 at .8), so the sheet stands as a lit page laid over a dimmed one. The page went down to the deep navy on
+     2026-12-27 and a sheet in it read 1.03 to the veiled page, not seen as one again, so in dark a sheet is a page in the navy itself
+     (1.18, where it stood before) */
+  --veil: rgb(1 8 19 / .8); --sheet: var(--navy);
 }
 /* 고대비 (2026-11-22; a real high contrast 2026-11-24, then on the platform's own convention the same day, the owner: "노란색이 더 많았던
    것 같은데"). Windows' contrast themes and the browsers' forced colours (Chrome's, read 2026-11-24: Canvas #000, CanvasText #FFF,
@@ -372,7 +374,7 @@
   --ground: var(--hc-black); --panel: var(--hc-black); --panel-2: var(--hc-black); --tint: var(--hc-step); --rule: var(--hc-line);
   --lit: var(--white); --dim: var(--hc-ink-1); --mute: var(--hc-ink-2); --signal: var(--hc-yellow); --on-lit: var(--hc-black);
   --act: var(--hc-yellow); --hl: var(--hc-cyan);
-  --veil: rgb(90 90 90 / .7);
+  --veil: rgb(90 90 90 / .7); --sheet: var(--hc-black);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -381,7 +383,7 @@
   --gold: var(--gold-2);
   --on-lit: var(--white);
   /* in light the navy veil greys the white page, and the white sheet stands over it */
-  --veil: rgb(8 28 61 / .5);
+  --veil: rgb(8 28 61 / .5); --sheet: var(--white);
 }
 /* the light board's 고대비 (기기 설정 on a device asking for more contrast, in light): black ink on pure white, the dim and muted words
    near black, the hairlines black, the pointer's step a light grey, the mark a dark amber; what acts the forced colours' link blue (yellow
@@ -400,6 +402,8 @@
   --seam: 2px; --s1: 4px; --s2: 8px; --s3: 12px; --s5: 20px; --s8: 32px; --s13: 52px; --s21: 84px;
   /* four sizes, each line on the 4 grid; a sentence in the interface takes 15/24 */
   --t12: .75rem; --t15: .9375rem; --t20: 1.25rem; --t32: 2rem;
+  /* the page's name, 52 and 84, grows with the reader's own text size as every other word does (2026-12-26) */
+  --t52: calc(36px + 1rem); --t84: calc(68px + 1rem); --l52: calc(44px + 1rem); --l84: calc(76px + 1rem);
   --l12: 16px; --l15: 20px; --l20: 28px; --l32: 40px; --l-read: 24px;
   /* long reading has a size of its own (a notice, a post, a policy): 17/30 and its heading 26/36, a desktop 18/32 and 32/40 (DESIGN.md "Reading") */
   --t17: 1.0625rem; --t26: 1.625rem; --l17: 30px; --l26: 36px;
@@ -587,7 +591,7 @@ label:has(input) { cursor: pointer; }
 
 /* ---------- print: the record, in ink, without the site around it ---------- */
 @media print {
-  :root, :root[data-theme] { --ground: var(--white); --panel: var(--white); --panel-2: var(--white); --lit: var(--navy); --dim: var(--slate); --mute: var(--slate-2); }
+  :root, :root[data-theme] { --ground: var(--white); --panel: var(--white); --panel-2: var(--white); --sheet: var(--white); --lit: var(--navy); --dim: var(--slate); --mute: var(--slate-2); }
   .topbar, .tabbar, .admin-dock, .site-foot, .btn, .skip-link { display: none !important; }
   .page { width: 100%; min-height: 0; padding: 0; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: var(--t12); }

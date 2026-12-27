@@ -81,7 +81,7 @@ const S = "var\\(--(s(1|2|3|5|8|13|21)|seam)\\)";
 const FIG_SIZE = new RegExp(`^calc\\(\\(?(${S}|var\\(--fig-h\\))( [-+*] (${S}|\\d+))*\\)? \\/ \\.72\\)$`);
 const FIG_LINE = new RegExp(`^(${S}|var\\(--fig-h\\)|calc\\((${S}|\\d*\\.?\\d+)( [+*] (${S}|\\d*\\.?\\d+))*\\)|\\.\\d+)$`);
 const SIZE_BRIDGE = /^var\(--(fs-\w+|title|display|hero|fig-[sml])\)$/;
-const LINE_TOKENS = /^(1|inherit|var\(--l(12|15|20|32|-read)\))$/;
+const LINE_TOKENS = /^(1|inherit|var\(--l(12|15|20|32|52|84|-read)\))$/;
 // long reading has a pair of its own, and only Prose.jsx's text wears it (Reading)
 const READING = d => /^\.prose /.test(d.sel) && /^var\(--[tl](17|26)\)$/.test(d.value);
 const LINE_BRIDGE = /^(1\.236em|var\(--lh-\w+\))$/;
@@ -89,10 +89,10 @@ const LINE_BRIDGE = /^(1\.236em|var\(--lh-\w+\))$/;
 // ---------- the law: each rule names its DESIGN.md section ----------
 const RULES = {
   "colour: literals live only in tokens.css (Colour and light)": d => d.file !== "src/styles/tokens.css" && !/mask/.test(d.prop) && COLOR.test(d.value),
-  "colour: components read semantic tokens, never primitives (Colour and light)": d => d.file !== "src/styles/tokens.css" && /var\(--(navy(-[123])?|white|mist|haze|amber(-deep)?|paper-[123]|slate(-2)?)\)/.test(d.value),
+  "colour: components read semantic tokens, never primitives (Colour and light)": d => d.file !== "src/styles/tokens.css" && /var\(--(navy(-[0-3])?|white|mist|haze|amber(-deep)?|paper-[123]|slate(-2)?)\)/.test(d.value),
   "colour: solid only, no gradient (Colour and light)": d => /gradient\(/.test(d.value),
   "space: margin, padding and gap sit on the golden scale (Space)": d => /^(margin|padding|gap|row-gap|column-gap)(-|$)/.test(d.prop) && pxs(d.value).some(n => !SPACE.has(n)),
-  "type: a size is one of the four tokens, a figure's, or the page's name (Type, Figures)": d => d.prop === "font-size" && !SIZE_TOKENS.test(d.value) && !FIG_SIZE.test(d.value) && !READING(d) && !(/page-title|big-name|-pod/.test(d.sel) && /^var\(--s(13|21)\)$/.test(d.value)),
+  "type: a size is one of the four tokens, a figure's, or the page's name (Type, Figures)": d => d.prop === "font-size" && !SIZE_TOKENS.test(d.value) && !FIG_SIZE.test(d.value) && !READING(d) && !(/page-title|big-name|-pod/.test(d.sel) && /^var\(--(s(13|21)|t(52|84))\)$/.test(d.value)),
   "type: a line is on the 4 grid, from its token or its figure (Type, Figures)": d => d.prop === "line-height" && !LINE_TOKENS.test(d.value) && !FIG_LINE.test(d.value) && !READING(d),
   "type: weights 400 600 700, and a figure's 200 and 300 (Type, Figures)": d => d.prop === "font-weight" && !fontFace(d) && !WEIGHTS.has(d.value) && !(/^(200|300)$/.test(d.value) && /fig|rank|\.num|count|when|board/.test(d.sel)) && !/^(inherit|var\()/.test(d.value),
   "type: tracking is a token (Type)": d => d.prop === "letter-spacing" && !/^(0|inherit|var\(--ls(20|32|-fig|-[a-z0-9]+)\))$/.test(d.value),

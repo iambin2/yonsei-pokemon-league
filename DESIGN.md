@@ -26,7 +26,7 @@ scale:
 
 The site is the league's almanac. The navy ground is the page. Nothing stands on a box: an entry is set on the page in type and closed by a hairline, and a section opens with a thick rule. Emphasis is size, weight and the thick rule: the one decided, current or chosen thing in a group is set lit over a 2px rule, the rest dim or muted. Numbers the page announces are large figures set thin in Albert Sans, the larger the thinner. The only colour beside navy is an amber mark for what is live, and the types' own colours. Nothing flies; things arrive.
 
-Two things never change: the golden ratio behind every measure, and the navy `#081C3D`.
+Two things never change: the golden ratio behind every measure, and the navy `#081C3D`: the words in light, a sheet in dark, and the hue of the deep navy (`#050D1F`) the dark page stands on.
 
 ## Module map
 
@@ -175,9 +175,10 @@ Two layers in `tokens.css`: primitives and semantic tokens. Components read sema
 
 | Token | Job | Dark (default) | Light |
 |---|---|---|---|
-| `--ground` | the page | `#081C3D` | `#FFFFFF` |
-| `--panel` | the ground itself since the almanac: what was a surface stands on the page | `#081C3D` | `#FFFFFF` |
-| `--panel-2` | the ground itself, as `--panel` | `#081C3D` | `#FFFFFF` |
+| `--ground` | the page | `#050D1F` | `#FFFFFF` |
+| `--panel` | the ground itself since the almanac: what was a surface stands on the page | `#050D1F` | `#FFFFFF` |
+| `--panel-2` | the ground itself, as `--panel` | `#050D1F` | `#FFFFFF` |
+| `--sheet` | the ground of a sheet or a dialog, and of everything in it | `#081C3D` | `#FFFFFF` |
 | `--tint` | the one step a door, a menu row or a key takes under a pointer | `#0E2449` | `#E8ECF2` |
 | `--rule` | the hairline that closes an entry, a bar's track | `#1D365F` | `#CED5E0` |
 | `--lit` | lit: titles, names, figures, the thick rule, the main action's fill | `#FFFFFF` | `#081C3D` |
@@ -188,23 +189,25 @@ Two layers in `tokens.css`: primitives and semantic tokens. Components read sema
 | `--off` | the opacity of a faint mark (a stepper's dead end, a track's unreached part) | .08 | .06 |
 
 - **One hue, navy.** In light the words are navy, not black: the whole site is one colour on one ground. Pokémon type colours are content and stay as drawn.
-- **A type is its symbol everywhere** (2026-12-01, the owner: "타입을 묘사하는 모든 곳에 적용", "굳이 글로 서술하지 않고, 직관적으로 알아볼 수 있도록"), a Pokémon's or a move's alike, on the page and in the saved image: the games' own symbol (`public/brand/type-symbols.webp`, as the title seals draw it), 20 square, in the type's colour on the ground with nothing under it (the owner's pick of draft B over a filled square, which stood louder than the name and the Pokémon: "네모 배경 없이 아이콘을 타입 색상으로"). A type colour that reads under 3:1 on a ground takes the least of the words' colour that lifts it there (`--type-mark`, measured on both grounds: electric and ice 32%, flying 23%, rock 16%, ghost and dark 15%, fighting and fairy 12%, normal 11%, ground 8%, bug and steel 5%); on a move key, already its type's colour, the symbol is the key's white. Its name is in the tag for a screen reader and in its title for a pointer, never shown: a type is then the same width in every language, so two types never part over a long word and a single type is the same shape as a double one (before, 불꽃 고스트 stood on one line and ほのお ゴースト broke onto two, and cards side by side started their abilities at different heights). Two types stand side by side 4 apart, on one line, everywhere. Square and on whole pixels, never slanted, so every tag draws alike. A trainer's league is not drawn in the records' lists since the almanac (2026-11-24): it stays in the words read out for the row and in the trainer's sheet. A signed-in trainer whose account holds their record finds their own things by 나 after their name (2026-11-16, the owner's pick of draft B; a 12 dim word since 2026-11-24), in the records' lists, in their match box and in the match sheet. Nothing else marks one's own: no rail, no second entry saying it again.
+- **A type is its symbol everywhere** (2026-12-01, the owner: "타입을 묘사하는 모든 곳에 적용", "굳이 글로 서술하지 않고, 직관적으로 알아볼 수 있도록"), a Pokémon's or a move's alike, on the page and in the saved image: the games' own symbol (`public/brand/type-symbols.webp`, as the title seals draw it; on the page its three cuts at 28, 56 and 84 a symbol, one for each pixel density, since the 384 sheet drawn down to 28 by the browser had ragged edges, 2026-12-27), 20 square, in the type's colour on the ground with nothing under it (the owner's pick of draft B over a filled square, which stood louder than the name and the Pokémon: "네모 배경 없이 아이콘을 타입 색상으로"). A type colour that reads under 3:1 on a ground takes the least of the words' colour that lifts it there (`--type-mark`, measured on both grounds: electric and ice 32%, flying 23%, rock 16%, ghost and dark 15%, fighting and fairy 12%, normal 11%, ground 8%, bug and steel 5%); on a move key, already its type's colour, the symbol is the key's white. Its name is in the tag for a screen reader and in its title for a pointer, never shown: a type is then the same width in every language, so two types never part over a long word and a single type is the same shape as a double one (before, 불꽃 고스트 stood on one line and ほのお ゴースト broke onto two, and cards side by side started their abilities at different heights). Two types stand side by side 4 apart, on one line, everywhere. Square and on whole pixels, never slanted, so every tag draws alike. A trainer's league is not drawn in the records' lists since the almanac (2026-11-24): it stays in the words read out for the row and in the trainer's sheet. A signed-in trainer whose account holds their record finds their own things by 나 after their name (2026-11-16, the owner's pick of draft B; a 12 dim word since 2026-11-24), in the records' lists, in their match box and in the match sheet. Nothing else marks one's own: no rail, no second entry saying it again.
 - **Content colours** live in `tokens.css` beside the site's own: the eighteen types (`--type-fire`), the word that reads on each (`--on-type-light` white or `--on-type-dark` navy, whichever has the higher contrast), and the Mega emblem's helix (`--mega-1` to `--mega-5`). They are the same in both themes.
 - **Solid only.** No gradient, sheen, glow, soft light, blur or grain. Titles are postmarks under the same law (Titles and hall of fame, 2026-12-24, replacing the flat Almanac Seals of 2026-11-26): one ink a seal and the page's own ground, a middle tone only as lines cut into it. Colour never comes from opacity, with three exceptions: a faint mark at `--off`, a picture in a disabled control, and the veil behind a sheet.
 - **고대비 (high contrast)** (2026-11-22, the owner's pick of draft A; a real high contrast 2026-11-24, the owner: "드라마틱한 차이가 없달까. 진짜 고대비 모드로 만들어줘"; then on the platforms' own convention the same day, the owner: "고대비가 근데 저런 스타일이 맞나? 노란색이 더 많았던 것 같은데"; 2026-11-26 separated into a toggle beside 어둡게, 밝게 and 기기 설정 so both dark and light high contrast are directly selectable): a switch in 더보기's 설정 and the top bar's 화면 menu beside 어둡게, 밝게 and 기기 설정, set on `<html data-contrast="more">`. It follows Windows' contrast themes and the browsers' forced colours (read from Chrome's forced-colours palette, 2026-11-24: black Canvas, white CanvasText, LinkText `#FFFF00`, Highlight `#1AEBFF` under black words; in light white, black, LinkText `#00009F`, Highlight `#37006E` under white words): ink for what is read, one strong colour for everything you can act on or that is chosen, a second for what a pointer or a keyboard is on. There is no navy in it. Dark: white ink on pure black (`--hc-black`), dim and muted words near white (`--hc-ink-1` #EDEDED, `--hc-ink-2` #CFCFCF), hairlines light grey (`--hc-line` #BDBDBD), the pointer's step a dark grey (`--hc-step` #2E2E2E); `--act` is the yellow (`--hc-yellow` #FFFF00) of every link and word key, the chosen tab's, chip's, choice's and option's words and their 2px rule, the decided entry (it reads its ink as `--act`), the main key's fill (black words), a check and a switch that are on, a field's line in focus; `--hl` is the cyan (`--hc-cyan` #1AEBFF) of the focus ring, a pointer on the main key and selected text; the live lamp is the yellow. Words and a section's opening rule stay white: what is read is never coloured. Light (밝게 with 고대비 on, or 기기 설정 on a device asking for more contrast in light): black ink on pure white, dim and muted words near black (`--hc-ink-3` #1A1A1A, `--hc-ink-4` #333333), hairlines black, the step a light grey (`--hc-step-light` #E0E0E0); `--act` the forced colours' link blue (`--hc-blue` #00009F, the main key blue with white words), `--hl` their purple (`--hc-purple` #37006E), the lamp a dark amber (`--hc-amber` #7A4A00); yellow is never used on white (1.07 to 1). `--act` and `--hl` are defined only under 고대비 and read only by the 고대비 block at the end of `board.css` (and battle.css's), so 어둡게 and 밝게 are untouched. The veil greys the page, so a black sheet stands over it. Every word and `--act` is 7 or more on its ground and its step, `--act` and `--hl` 7 or more on the ground with their words 7 or more on them, the lamp 3 or more (`tests/designLaw.test.mjs`). The battle: the court is painted again in 고대비 (`arena.js` `hcDark`/`hcLight`: a black court with white lines, a white court with black lines, drawn half as wide again; `gl.js` reads `data-contrast`, drops the floor reflection and the light theme's navy night, and repaints when the mode changes); the plates keep their ground with a 1px rule round them, the HP bar runs inside a 1px ink outline, the message window is solid, a move key keeps its type taken to 40% toward black so its white words stand 7 to 1 on every type, its tags solid black. The tower is drawn in black, white and greys (`battle-stage.css`, `tower.js` redraws on the mode). The Pokémon and type colours stay as content.
 - **A QR code is navy on white in both themes** (2026-11-22, the owner's pick of draft A): a phone camera reads dark squares on a light ground, so the bracket's QR sheet draws them from the primitives `--white` and `--navy`, the one place a component reads them (tests/designLaw.test.mjs lists it), with the standard's four-module quiet zone.
+- **The reader's own settings** (2026-12-26): every word grows with the browser's text size, the page's name too (`--t52`, `--t84`: 52 and 84 at the usual size); in a battle, one frame that never scrolls, up to what its lines hold. In Windows' high contrast (`forced-colors`) the chosen word's line, the main key, HP bars, move keys and type symbols are drawn all the same; 고대비 stays the site's own.
+- **The dark page is the deep navy** (2026-12-27, the owner, of the battle's darker ground: "아주 좋은 변화라고 보여", then "전체에 적용"): `#050D1F`, the same hue as the navy taken near black, on every screen, so words, figures, pictures and seals stand brighter and a hairline and the hover step read more clearly. A sheet and a dialog are a page in the navy itself (`--sheet`): in the page's own colour they measured 1.03 to the veiled page and were lost. A battle's court keeps its navy, so only the stadium is lit (`docs/design/BATTLE.md`), and the brand's own pictures (app icon, share image) keep the navy. 밝게 and 고대비 are as they were.
 - **Amber is a mark, never a word.** It marks what is happening now: today's event, a live match, a private bracket in progress. The words beside it are lit.
 - **Status has no hue.** Done, waiting, error and success read through words, the amber mark, the decided look and the `!` square, never through a colour.
 - **Dark is the first visit.** A chosen theme is stored and set before the first paint. The theme button shows the state the board is in: a sun in dark, a moon in light, a ring half filled (`contrast`, the one other filled icon) in 고대비; pressing it opens the 화면 menu (Bars and navigation).
 
-Contrast, computed from the tokens (AA text is 4.5, the mark 3); `--panel` and `--panel-2` are the ground, so the ground and the hover step are the only two:
+Contrast, computed from the tokens (AA text is 4.5, the mark 3); `--panel` and `--panel-2` are the ground, so the ground and the hover step are the only two (in a dark sheet, on the navy: lit 16.9, dim 8.4, mute 5.6, mark 9.4):
 
 | | On ground | On tint |
 |---|---|---|
-| lit, dark | 16.9 | 15.4 |
-| dim, dark | 8.4 | 7.7 |
-| mute, dark | 5.6 | 5.1 |
-| mark, dark | 9.4 | 8.5 |
+| lit, dark | 19.4 | 15.4 |
+| dim, dark | 9.7 | 7.7 |
+| mute, dark | 6.5 | 5.1 |
+| mark, dark | 10.7 | 8.5 |
 | lit, light | 16.9 | 14.2 |
 | dim, light | 7.7 | 6.5 |
 | mute, light | 6.1 | 5.1 |
@@ -221,6 +224,28 @@ Contrast, computed from the tokens (AA text is 4.5, the mark 3); `--panel` and `
 | Decided | `--lit`, 700, larger where the form allows, and the 2px `--lit` rule under it instead of a hairline | the winner, the record holder, the current champion, the chosen tab, chip or option |
 
 **Decided means decided, current or chosen.** One thing in a group. In code it is `.inv`: the class keeps its old name, and inside it `--ground` reads as `--lit` so nothing set in the ground's colour disappears. Only two things are filled: the main action key (a solid lit bar with the ground's words) and a toast, both of which must be found at once.
+
+**What a control does under a hand** (2026-12-26, set beside Apple's, Google's, Microsoft's and IBM's state tables; one meaning a look, on every page and in the battle):
+
+| State | On the page | On a move's key |
+|---|---|---|
+| Under a pointer | `--tint` | its colour 6% lighter |
+| Pressed | `--tint` and .976 of its size | its colour 28% toward the ink and .976 of its size, so it is seen round a finger |
+| In focus by keyboard | a 2px line in `--lit` | a 2px white line inside its edge |
+| Chosen | lit, 700, the 2px rule | its colour kept, one white line at its foot |
+| **Waiting** (it will answer again in a moment) | .7 of its light | its colour sunk to 46% in `--bt-wait`, its words at .78: read, not pressed |
+| Unusable | `--mute`, pictures at `--opacity-disabled` | grey, with the reason in words |
+
+Waiting is never drawn as unusable: what comes back by itself stays readable.
+
+**The small things** (2026-12-27, the owner: "사소하고 작아서 사용자 입장에서 이것까지 챙긴다면 감동을 받을 만한 부분들도 심미성을 끌어올리자"):
+
+- **The ring never touches a letter.** A control as wide as its word (a word key, a tab) takes its focus ring clear of the ink: 4 outside a word key, round the tab's whole target.
+- **One line where two parts meet.** Where one part closes and the next opens with its own 2px rule, only that rule is drawn. A hairline and a rule less than 20 apart read as one crooked line: the calculator's two sides over the attack, a battle's head over what it reads, a retry key under its error, the draft's counter.
+- **A sign that clears stands where the sign that opens stood.** In a cell the × takes the fold's own point, on the value's line.
+- **Nothing chosen is not lit.** A filter left at 모든 시즌 waits dim beside the lit one; a season chosen lights.
+- **A row that slides under another control** goes under a hairline at that control's edge, never cut in open air.
+- **A sentence parts between its thoughts.** Two short sentences stand on a line each, never one broken into the other.
 
 ## Figures
 
@@ -381,7 +406,7 @@ The tab's title names the thing open in the page's place (38회 파이컵 공지
 - **Tab icon:** the Wing Y alone, 64 wide on a transparent ground, no tile. the one SVG (`favicon-wing-<date>.svg`) is navy on a light browser and white on a dark one; `search-icon-192.png` stands the mark in a circle for search results; `favicon-32.png` and `favicon.ico` are the fallbacks. The YPL letters are not used at tab size: at 16 they are about 5px tall and cannot be read.
 - **App icons:** a navy square with the white Wing Y inside the maskable safe zone, because a home screen fills transparency with black.
 - **Share image:** 1200 by 630, the navy ground and the brand alone, the mark and the wordmark centred by their ink. No sentence, no counters, no Pokémon: nothing on it can go out of date.
-- **theme-color:** navy in both themes. A changed picture takes a new file name, because browsers keep icons.
+- **theme-color:** the page's deep navy in dark, the navy in light (`App.jsx`). A changed picture takes a new file name, because browsers keep icons.
 
 ## Logo
 

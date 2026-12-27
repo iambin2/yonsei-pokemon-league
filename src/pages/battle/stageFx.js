@@ -836,7 +836,7 @@ export async function final(stage, { winner, perspective }) {
   const arena = stage?.closest(".bt-arena");
   if (!arena || instant()) return;
   const them = perspective === "p1" ? "p2" : "p1";
-  const strip = side => arena.querySelector(side === perspective ? ".bt-strip.own" : ".bt-strip.foe");
+  const strip = side => arena.querySelector(side === perspective ? ".bt-band.own" : ".bt-band.foe");
   const tie = winner === "tie" || !winner;
   sfx(tie ? "draw" : winner === perspective ? "win" : "lose", { at: 580 });
   const losers = tie ? [them, perspective] : [winner === perspective ? them : perspective];
@@ -860,7 +860,7 @@ export async function final(stage, { winner, perspective }) {
 }
 // a jump of the replay away from the end takes the strips' result back
 export function clearFinal(stage) {
-  stage?.closest(".bt-arena")?.querySelectorAll(".bt-strip[data-result]").forEach(el => { delete el.dataset.result; delete el.dataset.won; delete el.dataset.lost; el.style.removeProperty("--result"); });
+  stage?.closest(".bt-arena")?.querySelectorAll(".bt-band[data-result]").forEach(el => { delete el.dataset.result; delete el.dataset.won; delete el.dataset.lost; el.style.removeProperty("--result"); });
 }
 /* sent in: the ball opens in a burst of light, a column of it rises, the Pokémon grows out of it white and settles into its colours */
 // cry: called as it appears; the entrance lasts until the cry has been heard
@@ -1610,9 +1610,9 @@ export function shield(stage, key, id = "protect") {
   if (/spiky|kings|baneful|bulwark|obstruct/.test(id)) for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; e.emit({ at: [at[0] + Math.cos(a) * s * .5, at[1] + Math.sin(a) * s * .5], tex: "shard", ramp: `${t}.h`, size: [s * .04, s * .16], aspect: .45, rot: a + Math.PI / 2, life: 600, delay: 100 + i * 15, emis: .9, grow: true }); }
   return e.after(900);
 }
-/* an ability or an item (2026-11-09 second round): a cell joined to its owner's plate on the seam, the plate's own width, under the
-   foe's plate and over ours, so whose it is reads before the words do; with no plate standing (it has fallen) it stands at its side's
-   edge. Either way it arrives as everything does, rising 12 from its side as it lights (420), and leaves by opacity alone (260,
+/* an ability or an item (2026-11-09 second round): a cell joined to its owner's band (2026-12-26, the bands), from the stage's top edge
+   under the foe's half of it, so whose it is reads before the words do, and at the stage's right corner over ours, where no Pokémon of
+   ours stands; with no plate standing (it has fallen) it stands at its side's edge. Either way it arrives as everything does, rising 12 from its side as it lights (420), and leaves by opacity alone (260,
    ease-in); it slid in from off the stage until 2026-11-24 */
 const POPUP = 1500;
 const popupFrames = from => [
@@ -1629,16 +1629,17 @@ export function popup(stage, key, owner, name, own, kind = "ability") {
   const small = document.createElement("small"); small.textContent = owner;
   const big = document.createElement("b"); big.textContent = name;
   el.append(small, big);
-  const plate = stage.querySelector(`.bt-plate[data-bar="${key}"]:not(.out)`);
+  const plate = stage.closest(".bt-arena")?.querySelector(`.bt-plate[data-bar="${key}"]:not(.out)`);
   if (plate) {
     const o = over.getBoundingClientRect(), p = plate.getBoundingClientRect();
     el.classList.add("joined");
-    // joined to its owner's plate, the plate names the Pokémon: the cell says only what it is, so the line is never cut on a phone's
-    // narrow plate (2026-11-10: 상대 가라도스의 특… at 112 wide)
-    small.textContent = kind === "item" ? t("도구") : t("특성");
-    el.style.left = `${p.left - o.left}px`;
-    el.style.width = `${p.width}px`;
-    if (own) el.style.bottom = `${o.bottom - p.top + 2}px`; else el.style.top = `${p.bottom - o.top + 2}px`;
+    if (own) el.style.bottom = `${o.bottom - plate.closest(".bt-band").getBoundingClientRect().top}px`;
+    else {
+      // under its owner's half the band names the Pokémon: the cell says only what it is
+      small.textContent = kind === "item" ? t("도구") : t("특성");
+      el.style.left = `${p.left - o.left}px`;
+      el.style.maxWidth = `${p.width}px`;
+    }
   }
   over.appendChild(el);
   // ours rises from under its place, the foe's comes down onto it, each from its own side

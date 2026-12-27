@@ -6,7 +6,7 @@ import Icon from "../../components/common/Icon.jsx";
 import { Dock, TypeMark, TypeMarks } from "../../components/common/Board.jsx";
 import { onSpriteError, spriteUrl } from "../../services/teamBuilderCore.js";
 import { fourMoves, parseHP, revives, slotPasses, toID } from "../../services/battleLog.js";
-import { Gauge, STATUS, STATUS_TYPE, effLabel, effectiveness, nameOf } from "./Stage.jsx";
+import { Gauge, Hp, STATUS, STATUS_TYPE, effLabel, effectiveness, nameOf } from "./Stage.jsx";
 import { SPEED_POWER, currentTypes, movePower, moveType, shownHits } from "./battleWords.js";
 import { estimate, weaker } from "../../services/battleDamage.js";
 import { isInverse } from "../../services/battleService.js";
@@ -95,7 +95,7 @@ const megaFormOf = (detail, item) => Object.values(detail?.pokedex || {}).find(p
 /* locked: the keys of a request already answered, standing where they were while the turn plays, the one chosen lit and the rest dimmed
    (chosen: { parts: what was sent for each place, idents: who it sent in }). party: ours in the order brought (BattlePage partyNow); tail:
    the place at the message window's end where 메가진화 and 다시 고르기 stand; onParty opens our party */
-export function Choices({ request, locked = false, fresh = false, chosen = null, party = [], tail = null, onParty = null, doubles, res, foes, typesAt, nameAt, monAt, field, perspective, onSend, setAsk, onAim, toast, narrow = false, screensAt = () => [], formatId = "", tournamentMode = false }) {
+export function Choices({ request, locked = false, fresh = false, chosen = null, party = [], tail = null, onParty = null, doubles, res, foes, typesAt, nameAt, monAt, field, perspective, onSend, setAsk, onAsked, onAim, toast, narrow = false, screensAt = () => [], formatId = "", tournamentMode = false }) {
   const root = useRef(null);
   const side = request.side;
   const foeSide = side.id === "p1" ? "p2" : "p1";
@@ -116,7 +116,7 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
   }, [aiming]);
   // a new request mounts a new Choices (keyed by the turn and the request: the engine sets no rqid, a switch after a faint keeps the turn,
   // and a locked move can ask the very same thing two turns running), so nothing chosen for the last one carries over
-  useEffect(() => () => { setAsk(""); }, []);
+  useEffect(() => () => { setAsk(""); onAsked?.(null); }, []);
   /* a desktop plays from the keys as a game's pad does: 1 to 4 the moves (or the places of a target), 5 and 6 the bench, M Mega
      Evolution (DESIGN.md "Battle", Information at hand); a key's title names its key */
   useEffect(() => {
@@ -150,6 +150,7 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
     : mega ? t("메가진화하고 무엇을 할까?")
     : t("{0:topic} 무엇을 할까?", [name(slots[at].details)]);
   useEffect(() => { if (!locked) setAsk(question); }, [question, locked]);
+  useEffect(() => { if (!locked) onAsked?.(complete ? null : at); }, [at, complete, locked]);
 
   // the team preview is chosen on its own screen (TeamPick, battle/Sets.jsx)
   if (request.teamPreview) return null;
@@ -208,7 +209,7 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
     return trapped || fainted ? null : () => add(`switch ${c.i + 1}`, t("{0} 대신 {1}", [who, name(mon.details)]));
   };
   const standing = foes.filter(Boolean).map(f => monAt(foeSide, f.slot));
-  const own = <Party cells={party} res={res} pick={goFor} onOpen={onParty} lit={sentIn} narrow={narrow} grow={Boolean(forced || reviving)}
+  const own = <Party cells={party} res={res} pick={goFor} onOpen={onParty} lit={sentIn} narrow={narrow} grow={Boolean(forced || reviving)} now={forced || frozen || complete ? null : k}
     hits={c => shownHits(res, standing, c, field, inverse)} />;
   /* the four keys, always four and always one size (a locked move, a recharge or Struggle asks one alone: the rest stand off beside it);
      off: all locked. Nothing else ever stands in their grid (2026-12-24, the owner: "사용하고 나면 버튼이 사라지면서 기술 선택 칸의 크기가 바로
@@ -241,7 +242,7 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
            (the owner: "게이지 표시 줄이 두개야. 뭐가 뭔지 모르겠어"); the range is in the held card, the word in the key's name for assistive
            technology too */
         const at = hits.find(x => x.e.mark === ko)?.e;
-        const gauge = at && at.cur > 0 ? { "--sure": Math.min(1, at.lo / at.cur).toFixed(3) } : null;
+        const sure = at && at.cur > 0 ? Math.min(1, at.lo / at.cur) : null, pct = sure == null ? "" : `${Math.floor(sure * 100)}%`;
         const range = hits.map(x => [x.slot, Math.floor(x.e.lo * 10) / 10, Math.floor(x.e.hi * 10) / 10, x.e.cur, x.e.mark?.n || 0, x.e.mark?.sure ? 1 : 0].join("~")).join(",");
         // two lines, every move alike, as a game's move key: the name and how it lands; its type, category and power, its accuracy and priority, and its PP
         const basePow = powerOf(move);
@@ -256,19 +257,21 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
         const shownName = zInfo ? (res.text.moves[displayMoveId]?.name || (zInfo.move?.startsWith("Z-") ? `Z-${moveName(move.id)}` : zInfo.move)) : maxInfo ? (res.text.moves[displayMoveId]?.name || maxInfo.move) : moveName(move.id);
         return <button key={move.id} type="button" className={`bt-move type-${toID(type)}${aiming === i || (frozen && chosenMove === i) ? " on" : ""}${move.disabled || zDisabled ? " off" : ""}${best === 0 ? " none" : ""}${(zInfo || maxInfo) ? " wtp-powered" : ""}`} disabled={off || move.disabled || zDisabled || sending} data-was={move.disabled ? undefined : ""} onClick={() => choose(move, i)} aria-pressed={aiming === i}
           data-info={info} data-key={n + 1} title={narrow ? undefined : t("단축키 {0}", [n + 1])}
-          aria-label={`${shownName}, ${res.text.types[type] || type}, ${CATEGORY()[moveCat] || ""}${power > 0 ? (moved && data.basePower > 0 ? t(" 위력 {0}, 기본 {1}", [power, data.basePower]) : t(" 위력 {0}", [power])) : ""}, ${zInfo || maxInfo || data.accuracy === true ? t("필중") : t("명중 {0}", [data.accuracy])}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko ? `, ${ko.word}` : ""}`}>
+          aria-label={`${shownName}, ${res.text.types[type] || type}, ${CATEGORY()[moveCat] || ""}${power > 0 ? (moved && data.basePower > 0 ? t(" 위력 {0}, 기본 {1}", [power, data.basePower]) : t(" 위력 {0}", [power])) : ""}, ${zInfo || maxInfo || data.accuracy === true ? t("필중") : t("명중 {0}", [data.accuracy])}${move.pp != null ? `, PP ${move.pp} / ${move.maxpp}` : ""}${shown.map(x => { const word = EFF_WORD()[x.m] || effLabel(x.m); return word ? `, ${doubles ? x.f.name + " " : ""}${word}` : ""; }).join("")}${ko ? `, ${ko.word}` : ""}${pct ? `, ${t("최소 {0}", [pct])}` : ""}`}>
           <span className="bt-move-top">
             <b className="bt-move-name">{shownName}</b>
-            {best !== 1 && <span className={effClass(best)} aria-hidden="true">{best === 0 ? t("효과 없음") : effLabel(best)}</span>}
+            {/* why a key cannot be used now stands where its effect would (2026-12-26: it only went grey) */}
+            {move.disabled || zDisabled ? <span className="bt-eff" aria-hidden="true">{move.pp === 0 ? t("PP 없음") : t("사용 불가")}</span>
+              : best !== 1 && <span className={effClass(best)} aria-hidden="true">{best === 0 ? t("효과 없음") : effLabel(best)}</span>}
           </span>
           <span className="bt-move-line" aria-hidden="true">
             <span className="bt-move-type" title={res.text.types[type] || type}>{res.text.types[type] || type}</span>
-            {/* the power it goes out with now; lit when that is not its book power (feedback 2026-11-07: 어시스트파워, 웨더볼) */}
-            <span className="bt-move-kind"><span>{KEY_CATEGORY()[moveCat] || ""}{power > 0 && !moved ? ` ${power}` : ""}</span>{power > 0 && moved && <b className="bt-move-pow">{power}</b>}{foot.map(([word, sign]) => <span key={word} className="bt-move-fact"><span>{word}</span><span>{sign}</span></span>)}</span>
+            {/* the power it goes out with now, with an arrow when that is not its book power (feedback 2026-11-07: 어시스트파워, 웨더볼) */}
+            <span className="bt-move-kind"><span>{KEY_CATEGORY()[moveCat] || ""}</span>{power > 0 && <b className="bt-move-pow">{power}{moved && data.basePower > 0 && power !== data.basePower && <small>{power > data.basePower ? "▲" : "▼"}</small>}</b>}{foot.map(([word, sign]) => <span key={word} className="bt-move-fact"><span>{word}</span><span>{sign}</span></span>)}</span>
             {/* a move locked in (Outrage, a charging move) is asked without its PP */}
-            <span className="bt-move-pp">{move.pp != null ? `${move.pp}/${move.maxpp}` : ""}</span>
+            <span className={"bt-move-pp" + (move.pp <= move.maxpp / 4 ? " low" : "")}>{move.pp != null ? `${move.pp}/${move.maxpp}` : ""}</span>
           </span>
-          {gauge && <span className="bt-move-gauge" style={gauge} aria-hidden="true"><i /></span>}
+          {pct && <span className="bt-move-gauge" style={{ "--sure": sure.toFixed(3) }} aria-hidden="true"><i /><b>{pct}</b></span>}
         </button>;
       })}
     </div>;
@@ -344,13 +347,13 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
     onAim?.();
   };
   /* the keys at the message window's end (2026-12-24, the owner's pick of draft A), out of the moves' grid, so no key under a finger ever
-     changes its size. 메가진화 stands only on the turn of a Pokémon that can take it, with its name; on, the question says so too. 다시
+     changes its size. 메가진화 stands only on the turn of a Pokémon that can take it, its helix alone; on, the question says so. 다시
      고르기 stands in doubles once the first one is chosen. The emblem is the games' own (public/brand/mega-evolution.png) */
   const tailKeys = tail && !frozen && !forced && createPortal(<>
     {picks.length > 0 && <button type="button" className="bt-mega" onClick={reset}><Icon n="refresh" size={20} /><span>{t("다시 고르기")}</span></button>}
-    {!tournamentMode && active?.canMegaEvo && !megaTaken && <button type="button" className={"bt-mega" + (mega ? " on" : "")} aria-pressed={mega} onClick={() => setMega(!mega)}
+    {!tournamentMode && active?.canMegaEvo && !megaTaken && <button type="button" className={"bt-mega sign" + (mega ? " on" : "")} aria-pressed={mega} onClick={() => setMega(!mega)}
       aria-label={t("{0} 메가진화||Mega Evolve {0}", [who])} data-info={`mega:${species(slots[k].details)}:${slots[k].item || ""}:`} data-key="m" title={narrow ? undefined : t("단축키 {0}", ["M"])}>
-      <img className="bt-mega-mark" src="/brand/mega-evolution.png" alt="" draggable="false" /><span>{t("메가진화")}</span>
+      <img className="bt-mega-mark" src="/brand/mega-evolution.png" alt="" draggable="false" />
     </button>}
   </>, tail);
   // fresh: locked keys nothing was asked on yet (the stage has just taken the team preview's place) come as they are, never down from lit
@@ -389,7 +392,7 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
         <img src={spriteUrl(m.species)} alt="" draggable="false" onError={onSpriteError()} />
         {/* the row says whose side it is (theirs over ours), so the name stands alone; the matchup sits by the HP */}
         <span className="bt-target-say"><b>{nameOf(res, m.species)}</b>
-          <span className="bt-target-line">{own && slot === at ? t("자신") : hp}{hit?.power > 0 && <span className="bt-move-pow">{t("위력 {0}", [hit.power])}</span>}{hit?.mark != null && <span className={effClass(hit.mark)} aria-hidden="true">{effLabel(hit.mark)}</span>}{hit?.ko && <span className={koClass(hit.ko)} aria-hidden="true">{hit.ko.word}</span>}</span></span>
+          <span className="bt-target-line">{own && slot === at ? t("자신") : <Hp of={hp} />}{hit?.power > 0 && <span className="bt-move-pow">{t("위력 {0}", [hit.power])}</span>}{hit?.mark != null && <span className={effClass(hit.mark)} aria-hidden="true">{effLabel(hit.mark)}</span>}{hit?.ko && <span className={koClass(hit.ko)} aria-hidden="true">{hit.ko.word}</span>}</span></span>
       </button>;
     };
     return <div className={"bt-choices aim" + (locked ? " locked" : "")} ref={root}>
@@ -420,16 +423,16 @@ export function Choices({ request, locked = false, fresh = false, chosen = null,
    grow: who comes in is what is asked, so the cells take the moves' place, all in one form: the picture large, the name, the HP, and
    the one mark of how the foe's hardest attack lands. The rest (types, moves, stats) is a hold away (2026-12-26, the owner of the four
    moves and the types that stood there: "정보가 너무 많아서 난잡해 보여. 하나도 깔끔해 보이지 않아") */
-function Party({ cells, res, pick, onOpen, lit, narrow, grow, hits }) {
+function Party({ cells, res, pick, onOpen, lit, narrow, grow, hits, now = null }) {
   const typeMark = tp => <TypeMark key={tp} id={toID(tp)} label={res.text.types[tp] || tp} />;
   const moveName = id => res.text.moves[id]?.name || res.detail.moves[id]?.name || id;
   return <div className={"stack bt-party" + (grow ? " grow" : "")} data-n={cells.length} style={{ "--n": cells.length }} role="group" aria-label={t("내 파티")}>
     {cells.map((c, n) => {
       const go = pick(c), nm = nameOf(res, c.species);
-      const state = c.fainted ? t("쓰러짐") : c.out ? t("배틀 중") : `${c.hp}/${c.maxhp}`;
+      const state = c.fainted ? t("쓰러짐") : c.out ? t("배틀 중") : <Hp of={`${c.hp}/${c.maxhp}`} />;
       const worst = c.fainted || c.out ? null : hits(c)[0];
       const status = !c.fainted && c.status;
-      return <button key={c.ident} type="button" className={"bt-sw" + (c.out ? " out" : "") + (c.fainted ? " ko" : "") + (lit(c) ? " on" : "") + (go ? " go" : "")} onClick={go || onOpen || undefined}
+      return <button key={c.ident} type="button" className={"bt-sw" + (c.out ? " out" : "") + (c.out && c.i === now ? " now" : "") + (c.fainted ? " ko" : "") + (lit(c) ? " on" : "") + (go ? " go" : "")} onClick={go || onOpen || undefined}
         data-info={`own:${c.i}`} data-key={(5 + n) % 10} title={narrow ? undefined : t("단축키 {0}", [(5 + n) % 10])}
         aria-label={[c.fainted ? t("{0}, 쓰러짐", [nm]) : t("{0}, HP {1} / {2}", [nm, c.hp, c.maxhp]), status && STATUS[status], c.out && t("배틀 중"), worst && t("상대 {0} {1}", [moveName(worst.id), effLabel(worst.mult)]), go ? t("교체") : t("파티 보기")].filter(Boolean).join(", ")}>
         <span className="bt-sw-in" aria-hidden="true">

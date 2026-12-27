@@ -140,7 +140,7 @@ function ResultBoard({ result, detailData }) {
   const low = Math.round(result.minPct), high = Math.round(result.maxPct);
   return (
     <div className="pn calc-board">
-      <span className="t12 dim" style={{ display: "inline-flex", alignItems: "center", gap: "var(--s1)" }}>{name}<TypeMark id={toID(result.type)} label={TYPE_KO[result.type] || result.type} />{CATEGORY_KO[result.category] || ""}{result.basePower ? ` ${result.basePower}` : ""}</span>
+      <span className="t12 dim" style={{ display: "inline-flex", alignItems: "center", gap: "var(--s2)" }}>{name}<TypeMark id={toID(result.type)} label={TYPE_KO[result.type] || result.type} />{CATEGORY_KO[result.category] || ""}{result.basePower ? ` ${result.basePower}` : ""}</span>
       <div className="calc-board-fig" aria-label={t("대미지 {0}% 에서 {1}%", [result.minPct, result.maxPct])}>
         <Fig value={String(low)} h={84} label={`${low}`} /><span className="calc-board-tilde" aria-hidden="true">~</span><Fig value={String(high)} h={84} label={`${high}`} /><span className="calc-board-unit">%</span>
       </div>
@@ -157,7 +157,7 @@ function ResultBoard({ result, detailData }) {
 
 function ResultRow({ result, detailData, chosen, onChoose }) {
   const name = moveName(detailData, result.moveId);
-  const meta = <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--s1)" }}><TypeMark id={toID(result.type)} label={TYPE_KO[result.type] || result.type} />{CATEGORY_KO[result.category] || ""}{result.basePower ? `${sep()}${t("위력 {0}", [result.basePower])}` : ""}</span>;
+  const meta = <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--s2)" }}><TypeMark id={toID(result.type)} label={TYPE_KO[result.type] || result.type} />{CATEGORY_KO[result.category] || ""}{result.basePower ? `${sep()}${t("위력 {0}", [result.basePower])}` : ""}</span>;
   const quiet = result.status || result.error || !result.max;
   const value = result.status ? t("변화 기술") : result.error ? t("계산할 수 없음") : result.max ? `${result.minPct} ~ ${result.maxPct}%` : result.koText;
   return <Row className={"calc-result" + (chosen ? " inv" : "") + (quiet ? " quiet" : "")} title={name} line={meta} value={value} onClick={quiet ? undefined : onChoose} />;
@@ -173,7 +173,7 @@ function MovePicks({ side, pokemon, detailData, onChange }) {
     const korean = moveName(detailData, id);
     return {
       value: id, label: korean,
-      sub: `${TYPE_KO[move?.type] || move?.type || ""} ${CATEGORY_KO[move?.category] || ""}${move?.category !== "Status" && move?.basePower ? `${sep()}${t("위력 {0}", [move.basePower])}` : ""}`,
+      sub: `${TYPE_KO[move?.type] || move?.type || ""} ${CATEGORY_KO[move?.category] || ""}`,
       trailing: move?.category === "Status" ? null : move?.basePower || null,
       search: `${korean}${moveEnglishName(detailData, id)}`.toLowerCase().replace(/\s+/g, ""),
     };
@@ -451,7 +451,7 @@ function SpeedView({ sides, engines, pokemons, pool, detailData, display, field,
           <div className="calc-speed-board">
             <span className="t12 dim">{t("기준 포켓몬, {0}", [display(pokemons[basis])])}</span>
             <Fig value={String(me)} h={84} label={t("스피드 {0}", [me])} />
-            <span className="t12 reg dim">{t("{0}마리 중 {1}마리가 더 빠릅니다.", [rows.length, faster])}{ties ? ` ${t("{0}마리는 같습니다.", [ties])}` : ""}</span>
+            <div className="t12 reg dim"><p>{t("{0}마리 중 {1}마리가 더 빠릅니다.", [rows.length, faster])}</p>{ties ? <p>{t("{0}마리는 같습니다.", [ties])}</p> : null}</div>
           </div>
           <Button variant="link" onClick={() => { setQuery(""); requestAnimationFrame(() => meRef.current?.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" })); }}>{t("내 위치")}</Button>
         </div>
