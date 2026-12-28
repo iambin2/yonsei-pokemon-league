@@ -121,6 +121,7 @@ ramp("ice.c", [[0, "#F2FCFF", 0], [.06, "#DDF6FF", 1], [.85, "#B4E8FA", 1], [1, 
 ramp("chip", [[0, "#EADFC6", 0], [.06, "#E2D4B4", 1], [.88, "#D6C6A0", 1], [1, "#C2B088", 0]]);
 ramp("earth", [[0, "#B88A58", 0], [.06, "#A87C4E", 1], [.88, "#946A40", 1], [1, "#7A5634", 0]]);
 ramp("steel.c", [[0, "#F0F4FA", 0], [.06, "#DCE4EE", 1], [.9, "#C4CEDC", 1], [1, "#AEB9C9", 0]]);
+ramp("apple", [[0, "#FF9A7C", 0], [.06, "#F4543E", 1], [.85, "#CC2C24", 1], [1, "#8E1A18", 0]]);
 ramp("gold.c", [[0, "#FFE9A0", 0], [.06, "#FFD45A", 1], [.9, "#F0B830", 1], [1, "#D89A18", 0]]);
 // a shadow ball: nearly black, deep violet, its rim lit violet by the shader
 ramp("shadowball", [[0, "#3A1A5A", 0], [.08, "#2A1240", 1], [.85, "#22103A", 1], [1, "#22103A", 0]]);
@@ -254,14 +255,16 @@ void main(){
 const SPRITE_VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 aQ;
-uniform mat3 uView, uModel;
+uniform mat3 uView, uModel; uniform vec4 uWarp;
 out vec2 vUv; out vec2 vW;
-void main(){ vec2 q = aQ * .5 + .5; vec3 w = uModel * vec3(q, 1.); vW = w.xy; gl_Position = vec4((uView * w).xy, 0., 1.); vUv = vec2(q.x, q.y); }`;
+// uWarp: bend (the head carried over, the feet held), puff (the chest out), lean (the whole body sheared), crouch (the middle sinks)
+void main(){ vec2 q = aQ * .5 + .5; vec2 q0 = q; float h = 1. - q.y, m = sin(3.14159 * clamp(h, 0., 1.));
+  q.x += uWarp.x * h * h + uWarp.z * h + (q.x - .5) * m * uWarp.y; q.y += uWarp.w * h * (1. - .35 * h) + abs(uWarp.x) * h * h * .35; vec3 w = uModel * vec3(q, 1.); vW = w.xy; gl_Position = vec4((uView * w).xy, 0., 1.); vUv = q0; }`;
 const SPRITE_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; in vec2 vW;
 uniform sampler2D uTex; uniform vec2 uTexel; uniform vec4 uUv;
-uniform float uAlpha, uFlash, uGray, uBright, uClip, uFloor, uReflect, uDissolve;
+uniform float uBlur, uSheen; uniform float uAlpha, uFlash, uGray, uBright, uClip, uFloor, uReflect, uDissolve;
 uniform vec4 uTint, uRim; uniform sampler2D uNoise;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 float A(vec2 p){ return texture(uTex, p).a; }
@@ -269,6 +272,7 @@ void main(){
   if (vW.y > uClip || vW.y < uFloor) discard;
   vec2 uv = uUv.xy + vUv * uUv.zw;
   vec4 c = texture(uTex, uv);
+  if (uBlur > 0.) { c *= .12; for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996, k = sqrt((float(i) + .5) / 16.); c += .055 * texture(uTex, uv + vec2(cos(a), sin(a) * 1.7) * k * uBlur * .0042, uBlur); } }
   float rim = 0.;
   if (uRim.a > 0.) {
     float m = 0.; for (int i = 0; i < 8; i++) { float a = float(i) * .785398; m = max(m, A(uv + vec2(cos(a), sin(a)) * uTexel * 5.)); }
@@ -278,6 +282,8 @@ void main(){
   c.rgb = mix(c.rgb, vec3(l), uGray) * uBright;
   c.rgb = mix(c.rgb, uTint.rgb * c.a, uTint.a);
   c.rgb += uFlash * c.a;
+  // a gleam crossing it from the upper left, as over polished metal: strongest on what is already lit
+  if (uSheen > 0. && uSheen < 1.) { float g = vUv.x * .55 + vUv.y - mix(-.35, 1.9, uSheen), k = exp(-g * g * 160.) + .45 * exp(-(g + .17) * (g + .17) * 900.); c.rgb += uRim.rgb * k * (.20 + .55 * l) * c.a; }
   if (uDissolve > 0.) { float n = texture(uNoise, vUv * 2.).r; float e = smoothstep(uDissolve, uDissolve + .08, n); c *= e; c.rgb += uRim.rgb * (1. - e) * step(n, uDissolve + .08) * c.a; }
   vec4 r = vec4(uRim.rgb, 1.) * rim * uRim.a;
   vec4 col = (c + r * (1. - c.a)) * uAlpha;
@@ -319,6 +325,9 @@ void main(){
 /* a program in two halves: started (its shaders handed over and the link asked) and finished (its result read). Every program of a
    stage is started before any is finished, so the driver compiles them side by side; asked one by one, each waited on its own
    (2026-11-10, measured: 93 of the first stage's 240) */
+export { compileStart, compileEnd };
+// whether the driver has built it, so that taking it (compileEnd) holds nothing up
+export const compiled = (gl, { p }) => { const x = gl.getExtension("KHR_parallel_shader_compile"); return !x || gl.getProgramParameter(p, x.COMPLETION_STATUS_KHR); };
 function compileStart(gl, vs, fs) {
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const p = gl.createProgram(), shaders = [sh(gl.VERTEX_SHADER, vs), sh(gl.FRAGMENT_SHADER, fs)];
@@ -352,13 +361,13 @@ const FLOATS = 24, CAP = 32768, FIELD_CAP = 8192;
 // the camera holds the wide shot (2026-11-06: its pushes and pans read as dizzy); the lab can turn them back on to compare
 export const CAMERA_MOVES = false;
 const F = { loop: 1, front: 2, matter: 4, face: 8, distort: 16, wrap: 32, grow: 64, bob: 128, lit: 256 };
-const ACTOR_KEYS = ["x", "y", "rot", "sx", "sy", "alpha", "flash", "gray", "bright", "tintR", "tintG", "tintB", "tintA", "rimR", "rimG", "rimB", "rimA", "clip", "ghost", "dissolve"];
-const ACTOR_BASE = { x: 0, y: 0, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0, gray: 0, bright: 1, tintR: 1, tintG: 1, tintB: 1, tintA: 0, rimR: 1, rimG: 1, rimB: 1, rimA: 0, clip: 0, ghost: 0, dissolve: 0 };
+const ACTOR_KEYS = ["x", "y", "rot", "sx", "sy", "alpha", "flash", "gray", "bright", "tintR", "tintG", "tintB", "tintA", "rimR", "rimG", "rimB", "rimA", "clip", "ghost", "dissolve", "bend", "puff", "lean", "crouch", "sheen"];
+const ACTOR_BASE = { x: 0, y: 0, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0, gray: 0, bright: 1, tintR: 1, tintG: 1, tintB: 1, tintA: 0, rimR: 1, rimG: 1, rimB: 1, rimA: 0, clip: 0, ghost: 0, dissolve: 0, bend: 0, puff: 0, lean: 0, crouch: 0, sheen: 0 };
 const MULT = new Set(["alpha", "bright"]);
 // a colour is set, not added (2026-11-07 round 3): added to the base (1, 1, 1) every rim and tint came out above one, white, which is
 // why "tint makes the body white" and the rims read as white outlines; the amount of each stays in tintA and rimA
 const ASSIGN = new Set(["clip", "fR", "fG", "fB", "tintR", "tintG", "tintB", "rimR", "rimG", "rimB"]);
-const GRADE_BASE = { flashA: 0, fR: 1, fG: 1, fB: 1, mR: 1, mG: 1, mB: 1, aR: 0, aG: 0, aB: 0, sat: 1, ca: 0, vig: .55, dim: 1, bloom: 1, dist: 1 };
+const GRADE_BASE = { flashA: 0, fR: 1, fG: 1, fB: 1, mR: 1, mG: 1, mB: 1, aR: 0, aG: 0, aB: 0, sat: 1, ca: 0, vig: .55, dim: 1, bloom: 1, dist: 1, bg: 1, lamp: 0 };
 
 class Engine {
   constructor(stage) {
@@ -415,6 +424,10 @@ class Engine {
 
   setup() {
     const gl = this.gl;
+    // what the matter and the hall made on a context that was lost is made again on this one (matter.js, hall.js)
+    this.water = this.hallProg = this.hallTex = this.arena = null;
+    // so are the targets: at an unchanged size measure() kept the lost ones, and the stage stayed broken after the loss
+    this.sceneRT = this.distRT = this.mips = null; this.sw = this.sh = 0;
     const started = {
       particle: compileStart(gl, PARTICLE_VS, PARTICLE_FS), strip: compileStart(gl, STRIP_VS, STRIP_FS), sprite: compileStart(gl, SPRITE_VS, SPRITE_FS),
       down: compileStart(gl, FULL_VS, DOWN_FS), up: compileStart(gl, FULL_VS, UP_FS), comp: compileStart(gl, FULL_VS, COMP_FS),
@@ -459,6 +472,8 @@ class Engine {
     };
     this.fxBuf = instanced(CAP); this.fieldBuf = instanced(FIELD_CAP);
     this.quadVao = gl.createVertexArray(); gl.bindVertexArray(this.quadVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
+    { const N = 14, v = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const p = (a, b) => v.push(a / N * 2 - 1, b / N * 2 - 1); p(i, j); p(i + 1, j); p(i, j + 1); p(i + 1, j); p(i + 1, j + 1); p(i, j + 1); }
+      this.gridN = v.length / 2; this.gridVao = gl.createVertexArray(); gl.bindVertexArray(this.gridVao); const gb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, gb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); }
     this.stripVao = gl.createVertexArray(); this.stripBuf = gl.createBuffer();
     gl.bindVertexArray(this.stripVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.stripBuf);
     [[0, 2, 0], [1, 2, 8], [2, 4, 16], [3, 4, 32]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 48, o); });
@@ -577,7 +592,7 @@ class Engine {
       const v = this.sample(tw, k, p);
       if (MULT.has(k)) o[k] *= v;
       else if (k === "sx" || k === "sy") o[k] *= v;
-      else if (k in GRADE_BASE && (k[0] === "m" || k === "sat" || k === "dim" || k === "bloom")) o[k] *= v;
+      else if (k in GRADE_BASE && (k[0] === "m" || k === "sat" || k === "dim" || k === "bg" || k === "bloom")) o[k] *= v;
       else if (ASSIGN.has(k)) o[k] = v;
       else o[k] += v;
     }
@@ -588,6 +603,9 @@ class Engine {
     if (reduced() || this.camFixed && (z !== 1 || x !== this.W / 2)) return;
     Object.assign(this.cam, { tx: x, ty: y, tz: z, tr: roll, smooth, follow: null });
   }
+  // a cut: the frame is somewhere else at once, nothing travels
+  cut(x, y, z = 1, bg = null) { if (reduced()) return; Object.assign(this.cam, { x, y, z, tx: x, ty: y, tz: z, vx: 0, vy: 0, vz: 0, smooth: .3, follow: null }); this.bgAt = bg; }
+  uncut() { this.cut(this.W / 2, this.H / 2, 1); }
   wide(smooth = .5) { this.shot(this.W / 2, this.H / 2, 1, { smooth }); }
   follow(fn, z, smooth = .16) { if (reduced() || this.camFixed) return; Object.assign(this.cam, { follow: fn, tz: z, smooth }); }
   shake(amount = .4) { if (reduced()) return; this.cam.trauma = Math.min(1, this.cam.trauma + amount); }
@@ -810,7 +828,11 @@ class Engine {
     const sink = this.light ? null : hex(this.hc ? "#000000" : "#050D1F");
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     if (sink) gl.clearBufferfv(gl.COLOR, 0, sink);
-    if (this.arena) this.drawQuad(this.arena.tex, this.arena.rect, view, sink ? { alpha: g.dim } : { bright: g.dim });
+    if (this.arena) {
+      const [x0, y0, w0, h0] = this.arena.rect, b = this.bgAt || [0, 0, 1], k = b[2], rect = [x0 + b[0] - w0 * (k - 1) / 2, y0 + b[1] - h0 * (k - 1) * .6, w0 * k, h0 * k];
+      this.drawQuad(this.arena.tex, rect, view, { ...(sink ? { alpha: g.dim * g.bg, tint: this.washC } : { bright: g.dim, tint: this.light ? [.20, .44, .80, 1 - g.bg] : [.05, .22, .50, 1 - g.bg] }), blur: this.blurK || 0 });
+      this.drawLamps?.(view, rect, g);
+    }
     const sp = P.sprite;
     // reflections on the floor
     if (!this.hc) for (const a of this.ordered()) this.drawActor(a, view, true);
@@ -839,6 +861,7 @@ class Engine {
       if (fxLive || pass) { gl.bindVertexArray(this.fxBuf.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, CAP); }
       gl.bindVertexArray(null);
     };
+    this.surge?.(view, 0);
     this.drawStrips(view, 0, true);
     particles(0);
     this.drawStrips(view, 0);
@@ -846,6 +869,7 @@ class Engine {
     decals(true);
     particles(1);
     this.drawStrips(view, 1);
+    this.surge?.(view, 1);
     if (this.sprites.length) this.sprites = this.sprites.filter(sp2 => { const o = sp2.at(this.T); if (!o) return false; this.drawQuad(o.tex || sp2.tex, [o.x - o.w / 2, o.y - o.h / 2, o.w, o.h], view, { alpha: o.alpha ?? 1, rot: o.rot || 0, flash: o.flash || 0 }); return true; });
     void sp;
 
@@ -899,6 +923,8 @@ class Engine {
     gl.uniform1f(u.uAlpha, o.alpha ?? 1); gl.uniform1f(u.uFlash, o.flash ?? 0); gl.uniform1f(u.uGray, o.gray ?? 0); gl.uniform1f(u.uBright, o.bright ?? 1);
     gl.uniform1f(u.uClip, o.clip ?? 1e9); gl.uniform1f(u.uFloor, o.floor ?? -1e9); gl.uniform1f(u.uReflect, o.reflect ?? 0); gl.uniform1f(u.uDissolve, o.dissolve ?? 0);
     gl.uniform4fv(u.uTint, o.tint || [1, 1, 1, 0]); gl.uniform4fv(u.uRim, o.rim || [1, 1, 1, 0]);
+    gl.uniform1f(u.uBlur, o.blur || 0); gl.uniform1f(u.uSheen, o.sheen || 0);
+    gl.uniform4fv(u.uWarp, o.warp || [0, 0, 0, 0]);
     gl.uniform4fv(u.uUv, o.uv || [0, 0, 1, 1]); gl.uniform2f(u.uTexel, o.texel?.[0] || .002, o.texel?.[1] || .002);
   }
   drawQuad(tex, [x, y, w, h], view, o = {}) {
@@ -915,8 +941,10 @@ class Engine {
     const p = this.placed(a);
     if (!p) return;
     const s = a.st, gl = this.gl, sp = this.prog.sprite;
-    if (s.alpha <= .002) return;
-    const breathe = a.breath * .014, flip = a.flipped ? -1 : 1;
+    if (s.alpha <= .002 || (this.hid === a || this.hid?.includes?.(a))) return;
+    const breathe = a.breath * .022, flip = a.flipped ? -1 : 1;
+    const sway = reduced() ? 0 : Math.sin((this.T / 5200 + a.phase) * 6.283) * .012;
+    const warp = [(s.bend + sway) * flip, s.puff + breathe * .8, s.lean * flip, s.crouch];
     const model = (st, mirror) => {
       // about the feet: push, turn, then scale; the picture's own box is the unit quad
       const sx = st.sx * (1 - breathe * .35) * flip, sy = st.sy * (1 + breathe) * (mirror ? -1 : 1), c = Math.cos(st.rot), n = Math.sin(st.rot);
@@ -931,11 +959,11 @@ class Engine {
     const texel = [1 / (a.iw || 256), 1 / (a.ih || 256)];
     const tint = [s.tintR, s.tintG, s.tintB, s.tintA], rim = [s.rimR, s.rimG, s.rimB, s.rimA];
     const clip = s.clip ? p.fy + 1 : 1e9;
-    gl.bindVertexArray(this.quadVao);
+    gl.bindVertexArray(this.gridVao);
     if (reflect) {
       if (s.y < -p.h * .5) return;
       gl.uniformMatrix3fv(sp.u.uModel, false, model(s, true));
-      this.spriteUniforms({ alpha: s.alpha * (1 - s.dissolve), flash: s.flash * .5, gray: s.gray, bright: s.bright * this.grade.dim, tint, texel, floor: p.fy - 1, reflect: lerp(.3, .16, this.lightK) * Math.max(0, 1 + s.y / (p.h * .5)) });
+      this.spriteUniforms({ alpha: s.alpha * (1 - s.dissolve), flash: s.flash * .5, gray: s.gray, warp, bright: s.bright * this.grade.dim, tint, texel, floor: p.fy - 1, reflect: lerp(.3, .16, this.lightK) * Math.max(0, 1 + s.y / (p.h * .5)) });
     } else {
       if (s.ghost > 0 && a.hist.length > 4) {
         // (round 3: two copies, fainter; three heavy copies read as a smudge behind every dash)
@@ -943,14 +971,14 @@ class Engine {
           const h = a.hist[Math.min(i, a.hist.length - 1)];
           gl.uniformMatrix3fv(sp.u.uModel, false, model({ ...s, x: h[0], y: h[1], sx: h[2], sy: h[3], rot: h[4] }, false));
           // the copies a dash leaves are coloured by the move's type and stay dim (pale white copies read as a raw blur, 2026-11-07)
-          this.spriteUniforms({ alpha: s.alpha * k * s.ghost * .85, flash: .08, bright: 1, tint: [...hex(a.ghostColor || "#BFD8FF").slice(0, 3), .7], texel, clip });
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          this.spriteUniforms({ alpha: s.alpha * k * s.ghost * .85, flash: .08, bright: 1, tint: [...hex(a.ghostColor || "#BFD8FF").slice(0, 3), .7], texel, clip, warp });
+          gl.drawArrays(gl.TRIANGLES, 0, this.gridN);
         }
       }
       gl.uniformMatrix3fv(sp.u.uModel, false, model(s, false));
-      this.spriteUniforms({ alpha: s.alpha, flash: s.flash, gray: s.gray, bright: s.bright * (a.lit ? 1 : this.grade.dim), tint, rim, texel, clip, dissolve: s.dissolve });
+      this.spriteUniforms({ alpha: s.alpha, flash: s.flash, gray: s.gray, bright: s.bright * (a.lit ? 1 : this.grade.dim), tint, rim, texel, clip, warp, dissolve: s.dissolve, sheen: s.sheen });
     }
-    gl.bindVertexArray(this.quadVao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null);
+    gl.bindVertexArray(this.gridVao); gl.drawArrays(gl.TRIANGLES, 0, this.gridN); gl.bindVertexArray(null);
   }
   // layer 0: behind the Pokémon (a room's walls, a floor's lines), 1: over them (a beam, a slash)
   // under: the strips drawn before the layer's particles (a weather's air), so its rain and snow fall in front of it

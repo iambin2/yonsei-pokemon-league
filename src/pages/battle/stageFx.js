@@ -10,7 +10,7 @@ import { paintAway, takeAtlas } from "./atlas.js";
 import { ballFrames, BALL_PX, FRAMES } from "./balls.js";
 import { audio, primeAudio } from "./cries.js";
 import { t } from "../../i18n/t.js";
-import { setField } from "./arena.js";
+import { setField, arenaAhead } from "./arena.js";
 import "./arena.js";
 import { sfx, setSfxSpeed, setMoveType, warmSound } from "./sfx.js";
 import { spriteUrlForSlug } from "../../services/teamBuilderCore.js";
@@ -79,16 +79,19 @@ function sizeOf(stage, key) {
 const unitOf = stage => Math.min(1.6, Math.max(.85, (stage?.clientWidth || 430) / 430));
 const ownKey = (stage, key) => Boolean(actorOf(stage, key)?.own ?? slotEl(stage, key)?.closest(".bs-side")?.classList.contains("own"));
 const times = (n, make) => Array.from({ length: Math.max(0, Math.round(n)) }, (_, i) => make(i));
+import { matterOf } from "./matter.js";
+import { mat, ofRamp, floorLight, burstAt, cloudAt, plumeAt, beamOf, orbOf, slashOf, boltOf, vortexOf, waveOf, gustOf, limbOf, jawOf, bubbleOf, soundOf, spray, solidOf, coilOf, vineOf, chainOf, webOf, driftOf, leafOf, petalOf, veinOf, gearOf, toyOf, isToy, gatherAt, cometOf, framing, gestureCharge, gestureHit, tintsOf } from "./matterFx.js";
 const around = (n, i, j = .3) => (i / n) * Math.PI * 2 + rand(-j, j);
 
 /* ---------------------------------------------------------------- pieces ---------------------------------------------------------------- */
 // a soft light that blooms and goes
 function glow(e, at, size, type = "normal", { dur = 360, alpha = .5, ramp = null, delay = 0, layer = 1, s0 = .25 } = {}) {
-  e.emit({ at, tex: "glow", ramp: ramp || `${typeId(type)}.h`, size: [size * s0, size], life: dur, alpha, delay, layer, grow: true });
+  e.emit({ at, tex: "glow", ramp: ramp || `${typeId(type)}.h`, size: [size * s0, size], life: dur, alpha: alpha * .5, delay, layer, grow: true });
 }
 // a ring of light opening (flat: lying on the floor)
-function ring(e, at, size, type = "normal", { dur = 420, flat = 1, alpha = .7, delay = 0, tex = "ring", ramp = null, layer = 1, s0 = .15 } = {}) {
-  e.emit({ at, tex, ramp: ramp || `${typeId(type)}.h`, size: [size * s0 * flat, size * flat], aspect: 1 / flat, life: dur, alpha, delay, layer, grow: true });
+function ring(e, at, size, type = "normal", { dur = 420, flat = 1, alpha = .7, delay = 0, ramp = null, s0 = .15, layer = 1 } = {}) {
+  const of = ofRamp(ramp) || typeId(type);
+  if (flat < .7) floorLight(e, of, at, size * .42, { dur: dur * 1.3, delay }); else bubbleOf(e, of, at, size * .42, { dur: dur * 1.2, delay, layer, a: Math.min(1, alpha * 1.3), grow: q => s0 + (1 - s0) * (1 - Math.pow(1 - q, 3)) });
 }
 // the air bends round a point (a hard blow, an explosion)
 function shock(e, at, size, { dur = 420, flat = 1, delay = 0, alpha = 1 } = {}) {
@@ -101,70 +104,48 @@ function sparks(e, at, n, type, { speed = [260, 620], size = 3, len = [6, 12], l
 }
 // smoke and dust: lit billows, rounded lobes catching the light from the upper left (2026-11-06 remake: the flat puffs read as stains)
 function smoke(e, at, size, n = 5, { ramp = null, rise = 40, delay = 0, life = [700, 1100], alpha = .7, spread = .3 } = {}) {
-  e.emit({ n, at, r: [size * spread, size * spread * .4], tex: "billow", lit: true, ramp: ramp || (e.light ? "smoke.l" : "smoke"), size: [[size * .22, size * .32], [size * .55, size * .75]], vel: () => [rand(-20, 20), -rand(rise * .5, rise)], life, alpha, occ: .7, emis: 0, erode: .5, rot: "rand", spin: [-.6, .6], delay, grow: true });
+  cloudAt(e, ofRamp(ramp) || "smoke", [at[0], at[1] - size * .08], size * (.16 + spread * .3), size * (.34 + spread * .6 + Math.min(12, n) * .02), { delay, dur: (life[0] + life[1]) * .58, vel: [0, -rise * .7], a: Math.min(1, alpha * 1.15) });
 }
-function dust(e, at, size, n = 6, delay = 0) { smoke(e, at, size, n, { ramp: "dust", rise: 26, delay, spread: .45, alpha: .8 }); }
+function dust(e, at, size, n = 6, delay = 0) { cloudAt(e, "dust", at, size * .26, size * (.44 + Math.min(10, n) * .03), { delay, dur: 900, vel: [0, -14], squash: 2.6, a: .95 }); }
 /* fire as the games draw it: billowing lobes, white-hot where they burst, through yellow and orange to red, eaten away at their edges
    as they cool into brown smoke, embers thrown off them. at: where, s: how big, n: how many, up: how fast they rise */
-function fire(e, at, s, n = 10, { r = .3, up = 1, life = [460, 760], delay = 0, over = 0, size = [.22, .5], vel = null, alpha = .95, layer = 1, embers = true } = {}) {
-  e.emit({ n, at, r: Array.isArray(r) ? [s * r[0], s * r[1]] : [s * r, s * r * .7], tex: "billow", lit: true, ramp: "fire.s", vel: vel || (() => [rand(-30, 30), -rand(60, 160) * up]), acc: [0, -s * .8 * up], size: [[s * size[0] * .8, s * size[0] * 1.2], [s * size[1] * .8, s * size[1] * 1.2]], life, erode: .42, rot: "rand", spin: [-1.4, 1.4], emis: .6, occ: .75, alpha, delay, over, layer, grow: true });
-  if (embers) e.emit({ n: Math.round(n * 1.4), at, r: s * .2, tex: "dot", ramp: "fire.c", speed: [s * 1.4, s * 3.4], drag: 1.6, acc: [0, s * 1.4], size: [[2.5, 4.5], 1], life: [500, 900], delay, over });
+function fire(e, at, s, n = 10, { r = .3, up = 1, life = [460, 760], delay = 0, over = 0, size = [.22, .5], hollow = .85, vel = null, alpha = .95, layer = 1, embers = true } = {}) {
+  const [rx, ry] = Array.isArray(r) ? r : [r, r * .7];
+  plumeAt(e, "fire", [at[0], at[1] + s * (ry + size[1] * .35)], s * (rx + size[1] * .32), s * (.35 + size[1] + ry * 1.4 + up * .22), { delay, dur: (life[0] + life[1]) / 2 * 1.15 + over, layer, hollow, a: alpha });
+  if (embers) e.emit({ n: Math.round(n * 1.6), at, r: s * .2, tex: "dot", ramp: "fire.c", speed: [s * 1.4, s * 3.4], drag: 1.6, acc: [0, s * 1.4], size: [[2, 4], .6], life: [500, 900], delay, over });
 }
 // a splash of water: glossy drops thrown up and falling, white foam bursting, a ring on the floor
-function splash(e, at, s, p = 1, { delay = 0, ring: floorRing = true } = {}) {
-  e.emit({ n: 16 * p, at, tex: "drop", lit: true, ramp: "water.l", speed: [s * 1.2, s * 2.8], dir: -Math.PI / 2, arc: 2.6, acc: [0, s * 4.5], face: true, rot: -Math.PI / 2, size: [[s * .07, s * .12], s * .05], aspect: .72, life: [520, 760], emis: .5, occ: .8, delay });
-  // (round 3: the foam is a spray of blue water, fewer and smaller; seven white lobes covered the body)
-  e.emit({ n: 4 * p, at, r: s * .2, tex: "billow", lit: true, ramp: "water.l", speed: [s * .5, s * 1.3], drag: 3, size: [[s * .12, s * .18], [s * .26, s * .36]], life: [340, 500], erode: .55, rot: "rand", emis: .35, occ: .85, delay, grow: true });
-  // (2026-11-07 round 3: no ring on the floor; a flat circle reads as a sign. Spray skims out low along the floor instead)
-  if (floorRing) e.emit({ n: 10 * p, at: [at[0], at[1] + s * .38], tex: "drop", lit: true, ramp: "water.l", speed: [s * 1.5, s * 2.6], dir: 0, arc: 7, acc: [0, s * 3], face: true, size: [s * .05, s * .02], aspect: .6, life: [300, 450], emis: .5, occ: .8, delay });
+function splash(e, at, s, p = 1, { delay = 0 } = {}) {
+  e.at(delay, () => { burstAt(e, "water", at, s, { p: .62 * p, dur: 420 }); spray(e, "water", at, s, Math.round(120 * Math.min(1.6, p)), { p: .8 }); });
 }
 // the games' glint: a four-rayed sparkle
-function glints(e, at, s, n = 6, ramp = "glint", { r = .5, delay = 0, over = 300, size = .22 } = {}) {
-  e.emit({ n, at, r: s * r, tex: "glint", ramp, size: [s * size * .4, s * size], rot: 0, life: [320, 560], delay, over, emis: 1, grow: true });
+function glints(e, at, s, n = 6, ramp = "glint", { r = .5, delay = 0, over = 300 } = {}) {
+  e.emit({ n: Math.round(n * 1.4), at, r: s * r, vel: () => [rand(-14, 14), -rand(6, 40)], tex: "dot", ramp, size: [[s * .012, s * .03], 0], life: [320, 620], delay, over, emis: 1 });
 }
 const shakeOf = (e, p) => { e.shake(p); };
 // the floor struck hard (a stomp, a landing, a bolt from the sky): it cracks, dust is thrown out low along it, chips jump, the air bends
 function stamp(e, at, s, p = 1, type = "ground") {
-  e.emit({ at, tex: "crack", ramp: e.light ? "ink" : "dust", size: [s * .5 * .3, s * 1.6 * p * .3], aspect: 1 / .3, rot: rand(0, 6), life: 1100, occ: .9, emis: e.light ? 0 : .3, alpha: .85, layer: 0, grow: true });
-  e.emit({ n: Math.round(14 * p), at, r: [s * .2, s * .06], tex: "billow", lit: true, ramp: "dust", vel: () => { const a = rand(0, Math.PI * 2), v = rand(s * 1.6, s * 3) * p; return [Math.cos(a) * v, Math.sin(a) * v * .28 - s * .2]; }, drag: 3.2, size: [[s * .14, s * .22], [s * .36, s * .52]], life: [600, 900], erode: .5, rot: "rand", occ: .7, emis: 0, alpha: .8, grow: true });
+  e.emit({ at, tex: "crack", ramp: e.light ? "scorch" : `${e.moveOf || "ground"}.h`, size: [s * .5 * .3, s * 1.6 * p * .3], aspect: 1 / .3, rot: Math.random() < .5 ? 0 : Math.PI, life: 800, occ: e.light ? .9 : .4, emis: e.light ? 0 : .6, alpha: .7, layer: 0, grow: true });
+  cloudAt(e, "dust", at, s * .3 * p, s * .95 * p, { dur: 860, squash: 3, vel: [0, -10], a: .95 });
   e.emit({ n: Math.round(10 * p), at, tex: "chip", lit: true, ramp: type === "rock" ? "stone" : "earth", speed: [s * 1.4, s * 2.8], dir: -Math.PI / 2, arc: 2.4, acc: [0, s * 7], size: [[s * .04, s * .09], "same"], rot: "rand", spin: [-8, 8], life: [500, 800], occ: 1, emis: .05 });
   shock(e, at, s * 2.6 * p, { flat: .35, dur: 520 });
 }
 
 /* ---------- ribbons ---------- */
-// a beam: it reaches out from a to b, burns with a scrolling core, breathes in width and goes out thin
-function beamStrip(e, a, b, { color = "#FFFFFF", width = 18, dur = 700, grow = .16, mode = 0, delay = 0, tile = .6, taper = .4, wobble = .1 } = {}) {
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  sfx("beam", { dur, at: delay, pan: panOf(e, a) });
-  e.strip({ dur, delay, color, mode, emis: 1, uLen: 70, tile, points: (k, age) => {
-    const reach = clamp(k / grow), fade = k > .75 ? 1 - (k - .75) / .25 : 1, w = width * (.55 + .45 * clamp(k / grow)) * (1 + wobble * Math.sin(age * .05)) * (.25 + .75 * fade);
-    const n = Math.max(6, Math.round(len / 18));
-    return times(n + 1, i => { const t = i / n * reach, s = Math.sin(Math.PI * Math.min(1, t * 6)) * .3 + .7; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), w * lerp(1 - taper, 1, Math.min(1, t * 4)) * s, fade]; });
-  } });
-}
 // a bolt: a jagged path struck again with a new shape each flicker, forks off it
-function boltStrip(e, a, b, { color = TYPE_COLOR.electric, width = 7, dur = 380, flicker = 7, depth = .13, forks = 2, delay = 0, steps = 12 } = {}) {
-  const jag = (p, q, d, n) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L; return times(n + 1, i => { const t = i / n, o = i === 0 || i === n ? 0 : (Math.random() * 2 - 1) * d * L; return [p[0] + dx * t + nx * o, p[1] + dy * t + ny * o]; }); };
-  const cache = new Map();
+function boltStrip(e, a, b, { color = null, width = 7, dur = 380, depth = .13, forks = 2, delay = 0 } = {}) {
   sfx("zap", { dur, at: delay, pan: panOf(e, b), big: width >= 7 && dur >= 360, type: "electric" });
-  const shape = f => { if (!cache.has(f)) { const main = jag(a, b, depth, steps), out = [main]; for (let i = 0; i < forks; i++) { const at = main[2 + Math.floor(Math.random() * (steps - 4))], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) + rand(-1.1, 1.1), L = Math.hypot(b[0] - a[0], b[1] - a[1]) * rand(.15, .3); out.push(jag(at, [at[0] + Math.cos(ang) * L, at[1] + Math.sin(ang) * L], depth * 1.6, 5)); } cache.set(f, out); } return cache.get(f); };
-  for (let fi = 0; fi <= forks; fi++) e.strip({ dur, delay, color, mode: 1, emis: 1, points: (k, age) => {
-    const f = Math.floor(age / (dur / flicker)), local = (age / (dur / flicker)) % 1, al = (local < .65 ? 1 : 1 - (local - .65) / .35) * (k > .8 ? (1 - k) / .2 : 1);
-    const line = shape(f)[fi];
-    return line && line.map(([x, y], i) => [x, y, (fi ? width * .55 : width) * (1 - i / line.length * .3), al]);
-  } });
+  boltOf(e, matterOfColor(color, "electric"), a, b, { width, dur, delay, depth, forks });
 }
+// the matter a colour stands for: a blade's own colours first, then the types'
+const matterOfColor = (color, d) => { if (!color) return d; for (const [t, [x, y]] of Object.entries(BLADE)) if (x === color || y === color) return t; return Object.keys(TYPE_COLOR).find(t => TYPE_COLOR[t] === color) || d; };
 // a cut: a curved sweep of light, its head running ahead and its tail chasing it, thick in the middle
 function slashStrip(e, at, angle, len, { color = "#FFFFFF", width = 10, dur = 260, curve = .22, delay = 0, mode = 2 } = {}) {
-  const [x, y] = at, dx = Math.cos(angle), dy = Math.sin(angle), nx = -dy, ny = dx;
   sfx("slash", { at: delay, pan: panOf(e, at) });
-  const pt = t => { const s = (t - .5) * len, bend = (1 - (2 * t - 1) ** 2) * curve * len; return [x + dx * s + nx * bend, y + dy * s + ny * bend]; };
-  // (round 4: a blade's body (mode 0) is lit matter of its colour; at full light it summed with its edge into a white cut)
-  e.strip({ dur, delay, color, mode, emis: mode === 0 ? .55 : 1, occ: mode === 0 ? .6 : 0, points: k => {
-    const head = clamp(k / .5), tail = clamp((k - .2) / .7);
-    if (head - tail < .01) return null;
-    return times(17, i => { const t = lerp(tail, head, i / 16), [px, py] = pt(t); return [px, py, width * Math.sin(Math.PI * i / 16) * (1.1 - k * .5) + .5, 1]; });
-  } });
+  // a blade was written as its body and its edge; the matter has its own edge, so the thin one over a wide one is not drawn again
+  const l = e.lastCut; if (l && e.T - l.T < 2 && width < l.width * .6 && Math.abs(l.at[0] - at[0]) + Math.abs(l.at[1] - at[1]) < len * .2 && Math.abs(l.angle - angle) < .2) return;
+  e.lastCut = { T: e.T, at, angle, width };
+  slashOf(e, matterOfColor(color, e.moveOf || "normal"), at, angle, len * 1.12, { dur: dur * 1.25, delay, curve, thick: Math.max(.16, Math.min(.46, width * 4.2 / len + .10)) });
 }
 // a ribbon that follows a path over its life (a stream of water, a vine, a whip)
 function pathStrip(e, path, { color = "#FFFFFF", width = 10, dur = 500, delay = 0, mode = 3, head = .45, tailLag = .35, n = 24, taper = true, occ = 0, emis = 1 } = {}) {
@@ -181,10 +162,10 @@ function pathStrip(e, path, { color = "#FFFFFF", width = 10, dur = 500, delay = 
    its rib), drawn as 포켓몬 챔피언스 draws it, with the games' four-rayed glints for sparkle */
 const DEBRIS = {
   fire(e, at, s, p) {
-    fire(e, at, s, Math.round(10 * p), { r: [.3, .22], up: .9, size: [.2, .46] });
-    smoke(e, [at[0], at[1] - s * .15], s, 3 * p, { delay: 260, rise: 50, alpha: .5 });
+    e.emit({ n: Math.round(26 * p), at, r: s * .2, tex: "dot", ramp: "fire.c", speed: [s * 1.6, s * 4.4], drag: 1.7, acc: [0, s * 1.6], size: [[2, 4.5], .6], life: [500, 1000] });
+    fire(e, [at[0], at[1] + s * .1], s, 6, { r: [.34, .2], up: .9, size: [.2, .5], delay: 120, embers: false });
   },
-  water(e, at, s, p) { splash(e, at, s, p); },
+  water(e, at, s, p) { spray(e, "water", at, s, Math.round(200 * Math.min(1.5, p))); },
   electric(e, at, s, p) {
     for (let i = 0; i < 4; i++) { const a = around(4, i); boltStrip(e, at, [at[0] + Math.cos(a) * s * .6 * p, at[1] + Math.sin(a) * s * .6 * p], { width: 4, dur: 260, flicker: 4, depth: .25, forks: 0, delay: i * 30, steps: 6 }); }
     sparks(e, at, 16 * p, "electric", { ramp: "electric.h", speed: [s * 2.4, s * 5], len: [5, 10] });
@@ -192,72 +173,72 @@ const DEBRIS = {
     glow(e, at, s * 1.1, "electric", { dur: 220, ramp: "electric.h", alpha: .25 });
   },
   grass(e, at, s, p) {
-    e.emit({ n: 12 * p, at, tex: "leaf", lit: true, ramp: "leaf.c", speed: [s * 1.2, s * 2.4], drag: 2.2, acc: [0, s * .9], size: [[s * .14, s * .2], "same"], aspect: 1.9, rot: "rand", spin: [-9, 9], life: [800, 1200], occ: 1, emis: .15 });
+    mat(e, { n: 12 * p, at, tex: "leaf", lit: true, ramp: "leaf.c", speed: [s * 1.4, s * 3.2], drag: 2.4, acc: [0, s * .9], size: [[s * .05, s * .12], "same"], aspect: 1.7, rot: "rand", spin: [-9, 9], life: [800, 1200], occ: 1, emis: .15 });
     glints(e, at, s, 5, "grass.h", { r: .45 });
   },
   ice(e, at, s, p) {
-    e.emit({ n: 10 * p, at, tex: "crystal", lit: true, ramp: "ice.c", speed: [s * 1.4, s * 3], drag: 2.4, size: [[s * .1, s * .2], s * .06], aspect: .6, rot: "rand", spin: [-6, 6], life: [500, 800], emis: .45, occ: .85 });
+    mat(e, { n: 10 * p, at, tex: "crystal", lit: true, ramp: "ice.c", speed: [s * 1.4, s * 3], drag: 2.4, size: [[s * .1, s * .2], s * .06], aspect: .6, rot: "rand", spin: [-6, 6], life: [500, 800], emis: .45, occ: .85 });
     glints(e, at, s, 8, "ice.h", { r: .45, delay: 80 });
     smoke(e, at, s, 3, { ramp: "steam", rise: 18, alpha: .4 });
   },
   rock(e, at, s, p) {
-    e.emit({ n: 12 * p, at, tex: "chip", lit: true, ramp: "stone", speed: [s * 1.6, s * 3], dir: -Math.PI / 2, arc: 2.8, acc: [0, s * 6], size: [[s * .07, s * .15], "same"], rot: "rand", spin: [-8, 8], life: [600, 900], occ: 1, emis: .05 });
+    mat(e, { n: 12 * p, at, tex: "chip", lit: true, ramp: "stone", speed: [s * 1.6, s * 3], dir: -Math.PI / 2, arc: 2.8, acc: [0, s * 6], size: [[s * .07, s * .15], "same"], rot: "rand", spin: [-8, 8], life: [600, 900], occ: 1, emis: .05 });
     dust(e, [at[0], at[1] + s * .2], s, 5 * p);
   },
   ground(e, at, s, p) {
     dust(e, [at[0], at[1] + s * .3], s * 1.3, 7 * p);
-    e.emit({ n: 10 * p, at: [at[0], at[1] + s * .3], tex: "chip", lit: true, ramp: "earth", speed: [s * 1.4, s * 2.6], dir: -Math.PI / 2, arc: 2.2, acc: [0, s * 6], size: [[s * .05, s * .1], "same"], rot: "rand", spin: [-8, 8], life: [500, 800], occ: 1, emis: .05 });
+    mat(e, { n: 10 * p, at: [at[0], at[1] + s * .3], tex: "chip", lit: true, ramp: "earth", speed: [s * 1.4, s * 2.6], dir: -Math.PI / 2, arc: 2.2, acc: [0, s * 6], size: [[s * .05, s * .1], "same"], rot: "rand", spin: [-8, 8], life: [500, 800], occ: 1, emis: .05 });
   },
   poison(e, at, s, p) {
-    e.emit({ n: 12 * p, at, r: s * .3, tex: "bubble", lit: true, ramp: "toxic.c", vel: () => [rand(-30, 30), -rand(40, 110)], size: [[s * .05, s * .12], s * .16], life: [500, 900], emis: .6, occ: .8, grow: true });
-    e.emit({ n: 10 * p, at, tex: "drop", lit: true, ramp: "toxic.c", speed: [s * 1.2, s * 2.4], acc: [0, s * 3], face: true, rot: -Math.PI / 2, aspect: .72, size: [[s * .05, s * .09], s * .04], life: [500, 700], occ: 1, emis: .3 });
+    mat(e, { n: 12 * p, at, r: s * .3, tex: "bubble", lit: true, ramp: "toxic.c", vel: () => [rand(-30, 30), -rand(40, 110)], size: [[s * .05, s * .12], s * .16], life: [500, 900], emis: .6, occ: .8, grow: true });
+    mat(e, { n: 10 * p, at, tex: "drop", lit: true, ramp: "toxic.c", speed: [s * 1.2, s * 2.4], acc: [0, s * 3], face: true, rot: -Math.PI / 2, aspect: .72, size: [[s * .05, s * .09], s * .04], life: [500, 700], occ: 1, emis: .3 });
     smoke(e, at, s, 3, { ramp: "toxic", alpha: .4 });
   },
   psychic(e, at, s, p) {
-    e.emit({ n: 12, at, r: s * .3, tex: "streak", ramp: "magenta", speed: [s * 2.5, s * 5], face: true, size: [3, 2], aspect: [10, 18], life: [260, 420] });
+    mat(e, { n: 12, at, r: s * .3, tex: "streak", ramp: "magenta", speed: [s * 2.5, s * 5], face: true, size: [3, 2], aspect: [10, 18], life: [260, 420] });
     glints(e, at, s, 8, "psychic.h", { r: .5 });
     shock(e, at, s * 1.6, { dur: 520 });
   },
   ghost(e, at, s, p) {
     // the games' ghost blow: a black jagged corona round a violet heart, violet flames licking off it
-    e.emit({ at, tex: "splat", ramp: "ink", size: [s * .3, s * 1.1 * p], rot: rand(0, 6), life: 320, occ: .9, emis: 0, alpha: .85, grow: true });
-    e.emit({ n: 8 * p, at, r: [s * .3, s * .2], tex: "flame", ramp: "ghost", vel: () => [rand(-30, 30), -rand(60, 130)], size: [[s * .16, s * .26], s * .05], life: [600, 900], erode: .6, emis: .9 });
+    mat(e, { at, tex: "splat", ramp: "ink", size: [s * .3, s * 1.1 * p], rot: rand(0, 6), life: 320, occ: .9, emis: 0, alpha: .85, grow: true });
+    mat(e, { n: 8 * p, at, r: [s * .3, s * .2], tex: "flame", ramp: "ghost", vel: () => [rand(-30, 30), -rand(60, 130)], size: [[s * .16, s * .26], s * .05], life: [600, 900], erode: .6, emis: .9 });
     glints(e, at, s, 5, "ghost.h", { r: .5 });
   },
   dark(e, at, s, p) {
-    e.emit({ at, tex: "splat", ramp: "ink", size: [s * .3, s * 1.15 * p], rot: rand(0, 6), life: 340, occ: .9, emis: 0, alpha: .9, grow: true });
+    mat(e, { at, tex: "splat", ramp: "ink", size: [s * .3, s * 1.15 * p], rot: rand(0, 6), life: 340, occ: .9, emis: 0, alpha: .9, grow: true });
     smoke(e, at, s * 1.1, 5 * p, { ramp: "ink", alpha: .6, rise: 20, spread: .4 });
     sparks(e, at, 10, "dark", { ramp: "recall", len: [6, 12] });
   },
   dragon(e, at, s, p) {
-    e.emit({ n: 10 * p, at, tex: "scale", lit: true, ramp: "dragon.m", speed: [s * 1.4, s * 3], drag: 2.5, rot: "rand", spin: [-6, 6], size: [[s * .1, s * .16], s * .04], life: [500, 800], occ: 1, emis: .3 });
+    mat(e, { n: 10 * p, at, tex: "scale", lit: true, ramp: "dragon.m", speed: [s * 1.4, s * 3], drag: 2.5, rot: "rand", spin: [-6, 6], size: [[s * .1, s * .16], s * .04], life: [500, 800], occ: 1, emis: .3 });
     // (2026-11-07 round 3: the wisps are matter of its colour, not light: eight emissive wisps per blow summed to white over a flurry)
-    e.emit({ n: Math.round(6 * p), at, r: s * .3, tex: "billow", lit: true, ramp: "dragon.m", vel: () => [rand(-20, 20), -rand(50, 110)], size: [s * .12, s * .3], life: [500, 800], erode: .5, emis: .35, occ: .75, grow: true });
+    mat(e, { n: Math.round(6 * p), at, r: s * .3, tex: "billow", lit: true, ramp: "dragon.m", vel: () => [rand(-20, 20), -rand(50, 110)], size: [s * .12, s * .3], life: [500, 800], erode: .5, emis: .35, occ: .75, grow: true });
   },
   fairy(e, at, s, p) {
     glints(e, at, s, 12 * p, "fairy.h", { r: .6, size: .3 });
-    e.emit({ n: 10 * p, at, tex: "star", lit: true, ramp: "fairy.m", speed: [s * 1, s * 2.4], drag: 2.4, rot: "rand", spin: [-5, 5], size: [[s * .07, s * .12], 0], life: [600, 900], emis: .6, occ: .6 });
+    mat(e, { n: 10 * p, at, tex: "star", lit: true, ramp: "fairy.m", speed: [s * 1, s * 2.4], drag: 2.4, rot: "rand", spin: [-5, 5], size: [[s * .07, s * .12], 0], life: [600, 900], emis: .6, occ: .6 });
   },
   steel(e, at, s, p) {
     sparks(e, at, 22 * p, "steel", { ramp: "gold", speed: [s * 3, s * 7], len: [10, 22], size: 2.4, drag: 2, acc: [0, s * 4], life: [300, 520] });
     // (round 3: gold sparks only; a white star and white glints over the burst's own star read as a white body)
   },
   fighting(e, at, s, p) {
-    e.emit({ at, tex: "splat", ramp: "fighting.m", size: [s * .3, s * 1.1 * p], life: 240, rot: rand(0, 6), grow: true, alpha: .35 });
+    mat(e, { at, tex: "splat", ramp: "fighting.m", size: [s * .3, s * 1.1 * p], life: 240, rot: rand(0, 6), grow: true, alpha: .35 });
     sparks(e, at, 16, "fighting", { speed: [s * 3, s * 7], len: [14, 26], size: 3.4 });
     dust(e, [at[0], at[1] + s * .35], s, 3);
   },
   flying(e, at, s, p) {
-    e.emit({ n: 4 * p, at, tex: "feather", lit: true, ramp: "flying.m", speed: [s * .8, s * 2], drag: 2.6, acc: [0, s * .5], rot: "rand", spin: [-4, 4], size: [[s * .1, s * .15], "same"], aspect: 2.2, life: [800, 1200], occ: 1, emis: .2 });
-    for (let i = 0; i < 2; i++) slashStrip(e, at, rand(-.5, .5) + i * Math.PI, s * 1.2, { color: "#8FC2FF", width: 5, dur: 300, curve: .4, delay: i * 50 });
+    mat(e, { n: 4 * p, at, tex: "feather", lit: true, ramp: "flying.m", speed: [s * .8, s * 2], drag: 2.6, acc: [0, s * .5], rot: "rand", spin: [-4, 4], size: [[s * .1, s * .15], "same"], aspect: 2.2, life: [800, 1200], occ: 1, emis: .2 });
+    for (let i = 0; i < 2; i++) slashStrip(e, at, rand(-.5, .5) + i * Math.PI, s * 1.2, { color: "#5E9EF0", width: 16, dur: 340, curve: .22, delay: i * 70 });
   },
   bug(e, at, s, p) {
-    e.emit({ n: 12 * p, at, tex: "chip", lit: true, ramp: "bug.m", speed: [s * 1.4, s * 3], drag: 2.6, rot: "rand", spin: [-8, 8], size: [[s * .04, s * .08], "same"], life: [400, 700], occ: 1, emis: .2 });
+    mat(e, { n: 12 * p, at, tex: "chip", lit: true, ramp: "bug.m", speed: [s * 1.4, s * 3], drag: 2.6, rot: "rand", spin: [-8, 8], size: [[s * .04, s * .08], "same"], life: [400, 700], occ: 1, emis: .2 });
     glints(e, at, s, 6, "bug.h", { r: .5 });
   },
   normal(e, at, s, p) {
     // a blow of no type: a star of warm light with streaks thrown out of it, the games' plain hit (a white splat read as a white-out)
-    e.emit({ at, tex: "splat", ramp: "gold", size: [s * .3, s * .9 * p], life: 220, rot: rand(0, 6), grow: true, alpha: .4 });
+    mat(e, { at, tex: "splat", ramp: "gold", size: [s * .3, s * .9 * p], life: 220, rot: rand(0, 6), grow: true, alpha: .4 });
     sparks(e, at, 16, "normal", { ramp: "gold", speed: [s * 3, s * 6.5], len: [12, 24], size: 3.2 });
     glints(e, at, s, 4, "glint", { r: .45 });
   },
@@ -278,7 +259,7 @@ const MARK = {
   fang(e, at, s, t) {
     // jaws as the games draw them (번개엄니, 깨물어부수기): two big rows of fangs in the type's colour, lit and solid, snapping shut on it
     const ramp = { normal: "white.h", dark: "white.h", electric: "electric.h", ice: "ice.c", fire: "fire.s", psychic: "magenta", poison: "toxic.c", bug: "bug.m" }[t] || "white.h";
-    for (const sg of [-1, 1]) e.emit({ at: [at[0], at[1] + sg * s * .42], vel: [0, -sg * s * 2.3], drag: 7, tex: "fang", lit: true, ramp, size: [s * .5, s * .5], aspect: 2.4, rot: sg > 0 ? Math.PI : 0, life: 340, emis: .35, occ: .95, alpha: 1 });
+    jawOf(e, t, at, s);
     e.at(130, () => { sparks(e, at, 10, t, { speed: [s * 2, s * 4], len: [5, 10] }); glints(e, at, s, 4, `${t}.h`, { r: .4 }); });
   },
   claw(e, at, s, t) { const [b0, b1] = bladeOf(t); for (let i = -1; i <= 1; i++) { slashStrip(e, [at[0] + i * s * .2, at[1] + i * s * .06], 1.05, s * 1.5, { color: b0, width: 18, dur: 300, curve: .12, delay: (i + 1) * 40, mode: 0 }); slashStrip(e, [at[0] + i * s * .2, at[1] + i * s * .06], 1.05, s * 1.4, { color: b1, width: 5, dur: 280, curve: .12, delay: (i + 1) * 40 }); } },
@@ -356,41 +337,30 @@ export function impactFlash(stage, at, s, k = 1, life = 170) {
   e.emit({ at, tex: "dot", ramp: "white", size: [s * .5 * k, s * .8 * k], life, alpha, emis: 1, grow: true, fixed: true });
   e.emit({ at, tex: "spark", ramp: "white", size: [s * .7 * k, s * 1.9 * k], rot: rand(0, Math.PI), life, alpha: alpha * .9, emis: 1, grow: true, fixed: true });
 }
+// the one shape every blow shares: a white heart bursting in the type's own matter, light on the floor, the matter's own pieces
 const PALE_LIGHT = { flying: "flying.d", steel: "steel.d", ice: "ice.d", rock: "rock.d" };
-export function burst(stage, key, type, power = 1, { shards = true, mark = null, flash = shards ? 1 : 0 } = {}) {
+export function burst(stage, key, type, power = 1, { shards = true, mark = null, flash = shards ? 1 : 0, soft = false } = {}) {
   const e = E(stage);
   if (!e || instant()) return Promise.resolve();
-  const at = centre(stage, key), s = sizeOf(stage, key), t = typeId(type), p = clamp(power, .5, 1.8);
+  const at = centre(stage, key), s = sizeOf(stage, key), t = typeId(type), p = clamp(power, .5, 1.5), a = actorOf(stage, key), pt = [at[0] + (a?.own ? 1 : -1) * s * .06, at[1]];
   sfx("impact", { type: t, p, pan: panOf(e, at), mark, soft: !shards });
-  // (2026-11-07 round 4) a landing on a target struck a moment ago keeps only its streaks, debris and mark: the blow's own marks
-  // already lit that point, and a second star, glint, splat and glow over them summed to a white blob
+  // a landing on a target struck a moment ago keeps only its pieces: the blow's own marks already lit that point
   const now = performance.now(), quiet = (e.burstAt?.get(key) || 0) > now - 420;
   (e.burstAt ||= new Map()).set(key, now);
-  if (quiet) {
-    sparks(e, at, Math.round(8 * p), t, { speed: [s * 3.5, s * 7], len: [12, 24], size: 3 });
-    if (shards) (DEBRIS[t] || DEBRIS.normal)(e, at, s, p * .7);
-    if (mark && MARK[mark]) MARK[mark](e, at, s, t);
-    e.shake(.12 * p);
-    return e.after(200);
+  // a move that does no harm lands as light on the floor and motes rising round it, never as a blow
+  if (soft) {
+    if (!quiet) floorLight(e, t, centre(stage, key, .02), s, { dur: 720, k: 1.1 });
+    e.emit({ n: 16, at: centre(stage, key, .06), r: [s * .5, s * .1], tex: "dot", ramp: PALE_LIGHT[t] || `${t}.h`, vel: () => [rand(-10, 10), -rand(s * .5, s * 1.2)], size: [s * .025, s * .008], life: [420, 760], over: 180, emis: 1 });
+    return e.after(240);
   }
-  // a sharp star of light at the point of the blow, turned at random, and only a little of the type's light round it
-  // 2026-11-07: the star of the blow is in its type's colour with a small white heart (a white star over a white-flashing target read as a
-  // white-out), its streaks long and coloured, a corona of the type behind it and the air bending every time
-  // (2026-11-07 round 3: the star held in its colour from its first frame, `.m`; the type ramp opens white, and four quick blows
-  // stacked four white stars into a white body)
-  const lit = PALE_LIGHT[t] || `${t}.m`;
-  impactFlash(stage, at, s, flash * p);
-  e.emit({ at, tex: "spark", ramp: lit, size: [s * .3 * p, s * 1.3 * p], rot: rand(0, Math.PI), life: 230, alpha: 1, grow: true });
-  e.emit({ at, tex: "spark", ramp: "white", size: [s * .08 * p, s * .28 * p], rot: rand(0, Math.PI), life: 120, alpha: .45, grow: true });
-  if (!["normal", "flying", "ice", "steel", "rock"].includes(t)) e.emit({ at, tex: "glint", ramp: `${t}.h`, size: [s * .4 * p, s * 1.6 * p], rot: rand(-.3, .3), life: 260, alpha: .3, grow: true });
-  // a splat of light only for the deep colours: a pale one (Flying, Ice, Steel, Normal, Fairy) laid a white sheet over the body
-  if (!["normal", "flying", "ice", "steel", "fairy", "rock"].includes(t)) e.emit({ at, tex: "splat", ramp: `${t}.m`, size: [s * .3, s * 1.05 * p], rot: rand(0, 6), life: 260, alpha: .32, emis: 1, grow: true });
-  glow(e, at, s * .9 * p, t, { dur: 320, ramp: `${t}.h`, alpha: .2 });
-  sparks(e, at, Math.round(16 * p), t, { speed: [s * 3.5, s * 7.5], len: [12, 26], size: 3.4, ramp: PALE_LIGHT[t] });
-  shock(e, at, s * 2 * p, { dur: 420 });
-  if (shards) (DEBRIS[t] || DEBRIS.normal)(e, at, s, p);
+  const big = shards ? .92 + .22 * p : .62;
+  burstAt(e, t, pt, s, { p: big * (quiet ? .8 : 1), dur: shards ? 480 : 380, rays: quiet ? 0 : 1 });
+  if (!quiet) floorLight(e, t, centre(stage, key, .02), s * .95, { dur: 560, k: 1.1 });
+  sparks(e, pt, Math.round((shards ? 18 : 8) * p), t, { speed: [s * 3.5, s * 8], len: [12, 26], size: 2.6, ramp: PALE_LIGHT[t], life: [200, 340] });
+  if (!quiet) shock(e, pt, s * 2.4 * p, { dur: 420 });
+  if (shards) (DEBRIS[t] || DEBRIS.normal)(e, pt, s, quiet ? p * .6 : p);
   if (mark && MARK[mark]) MARK[mark](e, at, s, t);
-  e.kick(.012 * p); e.shake(.16 * p);
+  e.shake(.16 * p);
   return e.after(240);
 }
 
@@ -410,11 +380,12 @@ export function hit(stage, key, { share = .2, crit = false, strong = false, weak
   sfx(!direct ? "knock" : crit ? "crit" : strong ? "super" : weak ? "resist" : "damage", { share, pan });
   if (direct && crit && strong) sfx("super", { pan });
   if (direct) {
+    gestureHit(e, a, s, clamp(.5 + share * 1.2, .5, 1.2));
     runs.push(e.anim(a, { x: [0, sx * p * 1.3, -sx * p * .35, sx * p * .12, 0], y: [0, sy * p, -sy * p * .2, 0, 0], rot: [0, sx * .05, -sx * .02, 0, 0] }, { dur: 460, at: [0, .1, .36, .62, 1], ease: "out2" }));
     // the blink of a blow: two short flashes, never a white-out. Blinks do not stack (2026-11-07: a flurry of hits summed them to .6,
     // a white body for half a second); a blow inside another's blink only shakes it
     const now = performance.now();
-    if (!(a.blinkUntil > now)) { a.blinkUntil = now + ms(300); runs.push(e.anim(a, { flash: [0, .26, 0, .14, 0] }, { dur: 300, ease: "linear" })); }
+    if (!(a.blinkUntil > now)) { a.blinkUntil = now + ms(300); runs.push(e.anim(a, { flash: [0, .12, 0] }, { dur: 240, ease: "linear" })); }
     // a critical blow lights the stage a moment and parts its colours; the picture does not shake (2026-11-18: 포켓몬 챔피언스's
     // footage shows no shake at a blow, critical or super effective; a quake or a landing body still shakes it)
     if (crit) { runs.push(e.anim(e.grade, { ca: [0, .012, 0] }, { dur: 360, at: [0, .15, 1] })); flashStage(stage, .1, 220); }
@@ -443,7 +414,7 @@ const AILMENT = {
   },
   slp(e, a, s, n, key, stage) {
     const [x, y] = centre(stage, key, .85);
-    e.emit({ n: 3 * n, at: [x + s * .15, y], each: i => ({ delay: i * 280, size: [s * (.1 + i * .03), s * (.16 + i * .04)] }), tex: "z", ramp: "white.h", vel: [s * .25, -s * .4], life: 1100, emis: .9, occ: .4, rot: -.2 });
+    mat(e, { n: 3 * n, at: [x + s * .20, y], each: i => ({ delay: i * 280, size: [s * .08, s * (.13 + i * .03)] }), tex: "z", lit: true, ramp: "white.h", vel: [s * .25, -s * .4], life: 1100, rot: -.2 });
   },
   frz(e, a, s, n, key, stage) {
     const [x, y] = centre(stage, key, .4);
@@ -491,20 +462,17 @@ export function flow(stage, from, to) {
   return e.after(620);
 }
 // motes carried along a weave from a to b, each arriving in turn
-function orbs(e, a, b, type, { n = 16, dur = 520, over = 300, wave = .1, size = 6, ramp = null, tex = "glow", trail = true } = {}) {
-  const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d;
+const mixFace = c => .55 + .45 * Math.abs(c); // a thing turning a little as it goes
+function orbs(e, a, b, type, { n = 16, dur = 520, over = 300, wave = .1, size = 6, ramp = null, tex = null } = {}) {
+  const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, m = Math.min(9, Math.max(4, Math.round(n * .45)));
   sfx("motes", { type: typeId(type), dur: dur + over, pan: panOf(e, b) });
-  for (let i = 0; i < n; i++) {
-    const t0 = over * i / Math.max(1, n - 1), ph = rand(0, Math.PI * 2), amp = wave * d * rand(.5, 1);
-    // a weave is a line plus a sideways swing, written as steps of a few short flights
-    const steps = 6;
-    for (let j = 0; j < steps; j++) {
-      const p0 = j / steps, p1 = (j + 1) / steps, off = p => Math.sin(p * Math.PI * 2 + ph) * amp * Math.sin(Math.PI * p);
-      const x0 = lerp(a[0], b[0], p0) + nx * off(p0), y0 = lerp(a[1], b[1], p0) + ny * off(p0), x1 = lerp(a[0], b[0], p1) + nx * off(p1), y1 = lerp(a[1], b[1], p1) + ny * off(p1);
-      const seg = dur / steps;
-      e.emit({ at: [x0, y0], vel: [(x1 - x0) / seg * 1000, (y1 - y0) / seg * 1000], tex, ramp: ramp || `${typeId(type)}.h`, size: [size, size], life: seg + 8, delay: t0 + j * seg, emis: 1 });
-      if (trail) e.emit({ at: [x0, y0], tex: "glow", ramp: typeId(type), size: [size * 1.4, 0], life: 260, delay: t0 + j * seg, alpha: .6 });
-    }
+  const solid = ["heart", "star", "note", "leaf", "seed", "flower"].includes(tex);
+  for (let i = 0; i < m; i++) {
+    const ph = rand(0, 6.283), amp = wave * d * rand(.5, 1.1), pos = q => { const o = Math.sin(q * 6.283 + ph) * amp * Math.sin(Math.PI * q); return [lerp(a[0], b[0], q) + nx * o, lerp(a[1], b[1], q) + ny * o]; }, r = size * rand(.55, 1), delay = over * i / m;
+    orbOf(e, ofRamp(ramp) || typeId(type), pos, solid ? size * (isToy(tex) ? .14 : .22) : r, { dur, delay, tail: solid ? 4 : 7, spin: 3, hot: .1, z: 0 });
+    // a thing with a shape of its own rides at the head of its light
+    if (isToy(tex)) toyOf(e, tex, ramp || `${typeId(type)}.m`, pos, size * .56, { dur, delay, ang: q => Math.sin(q * 7 + ph) * .3, face: q => mixFace(Math.cos(q * 5 + ph)) });
+    else if (solid) for (let j = 0; j < 8; j++) { const p0 = pos(j / 8), p1 = pos((j + 1) / 8), seg = dur / 8; e.emit({ at: p0, vel: [(p1[0] - p0[0]) / seg * 1000, (p1[1] - p0[1]) / seg * 1000], tex, lit: true, ramp: ramp || `${typeId(type)}.m`, size: [size, size], life: seg + 8, delay: delay + j * seg, occ: .85, emis: .35 }); }
   }
 }
 
@@ -627,6 +595,8 @@ export function heal(stage, key) {
   if (!e || !a || instant()) return Promise.resolve();
   const s = sizeOf(stage, key), [x, y] = centre(stage, key, .02);
   sfx("heal", { pan: panOf(e, [x, y]) });
+  // the light it stands in: a soft turning veil behind it and its glow on the floor
+  vortexOf(e, "grass", [x, y + s * .06], s * .58, s * 1.2, { dur: 1150, layer: 0, top: 1.1, foot: .8, a: .22 }); floorLight(e, "grass", [x, y], s * .75, { dur: 1100, k: .9 });
   e.emit({ at: [x, y - s * .45], tex: "glow", ramp: "grass.h", size: [s * .3, s * 1.5], aspect: .8, life: 900, alpha: .12, layer: 0, grow: true });
   // (2026-11-07 round 5, Scarlet and Violet: the healing light winds up round the body; motes only rising read as a plain fizz)
   for (const k of [0, Math.PI]) for (let i = 0; i < 18; i++) { const u = i / 18, ang = u * Math.PI * 3 + k, front = Math.sin(ang) > 0; e.emit({ at: [x + Math.cos(ang) * s * .44, y - u * s * 1.15], tex: "glint", ramp: "grass.h", vel: [0, -s * .25], size: [s * .06, s * .16], life: 600, delay: i * 26, alpha: front ? 1 : .4, layer: front ? 1 : 0, emis: 1, grow: true }); }
@@ -761,6 +731,7 @@ export function prewarm() {
        (cries.js primeAudio; 2026-11-10, measured: made here at once it held the first visit to the battle page frozen 640 of its 650) */
     primeAudio(idleMoment);
     atlasReady = paintOff().then(off => off || paintedBy(atlasStep));
+    arenaAhead();
     prewarming = atlasReady.then(() => paintedBy(ballStep));
   }
   return prewarming;
@@ -1593,17 +1564,18 @@ export function status(stage, key, id) {
 }
 // Protect and its kin: a sphere of hexagonal panels closes round it, a glint crossing it; the guards that hurt show their teeth
 const GUARD_TYPE = { protect: "grass", detect: "fighting", kingsshield: "steel", spikyshield: "grass", banefulbunker: "poison", silktrap: "bug", burningbulwark: "fire", obstruct: "dark", wideguard: "rock", quickguard: "fighting", maxguard: "normal" };
-export function shield(stage, key, id = "protect") {
+export function shield(stage, key, id = "protect", ms = 900) {
   const e = E(stage);
-  if (!e || instant() || !actorOf(stage, key)) return Promise.resolve();
+  const a = actorOf(stage, key);
+  if (!e || instant() || !a || e.T < a.guardTill) return Promise.resolve();
+  a.guard = id; a.guardTill = e.T + ms - 100;
   const at = centre(stage, key), s = sizeOf(stage, key) * 1.5, t = GUARD_TYPE[id] || "grass";
   sfx("protect", { pan: panOf(e, at), spiky: /spiky|kings|baneful|bulwark|obstruct/.test(id) });
   // 2026-11-07, matched to Scarlet and Violet: Protect is a pale sky-blue ball of hexagonal panes sinking to a deep blue violet at its
   // rim; its kin keep the ball in their own colour
   const pane = id === "protect" ? "guard" : `${t}.h`, rim = id === "protect" ? "guard.rim" : `${t}.h`;
-  e.emit({ at, tex: "glow", ramp: rim, size: [s * .8, s * 1.15], life: 900, alpha: .45, layer: 0, grow: true });
-  e.emit({ at, tex: "hexball", ramp: pane, size: [s * .72, s * 1.02], life: 900, alpha: .7, emis: 1, grow: true });
-  e.emit({ at, tex: "bubble", ramp: rim, size: [s * .74, s * 1.04], life: 900, alpha: .5, emis: 1, grow: true });
+  bubbleOf(e, id === "protect" ? "ice" : t, at, s * .52, { dur: ms, light: .55, a: .8, grow: q => Math.min(1, .7 + q * 3) });
+  e.emit({ at, tex: "hexball", ramp: pane, size: [s * .74, s * 1.04], life: ms, alpha: .42, emis: .9, grow: true });
   if (/spiky|kings|baneful|bulwark|obstruct/.test(id)) for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; e.emit({ at: [at[0] + Math.cos(a) * s * .5, at[1] + Math.sin(a) * s * .5], tex: "shard", ramp: `${t}.h`, size: [s * .04, s * .16], aspect: .45, rot: a + Math.PI / 2, life: 600, delay: 100 + i * 15, emis: .9, grow: true }); }
   return e.after(900);
 }
@@ -1645,75 +1617,59 @@ export function popup(stage, key, owner, name, own, kind = "ability") {
 
 /* ---------------------------------------------------------------- the pieces a move is built of ---------------------------------------------------------------- */
 // light gathering at the user: motes drawn in from all round it, a heart of light swelling, a ring closing
-// a pale type's rim is drawn in a deeper tone of it, so the outline reads as its colour and not as white
-const RIM_OF = { normal: "#F0B830", steel: "#7F93B8", flying: "#6F9CFF", rock: "#B89A4A", ice: "#4FC0F0", ground: "#C8964A", fairy: "#FF6FC8" };
 export function charge(stage, key, type, duration = 420) {
   const e = E(stage);
   if (!e || instant()) return Promise.resolve();
-  const at = centre(stage, key), s = sizeOf(stage, key), t = typeId(type), D = duration;
+  const at = centre(stage, key), s = sizeOf(stage, key), t = typeId(type), D = duration, a = actorOf(stage, key);
   sfx("charge", { type: t, dur: D, pan: panOf(e, at) });
-  for (let i = 0; i < 26; i++) {
-    const ang = rand(0, Math.PI * 2), r = s * rand(.8, 1.3), st = [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r], life = D * rand(.45, .7);
-    e.emit({ at: st, vel: [(at[0] - st[0]) / life * 1000, (at[1] - st[1]) / life * 1000], tex: "streak", ramp: t, face: true, size: [3, 1.5], aspect: 6, life, delay: rand(0, D - life), emis: 1 });
-  }
-  // 2026-11-07: no ring round it (a flat circle read as a sign); the light is drawn in as lit motes and swells into a sphere at its heart
-  // (round 3: motes, not four-rayed glints; a ring of glints over a pale type read as white stars)
-  e.emit({ n: 16, at: () => { const ang = rand(0, Math.PI * 2), r = s * rand(.7, 1.1); return [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r * .8]; }, tex: "dot", ramp: `${t}.h`, size: [s * .03, s * .05], life: D * .6, over: D * .35, emis: 1 });
-  e.emit({ at, tex: "glow", ramp: `${t}.h`, size: [s * .1, s * .6], life: D + 120, alpha: .2, grow: true });
-  e.emit({ at, tex: "orb", lit: true, ramp: `${t}.h`, size: [s * .04, s * .2], life: D + 120, occ: .3, emis: .9, grow: true });
-  e.emit({ at, tex: "dot", ramp: "white.h", size: [s * .02, s * .05], life: D + 120, alpha: .5, grow: true });
-  e.at(D * .85, () => { e.emit({ at, tex: "spark", ramp: `${t}.m`, size: [s * .2, s * .8], rot: rand(0, Math.PI), life: 200, alpha: .7, grow: true }); });
-  const a = actorOf(stage, key), c = RIM_OF[t] || colorOf(t), [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
-  if (a) e.anim(a, { rimR: [r, r], rimG: [g, g], rimB: [b, b], rimA: [0, .9, 0] }, { dur: D + 200 });
+  gatherAt(e, t, [at[0] + (a?.own ? 1 : -1) * s * .06, at[1] - s * .04], s * .86, D);
+  floorLight(e, t, centre(stage, key, .02), s, { dur: D + 320 });
+  e.emit({ n: 18, at: () => { const ang = rand(0, Math.PI * 2), r = s * rand(.8, 1.2); return [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r * .85]; }, vel: (i, n, x, y) => [(at[0] - x) * 1.7, (at[1] - y) * 1.7], tex: "dot", ramp: `${t}.h`, size: [s * .012, s * .03], life: D * .55, over: D * .45, emis: 1 });
+  if (a) { gestureCharge(e, a, s, D); const { rim: [r, g, b] } = tintsOf(t); e.anim(a, { rimR: [r, r], rimG: [g, g], rimB: [b, b], rimA: [0, .8, 0] }, { dur: D + 200 }); }
   return e.after(D).then(() => fxMark("emit"));
 }
 // the type's light rising round the user (a cloak of flames, a shine of steel)
 export function aura(stage, key, type, rounds = 1, duration = 600) {
   const e = E(stage), a = actorOf(stage, key);
   if (!e || !a || instant()) return Promise.resolve();
-  const t = typeId(type), s = sizeOf(stage, key), [x, y] = centre(stage, key, .05), c = RIM_OF[t] || colorOf(t), [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
-  sfx("aura", { type: t, dur: duration, pan: panOf(e, [x, y]) });
-  if (t === "fire") fire(e, [x, y], s, Math.round(14 * rounds), { r: [.38, .06], up: 1.3, size: [.14, .3], over: duration * .7, embers: false });
-  else if (["steel", "rock", "ground", "bug"].includes(t)) {
-    // (2026-11-07 round 3) stone and metal rise off it as lit chips of their matter; white flames of their pale colour read as a white-out
-    e.emit({ n: 14 * rounds, at: [x, y], r: [s * .4, s * .06], tex: "chip", lit: true, ramp: { steel: "steel.c", rock: "stone", ground: "earth", bug: "bug.m" }[t], vel: () => [rand(-14, 14), -rand(s * .7, s * 1.2)], size: [[s * .05, s * .1], "same"], rot: "rand", spin: [-5, 5], life: [500, 800], over: duration * .7, occ: 1, emis: .15 });
-  } else if (t === "flying" || t === "normal" || t === "electric") {
-    e.emit({ n: 16 * rounds, at: [x, y], r: [s * .42, s * .1], tex: "streak", ramp: t === "normal" ? "gold" : t, vel: () => [rand(-6, 6), -rand(s * 1.4, s * 2.2)], face: true, size: [3, 2], aspect: [10, 18], life: [300, 460], over: duration * .7 });
-  } else {
-    const tex = t === "water" ? "bubble" : t === "grass" ? "leaf" : t === "electric" ? "glint" : t === "ice" ? "crystal" : "flame", lit = tex === "bubble" || tex === "leaf" || tex === "crystal";
-    e.emit({ n: 22 * rounds, at: [x, y], r: [s * .38, s * .06], tex, lit, ramp: tex === "leaf" ? "leaf.c" : tex === "bubble" ? "water.l" : tex === "crystal" ? "ice.c" : `${t}.h`, vel: () => [rand(-10, 10), -rand(s * .9, s * 1.6)], size: [[s * .1, s * .18], s * .03], life: [500, 800], over: duration * .7, erode: tex === "flame" ? .55 : 0, emis: lit ? .5 : 1, occ: lit ? .8 : 0 });
-  }
-  // 2026-11-07: a soft rim of its colour, no flash (a full rim and a flash read as the body turning white)
-  return e.anim(a, { rimR: [r, r], rimG: [g, g], rimB: [b, b], rimA: [0, .55, .4, 0] }, { dur: duration, at: [0, .3, .7, 1] });
+  const t = typeId(type), s = sizeOf(stage, key), foot = centre(stage, key, .0), { rim: [r, g, b] } = tintsOf(t);
+  sfx("aura", { type: t, dur: duration, pan: panOf(e, foot) });
+  floorLight(e, t, foot, s, { dur: duration + 200 });
+  plumeAt(e, t, [foot[0], foot[1] + s * .02], s * .62, s * 1.45, { dur: duration * 1.15, layer: 0, spread: .9 });
+  plumeAt(e, t, [foot[0], foot[1] + s * .10], s * .66, s * .95, { dur: duration * 1.1, hollow: 1, spread: .95, a: .9 });
+  if (["grass", "ice", "rock", "ground", "steel", "water"].includes(t)) { const tex = { grass: "leaf", ice: "crystal", water: "bubble" }[t] || "chip"; e.emit({ n: 9 * rounds, at: foot, r: [s * .42, s * .06], tex, lit: true, ramp: { grass: "leaf.c", ice: "ice.c", water: "water.l", steel: "steel.c", rock: "stone", ground: "earth" }[t], vel: () => [rand(-14, 14), -rand(s * .8, s * 1.5)], size: [[s * .05, s * .1], s * .03], aspect: tex === "leaf" ? 1.9 : 1, rot: "rand", spin: [-5, 5], life: [500, 800], over: duration * .6, occ: 1, emis: .3 }); }
+  return e.anim(a, { rimR: [r, r], rimG: [g, g], rimB: [b, b], rimA: [0, .7, .5, 0] }, { dur: duration, at: [0, .3, .7, 1] });
 }
 // the user dashes to its target and back; the promise is the instant it strikes
-function lunge(stage, from, to, type, { quick = false, short = false, dur = null, arc = 0, spin = 0 } = {}) {
+function lunge(stage, from, to, type, { quick = false, short = false, wrap = false } = {}) {
   const e = E(stage), a = actorOf(stage, from);
   if (!e || !a || reduced()) return wait(200);
-  const [ax, ay] = centre(stage, from), [bx, by] = centre(stage, to), k = short ? .45 : .78, dx = (bx - ax) * k, dy = (by - ay) * k;
-  const D = dur || (quick ? 440 : 640), strike = .42;
-  sfx("dash", { dur: D * strike, pan: panOf(e, [ax, ay]) });
-  a.trail = true; a.hist = []; a.ghostColor = colorOf(typeId(type));
-  e.anim(a, { ghost: [0, 0, 1, 1, 0] }, { dur: D, at: [0, .18, .3, .5, .7] });
-  // lines of speed streaming back off it as it dashes, in its type's light
-  for (let i = 0; i < 6; i++) e.at(D * (.18 + i * .04), () => { const [x, y] = [ax + a.st.x, ay + a.st.y], s = sizeOf(stage, from); e.emit({ n: 4, at: [x, y], r: [s * .45, s * .4], vel: [-(bx - ax) * 1.2, -(by - ay) * 1.2], tex: "streak", ramp: typeId(type), face: true, size: [3, 2], aspect: [12, 22], life: 200, alpha: .75 }); });
-  const back = -.08;
-  e.anim(a, { x: [0, dx * back, dx, dx * .94, 0], y: [0, dy * back - arc * .3, dy - arc, dy * .94, 0], rot: [0, -spin * .2, spin, spin, 0], sx: [1, 1.04, 1.08, 1.04, 1], sy: [1, .96, .95, 1, 1] }, { dur: D, at: [0, .2, strike, .56, 1], eases: ["out", "in2", "linear", "inout"] }).then(() => { a.trail = false; });
-  // the camera rides with it
-  const p = e.placed(a);
-  if (p) { e.follow(() => [ax + a.st.x * .85, ay + a.st.y * .85], 1.16, .14); e.at(D * strike, () => e.shot(bx, by, 1.2, { smooth: .22 })); }
-  return e.after(D * strike);
+  const [ax, ay] = centre(stage, from), [bx, by] = centre(stage, to), s = sizeOf(stage, from), sT = sizeOf(stage, to), t = typeId(type), L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, sg = Math.sign(ux) || 1, ang = Math.atan2(uy, ux);
+  const reach = L - (short ? sT * .85 + s * .3 : wrap ? sT * .1 : sT * .42 + s * .26), WIND = quick || wrap ? 90 : 150, CUT = WIND + 110, HIT = CUT + (quick ? 130 : 170), END = HIT + 420, near = a.own ? .82 : 1.16;
+  // the way it goes: a breath back, out of its own frame, into its target's
+  const way = ms => (ms < WIND ? 0 : ms < CUT ? mix01(0, .34, (ms - WIND) / (CUT - WIND), 2) : mix01(.34, 1, (ms - CUT) / (HIT - CUT), 1.3)), pos = ms => { const k = way(Math.min(ms, HIT)) * reach; return [ax + ux * k, ay + uy * k]; };
+  sfx("dash", { dur: HIT - WIND, pan: panOf(e, [ax, ay]) });
+  e.framed?.user(); e.framed?.to(to, CUT, true);
+  const T = [0, WIND * .7, WIND, CUT, HIT, HIT + 60, END].map(x => x / END), P = [0, 0, 0, .34, 1, .97, 0].map(k => k * reach);
+  e.anim(a, { x: P.map((k, i) => ux * k - (i === 1 || i === 2 ? sg * s * .06 : 0)), y: P.map(k => uy * k), sx: [1, 1, 1, .95, near, near, 1], sy: [1, 1, 1, .95, near, near, 1], bend: [0, -sg * .11, -sg * .08, sg * .15, sg * .05, 0, 0], lean: [0, 0, 0, sg * .15, sg * .12, 0, 0], crouch: [0, .12, .08, 0, .02, 0, 0] }, { dur: END, at: T, eases: ["inout", "linear", "in2", "linear", "linear", "inout"] });
+  if (wrap) { const { rim: [r, g, b] } = tintsOf(t); e.anim(a, { rimR: [r, r], rimG: [g, g], rimB: [b, b], rimA: [0, 1, 0], tintR: [r, r], tintG: [g, g], tintB: [b, b], tintA: [0, .4, 0] }, { dur: WIND + 60, at: [0, .8, 1] }); e.anim(a, { alpha: [1, 0] }, { dur: 70, delay: WIND - 20, ease: "linear" }); e.anim(a, { alpha: [0, 0] }, { dur: HIT + 90 - WIND - 50, delay: WIND + 50 }); e.anim(a, { alpha: [0, 1] }, { dur: 90, delay: HIT + 90, ease: "linear" }); }
+  const unit = wrap ? s * 1.12 : s * .82, head = wrap ? s * .5 : s * .18, t0 = WIND - 30;
+  cometOf(e, t, q => { const [x, y] = pos(t0 + q * (CUT - t0)); return [x + ux * head, y + uy * head]; }, unit, ang, { delay: t0, dur: CUT - t0, layer: wrap ? 1 : 0, len: wrap ? 3.8 : 3.0 });
+  cometOf(e, t, q => { const [x, y] = pos(CUT + q * (HIT + 110 - CUT)); return [x + ux * head * near, y + uy * head * near]; }, (wrap ? sT * 1.25 : s * near * .82), ang, { delay: CUT, dur: HIT + 110 - CUT, layer: wrap ? 1 : 0, len: 3.4 });
+  for (let i = 0; i < 5; i++) e.at(WIND + (HIT - WIND) * i / 5, () => { const [x, y] = pos(WIND + (HIT - WIND) * i / 5); e.emit({ n: 5, at: [x, y], r: [s * .4, s * .42], vel: [-ux * s * 3, -uy * s * 3], tex: "streak", ramp: PALE_LIGHT[t] || t, face: true, size: [2.2, 1], aspect: [16, 30], life: 190, alpha: .8 }); if (t === "water") spray(e, "water", [x, y], s, 14, { p: .5 }); });
+  return e.after(HIT);
 }
+const mix01 = (a, b, k, p) => a + (b - a) * Math.pow(clamp(k), p);
 // the field answers a quake: the court cracks under the user's feet out to every side, dust and stones jump, the picture shakes
 function quake(stage, from, { big = true } = {}) {
   const e = E(stage);
   if (!e) return;
   const [x, y] = centre(stage, from, 0), s = sizeOf(stage, from), { W, H } = e;
   sfx("quake", { pan: panOf(e, [x, y]) });
-  for (let i = 0; i < 7; i++) { const at = [rand(.1, .9) * W, rand(.46, .98) * H], f = clamp(.18 + (at[1] / H - .42) * .55, .16, .5); e.emit({ at, tex: "crack", ramp: e.light ? "ink" : "dust", size: [W * .22 * f, W * .26 * f], aspect: 1 / f, life: 1600, delay: i * 60, occ: .9, emis: e.light ? 0 : .3, alpha: .9, layer: 0, grow: true }); }
+  for (let i = 0; i < 7; i++) { const at = [rand(.1, .9) * W, rand(.6, .98) * H], f = clamp(.18 + (at[1] / H - .42) * .55, .16, .5); e.emit({ at, tex: "crack", ramp: e.light ? "scorch" : "ground.m", size: [W * .22 * f, W * .26 * f], aspect: 1 / f, life: 1000, delay: i * 60, occ: e.light ? .9 : .4, emis: e.light ? 0 : .5, alpha: .6, layer: 0, grow: true }); }
   stamp(e, [x, y], s, 1.6);
   shock(e, [x, y], W * .9, { flat: .35, dur: 700 });
-  for (let i = 0; i < 14; i++) dust(e, [rand(.05, .95) * W, rand(.5, 1) * H], s * .9, 1, 60 + i * 30);
+  for (let i = 0; i < 6; i++) dust(e, [(i + rand(.2, .8)) / 6 * W, rand(.55, .98) * H], s * 1.2, 6, 60 + i * 60);
   e.shake(big ? .9 : .55);
 }
 
@@ -1737,14 +1693,18 @@ export async function move(stageNode, event, keyOf, ahead = {}) {
   const mark = event.category === "Physical" ? markOf(id || "") : null;
   const land = (k, o = {}) => {
     fxMark("hit");
-    if (blocked(k)) return null;
+    // the guard stands up again as the picture cuts to it, or as the blow meets it; the log's own word for it, right after, finds it standing
+    if (blocked(k)) return shield(stage, k, actorOf(stage, k)?.guard);
     if (missed(k)) return dodge(stage, k);
-    return burst(stage, k, o.type || type, power(k) * (o.power || 1), { shards: o.shards ?? event.category !== "Status", mark: o.mark === undefined ? mark : o.mark, flash: o.flash });
+    return burst(stage, k, o.type || type, power(k) * (o.power || 1), { shards: o.shards ?? event.category !== "Status", mark: o.mark === undefined ? mark : o.mark, flash: o.flash, soft: event.category === "Status" });
   };
   const recipe = recipeOf(id);
   const at = (k, lift) => centre(stage, k, lift);
   const c = { stage, e, from, targets, type, id, event, power, missed, blocked, land, at };
-  if (recipe && (await playScript(DRAW, c, recipe)) !== false) return;
+  e.moveOf = typeId(type); e.framed?.stop?.();
+  c.frame = framing(e, e.moveOf, { from, spread: Boolean(event.spread) || targets.filter(k => k !== from).length > 1, centre: (k, l) => centre(stage, k, l), sizeOf: k => sizeOf(stage, k), keys: () => [...e.actors.keys()] });
+  if (c.frame) c.frame.met = k => { const a = blocked(k) && actorOf(stage, k); if (a) { a.guardTill = 0; shield(stage, k, a.guard, 1400); } };
+  try { if (recipe && (await playScript(DRAW, c, recipe)) !== false) return; } finally { c.frame?.end(event.category === "Status" ? 160 : 60); }
   if (event.verb === "self" || !targets.length) { await aura(stage, from, type); return; }
   // no recipe (Struggle, a move the regulation never brings): the type's own flight
   await charge(stage, from, type, 300);
@@ -1764,7 +1724,7 @@ function dodge(stage, key) {
 /* the kit every move's recipe (moveFx.js) is drawn with */
 const kit = {
   E, centre, sizeOf, unitOf, actorOf, ownKey, rand, lerp, clamp, times, around, typeId, colorOf,
-  glow, ring, shock, sparks, smoke, dust, fire, splash, glints, stamp, beamStrip, boltStrip, slashStrip, pathStrip, orbs, DEBRIS, MARK, bladeOf,
+  glow, ring, shock, sparks, smoke, dust, fire, splash, glints, stamp, boltStrip, slashStrip, pathStrip, orbs, mat, ofRamp, floorLight, burstAt, cloudAt, plumeAt, beamOf, orbOf, vortexOf, waveOf, gustOf, slashOf, limbOf, bubbleOf, soundOf, spray, cometOf, boltOf, toyOf, isToy, solidOf, coilOf, vineOf, chainOf, webOf, driftOf, leafOf, petalOf, veinOf, gearOf, jawOf, matterOf, DEBRIS, MARK, bladeOf,
   fxMark, burst, hit, charge, aura, lunge, quake, dodge, flashMon, flashStage, darken, heal, boost, ailment, sway, morph, leave, shake: shakeOf, wait, reduced,
 };
 const DRAW = makeDraw(kit);

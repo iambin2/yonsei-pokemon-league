@@ -154,3 +154,32 @@ User request: "배틀 화면에서 창의 전환이 이루어질 때도 급작�
 | A trade that cannot be made came up whole, then dropped to its dim light in a frame | A picture lights up to its own opacity |
 
 What is left: about 200 ms of plain ground stands between the trade and the tower, and 월드 토너먼트 shows the site's bars and a loader for about 0.4 s between its VS screen and team preview. Not recorded: a real phone, and frame rates at phone speed.
+
+## 12. The stadium and the moves drawn as matter (2026-12-28)
+
+User request: "다른 모든 기술들도 이 정도의 퀄리티로 만들어줘", "경기장과 배경이 좀 ai slop 티가 나는 것 같은데". The court became a stadium (`hall.js`) and what the moves draw became shaded matter (`matter.js`, `matterFx.js`); the recipes and their order are unchanged. Measured on the dev server in headless Chrome, CPU 4 times slower, against the last commit on the same machine.
+
+| | Before | After |
+|---|---|---|
+| Earthquake, Surf, Blizzard, Thunder at 390, longest frame | 33 to 42 ms | 25 to 42 ms |
+| Close Combat at 390, longest frame | 42 ms | 42 ms (117 until the shaders were warmed one a frame) |
+| First move of a page, longest frame | 484 ms | 475 ms (both are the audio device waking, `BATTLE_FRAMES.md` section 3) |
+| Resizing the window or turning the phone at 390, longest frame | 75 ms | 67 ms (up to 175 until the old picture was stretched and the new one painted 5 ms a frame) |
+| The way in from 도전의 탑 at 390 (the real rules, a first battle), longest frames | 242, 158 ms | 241, 158 ms (1075 until the shaders and the picture were made beside the page) |
+| A whole run (win, loss, loss) after its first battle, longest frame | 117 ms | 100 ms |
+| A finished battle opened by its address at 390, longest frame, three times | 275, 275, 300 ms | 342, 317, 334 ms (642 before the same change) |
+| Eleven moves with solid forms (Swords Dance, Frenzy Plant, Fissure, Surf ...) at 390, longest frame, twice each | | 25 to 26 ms, Octolock once 42 ms |
+| Length of a move, all 520 | | 349 the same. Moves made by dashing in are up to 200 ms longer after the wind-up was cut (checked on 33) |
+| Sounds heard in a move (after `sfx.js`'s 45 ms limit) | | The same in 506 of 520. The other 14 differ by an overlap at the landing or one more falling rock, and Aqua Jet has its own |
+
+The stadium was then cut down (the user: "경기장 배경이 너무 지나치게 화려해. 핵심만 남기고 덜어내는 작업을 진행해줘"). What is left is the round stands in tones a step apart, a wall with one line of light, and the glass floor, which lights only while a move is out. Boards, screen, gate, aisle lamps, the floor's turning colours and, last, the league's mark over the far end ("Y 로고 없애줘") went. At rest nothing in it moves. A quiet ground shows what a busy one hid: the glow of a beam was cut straight at its tail, the wall's light fell into stripes when out of focus, and the light a landing or a move lays on the floor was cut straight at its near side; all three are fixed.
+
+Cut down, the wall and the crowd looked unfinished (the user: "뒤의 펜스가 굉장히 날것인데?", "관중들도 너무 날것 그자체야"). The wall is now panels set in a frame, each with its own edge, shine and shadow, under a cap with one strip of light; the crowd is people (hair, face, shoulders, some with raised arms), large and clear in the front row, softer and darker toward the back. Both are still painted once and stand still.
+
+The moves still drawn with flat pieces were then rebuilt ("새로 만들지 못한 기술 이펙트도 전부 만들어줘"). What has faces or thickness is a form of its own in `solids.js`, shaded pixel by pixel from the upper left: a stone, gem, coin, seed, spear, salt crystal or apple turning in space, a cord wound round a body (its far half behind the body), a vine or thorned root, a chain that hangs and snaps taut, a web, feathers, petals and leaves, the vein of a temper, a gear, and the enamel star, heart, note, Z and steel sword (`toy`). A new thing that is thrown, grown or wound goes there, not in the atlas.
+
+Between screens the picture that is carried is the stadium itself, not the plain court (`court.js`). 도전의 탑 still lays its slab as the plain court, its lines on the stadium's; the hall then lights up over 420 ms. After a lost GPU context the stage used to stay broken; it now comes back.
+
+Nothing that a stage needs may be waited for as it comes up. The moves' programs are asked of the driver one a frame, 0.9 s after the stage, and each is drawn once with nothing to show while the page stands still (`matter.js`); the lamps are drawn plain until their own is built (`hallLight.js`). The first picture of the hall is painted by a worker as the battle page opens (`arena.worker.js`, the same code and the same pixels as `hall.js` on the page): painted in idle moments it was not ready in time, and the stage's WebGL context waited 150 ms for the canvases.
+
+What is left: two of the largest programs hold a phone for about 250 ms each at that one empty draw. It is put where nothing moves, 2 to 3 s after the first battle of a visit stands. Not recorded: a real phone.
