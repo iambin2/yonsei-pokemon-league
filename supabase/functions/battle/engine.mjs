@@ -12,7 +12,7 @@ import { FOUR_GIMMICKS_FORMAT_ID, attachFourGimmicksRules, filterGimmickRequest,
 export { requestKey, FOUR_GIMMICKS_FORMAT_ID, getGimmickStatus };
 
 // Pinned in package.json; the deployed function runs the bundle scripts/build-battle-engine.mjs makes of this file. A battle keeps the engine it was played on, so its log can be replayed on it.
-export const ENGINE = "@pkmn/sim@0.11.2 (smogon/pokemon-showdown)";
+export const ENGINE = "@pkmn/sim@0.11.3 (smogon/pokemon-showdown)";
 
 const MOD_DEX = {
   champions: Dex.mod("champions", champions),
