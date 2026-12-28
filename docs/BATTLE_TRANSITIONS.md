@@ -164,10 +164,10 @@ User request: "다른 모든 기술들도 이 정도의 퀄리티로 만들어�
 | Earthquake, Surf, Blizzard, Thunder at 390, longest frame | 33 to 42 ms | 25 to 42 ms |
 | Close Combat at 390, longest frame | 42 ms | 42 ms (117 until the shaders were warmed one a frame) |
 | First move of a page, longest frame | 484 ms | 475 ms (both are the audio device waking, `BATTLE_FRAMES.md` section 3) |
-| Resizing the window or turning the phone at 390, longest frame | 75 ms | 67 ms (up to 175 until the old picture was stretched and the new one painted 5 ms a frame) |
+| Resizing the window or turning the phone at 390, longest frame | 75 ms | 50 to 75 ms (up to 175 until a worker painted the new picture and the old one stood stretched till then) |
 | The way in from 도전의 탑 at 390 (the real rules, a first battle), longest frames | 242, 158 ms | 241, 158 ms (1075 until the shaders and the picture were made beside the page) |
-| A whole run (win, loss, loss) after its first battle, longest frame | 117 ms | 100 ms |
-| A finished battle opened by its address at 390, longest frame, three times | 275, 275, 300 ms | 342, 317, 334 ms (642 before the same change) |
+| A whole run (win, loss, loss) after its first battle, longest frame | 117 ms | 125 ms |
+| A finished battle opened by its address at 390, longest frame, by turns | 283 to 342 ms | 317 to 334 ms |
 | Eleven moves with solid forms (Swords Dance, Frenzy Plant, Fissure, Surf ...) at 390, longest frame, twice each | | 25 to 26 ms, Octolock once 42 ms |
 | Length of a move, all 520 | | 349 the same. Moves made by dashing in are up to 200 ms longer after the wind-up was cut (checked on 33) |
 | Sounds heard in a move (after `sfx.js`'s 45 ms limit) | | The same in 506 of 520. The other 14 differ by an overlap at the landing or one more falling rock, and Aqua Jet has its own |
@@ -180,6 +180,6 @@ The moves still drawn with flat pieces were then rebuilt ("새로 만들지 못�
 
 Between screens the picture that is carried is the stadium itself, not the plain court (`court.js`). 도전의 탑 still lays its slab as the plain court, its lines on the stadium's; the hall then lights up over 420 ms. After a lost GPU context the stage used to stay broken; it now comes back.
 
-Nothing that a stage needs may be waited for as it comes up. The moves' programs are asked of the driver one a frame, 0.9 s after the stage, and each is drawn once with nothing to show while the page stands still (`matter.js`); the lamps are drawn plain until their own is built (`hallLight.js`). The first picture of the hall is painted by a worker as the battle page opens (`arena.worker.js`, the same code and the same pixels as `hall.js` on the page): painted in idle moments it was not ready in time, and the stage's WebGL context waited 150 ms for the canvases.
+Nothing that a stage needs may be waited for as it comes up. The moves' programs are asked of the driver one a frame, 0.9 s after the stage, and each is drawn once with nothing to show while the page stands still (`matter.js`); the lamps are drawn plain until their own is built (`hallLight.js`). A form that was several things in one program (stones and gems, fist and horn, star and sword) is a program to each (`KINDS`): at that empty draw the two largest held a phone for 250 ms each, and now none for more than 67. Each was compared with the one it was cut from, every pixel within 1 of 255. The hall is painted by a worker (`arena.worker.js`), asked for as the battle's file loads, on the CPU: 64 ms, where the GPU took 250 and held up whoever used it next. The page paints it itself only as the theme changes or where a worker cannot, and then leaves it to the GPU. The widest picture is kept, since it serves every narrower stage.
 
-What is left: two of the largest programs hold a phone for about 250 ms each at that one empty draw. It is put where nothing moves, 2 to 3 s after the first battle of a visit stands. Not recorded: a real phone.
+What is left: opening a finished battle by its address is one frame as long as before, but the frames over 34 ms add up to 1.3 to 1.5 s against 0.9 to 1.1. Not recorded: a real phone.

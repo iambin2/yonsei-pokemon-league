@@ -709,6 +709,8 @@ const idleMoment = () => new Promise(resolve => (typeof requestIdleCallback === 
   ? requestIdleCallback(d => resolve(() => d.timeRemaining() > 3), { timeout: 200 })
   : setTimeout(() => { const t = performance.now(); resolve(() => performance.now() - t < 8); }, 16)));
 const frameMoment = () => new Promise(resolve => requestAnimationFrame(() => { const t = performance.now(); resolve(() => performance.now() - t < 8); }));
+// the hall is asked for as this file loads: asked for with the rest, over a second later, it was late for a battle opened by its address
+if (typeof document !== "undefined") arenaAhead();
 let prewarming = null, atlasReady = null, urgent = false;
 const ballStep = () => !ballCanvases && !ballSteps().next().done;
 const paintedBy = async step => { for (let more = true; more;) { const room = await (urgent ? frameMoment() : idleMoment()); do more = step(); while (more && room()); } };
@@ -731,7 +733,6 @@ export function prewarm() {
        (cries.js primeAudio; 2026-11-10, measured: made here at once it held the first visit to the battle page frozen 640 of its 650) */
     primeAudio(idleMoment);
     atlasReady = paintOff().then(off => off || paintedBy(atlasStep));
-    arenaAhead();
     prewarming = atlasReady.then(() => paintedBy(ballStep));
   }
   return prewarming;

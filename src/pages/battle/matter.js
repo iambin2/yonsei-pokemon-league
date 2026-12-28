@@ -300,7 +300,7 @@ const FORMS = {
   // a horn's faint ridges, a drill's turning flutes
   float w4(float x, float y){ if (uK.x > 3.5) { float s = 6.28318 * (x * 2.6 + asin(y) / 6.28318 - uT * 4.); return sin(s + .8) * .22 + pow(max(0., sin(s + 1.6)), 8.) * .22 - .06; } float s = fract(x * 1.6 + asin(y) / 6.28318 * 1.6); return (smoothstep(.0, .12, s) * smoothstep(.55, .40, s) - .4) * .10; }
   void main(){
-    vec2 p = vP; p.y *= uK.w; float z = form(p), e0 = .012; vec2 g = vec2(form(p + vec2(e0, 0.)) - z, form(p + vec2(0., e0)) - z) / e0; vec3 n = normalize(vec3(-g, 1.1)); float f; body(0., vec2(p.x * .30 - uT * .8, p.y * .36 + uSeed), 1., f);
+    vec2 p = vP; p.y *= uK.w; float e0 = .012; vec3 zs; for (int i = 0; i < 3; i++) zs[i] = form(p + vec2(i == 1 ? e0 : 0., i == 2 ? e0 : 0.)); float z = zs.x; vec2 g = (zs.yz - z) / e0; vec3 n = normalize(vec3(-g, 1.1)); float f; body(0., vec2(p.x * .30 - uT * .8, p.y * .36 + uSeed), 1., f);
     float back = smoothstep(-1.35, -.35, p.x + (f - .5) * 1.4), gone = uK.y * 1.5 + (f - .5) * uK.y * 1.6; float cov = smoothstep(.0, .05, z) * back * smoothstep(.0, .25, 1.05 - gone); float up = dot(n, normalize(vec3(-.35, -.75 * uK.w, .62))), rim = pow(1. - clamp(n.z, 0., 1.), 2.2);
     float e = .30 + clamp(up, 0., 1.) * .40 + (f - .5) * .50 + rim * .42; if (uK.x > 2.5) { float y = clamp(p.y / max(.02, .40 * (.95 - p.x) / 2.1), -1., 1.); e += w4(p.x, y); }
     put(e, cov * .96, exp(-max(0., -z) * 4.2) * back * (1. - uK.y), n.xy * .015); }`,
@@ -313,6 +313,10 @@ const FORMS = {
     float side = clamp(.5 - bp.x * .42, 0., 1.); put(mix(.62 + side * .42 + (f - .5) * .12, .10 + f * .35, root), cov, exp(-max(0., -best) * 2.2) * step(-2., best) * .9 * (1. - uK.y), vec2(bp.x, 0.) * .02 * cov); }`,
   ...SOLIDS,
 };
+/* the forms that are several things in one (uK.x says which): a program to each thing, with the rest of the text cut away as it is built.
+   In one program each, the driver held a phone for 250 ms at its first draw (2026-12-28). A new thing is added to its row here */
+const KINDS = { solid: [0, 1, 2, 3, 4, 5, 6], limb: [0, 2, 3, 4], toy: [0, 1, 2, 3, 4] };
+const programsOf = ([k, f]) => (KINDS[k] ? KINDS[k].map(w => [`${k}.${w}`, [VS, GHEAD + f.replaceAll("uK.x", `${w}.`)]]) : [[k, [VS, GHEAD + f]]]);
 export function matterOf(e) {
   const gl = e.gl;
   if (e.water) return e.water;
@@ -320,7 +324,7 @@ export function matterOf(e) {
   /* the programs are asked for one a frame, once the stage has come up, and built by the driver beside the page; each is taken when it is
      ready, or when a move needs it. All asked for and waited on as the stage came up, they held a phone for 780 ms as the tower's slab
      landed (2026-12-28) */
-  const SRC = Object.fromEntries([...Object.entries(FORMS).map(([k, f]) => [k, [VS, GHEAD + f]]), ...Object.entries(SHAPES).map(([k, f]) => ["w." + k, [VS, HEAD + f]]), ["drop", [DVS, DFS]], ["bake", [FULL, BAKE]]]);
+  const SRC = Object.fromEntries([...Object.entries(FORMS).flatMap(programsOf), ...Object.entries(SHAPES).map(([k, f]) => ["w." + k, [VS, HEAD + f]]), ["drop", [DVS, DFS]], ["bake", [FULL, BAKE]]]);
   const asked = {}, ask = k => asked[k] ||= compileStart(gl, ...SRC[k]), waiting = Object.keys(SRC), born = performance.now();
   const get = k => W.p[k] ||= compileEnd(gl, ask(k));
   // the fields, painted once by the GPU, in the middle of the scene's own drawing
@@ -362,7 +366,7 @@ export function matterOf(e) {
     if (mine.length) {
       snap(); gl.bindVertexArray(e.quadVao);
       for (const s of mine) {
-        const ms = e.T - s.t0, o = s.at(ms / s.dur, ms), P = get(s.of === "water" && SHAPES[s.kind] ? "w." + s.kind : s.kind);
+        const ms = e.T - s.t0, o = s.at(ms / s.dur, ms), P = o && get(s.of === "water" && SHAPES[s.kind] ? "w." + s.kind : KINDS[s.kind] ? `${s.kind}.${o.k[0]}` : s.kind);
         if (!o || (o.a ?? 1) < .004) continue;
         common(P); gl.uniformMatrix3fv(P.u.uView, false, view); gl.uniform4f(P.u.uBox, ...o.box); gl.uniform4f(P.u.uAx, o.x, o.y, o.ang || 0, o.unit); gl.uniform4f(P.u.uK, ...o.k);
         if (P.u.uC) { const m = MATTER[s.of] || MATTER.normal; m.f ||= new Float32Array(m.c.flatMap(hx)); gl.uniform3fv(P.u.uC, m.f); gl.uniform4f(P.u.uM, ...m.m); gl.uniform4f(P.u.uO, ...m.o); }

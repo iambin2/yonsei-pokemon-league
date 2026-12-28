@@ -18,45 +18,43 @@ export const flatAt = (H, y) => clamp((y / H - VP) / (F * ACROSS), .16, .7);
 // the court's tones as the page stands now, and where its floor's far line and side lines run
 export const courtTones = () => { const { theme, contrast } = document.documentElement.dataset, light = theme === "light"; return PALETTE[contrast === "more" ? (light ? "hcLight" : "hcDark") : light ? "light" : "dark"]; };
 
-/* the picture is large (the stands and everyone in them): painted in one go it holds a phone for 100 ms. But every length of the camera
-   goes by the stage's height, so a picture painted for another size, stretched about the middle, stands exactly where its own would.
-   So the last one painted is kept, a stage takes it as it comes up or changes size, and its own is painted 5 ms a frame behind it.
-   The first of a visit is painted ahead as the battle page opens (arenaAhead, stageFx prewarm) */
+/* the picture is large (the stands and everyone in them), so a worker paints it (arena.worker.js; 2026-12-28). Every length of the
+   camera goes by the stage's height, so a picture painted for another size, stretched about the middle, stands exactly where its own
+   would: one is kept, a stage takes it as it comes up or changes size, and changes it for its own when that is there. The widest is the
+   one kept, since it serves every narrower stage (a battle's tall one did not serve the next team preview of 도전의 탑) */
 let kept = null;
-const paintKept = function* ({ W, H, light, hc }) { kept = yield* picture({ W, H, light, hc, dpr: window.devicePixelRatio }); };
+const keep = a => { if (!kept || kept.light !== a.light || kept.hc !== a.hc || a.W / a.H >= kept.W / kept.H) kept = a; return a; };
+const specOf = ({ W, H, light, hc }) => ({ W, H, light, hc, dpr: window.devicePixelRatio });
 const suits = (e, a) => a && a.light === e.light && a.hc === e.hc && a.at[2] * e.H / a.H > e.W * 1.04;
+// null where a worker cannot paint: then the page does
+const away = spec => new Promise(resolve => {
+  let w = null;
+  const done = a => { w.terminate(); resolve(a); };
+  try { w = new Worker(new URL("./arena.worker.js", import.meta.url), { type: "module" }); } catch { resolve(null); return; }
+  w.onmessage = ({ data }) => done(data); w.onerror = () => done(null);
+  w.postMessage(spec);
+});
 function paint(e) {
-  cancelAnimationFrame(e.painting);
-  if (!suits(e, e.arena)) {
-    if (!suits(e, kept)) for (const _ of paintKept(e));
-    for (const _ of take(e, kept));
-  }
+  clearTimeout(e.painting);
+  if (!suits(e, e.arena)) take(e, suits(e, kept) ? kept : keep(picture(specOf(e))));
   const a = e.arena, k = e.H / a.H, [L, T, w, h] = a.at;
   a.rect = [e.W / 2 + (L - a.W / 2) * k, T * k, w * k, h * k];
   rebuild(e, true);
   if (a.W === e.W && a.H === e.H) return;
-  const work = (function* () { yield* paintKept(e); yield* take(e, kept); })(), go = () => {
-    if (e.disposed) return;
-    const t = performance.now(); let end;
-    do end = work.next().done; while (!end && performance.now() - t < 5);
-    if (!end) e.painting = requestAnimationFrame(go);
-  };
-  e.painting = requestAnimationFrame(go);
+  // once the size has settled
+  e.painting = setTimeout(async () => {
+    const spec = specOf(e), own = await away(spec) || picture(spec);
+    if (!e.disposed && e.W === own.W && e.H === own.H && suits(e, own)) take(e, keep(own));
+  }, 120);
 }
-/* the first picture, painted by a worker (arena.worker.js) for the size a stage of this window is about to have. Painted here in idle
-   moments it was seldom ready as a stage came up, and the stage's own context waited 150 ms for what the canvases held (2026-12-28) */
+// the first picture of a visit, for the size a stage of this window is about to have
 export function arenaAhead() {
-  let w = null;
-  try { w = new Worker(new URL("./arena.worker.js", import.meta.url), { type: "module" }); } catch { return; }
-  w.onmessage = ({ data }) => { w.terminate(); kept ||= data; };
-  w.onerror = () => w.terminate();
   const { theme, contrast } = document.documentElement.dataset, W = Math.min(innerWidth, 1100);
-  w.postMessage({ W, H: W / 1.5, light: theme === "light" ? 1 : 0, hc: contrast === "more", dpr: devicePixelRatio });
+  away(specOf({ W, H: W / 1.5, light: theme === "light" ? 1 : 0, hc: contrast === "more" })).then(a => { kept ||= a; });
 }
 // a painted picture becomes the stage's; what shines and what does not are changed together
-function* take(e, { c, lit, ...a }) {
+function take(e, { c, lit, ...a }) {
   const gl = e.gl, lamps = lit && e.texture(lit);
-  yield;
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);

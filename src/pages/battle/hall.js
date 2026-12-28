@@ -78,9 +78,11 @@ const PAL = {
   },
 };
 const roll = seed => { const f = () => (f.at = f.at * 16807 % 2147483647) / 2147483647; f.at = seed; return f; };
-// a worker (arena.worker.js) has no document
+// a worker (arena.worker.js) has no document, and paints on the CPU: 64 ms where the GPU took 250 and held up whoever used it next.
+// The page itself, when it must, leaves it to the GPU: at a phone's speed the CPU would hold it for 340 ms against 100
+const CTX = typeof document === "undefined" ? { willReadFrequently: true } : undefined;
 const blank = () => (typeof document === "undefined" ? new OffscreenCanvas(1, 1) : document.createElement("canvas"));
-const canvas = (w, h) => { const c = blank(); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return [c, c.getContext("2d")]; };
+const canvas = (w, h) => { const c = blank(); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return [c, c.getContext("2d", CTX)]; };
 const down = (g, y0, y1, a, b) => { const v = g.createLinearGradient(0, y0, 0, y1); v.addColorStop(0, a); v.addColorStop(1, b); return v; };
 
 /* 펜스 한 칸을 펴서 그린다(폭 PANEL, 높이 WALL). 둥근 등으로 솟은 몸, 모서리를 굴린 오목한 판, 칸 사이의 가는 홈, 위에서 몸을 비추는 빛 한 줄.
@@ -123,34 +125,34 @@ function person(P, k, r) {
   return o;
 }
 
-/* 홀 하나를 조금씩 그린다(yield마다 쉴 수 있다, arena.js). sg: 1은 선 모습, -1은 바닥에 비친 모습(관중은 비치지 않는다). lit: 빛나는 것만 */
-function* draw(g, W, H, P, sg, lit) {
+/* 홀 하나를 그린다. sg: 1은 선 모습, -1은 바닥에 비친 모습(관중은 비치지 않는다). lit: 빛나는 것만 */
+function draw(g, W, H, P, sg, lit) {
   const at = (R, th, Y) => P3(W, H, R * Math.sin(th) / ACROSS, Y * sg, Math.max(.7, ZC + R * Math.cos(th)));
   const poly = (pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
   const arc = (R, Y) => Array.from({ length: 115 }, (_, i) => at(R, -SPAN + 2 * SPAN * i / 114, Y));
   const band = (R0, Y0, R1, Y1, fill) => poly([...arc(R0, Y0), ...arc(R1, Y1).reverse()], fill);
   // a wall stands straight up, so a column of the screen is a column of it: the panel is laid on column by column
-  const wall = function* (tile) {
+  const wall = function (tile) {
     const m = g.getTransform(), n = g.canvas.width, step = sg < 0 ? 1 : 2;
     let img = tile; if (sg < 0) { const [f, q] = canvas(tile.width, tile.height); q.translate(0, tile.height); q.scale(1, -1); q.drawImage(tile, 0, 0); img = f; }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
     for (let i = 0; i < n; i += step) {
-      if (i % 160 === 0) { if (i) { g.restore(); yield; } g.save(); g.setTransform(1, 0, 0, 1, 0, 0); }
       const k = ((i + step / 2 - m.e) / m.a - W / 2) / H / F, sn = k * ZC / RW / Math.hypot(1, k); if (Math.abs(sn) > .99) continue;
       const th = Math.atan(k) + Math.asin(sn), a = at(RW, th, WALL)[1] * m.d + m.f, b = at(RW, th, 0)[1] * m.d + m.f, u = ((th / PANEL + 100.5) % 1) * tile.width;
       g.drawImage(img, Math.min(tile.width - 2, u), 0, 2, tile.height, i, Math.min(a, b), step, Math.abs(b - a));
     }
     g.restore();
   };
-  if (lit) { yield* wall(P.lamp ||= panel(P, true)); return; }
+  if (lit) { wall(P.lamp ||= panel(P, true)); return; }
 
   band(6.3, 1.90, 6.3, 9, P.roof);
   band(3.72, .50, 5.0, 1.16, P.stand); band(5.06, 1.34, 6.3, 1.94, P.stand);
   // the crowd, far to near: every row stands a little clearer than the one behind it, and the upper tier's front hides its feet
   if (sg > 0) {
     // the people are painted once for each theme; the seats go on from where the people's chance stopped
-    if (!P.folk) { const q = roll(11), list = []; for (let k = 0; k < 30; k++) { list.push(person(P, k, q)); yield; } P.folk = list; P.seats = q.at; }
+    if (!P.folk) { const q = roll(11), list = []; for (let k = 0; k < 30; k++) { list.push(person(P, k, q)); } P.folk = list; P.seats = q.at; }
     const r = roll(P.seats), folk = P.folk;
-    const tier = function* (n, R0, dR, Y0, dY) { for (let i = 0; i < n; i++) {
+    const tier = function (n, R0, dR, Y0, dY) { for (let i = 0; i < n; i++) {
       const R = R0 - i * dR, Y = Y0 - i * dY, m = Math.round(2 * SPAN * R / .118), off = (i % 2) * .5;
       band(R - .02, Y - .070, R + .02, Y - .045, P.tread);
       for (let j = 0; j < m; j++) {
@@ -160,33 +162,32 @@ function* draw(g, W, H, P, sg, lit) {
         g.drawImage(who, x - PW * s / 2, y - 4.4 * U * s, PW * s, PH * s);
       }
       band(R - .03, Y - .20, 6.4, 2.1, P.veil);
-      yield;
     } };
-    yield* tier(6, 6.16, .19, 1.90, .092);
+    tier(6, 6.16, .19, 1.90, .092);
     const [, y0] = at(5.0, 0, 1.36), [, y1] = at(5.0, 0, 1.16); band(5.0, 1.15, 5.0, 1.36, down(g, y0, y1 + (y1 - y0), ...P.fascia)); band(5.0, 1.352, 5.0, 1.364, P.shine);
-    yield* tier(6, 4.86, .20, 1.10, .098);
+    tier(6, 4.86, .20, 1.10, .098);
   }
   // the fence round the court: the ledge on top of it has a depth, and its foot a shadow on the glass
-  band(RW, WALL, RW + .11, WALL, P.ledge); yield* wall(P.panel ||= panel(P, false));
+  band(RW, WALL, RW + .11, WALL, P.ledge); wall(P.panel ||= panel(P, false));
 }
 
 /* g is the arena's own canvas, already filled with the ground. Gives back what shines, on a sheet of its own (lightHall) */
-function* paintHall({ W, H, light }, g, box, marks) {
+function paintHall({ W, H, light }, g, box, marks) {
   const P = PAL[light ? "light" : "dark"], [L, T, R, B] = box;
   // the floor of dark glass: what stands round it is seen in it, soft, and goes out toward the near side
   const y0 = H * (VP + F / (ZC + RW)); g.fillStyle = P.floorFar; g.fillRect(L, y0 - 2, R - L, B - y0 + 2);
-  const sheet = function* (k, sg, lit) { const c = blank(); c.width = Math.round((R - L) * k); c.height = Math.round((B - T) * k); const q = c.getContext("2d"); q.setTransform(k, 0, 0, k, -L * k, -T * k); yield* draw(q, W, H, P, sg, lit); return [c, q]; };
+  const sheet = function (k, sg, lit) { const c = blank(); c.width = Math.round((R - L) * k); c.height = Math.round((B - T) * k); const q = c.getContext("2d", CTX); q.setTransform(k, 0, 0, k, -L * k, -T * k); draw(q, W, H, P, sg, lit); return [c, q]; };
   const hole = Array.from({ length: 81 }, (_, i) => { const th = -SPAN * 1.08 + 2.16 * SPAN * i / 80; return P3(W, H, (RW - .06) * Math.sin(th) / ACROSS, 0, Math.max(.7, ZC + (RW - .06) * Math.cos(th))); });
-  const [mirror] = yield* sheet(Math.min(1.4, 1100 / (R - L)), -1, false);
+  const [mirror] = sheet(Math.min(1.4, 1100 / (R - L)), -1, false);
   g.save(); g.beginPath(); hole.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.lineTo(R, B); g.lineTo(L, B); g.closePath(); g.clip(); g.imageSmoothingQuality = "high"; g.globalAlpha = .4; g.drawImage(mirror, L, T, R - L, B - T);
   const v = g.createLinearGradient(0, y0, 0, H * .62); v.addColorStop(0, P.floor + "00"); v.addColorStop(1, P.floor); g.globalAlpha = 1; g.fillStyle = v; g.fillRect(L, y0 - 40, R - L, B - y0 + 40); g.restore();
-  yield* draw(g, W, H, P, 1, false);
+  draw(g, W, H, P, 1, false);
   // what shines, on a sheet of its own; the court's marks lie on it, over the tiles
-  const [c2, g2] = yield* sheet(g.getTransform().a, 1, true); g2.fillStyle = P.line; marks(g2);
+  const [c2, g2] = sheet(g.getTransform().a, 1, true); g2.fillStyle = P.line; marks(g2);
   return c2;
 }
-/* the arena's picture for a stage of W by H, painted a step at a time */
-export function* picture({ W, H, light, hc, dpr }) {
+/* the arena's picture for a stage of W by H, and what of it shines on a sheet of its own */
+export function picture({ W, H, light, hc, dpr }) {
   const P = PALETTE[hc ? (light ? "hcLight" : "hcDark") : light ? "light" : "dark"];
   /* painted past the stage on every side by more than the camera ever shows (its pan stops a tenth past the edge, and a shake goes
      a little further: at a tenth the edge of the picture showed as a dark strip). Drawn finer than the screen, so the lines stay
@@ -195,14 +196,14 @@ export function* picture({ W, H, light, hc, dpr }) {
   const s = Math.min(3, Math.max(2, (dpr || 1) * 1.6), Math.sqrt(6e6 / (W * H * 1.96)));
   const c = blank();
   c.width = Math.round((W + MX * 2) * s); c.height = Math.round((H + MY * 2) * s);
-  const g = c.getContext("2d");
+  const g = c.getContext("2d", CTX);
   g.setTransform(s, 0, 0, s, MX * s, MY * s);
   const L = -MX, R = W + MX, T = -MY, B = H + MY;
   g.fillStyle = P.ground; g.fillRect(L, T, R - L, B - T);
   const at = (X, Z) => P3(W, H, X, 0, Z);
   // the stadium; high contrast keeps the plain court
   let lit = null;
-  if (!hc) lit = yield* paintHall({ W, H, light }, g, [L, T, R, B], g2 => courtMarks(g2, at, false));
+  if (!hc) lit = paintHall({ W, H, light }, g, [L, T, R, B], g2 => courtMarks(g2, at, false));
   else {
     // the court's own floor, a little wider than its lines, running past the stage's bottom edge
     const ZA = FLOOR.Z, XA = FLOOR.X, ZN = 1.2;
