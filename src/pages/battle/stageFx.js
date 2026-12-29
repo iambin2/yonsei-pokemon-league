@@ -4,6 +4,7 @@
    말(턴, 승자, 특성, 이름)은 무대 밖의 판(.bs-over)이고 보드의 판(battle.css)이다.
    speed: 1 보통, .5 빠르게, 0 건너뛰기(연출 없이 상태만). */
 import { DUR, EASE_IN, EASE_OUT, reduced } from "../../components/common/motion.js";
+import { askAgain } from "../../components/common/pictureRetry.js";
 import { makeDraw, recipeOf, playScript } from "./moveFx.js";
 import { atlasPainted, atlasStep, glOf, rand, lerp, clamp, typeId, colorOf, TYPE_COLOR } from "./gl.js";
 import { paintAway, takeAtlas } from "./atlas.js";
@@ -870,9 +871,9 @@ let emblemImg = null, zCanvas = null;
 const emblemTex = e => {
   if (!e.emblemTex) {
     e.emblemTex = { tex: null };
-    if (!emblemImg) { emblemImg = new Image(); emblemImg.src = `${import.meta.env?.BASE_URL ?? "/"}brand/mega-evolution.png`; }
+    if (!emblemImg) { emblemImg = new Image(); emblemImg.src = `${import.meta.env?.BASE_URL ?? "/"}brand/mega-evolution.png`; emblemImg.onerror = () => askAgain(emblemImg); }
     const take = () => { if (!e.disposed && !e.emblemTex.tex && emblemImg.naturalWidth) e.emblemTex.tex = upload(e.gl, emblemImg); };
-    if (emblemImg.complete) take(); else emblemImg.addEventListener("load", take, { once: true });
+    if (emblemImg.complete && emblemImg.naturalWidth) take(); else emblemImg.addEventListener("load", take, { once: true });
   }
   return e.emblemTex;
 };

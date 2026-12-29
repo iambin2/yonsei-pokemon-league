@@ -8,6 +8,7 @@
    좌표는 무대의 CSS 픽셀(넓은 화면일 때의 자리)이다. DOM의 자리(.bs-slot)는 배치와 누르기만 맡는다. */
 import { reduced } from "../../components/common/motion.js";
 import { inkBoxOf } from "../../components/common/inkCentre.js";
+import { askAgain } from "../../components/common/pictureRetry.js";
 import { actorFlipped } from "./spriteFacing.js";
 import { C, GRID, ROWS, TEX, MATERIALS, atlasStep, atlasNow } from "./atlas.js";
 export { TEX, MATERIALS, atlasStep, atlasPainted } from "./atlas.js";
@@ -733,11 +734,13 @@ class Engine {
     }
     const img = new Image();
     img.decoding = "async";
+    // a refused picture may come long after: by then the Pokémon may have left the stage
+    const wanted = () => a.src === src && !this.disposed && this.actors.get(a.key) === a;
     a.ready = new Promise(resolve => {
       img.onload = async () => {
-        if (a.src !== src) return resolve();
+        if (!wanted()) return resolve();
         const bitmap = await bitmapOf(img, src);
-        if (a.src !== src || this.disposed) { bitmap?.close?.(); return resolve(); }
+        if (!wanted()) { bitmap?.close?.(); return resolve(); }
         const pic = this.upload(bitmap || img, src);
         bitmap?.close?.();
         if (!pic) return resolve();
@@ -746,9 +749,7 @@ class Engine {
         a.flipped = actorFlipped(a.own, src);
         resolve();
       };
-      // one more try after a dropped request: without it the Pokémon's place stayed empty for the whole battle
-      let again = true;
-      img.onerror = () => { if (!again || this.disposed) return resolve(); again = false; setTimeout(() => { img.src = `${src}?r=1`; }, 420); };
+      img.onerror = () => askAgain(img, wanted);
       setTimeout(resolve, 1500);
     });
     img.src = src;

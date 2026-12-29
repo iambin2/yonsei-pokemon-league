@@ -8,6 +8,7 @@ import { isUnknownPath, isUnknownView } from "./services/appRouting.js";
 import { captureVisitorSession } from "./services/visitorAuth.js";
 import { reportError, watchErrors } from "./services/errorReport.js";
 import { watchEnter } from "./components/common/enterKey.js";
+import { watchPictures } from "./components/common/pictureRetry.js";
 import "./styles/tokens.css";
 import "./styles/components.css";
 import "./styles/shell.css";
@@ -103,6 +104,7 @@ document.addEventListener("load", e => { if (e.target.matches?.('img[src*="/spri
 const sessionReady = captureVisitorSession();
 watchErrors();
 watchEnter();
+watchPictures();
 const mount = () => ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     {isUnknownPath(window.location.pathname, import.meta.env.BASE_URL) || isUnknownView(window.location.search)
