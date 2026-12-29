@@ -27,7 +27,7 @@ The league's own record, read on a phone between matches. It should feel like a 
 
 ## What holds it together
 
-- **Navy.** One hue carries the site: near black as the dark page, the words themselves in light. Sheets and dialogs are the page's own colour. Amber says something is live now. The types bring their own colours.
+- **Navy.** One hue carries the site: near black as the dark page, the words themselves in light. Sheets, dialogs and menus are the page's own colour inside a hairline. Amber says something is live now. The types bring their own colours.
 - **YPL's marks** (`public/brand/`) are used as drawn.
 - **Large thin numbers** are the site's voice; quiet, sturdy Korean type is its body.
 - **Dark first, light equal, high contrast real.** All three are designed, none is a filter over another.

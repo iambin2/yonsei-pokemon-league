@@ -124,17 +124,18 @@
   position: absolute; z-index: var(--z-popover); top: calc(100% + var(--s2)); left: 0; right: 0; min-width: var(--w-dd);
   max-height: min(calc(var(--s21) * 4 + var(--s5)), 61.8vh); overflow-y: auto; overscroll-behavior: contain; padding: 0; transform-origin: top center;
   animation: y-fade var(--move-tone);
-  /* a menu is a solid --tint plane with no outline (2026-11-24); the row under the pointer steps to --rule, the chosen one is lit 700 with its check */
-  background: var(--tint); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule);
+  /* a menu is the page's own ground inside a hairline, as a sheet is (2026-12-29), under the 2px --lit; the row under the pointer steps to
+     --tint, the chosen one is lit 700 with its check */
+  background: var(--ground); border: 1px solid var(--rule); border-top: var(--line) solid var(--lit);
 }
 .dd-opt {
   width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
   padding: var(--s2) var(--pad); border: 0; background: transparent; color: var(--dim); text-align: left; font-size: var(--t15); line-height: var(--l15); font-weight: 600;
   transition: scale var(--move-press), background-color var(--move-tone);
 }
-@media (hover: hover) { .dd-opt:hover:not(:disabled) { background: var(--rule); } }
+@media (hover: hover) { .dd-opt:hover:not(:disabled) { background: var(--tint); } }
 .dd-opt.sel { font-weight: 700; color: var(--lit); }
-.dd-opt:focus-visible { outline: none; background: var(--rule); }
+.dd-opt:focus-visible { outline: none; background: var(--tint); }
 .dd-tick { display: flex; color: var(--lit); }
 .dd-none { padding: var(--s3); font-size: var(--t15); color: var(--dim); }
 .modal > .dd-none { padding-inline: 0; }
@@ -153,12 +154,10 @@
 .mi .check, .mi .mi-end { color: var(--lit); }
 .mi .mi-end { color: var(--mute); }
 .mi.on { font-weight: 700; }
-@media (hover: hover) { .mi:hover { background: var(--tint); } .popover .mi:hover { background: var(--rule); } }
+@media (hover: hover) { .mi:hover { background: var(--tint); } }
 .mi:focus-visible { outline: none; background: var(--tint); }
-.popover .mi:focus-visible { background: var(--rule); }
-.mi-sep { height: var(--seam); background: var(--ground); }
-.modal > .menu .mi-sep { height: var(--hair); background: var(--rule); }
-.popover { position: fixed; z-index: var(--z-popover); min-width: var(--w-dd); padding: 0; background: var(--tint); box-shadow: inset 0 var(--line) 0 var(--lit), inset 0 -1px 0 var(--rule); }
+.mi-sep { height: var(--hair); background: var(--rule); }
+.popover { position: fixed; z-index: var(--z-popover); min-width: var(--w-dd); padding: 0; background: var(--ground); border: 1px solid var(--rule); border-top: var(--line) solid var(--lit); }
 .popover .mi { height: 44px; font-size: var(--t15); }
 
 /* ---------- search field: a 48px line with the magnifier on it ---------- */
