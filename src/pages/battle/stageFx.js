@@ -10,7 +10,7 @@ import { paintAway, takeAtlas } from "./atlas.js";
 import { ballFrames, BALL_PX, FRAMES } from "./balls.js";
 import { audio, primeAudio } from "./cries.js";
 import { t } from "../../i18n/t.js";
-import { setField, arenaAhead } from "./arena.js";
+import { setField } from "./arena.js";
 import "./arena.js";
 import { sfx, setSfxSpeed, setMoveType, warmSound } from "./sfx.js";
 import { spriteUrlForSlug } from "../../services/teamBuilderCore.js";
@@ -86,27 +86,22 @@ const around = (n, i, j = .3) => (i / n) * Math.PI * 2 + rand(-j, j);
 /* ---------------------------------------------------------------- pieces ---------------------------------------------------------------- */
 // a soft light that blooms and goes
 function glow(e, at, size, type = "normal", { dur = 360, alpha = .5, ramp = null, delay = 0, layer = 1, s0 = .25 } = {}) {
-  e.emit({ at, tex: "glow", ramp: ramp || `${typeId(type)}.h`, size: [size * s0, size], life: dur, alpha: alpha * .5, delay, layer, grow: true });
+  e.emit({ at, tex: "glow", ramp: ramp || `${typeId(type)}.h`, size: [size * s0, size], life: dur, alpha: alpha * .28, delay, layer, grow: true });
 }
 // a ring of light opening (flat: lying on the floor)
 function ring(e, at, size, type = "normal", { dur = 420, flat = 1, alpha = .7, delay = 0, ramp = null, s0 = .15, layer = 1 } = {}) {
   const of = ofRamp(ramp) || typeId(type);
   if (flat < .7) floorLight(e, of, at, size * .42, { dur: dur * 1.3, delay }); else bubbleOf(e, of, at, size * .42, { dur: dur * 1.2, delay, layer, a: Math.min(1, alpha * 1.3), grow: q => s0 + (1 - s0) * (1 - Math.pow(1 - q, 3)) });
 }
-// the air bends round a point (a hard blow, an explosion)
-function shock(e, at, size, { dur = 420, flat = 1, delay = 0, alpha = 1 } = {}) {
-  if (reduced()) return;
-  e.emit({ at, tex: "wave", ramp: "white", size: [size * .1 * flat, size * flat], aspect: 1 / flat, life: dur, alpha, delay, distort: true, grow: true });
-}
 // streaks of light thrown out of a point
 function sparks(e, at, n, type, { speed = [260, 620], size = 3, len = [6, 12], life = [220, 380], delay = 0, dir = null, arc = null, ramp = null, drag = 3.5, acc = null } = {}) {
-  e.emit({ n, at, tex: "streak", ramp: ramp || typeId(type), speed, dir: dir ?? 0, arc: dir == null ? null : arc ?? 1, drag, acc, face: true, size: [size, size * .6], aspect: len, life, delay });
+  e.emit({ n: Math.ceil(n * .45), at, tex: "streak", ramp: ramp || typeId(type), speed, dir: dir ?? 0, arc: dir == null ? null : arc ?? 1, drag, acc, face: true, size: [size, size * .6], aspect: len, life, delay });
 }
 // smoke and dust: lit billows, rounded lobes catching the light from the upper left (2026-11-06 remake: the flat puffs read as stains)
 function smoke(e, at, size, n = 5, { ramp = null, rise = 40, delay = 0, life = [700, 1100], alpha = .7, spread = .3 } = {}) {
   cloudAt(e, ofRamp(ramp) || "smoke", [at[0], at[1] - size * .08], size * (.16 + spread * .3), size * (.34 + spread * .6 + Math.min(12, n) * .02), { delay, dur: (life[0] + life[1]) * .58, vel: [0, -rise * .7], a: Math.min(1, alpha * 1.15) });
 }
-function dust(e, at, size, n = 6, delay = 0) { cloudAt(e, "dust", at, size * .26, size * (.44 + Math.min(10, n) * .03), { delay, dur: 900, vel: [0, -14], squash: 2.6, a: .95 }); }
+function dust(e, at, size, n = 6, delay = 0) { cloudAt(e, "dust", at, size * .2, size * (.3 + Math.min(10, n) * .02), { delay, dur: 700, vel: [0, -10], squash: 3, a: .6 }); }
 /* fire as the games draw it: billowing lobes, white-hot where they burst, through yellow and orange to red, eaten away at their edges
    as they cool into brown smoke, embers thrown off them. at: where, s: how big, n: how many, up: how fast they rise */
 function fire(e, at, s, n = 10, { r = .3, up = 1, life = [460, 760], delay = 0, over = 0, size = [.22, .5], hollow = .85, vel = null, alpha = .95, layer = 1, embers = true } = {}) {
@@ -126,9 +121,8 @@ const shakeOf = (e, p) => { e.shake(p); };
 // the floor struck hard (a stomp, a landing, a bolt from the sky): it cracks, dust is thrown out low along it, chips jump, the air bends
 function stamp(e, at, s, p = 1, type = "ground") {
   e.emit({ at, tex: "crack", ramp: e.light ? "scorch" : `${e.moveOf || "ground"}.h`, size: [s * .5 * .3, s * 1.6 * p * .3], aspect: 1 / .3, rot: Math.random() < .5 ? 0 : Math.PI, life: 800, occ: e.light ? .9 : .4, emis: e.light ? 0 : .6, alpha: .7, layer: 0, grow: true });
-  cloudAt(e, "dust", at, s * .3 * p, s * .95 * p, { dur: 860, squash: 3, vel: [0, -10], a: .95 });
+  cloudAt(e, "dust", at, s * .25 * p, s * .7 * p, { dur: 700, squash: 3.4, vel: [0, -10], a: .6 });
   e.emit({ n: Math.round(10 * p), at, tex: "chip", lit: true, ramp: type === "rock" ? "stone" : "earth", speed: [s * 1.4, s * 2.8], dir: -Math.PI / 2, arc: 2.4, acc: [0, s * 7], size: [[s * .04, s * .09], "same"], rot: "rand", spin: [-8, 8], life: [500, 800], occ: 1, emis: .05 });
-  shock(e, at, s * 2.6 * p, { flat: .35, dur: 520 });
 }
 
 /* ---------- ribbons ---------- */
@@ -197,7 +191,6 @@ const DEBRIS = {
   psychic(e, at, s, p) {
     mat(e, { n: 12, at, r: s * .3, tex: "streak", ramp: "magenta", speed: [s * 2.5, s * 5], face: true, size: [3, 2], aspect: [10, 18], life: [260, 420] });
     glints(e, at, s, 8, "psychic.h", { r: .5 });
-    shock(e, at, s * 1.6, { dur: 520 });
   },
   ghost(e, at, s, p) {
     // the games' ghost blow: a black jagged corona round a violet heart, violet flames licking off it
@@ -274,7 +267,7 @@ export function flashStage(stage, peak = .35, duration = 360, color = "#FFFFFF")
   const e = E(stage);
   if (!e || instant() || reduced()) return Promise.resolve();
   const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255);
-  return e.anim(e.grade, { flashA: [0, peak * (e.light ? .6 : 1), 0], fR: [r, r], fG: [g, g], fB: [b, b] }, { dur: duration, at: [0, .12, 1], ease: "out2" });
+  return e.anim(e.grade, { flashA: [0, peak * (e.light ? .3 : .5), 0], fR: [r, r], fG: [g, g], fB: [b, b] }, { dur: duration, at: [0, .12, 1], ease: "out2" });
 }
 // the arena's lamps drop a step (a big move, a fall), the ones in the light keep theirs
 export function darken(stage, to = .45, dur = 700, holdMs = 0) {
@@ -305,18 +298,6 @@ export function weatherIn(stage, id) {
   }
   return e.after(900);
 }
-/* a turn begins (2026-11-09 second round, the user: every popup over the battle was ugly): nothing stands over the Pokémon. A light
-   runs along the message window's top edge from left to right. The turn's number is the head's counter alone: lit for a second in
-   the clock's corner it read as a fault, a number that came and went where the clock stands in 도전의 탑 (2026-11-10, the user) */
-export function turnMark(stage) {
-  const say = stage?.querySelector(".bt-say");
-  if (!say || instant()) return Promise.resolve();
-  const line = document.createElement("i");
-  line.className = "bt-turnline";
-  say.append(line);
-  const runs = line.animate([{ transform: "scaleX(0)", opacity: 1 }, { transform: "scaleX(1)", opacity: 1, offset: .38 }, { transform: "scaleX(1)", opacity: 1, offset: .8 }, { transform: "scaleX(1)", opacity: 0 }], { duration: ms(1100), easing: OUT, fill: "both" });
-  return done(runs).then(() => line.remove());
-}
 function done(anim) {
   if (!anim?.finished) return Promise.resolve();
   const t = anim.effect?.getComputedTiming?.().endTime || 400;
@@ -325,7 +306,7 @@ function done(anim) {
 }
 
 /* ---------------------------------------------------------------- a blow ---------------------------------------------------------------- */
-// the moment it lands: a white heart, the type's light, streaks out of it, the air bending, the type's debris, the mark (no ring:
+// the moment it lands: a white heart in the type's own matter, a few streaks out of it, the type's debris, the mark (no ring:
 // 포켓몬 챔피언스's blows land as a flash and the type's matter, and a lone circle read as a sign, not a blow)
 /* the white of a blow, at the point it lands and nowhere else (2026-11-21, measured in 포켓몬 챔피언스 frame by frame: 100 to 200ms,
    about .4 of the target's height squared for a plain blow; docs/move-fx-work/match.tsv). It is light in the air over the point:
@@ -337,7 +318,7 @@ export function impactFlash(stage, at, s, k = 1, life = 170) {
   e.emit({ at, tex: "dot", ramp: "white", size: [s * .5 * k, s * .8 * k], life, alpha, emis: 1, grow: true, fixed: true });
   e.emit({ at, tex: "spark", ramp: "white", size: [s * .7 * k, s * 1.9 * k], rot: rand(0, Math.PI), life, alpha: alpha * .9, emis: 1, grow: true, fixed: true });
 }
-// the one shape every blow shares: a white heart bursting in the type's own matter, light on the floor, the matter's own pieces
+// the one shape every blow shares: a white heart bursting in the type's own matter, and the matter's own pieces
 const PALE_LIGHT = { flying: "flying.d", steel: "steel.d", ice: "ice.d", rock: "rock.d" };
 export function burst(stage, key, type, power = 1, { shards = true, mark = null, flash = shards ? 1 : 0, soft = false } = {}) {
   const e = E(stage);
@@ -355,9 +336,7 @@ export function burst(stage, key, type, power = 1, { shards = true, mark = null,
   }
   const big = shards ? .92 + .22 * p : .62;
   burstAt(e, t, pt, s, { p: big * (quiet ? .8 : 1), dur: shards ? 480 : 380, rays: quiet ? 0 : 1 });
-  if (!quiet) floorLight(e, t, centre(stage, key, .02), s * .95, { dur: 560, k: 1.1 });
   sparks(e, pt, Math.round((shards ? 18 : 8) * p), t, { speed: [s * 3.5, s * 8], len: [12, 26], size: 2.6, ramp: PALE_LIGHT[t], life: [200, 340] });
-  if (!quiet) shock(e, pt, s * 2.4 * p, { dur: 420 });
   if (shards) (DEBRIS[t] || DEBRIS.normal)(e, pt, s, quiet ? p * .6 : p);
   if (mark && MARK[mark]) MARK[mark](e, at, s, t);
   e.shake(.16 * p);
@@ -619,7 +598,7 @@ export function faint(stage, key) {
 /* ---------------------------------------------------------------- the big moments ---------------------------------------------------------------- */
 /* a Poké Ball, lit as the Pokémon's own renders are (2026-11-06: the flat disc with a gloss spot sat on the stage like a sticker).
    Each frame is a sphere shaded pixel by pixel: the light from the upper left in front, a soft fall-off to its edge, a highlight,
-   a faint cool rim the stadium throws back, and the red, the white, the band and the button turned with the ball, so it tumbles as
+   a faint cool rim the court throws back, and the red, the white, the band and the button turned with the ball, so it tumbles as
    it flies instead of spinning flat. FRAMES frames make one turn; they are painted once and kept for every stage. */
 // painted by the worker as the page opens (prewarm), or a few rows a step here: ahead of time in idle moments, or all at once by the first throw
 let ballCanvases = null, ballJob = null, ballPixels = null;
@@ -696,7 +675,7 @@ export function throwBall(stage, key) {
 // the Pokémon standing on the canvas go out at once (before the opening's throws, so no lead stands before its ball comes)
 // dark: the lamps stay off until the opening switches them on (the gate lifts onto a dark stage)
 export const settle = stage => { const e = glOf(stage); if (!e) return; e.settle(); lampsOn(e); };
-/* the stadium's lamps are the court's light over the page's own ground (2026-11-24, the almanac: a stage with its lamps down stood as a
+/* the lamps are the court's light over the page's own ground (2026-11-24, the almanac: a stage with its lamps down stood as a
    black slab on the navy page and a navy slab on the white one): the stage's box is the ground, and the lamps going down fade the
    canvas toward it, so a dark court is the page itself and never a slab of another tone */
 const lampsOn = e => { e.canvas.getAnimations().forEach(a => a.cancel()); e.canvas.style.removeProperty("opacity"); };
@@ -709,8 +688,6 @@ const idleMoment = () => new Promise(resolve => (typeof requestIdleCallback === 
   ? requestIdleCallback(d => resolve(() => d.timeRemaining() > 3), { timeout: 200 })
   : setTimeout(() => { const t = performance.now(); resolve(() => performance.now() - t < 8); }, 16)));
 const frameMoment = () => new Promise(resolve => requestAnimationFrame(() => { const t = performance.now(); resolve(() => performance.now() - t < 8); }));
-// the hall is asked for as this file loads: asked for with the rest, over a second later, it was late for a battle opened by its address
-if (typeof document !== "undefined") arenaAhead();
 let prewarming = null, atlasReady = null, urgent = false;
 const ballStep = () => !ballCanvases && !ballSteps().next().done;
 const paintedBy = async step => { for (let more = true; more;) { const room = await (urgent ? frameMoment() : idleMoment()); do more = step(); while (more && room()); } };
@@ -831,7 +808,7 @@ export async function final(stage, { winner, perspective }) {
 export function clearFinal(stage) {
   stage?.closest(".bt-arena")?.querySelectorAll(".bt-band[data-result]").forEach(el => { delete el.dataset.result; delete el.dataset.won; delete el.dataset.lost; el.style.removeProperty("--result"); });
 }
-/* sent in: the ball opens in a burst of light, a column of it rises, the Pokémon grows out of it white and settles into its colours */
+/* sent in: the ball opens and the Pokémon grows out of it, a plain white shape that settles into its colours */
 // cry: called as it appears; the entrance lasts until the cry has been heard
 // out: called as it comes out of its ball (the stage lights its plate then)
 export async function enter(stage, key, { ball = true, cry = null, out = null } = {}) {
@@ -848,19 +825,12 @@ export async function enter(stage, key, { ball = true, cry = null, out = null } 
   if (ball) sfx("ballOpen", { pan: panOf(e, centre(stage, key)) });
   const heard = cry?.();
   if (reduced()) { await Promise.all([e.anim(a, { alpha: [0, 1] }, { dur: 260 }), heard]); return; }
-  const at = centre(stage, key, .45), s = sizeOf(stage, key), feet = centre(stage, key, 0);
-  glow(e, at, s * 1.2, "normal", { dur: 420, ramp: "white", alpha: .6 });
-  glow(e, at, s * 2.2, "normal", { dur: 600, ramp: "blue", alpha: .3 });
-  sparks(e, at, 18, "normal", { ramp: "white", speed: [s * 2, s * 4.5], len: [6, 12] });
-  e.emit({ n: 12, at, r: s * .3, tex: "spark", ramp: "blue", size: [s * .18, 0], life: [400, 700], delay: 80 });
-  e.emit({ at: [feet[0], feet[1] - s * .6], tex: "streak", ramp: "white", size: [s * .9, s * .9], aspect: .3, rot: Math.PI / 2, life: 520, alpha: .7 });
-  ring(e, feet, s * 1.8, "normal", { flat: .26, dur: 640, ramp: "blue", layer: 0, delay: 100 });
-  shock(e, at, s * 2.2, { dur: 500 });
-  await Promise.all([e.anim(a, { sx: [.35, 1.08, 1], sy: [.35, 1.08, 1], flash: [2, .8, 0], alpha: [0, 1, 1], rimA: [1, .6, 0] }, { dur: 540, at: [0, .55, 1], eases: ["out", "inout"] }), heard]);
+  // the ball opens in one soft light, and it grows out of it a plain white shape that takes on its colours
+  glow(e, centre(stage, key, .45), sizeOf(stage, key) * 1.6, "normal", { dur: 520, ramp: "white", alpha: .6 });
+  await Promise.all([e.anim(a, { sx: [.35, 1, 1], sy: [.35, 1, 1], ...plain([1, 1, 1], [1, .9, 0]), alpha: [0, 1, 1] }, { dur: 620, at: [0, .5, 1], eases: ["out", "inout"] }), heard]);
 }
-/* called back, as sent in played backwards (DESIGN.md "Battle", What the stage plays): red light takes it from its edge in while
-   motes gather to its heart and a ring on the floor closes on its feet; it swells a breath, folds into its own middle as one red
-   light, and that light flies home to its trainer's corner on the arc the ball came in on, a comet with a tail that thins behind it.
+/* called back, as sent in played backwards (DESIGN.md "Battle", What the stage plays): red light takes it from its edge in,
+   it folds into its own middle as one red light, and that light flies home to its trainer's corner on the arc the ball came in on.
    Dragged out (울부짖기), it is blown off its side on gusts. */
 export async function leave(stage, key, { drag = false } = {}) {
   const e = E(stage), a = actorOf(stage, key);
@@ -877,14 +847,6 @@ export async function leave(stage, key, { drag = false } = {}) {
   }
   const { W, H } = e, ball = a.own ? [-W * .03, H * 1.03] : [W * 1.03, -H * .03];
   const FOLD = 680;
-  glow(e, at, s * 1.5, "normal", { ramp: "recall.h", dur: FOLD, alpha: .22, s0: .9 });
-  // motes drawn in to its heart from round its body
-  for (let i = 0; i < 18; i++) {
-    const ang = around(18, i), r = s * rand(.55, .9), st = [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r * .9], life = rand(380, 520);
-    e.emit({ at: st, vel: [(at[0] - st[0]) / life * 1000, (at[1] - st[1]) / life * 1000], tex: "spark", ramp: "recall", size: [s * .09, s * .02], life, delay: 60 + i * 14, emis: 1 });
-  }
-  // the ring at its feet closes in, the mirror of the one that opens as it comes out
-  ring(e, feet, s * .5, "normal", { flat: .26, dur: FOLD, ramp: "recall.h", layer: 0, s0: 3.4, alpha: .8 });
   // it folds into its own middle: the scale keeps the heart where it is, so the picture closes on its centre, not its feet
   const lift = at[1] - feet[1];
   await e.anim(a, {
@@ -893,657 +855,123 @@ export async function leave(stage, key, { drag = false } = {}) {
     rimR: [1, 1], rimG: [.42, .42], rimB: [.42, .42], rimA: [0, .7, .8, .8],
     flash: [0, 0, .08, .7], sx: [1, 1.04, .96, .04], sy: [1, 1.04, .96, .04], y: [0, -lift * .04, lift * .04, lift * .96], alpha: [1, 1, 1, 0],
   }, { dur: FOLD, at: [0, .3, .5, 1], eases: ["out", "inout", "in2"], fill: true });
-  // what it became: one red light, a flash, and the light running home up the beam
   glow(e, at, s * .7, "normal", { ramp: "recall", dur: 260, alpha: .8, s0: .5 });
-  e.emit({ at, tex: "spark", ramp: "recall", size: [s * .45, 0], life: 260, emis: 1 });
   // home on the ball's own arc, mirrored: up and over, then down into the corner it was thrown from
   const peak = Math.min(at[1], ball[1]) - H * (a.own ? .22 : .1), HOME = 460;
   const arc = u => [lerp(at[0], ball[0], u), (1 - u) * (1 - u) * at[1] + 2 * (1 - u) * u * peak + u * u * ball[1]];
   pathStrip(e, arc, { color: "#FF4A55", width: Math.max(5, s * .08), dur: HOME, head: .62, tailLag: .34, n: 28 });
-  for (let i = 0; i < 12; i++) { const u = i / 12; e.emit({ at: arc(u), tex: "glow", ramp: "recall", size: [s * .28, s * .06], life: 240, delay: u * HOME * .62, alpha: .85, emis: 1 }); }
   await e.after(HOME * .7);
 }
-/* Mega Evolution, as the games play it (2026-11-06 remake, the user: "원작과 거의 똑같이, 고퀄리티로"). The stage goes dark round it;
-   from its trainer's corner (the Key Stone) two strands of rainbow light twist round each other as a helix and fly into the Pokémon,
-   where its Mega Stone flares in a four-rayed star. The Pokémon whites out inside a cocoon of light, a glossy sphere lit from the upper
-   left as the HOME renders are, its rim turning through the rainbow, and the Mega Evolution emblem (the user's image, drawn as given)
-   rises on it while it swells twice. megaEnd breaks the cocoon: the stadium flashes once, shards of rainbow light fly out with a
-   shockwave and a ring across the floor, and the new form stands lit, settling to its own colours as it roars (Stage.jsx plays the cry) */
-let cocoonCanvas = null, emblemImg = null;
-function paintCocoon() {
-  // 512x512 high-resolution prismatic light cocoon: blazing white-gold heart, opalescent
-  // cyan/magenta/violet/gold swirling ribbons, crisp specular highlight, feathered outer edge.
-  const N = 512, C = N / 2, c = Object.assign(document.createElement("canvas"), { width: N, height: N }), g = c.getContext("2d"), R = C * .92;
-  g.save(); g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.clip();
-  let gr = g.createRadialGradient(C * .94, C * .92, R * .04, C, C, R);
-  gr.addColorStop(0, "rgba(255,254,250,1)");
-  gr.addColorStop(.28, "rgba(244,234,255,.96)");
-  gr.addColorStop(.58, "rgba(182,164,255,.88)");
-  gr.addColorStop(.84, "rgba(116,142,248,.76)");
-  gr.addColorStop(1, "rgba(92,68,214,.62)");
-  g.fillStyle = gr; g.fillRect(0, 0, N, N);
-
-  const BANDS = [
-    "#FFFFFF", "#8CEEFF", "#FF8CEB", "#F6EEFF", "#FFE694",
-    "#7ED8FF", "#B88CFF", "#FFFFFF", "#FF9CE8", "#9AE8FF", "#E2D4FF",
-  ];
-  BANDS.forEach((col, i) => {
-    const mid = (BANDS.length - 1) / 2;
-    const y = C + (i - mid) * R * .175, bend = (i % 2 ? 1 : -1) * R * .22;
-    g.globalAlpha = .42 + .42 * (1 - Math.abs(i - mid) / mid);
-    g.strokeStyle = col;
-    g.lineWidth = R * (.065 + .045 * ((i * 5) % 3));
-    g.lineCap = "round";
-    g.beginPath();
-    g.moveTo(C - R * 1.15, y + bend * .55);
-    g.bezierCurveTo(C - R * .42, y - bend, C + R * .42, y + bend, C + R * 1.15, y - bend * .55);
-    g.stroke();
-  });
-
-  // subtle diagonal prismatic sheen across the sphere
-  const sheen = g.createLinearGradient(C - R, C - R, C + R, C + R);
-  sheen.addColorStop(0, "rgba(120,238,255,.22)");
-  sheen.addColorStop(.5, "rgba(255,255,255,.12)");
-  sheen.addColorStop(1, "rgba(255,120,230,.24)");
-  g.globalAlpha = 1;
-  g.fillStyle = sheen;
-  g.fillRect(0, 0, N, N);
-  g.restore();
-
-  // feathered outer edge so the cocoon melts cleanly into the darkened arena
-  gr = g.createRadialGradient(C, C, R * .76, C, C, R);
-  gr.addColorStop(0, "rgba(0,0,0,0)");
-  gr.addColorStop(1, "rgba(0,0,0,1)");
-  g.globalCompositeOperation = "destination-out";
-  g.fillStyle = gr; g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.fill();
-  g.globalCompositeOperation = "source-over";
-
-  // upper-left specular gloss matching HOME render lighting
-  gr = g.createRadialGradient(C * .64, C * .52, 0, C * .64, C * .52, C * .36);
-  gr.addColorStop(0, "rgba(255,255,255,.88)");
-  gr.addColorStop(.5, "rgba(232,248,255,.35)");
-  gr.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = gr; g.beginPath(); g.ellipse(C * .64, C * .52, C * .36, C * .2, -.58, 0, Math.PI * 2); g.fill();
-  return c;
-}
-const megaTex = e => {
-  if (!e.megaTex) {
-    cocoonCanvas ||= paintCocoon();
-    e.megaTex = { cocoon: upload(e.gl, cocoonCanvas), emblem: null };
+/* Mega Evolution, and the three gimmicks of 월드 토너먼트 that share its scene (2026-12-29, 도전의 탑의 원칙: 핵심만 남긴다). Everything but
+   the one Pokémon steps back into the page's own ground; it stands alone as one plain shape; its emblem lights on it; and it comes back
+   in its colours as what it has become, the court coming back with it. One slow lean of the frame in and out. No beam, no cocoon, no
+   shard, no flash: until then some two hundred lights flew in this scene and none of them said anything the shape does not */
+let emblemImg = null, zCanvas = null;
+const emblemTex = e => {
+  if (!e.emblemTex) {
+    e.emblemTex = { tex: null };
     if (!emblemImg) { emblemImg = new Image(); emblemImg.src = `${import.meta.env?.BASE_URL ?? "/"}brand/mega-evolution.png`; }
-    const take = () => { if (!e.disposed && e.megaTex && !e.megaTex.emblem && emblemImg.naturalWidth) e.megaTex.emblem = upload(e.gl, emblemImg); };
+    const take = () => { if (!e.disposed && !e.emblemTex.tex && emblemImg.naturalWidth) e.emblemTex.tex = upload(e.gl, emblemImg); };
     if (emblemImg.complete) take(); else emblemImg.addEventListener("load", take, { once: true });
   }
-  return e.megaTex;
+  return e.emblemTex;
+};
+const zTex = e => {
+  if (!zCanvas) {
+    zCanvas = Object.assign(document.createElement("canvas"), { width: 185, height: 225 });
+    const g = zCanvas.getContext("2d");
+    g.fillStyle = "#FFB21A"; g.beginPath();
+    [[12, 32], [173, 32], [173, 66], [68, 159], [173, 159], [173, 193], [12, 193], [12, 159], [117, 66], [12, 66]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.fill();
+  }
+  return (e.zTex ||= { tex: upload(e.gl, zCanvas) });
 };
 const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+// the shape's one tone: the theme's ink, or the gimmick's own colour
+const inkOf = e => (e.light ? [.03, .11, .24] : [1, 1, 1]);
+const plain = ([r, g, b], amount) => ({ tintR: [r, r], tintG: [g, g], tintB: [b, b], tintA: amount });
+const ALONE = 1500;
+async function alone(e, a, key, ink, mark = null) {
+  const at = centre(e.stage, key), s = sizeOf(e.stage, key), m = { ink, done: Infinity };
+  a.lit = true; e.alone = m;
+  e.anim(e.grade, { dim: [1, 0] }, { dur: 560, ease: "inout", fill: true });
+  e.leanTo(at, 1.14, 1.3);
+  if (mark) {
+    const t0 = e.T + 640;
+    e.sprites.push({ tex: null, at: T => {
+      const t = T - t0, out = (T - m.done) / 300;
+      if (out > 1 || t > 6000) return null;
+      if (t < 0 || !mark.tex) return { x: 0, y: 0, w: 0, h: 0, alpha: 0, tex: e.noise };
+      const h = s * .58 * (.9 + .1 * easeOut(t / 420) + (out > 0 ? out * .06 : 0));
+      return { tex: mark.tex, x: at[0], y: at[1], w: h * 185 / 225, h, alpha: easeOut(t / 420) * (out > 0 ? 1 - out : 1) };
+    } });
+  }
+  await e.anim(a, plain(ink, [0, 1, 1]), { dur: ALONE, at: [0, .4, 1], eases: ["inout", "linear"], fill: true });
+}
+// a: the Pokémon as it is now (Mega Evolution puts another picture in its place). more: what it keeps of it (its size, its rim)
+async function back(e, a, more = {}) {
+  const m = e.alone; if (!m) return;
+  a.lit = true; Object.assign(a.base, { tintR: m.ink[0], tintG: m.ink[1], tintB: m.ink[2], tintA: 1 });
+  await a.ready;
+  m.done = e.T; a.base.tintA = 0; e.cancel(a); e.cancel(e.grade); e.alone = null;
+  if (Object.keys(more).length) e.anim(a, more, { dur: 760, ease: "inout", fill: true });
+  e.wide(1.1);
+  const own = e.anim(a, plain(m.ink, [1, 1, 0]), { dur: 900, at: [0, .24, 1], eases: ["linear", "inout"] });
+  await Promise.all([own, e.anim(e.grade, { dim: [0, 0, 1] }, { dur: 1000, at: [0, .3, 1], eases: ["linear", "inout"] })]);
+  a.lit = false;
+}
 export async function megaStart(stage, key) {
   const e = E(stage), a = actorOf(stage, key);
   if (!e || !a || instant()) return;
-  const at = centre(stage, key), s = sizeOf(stage, key), { W, H } = e, own = ownKey(stage, key), tex = megaTex(e);
-  a.lit = true;
-  sfx("megaStart", { pan: panOf(e, at) });
-  e.anim(e.grade, { dim: [1, .18] }, { dur: DUR.light, fill: true }).then(() => {});
-  e.megaDim = true;
-  e.shot(at[0], at[1], 1.28, { smooth: .48 });
-
-  // Phase 1: Key Stone resonance flare & silky 3D double-helix DNA ribbons flying to the Mega Stone
-  const from = own ? [W * .04, H * .94] : [W * .96, H * .06];
-  const dx = at[0] - from[0], dy = at[1] - from[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
-  const FLY = 680;
-  e.emit({ at: from, tex: "glint", ramp: "glint", size: [s * .16, s * .95], life: 420, grow: true, emis: 1 });
-  e.emit({ at: from, tex: "glow", ramp: "rainbow", size: [s * .2, s * .9], life: 480, alpha: .75, grow: true, emis: 1 });
-  const helixAt = (u, phase) => {
-    const amp = s * .22 * Math.sin(Math.PI * Math.min(1, u * 1.12));
-    const w = Math.sin(u * Math.PI * 6 + phase) * amp;
-    return [from[0] + dx * u + nx * w, from[1] + dy * u + ny * w];
-  };
-  pathStrip(e, u => helixAt(u, 0), { color: "#5CE6FF", width: Math.max(8, s * .09), dur: FLY + 260, mode: 2, head: .64, tailLag: .36, n: 64, emis: 1 });
-  pathStrip(e, u => helixAt(u, Math.PI), { color: "#FF5CE6", width: Math.max(8, s * .09), dur: FLY + 260, mode: 2, head: .64, tailLag: .36, n: 64, emis: 1 });
-  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: "#FFFFFF", width: Math.max(4, s * .045), dur: FLY + 200, mode: 2, head: .66, tailLag: .3, n: 40, emis: 1 });
-  for (let i = 0; i <= 36; i++) {
-    const u = i / 36;
-    e.emit({ at: helixAt(u, (i % 2) * Math.PI), tex: "dot", ramp: "rainbow", size: [s * .05, 0], life: 420, delay: u * FLY, alpha: .9, emis: 1 });
-  }
-
-  // Phase 2: Mega Stone resonance burst where the DNA helix connects
-  const stone = [at[0], at[1] - s * .05];
-  e.at(FLY - 40, () => {
-    e.emit({ at: stone, tex: "glint", ramp: "glint", size: [s * .22, s * 1.35], life: 640, grow: true, emis: 1 });
-    e.emit({ at: stone, tex: "glow", ramp: "rainbow", size: [s * .3, s * 1.45], life: 740, alpha: .78, grow: true, emis: 1 });
-    shock(e, stone, s * 1.9, { dur: 460 });
-  });
-
-  // Prismatic motes spiral inward into the cocoon
-  for (let i = 0; i < 64; i++) {
-    const ang = i / 64 * Math.PI * 8, r = s * rand(1.05, 1.75);
-    const st = [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r * .78], life = rand(400, 620);
-    e.emit({ at: st, vel: [(at[0] - st[0]) / life * 1000, (at[1] - st[1]) / life * 1000], tex: "glow", ramp: "rainbow", size: [s * .09, s * .02], life, delay: FLY + i * 11, emis: 1 });
-  }
-
-  // Phase 3: Dual-layer prismatic light cocoon (counter-rotating inner core + outer veil) + Mega Emblem
-  const t0 = e.T + FLY + 110, m = { burst: Infinity };
-  e.mega = m;
-  const R = s * 1.54;
-  // Outer prismatic shell with rhythmic heartbeat swell + pre-burst anticipation squeeze
-  const HOLD = 840;
-  const squeeze = t => (t > HOLD - 180 ? 1 - .24 * easeOut((t - (HOLD - 180)) / 160) : 1);
-  e.sprites.push({ tex: tex.cocoon, at: T => {
-    const t = T - t0;
-    if (t > 5200 || T > m.burst + 240) return null;
-    if (t < 0) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
-    const beat = t > 340 && t <= HOLD - 180 ? 1 + .065 * Math.sin((t - 340) / 300 * Math.PI * 2) : 1;
-    const k = T > m.burst ? .76 + (T - m.burst) / 240 * .85 : easeOut(t / 340) * beat * squeeze(t);
-    const al = T > m.burst ? 1 - (T - m.burst) / 240 : Math.min(1, t / 200) * .94;
-    return { x: at[0], y: at[1], w: R * k, h: R * k * 1.05, alpha: al, rot: t / 1600 };
-  } });
-  // Counter-rotating inner luminous core for depth
-  e.sprites.push({ tex: tex.cocoon, at: T => {
-    const t = T - t0;
-    if (t > 5200 || T > m.burst + 200) return null;
-    if (t < 0) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
-    const beat = t > 340 && t <= HOLD - 180 ? 1 + .08 * Math.sin((t - 340) / 300 * Math.PI * 2 + .6) : 1;
-    const k = T > m.burst ? .72 + (T - m.burst) / 200 * .95 : easeOut(t / 300) * beat * squeeze(t) * .76;
-    const al = T > m.burst ? (1 - (T - m.burst) / 200) * .7 : Math.min(1, t / 180) * .58;
-    return { x: at[0], y: at[1], w: R * k, h: R * k, alpha: al, rot: -t / 1100 };
-  } });
-  // Mega Evolution Emblem rising crisp in front of the cocoon with lock-in pulse + pre-burst squeeze
-  e.sprites.push({ tex: tex.cocoon, at: T => {
-    if (T - t0 > 5200 || T > m.burst + 360) return null;
-    const t = T - t0 - 280;
-    if (t < 0 || !tex.emblem) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
-    const sq = squeeze(T - t0);
-    const k = T > m.burst ? .82 + (T - m.burst) / 360 * 1.15 : easeOut(t / 240) * (1 + .07 * Math.sin(t / 300 * Math.PI * 2)) * sq;
-    const al = T > m.burst ? 1 - (T - m.burst) / 360 : Math.min(1, t / 160);
-    const h = s * .66 * k;
-    return { tex: tex.emblem, x: at[0], y: at[1], w: h * 185 / 225, h, alpha: al };
-  } });
-  e.at(FLY + 460, () => {
-    if (e.T > m.burst) return;
-    e.emit({ at, tex: "glint", ramp: "glint", size: [s * .18, s * 1.1], life: 420, grow: true, emis: 1 });
-  });
-
-  // Orbital 3D DNA light ribbons + crisp speed streaks while the cocoon holds
-  const COLS = ["#FFFFFF", "#6BE8FF", "#FF7BE6", "#FFE484", "#B08CFF"];
-  for (let k = 0; k < 10; k++) e.at(FLY + 180 + k * 380, () => {
-    if (e.T > m.burst) return;
-    for (let i = 0; i < 4; i++) {
-      const tilt = rand(-.52, .52), ph = rand(0, 6.28), ry = R * rand(.12, .28), yy = rand(-.26, .26) * R;
-      pathStrip(e, u => {
-        const th = ph + u * Math.PI * 2.4;
-        return [at[0] + Math.cos(th) * R * .55, at[1] + yy + Math.sin(th) * ry + Math.cos(th) * R * .55 * tilt];
-      }, { color: COLS[(k + i) % COLS.length], width: rand(5, 11), dur: 500, mode: 2, head: .36, tailLag: .42, n: 44, emis: 1 });
-    }
-    for (const sg of [-1, 1]) e.emit({ n: 2, at: [at[0] + sg * R * .92, at[1] + rand(-.32, .32) * R], vel: [sg * R * 3.2, 0], tex: "streak", ramp: "white", face: true, size: [4, 2], aspect: [32, 52], life: 240, alpha: .75 });
-  });
-
-  // Pokémon fades into prismatic light inside the cocoon (tighter 840ms hold + anticipation squeeze)
-  await e.anim(a, { alpha: [1, 1, .1, .1], rimA: [0, .95, 1, 1], rimR: [.45, 1, .88], rimG: [.88, .55, .78], rimB: [1, .95, 1] }, { dur: FLY + 840, at: [0, FLY / (FLY + 840), .74, 1], fill: true, ease: "inout" });
+  sfx("megaStart", { pan: panOf(e, centre(stage, key)) });
+  await alone(e, a, key, inkOf(e), emblemTex(e));
 }
 export async function megaEnd(stage, key) {
   const e = E(stage);
   if (!e) return;
   e.sync();
   const a = actorOf(stage, key);
-  if (a) { e.cancel(a); a.lit = false; }
-  if (e.megaDim) { e.cancel(e.grade); e.megaDim = false; }
-  if (e.mega) { e.mega.burst = e.T; e.mega = null; }
-  if (instant() || !a) return;
-  const at = centre(stage, key), s = sizeOf(stage, key), { W, H } = e;
+  if (instant() || !a || !e.alone) { if (e.alone) { e.alone.done = e.T; e.alone = null; e.cancel(e.grade); } if (a) { e.cancel(a); a.lit = false; } return; }
   sfx("megaEnd");
-
-  // Phase 4: Emblem & cocoon prism shatter -> heroic Mega form reveal
-  flashStage(stage, .34, 380, "#EFE6FF");
-  e.emit({ at, tex: "glint", ramp: "glint", size: [s * .35, s * 1.9], life: 480, grow: true, emis: 1 });
-  e.emit({ at, tex: "glow", ramp: "magenta.h", size: [s * 1.7, s * 3.6], life: 1150, alpha: .36, layer: 0, grow: true });
-
-  // Iridescent prism shards shattering radially across the rainbow spectrum
-  for (const [ramp, n] of [["magenta.h", 12], ["ice.c", 12], ["fire.c", 6], ["white.h", 8]]) {
-    e.emit({ n, at, r: s * .34, tex: "crystal", lit: true, ramp, speed: [s * 2.4, s * 5.6], drag: 2.2, size: [[s * .05, s * .11], s * .018], aspect: .58, rot: "rand", spin: [-11, 11], life: [520, 880], emis: .65, occ: .55 });
-  }
-  // Three grand chromatic arcs framing the transformed Pokémon
-  for (const [col, a0, d] of [["#FF6BE6", -.55, 0], ["#66E8FF", .55, 70], ["#FFE066", 1.7, 130]]) {
-    pathStrip(e, u => {
-      const th = a0 + Math.PI * (.18 + u * 1.15);
-      return [at[0] + Math.cos(th) * s * 1.32, at[1] + Math.sin(th) * s * .72];
-    }, { color: col, width: 13, dur: 740, delay: d, mode: 2, head: .38, tailLag: .52, n: 44, emis: .9 });
-  }
-  // Floating prismatic stardust rising across the arena
-  for (const ramp of ["white.h", "magenta.h", "guard"]) {
-    e.emit({ n: 28, at: () => [rand(0, 1) * W, rand(0, 1) * H], tex: "dot", ramp, vel: () => [rand(-14, 14), rand(-26, 2)], size: [[s * .015, s * .042], 0], life: [760, 1320], over: 420, emis: 1 });
-  }
-  sparks(e, at, 30, "psychic", { ramp: "magenta.h", speed: [s * 2.8, s * 6.4], len: [10, 22] });
-  // Double concentric shockwave (snappy inner ring + sweeping outer wave)
-  shock(e, at, s * 2.2, { dur: 420 });
-  shock(e, at, s * 3.8, { dur: 720, delay: 60 });
-  e.shake(.45);
-
-  // Pure-white silhouette flash for ~130ms before resolving into full Mega form color
-  await Promise.all([
-    e.anim(a, { alpha: [.1, 1, 1, 1], flash: [1, .94, .12, 0], rimR: [1, .85, .75], rimG: [1, .65, .62], rimB: [1, 1, 1], rimA: [1, .9, .55, 0], sx: [1.18, 1.06, 1], sy: [1.18, 1.06, 1] }, { dur: 1020, at: [0, .14, .34, 1] }),
-    e.anim(e.grade, { dim: [.18, 1] }, { dur: 1020 }),
-  ]);
-  e.wide(.6);
+  await back(e, a);
 }
-
-// 신규 3대 기믹(Z기술 / 다이맥스 / 테라스탈) 전용 프로시저럴 WebGL2 텍스처 캐시
-let zCrestCanvas = null, dmaxCloudCanvas = null, dmaxPillarCanvas = null, teraFacetCanvas = null, teraCrownCanvas = null;
-
-function paintZCrest() {
-  const N = 256, C = N / 2;
-  const c = Object.assign(document.createElement("canvas"), { width: N, height: N });
-  const g = c.getContext("2d");
-  // 황금빛 6각 Z-크리스탈 배경 광채
-  const gr = g.createRadialGradient(C, C, 6, C, C, C * .95);
-  gr.addColorStop(0, "rgba(255,255,240,.95)");
-  gr.addColorStop(.35, "rgba(255,216,74,.78)");
-  gr.addColorStop(.72, "rgba(255,164,24,.32)");
-  gr.addColorStop(1, "rgba(255,140,0,0)");
-  g.fillStyle = gr; g.fillRect(0, 0, N, N);
-  // 외곽 6각형 Z-크리스탈 프레임
-  g.save();
-  g.translate(C, C);
-  g.beginPath();
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
-    const x = Math.cos(a) * 86, y = Math.sin(a) * 96;
-    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-  }
-  g.closePath();
-  g.strokeStyle = "rgba(255,244,180,.92)";
-  g.lineWidth = 6;
-  g.stroke();
-  // 날카로운 백금/황금 Z 문양
-  g.beginPath();
-  g.moveTo(-48, -44); g.lineTo(48, -44); g.lineTo(-48, 44); g.lineTo(48, 44);
-  g.strokeStyle = "#FFFFFF";
-  g.lineWidth = 18;
-  g.lineJoin = "miter";
-  g.lineCap = "square";
-  g.stroke();
-  g.strokeStyle = "#FFE055";
-  g.lineWidth = 9;
-  g.stroke();
-  g.restore();
-  return c;
-}
-
-function paintDmaxClouds() {
-  const W = 256, H = 96;
-  const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
-  const g = c.getContext("2d");
-  // 원작 소드·실드 머리 위 3겹 붉은 다이맥스 구름 링
-  const drawLobe = (cx, cy, rx, ry, col, alpha) => {
-    const gr = g.createRadialGradient(cx, cy - ry * .25, rx * .1, cx, cy, rx);
-    gr.addColorStop(0, col);
-    gr.addColorStop(.65, "rgba(255,36,108,.85)");
-    gr.addColorStop(1, "rgba(140,12,68,0)");
-    g.globalAlpha = alpha;
-    g.fillStyle = gr;
-    g.beginPath();
-    g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    g.fill();
-  };
-  drawLobe(68, 52, 54, 24, "#FF8CC0", .88);
-  drawLobe(188, 52, 54, 24, "#FF8CC0", .88);
-  drawLobe(128, 38, 66, 28, "#FFD1E8", .95);
-  // 중심 링 광선
-  g.globalAlpha = .72;
-  g.strokeStyle = "#FF5CA8";
-  g.lineWidth = 4;
-  g.beginPath();
-  g.ellipse(128, 50, 102, 22, 0, 0, Math.PI * 2);
-  g.stroke();
-  return c;
-}
-
-function paintDmaxPillar() {
-  const W = 256, H = 512;
-  const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
-  const g = c.getContext("2d");
-  const gr = g.createLinearGradient(0, 0, W, 0);
-  gr.addColorStop(0, "rgba(180,20,96,0)");
-  gr.addColorStop(.2, "rgba(255,36,112,.45)");
-  gr.addColorStop(.5, "rgba(255,220,238,.95)");
-  gr.addColorStop(.8, "rgba(255,36,112,.45)");
-  gr.addColorStop(1, "rgba(180,20,96,0)");
-  g.fillStyle = gr;
-  g.fillRect(0, 0, W, H);
-  // 상단 페이드
-  const v = g.createLinearGradient(0, 0, 0, H);
-  v.addColorStop(0, "rgba(0,0,0,1)");
-  v.addColorStop(.22, "rgba(0,0,0,0)");
-  v.addColorStop(.85, "rgba(0,0,0,0)");
-  v.addColorStop(1, "rgba(0,0,0,1)");
-  g.globalCompositeOperation = "destination-out";
-  g.fillStyle = v;
-  g.fillRect(0, 0, W, H);
-  return c;
-}
-
-function paintTeraFacet() {
-  const N = 256, C = N / 2;
-  const c = Object.assign(document.createElement("canvas"), { width: N, height: N });
-  const g = c.getContext("2d");
-  // 다면체 다이아몬드 프리즘 결계
-  const pts = [];
-  for (let i = 0; i < 8; i += 1) {
-    const a = (i / 8) * Math.PI * 2 - Math.PI / 8;
-    pts.push([C + Math.cos(a) * 108, C + Math.sin(a) * 116]);
-  }
-  const gr = g.createRadialGradient(C * .8, C * .7, 8, C, C, 118);
-  gr.addColorStop(0, "rgba(255,255,255,.94)");
-  gr.addColorStop(.45, "rgba(215,244,255,.72)");
-  gr.addColorStop(.85, "rgba(176,220,255,.45)");
-  gr.addColorStop(1, "rgba(255,255,255,0)");
-  g.beginPath();
-  pts.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
-  g.closePath();
-  g.fillStyle = gr; g.fill();
-  g.strokeStyle = "rgba(255,255,255,.92)";
-  g.lineWidth = 3;
-  g.stroke();
-  // 내부 다이아몬드 패싯 절단선
-  g.strokeStyle = "rgba(255,255,255,.65)";
-  g.lineWidth = 2;
-  for (const [x, y] of pts) {
-    g.beginPath(); g.moveTo(C, C); g.lineTo(x, y); g.stroke();
-  }
-  g.beginPath();
-  for (let i = 0; i < 8; i += 1) {
-    const a = (i / 8) * Math.PI * 2 - Math.PI / 8;
-    const x = C + Math.cos(a) * 58, y = C + Math.sin(a) * 62;
-    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-  }
-  g.closePath();
-  g.stroke();
-  return c;
-}
-
-function paintTeraCrown() {
-  const N = 160, C = N / 2;
-  const c = Object.assign(document.createElement("canvas"), { width: N, height: N });
-  const g = c.getContext("2d");
-  // 머리 위 테라 주얼(다이아몬드 크라운)
-  const gr = g.createRadialGradient(C, C, 4, C, C, 72);
-  gr.addColorStop(0, "rgba(255,255,255,.95)");
-  gr.addColorStop(.5, "rgba(220,248,255,.5)");
-  gr.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = gr; g.fillRect(0, 0, N, N);
-  g.beginPath();
-  g.moveTo(C, 16); g.lineTo(C + 42, C - 4); g.lineTo(C + 26, C + 44);
-  g.lineTo(C - 26, C + 44); g.lineTo(C - 42, C - 4);
-  g.closePath();
-  g.fillStyle = "rgba(255,255,255,.88)";
-  g.fill();
-  g.strokeStyle = "#FFFFFF";
-  g.lineWidth = 3;
-  g.stroke();
-  g.beginPath();
-  g.moveTo(C - 42, C - 4); g.lineTo(C + 42, C - 4);
-  g.moveTo(C, 16); g.lineTo(C - 16, C + 44);
-  g.moveTo(C, 16); g.lineTo(C + 16, C + 44);
-  g.strokeStyle = "rgba(180,235,255,.85)";
-  g.lineWidth = 2;
-  g.stroke();
-  return c;
-}
-
-const gimmickTex = e => {
-  if (!e.gimmickTex) {
-    zCrestCanvas ||= paintZCrest();
-    dmaxCloudCanvas ||= paintDmaxClouds();
-    dmaxPillarCanvas ||= paintDmaxPillar();
-    teraFacetCanvas ||= paintTeraFacet();
-    teraCrownCanvas ||= paintTeraCrown();
-    e.gimmickTex = {
-      zCrest: upload(e.gl, zCrestCanvas),
-      dmaxClouds: upload(e.gl, dmaxCloudCanvas),
-      dmaxPillar: upload(e.gl, dmaxPillarCanvas),
-      teraFacet: upload(e.gl, teraFacetCanvas),
-      teraCrown: upload(e.gl, teraCrownCanvas),
-    };
-  }
-  return e.gimmickTex;
-};
-
-// Z기술 발동 연출: Z-링 공명 → 3획 황금 Z자 궤적 절단 → Z-크리스탈 엠블럼 락인 & 폭발 → 전신 황금 오라
+// Z기술: 같은 장면에 Z 한 글자
 export async function zMoveStart(stage, key) {
   const e = E(stage), a = actorOf(stage, key);
   if (!e || !a || instant()) return;
-  const at = centre(stage, key), s = sizeOf(stage, key), { W, H } = e, own = ownKey(stage, key);
-  const tex = gimmickTex(e);
-  a.lit = true;
-  sfx("zMoveStart", { pan: panOf(e, at) });
-  e.anim(e.grade, { dim: [1, .16] }, { dur: DUR.light, fill: true }).then(() => {});
-  e.megaDim = true;
-  e.shot(at[0], at[1], 1.28, { smooth: .44 });
-
-  // Phase 1: 트레이너 측 Z-링에서 황금빛 3겹 공명 리본 수렴
-  const from = own ? [W * .04, H * .94] : [W * .96, H * .06];
-  const dx = at[0] - from[0], dy = at[1] - from[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
-  const FLY = 520;
-  e.emit({ at: from, tex: "glint", ramp: "gold", size: [s * .2, s * 1.1], life: 420, grow: true, emis: 1 });
-  pathStrip(e, u => [from[0] + dx * u + nx * Math.sin(u * Math.PI * 4) * s * .14, from[1] + dy * u + ny * Math.sin(u * Math.PI * 4) * s * .14], { color: "#FFE055", width: Math.max(10, s * .11), dur: FLY + 200, mode: 2, head: .64, tailLag: .34, n: 48, emis: 1 });
-  pathStrip(e, u => [from[0] + dx * u - nx * Math.sin(u * Math.PI * 4) * s * .14, from[1] + dy * u - ny * Math.sin(u * Math.PI * 4) * s * .14], { color: "#FFA824", width: Math.max(8, s * .08), dur: FLY + 200, mode: 2, head: .62, tailLag: .36, n: 48, emis: 1 });
-  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: "#FFFFFF", width: Math.max(4, s * .05), dur: FLY + 160, mode: 2, head: .66, tailLag: .3, n: 36, emis: 1 });
-
-  // Phase 2: 포켓몬 정면에 날카로운 황금 Z자 3획 궤적 + 8방향 빛기둥 고속 수렴
-  const zW = s * .72, zH = s * .64;
-  e.at(FLY - 120, () => {
-    pathStrip(e, u => [at[0] - zW + zW * 2 * u, at[1] - zH], { color: "#FFF6B8", width: 12, dur: 260, mode: 2, head: .7, tailLag: .25, n: 18, emis: 1 });
-    pathStrip(e, u => [at[0] + zW - zW * 2 * u, at[1] - zH + zH * 2 * u], { color: "#FFE055", width: 14, dur: 280, delay: 90, mode: 2, head: .7, tailLag: .25, n: 20, emis: 1 });
-    pathStrip(e, u => [at[0] - zW + zW * 2 * u, at[1] + zH], { color: "#FFF6B8", width: 12, dur: 260, delay: 180, mode: 2, head: .7, tailLag: .25, n: 18, emis: 1 });
-    for (let i = 0; i < 12; i += 1) {
-      const ang = (i / 12) * Math.PI * 2;
-      const r = s * 1.85;
-      const st = [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r * .76];
-      e.emit({ at: st, vel: [(at[0] - st[0]) * 2.5, (at[1] - st[1]) * 2.5], tex: "streak", ramp: "gold", face: true, size: [4.5, 2], aspect: [22, 38], life: 380, delay: i * 18, emis: 1 });
-    }
-  });
-
-  // Phase 3: Z-크리스탈 엠블럼 락인 → 폭발적 황금 광채 해방
-  const crestT0 = e.T + FLY + 40;
-  e.sprites.push({
-    tex: tex.zCrest,
-    at: T => {
-      const t = T - crestT0;
-      if (t < 0) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
-      if (t > 680) return null;
-      const burst = t > 340;
-      const k = burst ? 1.05 + (t - 340) / 340 * 1.25 : easeOut(t / 220) * (1 + .06 * Math.sin(t / 120 * Math.PI));
-      const al = burst ? Math.max(0, 1 - (t - 340) / 340) : Math.min(1, t / 140);
-      return { x: at[0], y: at[1], w: s * 1.48 * k, h: s * 1.48 * k, alpha: al };
-    },
-  });
-
-  await wait(FLY + 360);
-  sfx("zMoveEnd", { pan: panOf(e, at) });
-  flashStage(stage, .42, 360, "#FFF4B8");
-  e.emit({ at, tex: "glint", ramp: "gold", size: [s * .35, s * 2.4], life: 560, grow: true, emis: 1 });
-  e.emit({ at, tex: "glow", ramp: "electric.h", size: [s * 1.2, s * 3.4], life: 880, alpha: .62, layer: 0, grow: true, emis: 1 });
-  shock(e, at, s * 2.4, { dur: 420 });
-  shock(e, at, s * 4.0, { dur: 680, delay: 50 });
-  sparks(e, at, 42, "electric", { ramp: "gold", speed: [s * 2.8, s * 7.2], len: [12, 28], size: 3.4 });
-  e.shake(.52);
-
-  // Phase 4: 전신 황금 Z파워 오라
-  if (e.megaDim) { e.cancel(e.grade); e.megaDim = false; }
-  await Promise.all([
-    e.anim(a, { flash: [.55, .12, 0], rimR: [1, 1], rimG: [.88, .78], rimB: [.22, .12], rimA: [1, .85, 0], sx: [1.14, 1], sy: [1.14, 1] }, { dur: 760, at: [0, .28, 1] }),
-    e.anim(e.grade, { dim: [.16, 1] }, { dur: 760 }),
-  ]);
-  a.lit = false;
-  e.wide(.55);
+  const pan = panOf(e, centre(stage, key));
+  sfx("zMoveStart", { pan });
+  await alone(e, a, key, inkOf(e), zTex(e));
+  sfx("zMoveEnd", { pan });
+  await back(e, a);
 }
-
-// 다이맥스 / 거다이맥스 연출: 진홍 파워스팟 빔 → 바닥 균열 & 빛기둥 분출 → 2단 거대화 + 지진 → 머리 위 3겹 붉은 구름 링 지속
+// 다이맥스: 붉은 형체가 커지고, 커진 채로 돌아온다. 크기와 붉은 테가 그 상태의 표시다
+const DMAX = [.91, .14, .37], DMAX_K = 1.44;
 export async function dynamaxStart(stage, key) {
   const e = E(stage), a = actorOf(stage, key);
   if (!e || !a || instant()) return;
-  const at = centre(stage, key), feet = centre(stage, key, 0.08), s = sizeOf(stage, key), { W, H } = e, own = ownKey(stage, key);
-  const tex = gimmickTex(e);
-  a.lit = true;
-  sfx("dynamaxStart", { pan: panOf(e, at) });
-  e.anim(e.grade, { dim: [1, .14] }, { dur: DUR.light, fill: true }).then(() => {});
-  e.megaDim = true;
-  e.shot(at[0], at[1], .86, { smooth: .55 });
-
-  // Phase 1: 트레이너 다이맥스 밴드에서 진홍빛 에너지 빔 투사 + 바닥 파워스팟 균열
-  const from = own ? [W * .04, H * .94] : [W * .96, H * .06];
-  const dx = feet[0] - from[0], dy = feet[1] - from[1];
-  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: "#FF1F6B", width: Math.max(12, s * .14), dur: 520, mode: 2, head: .6, tailLag: .35, n: 36, emis: 1 });
-  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: "#FFD6EC", width: Math.max(5, s * .06), dur: 480, mode: 2, head: .64, tailLag: .3, n: 36, emis: 1 });
-  e.at(260, () => {
-    stamp(e, feet, s * 1.15, 1.2, "rock");
-    for (let i = 0; i < 4; i += 1) {
-      ring(e, feet, s * (1.8 + i * .65), "psychic", { dur: 680, flat: .32, alpha: .85, delay: i * 95, ramp: "magenta.h" });
-    }
-  });
-
-  // Phase 2: 가라르 파워스팟 진홍 빛기둥 하늘로 분출 + 상승 에너지 입자
-  const pillarT0 = e.T + 300;
-  e.sprites.push({
-    tex: tex.dmaxPillar,
-    at: T => {
-      const t = T - pillarT0;
-      if (t < 0) return { x: feet[0], y: feet[1], w: 0, h: 0, alpha: 0 };
-      if (t > 920) return null;
-      const grow = easeOut(t / 240);
-      const fade = t > 620 ? Math.max(0, 1 - (t - 620) / 300) : 1;
-      const pw = s * (1.2 + .5 * grow) * (.6 + .4 * fade);
-      return { x: feet[0], y: feet[1] - H * .42, w: pw, h: H * 1.15 * grow, alpha: .88 * fade };
-    },
-  });
-  e.emit({ n: 40, at: feet, r: [s * .7, s * .18], tex: "streak", ramp: "magenta.h", vel: () => [rand(-40, 40), -rand(s * 3.5, s * 7.5)], face: true, size: [4, 2], aspect: [14, 28], life: [420, 760], delay: 280, over: 420, emis: 1 });
-
-  await wait(620);
-
-  // Phase 3: 2단 거대화 임팩트 + 대형 충격파 2연발 + 강진
-  sfx("dynamaxEnd", { pan: panOf(e, at) });
-  flashStage(stage, .38, 380, "#FFD1EC");
-  shock(e, at, s * 2.6, { dur: 460 });
-  shock(e, at, s * 4.4, { dur: 760, delay: 60 });
-  e.emit({ n: 22, at: [at[0], at[1] - s * .55], r: [s * .68, s * .16], tex: "billow", lit: true, ramp: "magenta.h", vel: () => [rand(-28, 28), -rand(16, 48)], size: [[s * .18, s * .28], [s * .42, s * .56]], life: [680, 1100], erode: .45, emis: .75, occ: .5, grow: true });
-  e.shake(.7);
-
-  // Phase 4: 머리 위 3겹 붉은 다이맥스 구름 링 지속 부착 (dynamaxEnd까지 유지)
-  if (a.dmaxCloud) a.dmaxCloud.alive = false;
-  const cloudHandle = { alive: true };
-  a.dmaxCloud = cloudHandle;
-  e.sprites.push({
-    tex: tex.dmaxClouds,
-    at: T => {
-      if (!cloudHandle.alive || !e.actors.has(key) || a.st.alpha < .05) return null;
-      const top = centre(stage, key, 1.02);
-      const cs = sizeOf(stage, key);
-      const bob = Math.sin(T * .0032) * cs * .04;
-      const sway = Math.cos(T * .0021) * cs * .06;
-      return { x: top[0] + sway, y: top[1] - cs * .14 + bob, w: cs * 1.42, h: cs * .52, alpha: .92 * a.st.alpha };
-    },
-  });
-
-  if (e.megaDim) { e.cancel(e.grade); e.megaDim = false; }
-  await Promise.all([
-    e.anim(a, { sx: [1, 1.22, 1.44], sy: [1, 1.22, 1.44], flash: [.45, .08, 0], rimR: [1, .98], rimG: [.18, .24], rimB: [.48, .58], rimA: [1, .58] }, { dur: 820, at: [0, .35, 1], fill: true }),
-    e.anim(e.grade, { dim: [.14, 1] }, { dur: 820 }),
-  ]);
-  a.lit = false;
-  e.wide(.65);
+  const pan = panOf(e, centre(stage, key));
+  sfx("dynamaxStart", { pan });
+  await alone(e, a, key, DMAX);
+  sfx("dynamaxEnd", { pan });
+  await back(e, a, { sx: [1, DMAX_K], sy: [1, DMAX_K], rimR: [DMAX[0], DMAX[0]], rimG: [DMAX[1], DMAX[1]], rimB: [DMAX[2], DMAX[2]], rimA: [0, .58] });
 }
-
 export async function dynamaxEnd(stage, key) {
   const e = E(stage), a = actorOf(stage, key);
   if (!e || !a || instant()) return;
-  if (a.dmaxCloud) { a.dmaxCloud.alive = false; a.dmaxCloud = null; }
-  const at = centre(stage, key), s = sizeOf(stage, key);
-  sfx("swoosh", { pan: panOf(e, at) });
-  ring(e, at, s * 2.1, "psychic", { dur: 420, flat: .38, alpha: .58, ramp: "magenta.h" });
+  sfx("swoosh", { pan: panOf(e, centre(stage, key)) });
   e.cancel(a);
-  await e.anim(a, { sx: [1.44, 1], sy: [1.44, 1], rimA: [.58, 0] }, { dur: 520 });
+  await e.anim(a, { sx: [DMAX_K, 1], sy: [DMAX_K, 1], rimR: [DMAX[0], DMAX[0]], rimG: [DMAX[1], DMAX[1]], rimB: [DMAX[2], DMAX[2]], rimA: [.58, 0] }, { dur: 520 });
 }
-
-// 테라스탈 연출: 테라스탈 오브 공명 → 다면체 다이아몬드 프리즘 결계 형성 → 결정 산산조각 폭발 → 머리 위 테라 주얼 왕관 지속
+// 테라스탈: 형체가 테라 타입의 색이 되고, 그 색의 테를 두른 채 돌아온다
 export async function teraStart(stage, key, type = "Normal") {
   const e = E(stage), a = actorOf(stage, key);
   if (!e || !a || instant()) return;
-  const at = centre(stage, key), s = sizeOf(stage, key), { W, H } = e, own = ownKey(stage, key);
-  const tex = gimmickTex(e);
-  const tid = typeId(type);
-  const hex = TYPE_COLOR[tid] || "#FFFFFF";
-  const r = parseInt(hex.slice(1, 3), 16) / 255;
-  const g = parseInt(hex.slice(3, 5), 16) / 255;
-  const b = parseInt(hex.slice(5, 7), 16) / 255;
-  a.lit = true;
-  sfx("teraStart", { pan: panOf(e, at) });
-  e.anim(e.grade, { dim: [1, .16] }, { dur: DUR.light, fill: true }).then(() => {});
-  e.megaDim = true;
-  e.shot(at[0], at[1], 1.28, { smooth: .42 });
-
-  // Phase 1: 트레이너 테라스탈 오브에서 프리즘 광선 수렴
-  const from = own ? [W * .04, H * .94] : [W * .96, H * .06];
-  const dx = at[0] - from[0], dy = at[1] - from[1];
-  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: hex, width: Math.max(9, s * .1), dur: 480, mode: 2, head: .64, tailLag: .32, n: 36, emis: 1 });
-  pathStrip(e, u => [from[0] + dx * u, from[1] + dy * u], { color: "#FFFFFF", width: Math.max(4, s * .05), dur: 440, mode: 2, head: .68, tailLag: .28, n: 36, emis: 1 });
-
-  // Phase 2: 다면체 다이아몬드 프리즘 결계 형성 + 32개 결정 파편 흡입
-  const facetT0 = e.T + 260;
-  const facet = { burst: Infinity };
-  e.sprites.push({
-    tex: tex.teraFacet,
-    at: T => {
-      const t = T - facetT0;
-      if (t < 0) return { x: at[0], y: at[1], w: 0, h: 0, alpha: 0 };
-      if (T > facet.burst + 240 || t > 2600) return null;
-      const k = T > facet.burst ? 1 + (T - facet.burst) / 240 * .85 : easeOut(t / 320);
-      const al = T > facet.burst ? Math.max(0, 1 - (T - facet.burst) / 240) : Math.min(.92, t / 180);
-      return { x: at[0], y: at[1], w: s * 1.62 * k, h: s * 1.68 * k, alpha: al, rot: t / 2200 };
-    },
-  });
-  for (let i = 0; i < 32; i += 1) {
-    const ang = (i / 32) * Math.PI * 2;
-    const rad = s * rand(.95, 1.75);
-    const st = [at[0] + Math.cos(ang) * rad, at[1] + Math.sin(ang) * rad * .82];
-    e.emit({ at: st, vel: [(at[0] - st[0]) * 2.2, (at[1] - st[1]) * 2.2], tex: "crystal", lit: true, ramp: `${tid}.h`, size: [[s * .06, s * .13], s * .02], aspect: .58, rot: "rand", spin: [-12, 12], life: 420, delay: 180 + i * 11, emis: .85, occ: .45 });
-  }
-  await e.anim(a, { flash: [0, .62], rimR: [r, 1], rimG: [g, 1], rimB: [b, 1], rimA: [0, 1] }, { dur: 680, fill: true });
-
-  // Phase 3: 프리즘 결계 산산조각 폭발 + 타입 광채 해방
-  facet.burst = e.T;
-  sfx("teraEnd", { pan: panOf(e, at) });
-  flashStage(stage, .44, 380, hex);
-  e.emit({ at, tex: "glint", ramp: "glint", size: [s * .32, s * 2.3], life: 560, grow: true, emis: 1 });
-  e.emit({ at, tex: "glow", ramp: `${tid}.h`, size: [s * 1.2, s * 3.4], life: 920, alpha: .55, layer: 0, grow: true, emis: 1 });
-  for (const [ramp, n] of [[`${tid}.h`, 28], ["white.h", 18], ["ice.c", 10]]) {
-    e.emit({ n, at, r: s * .32, tex: "crystal", lit: true, ramp, speed: [s * 2.4, s * 6.2], drag: 2.1, size: [[s * .05, s * .13], s * .018], aspect: .56, rot: "rand", spin: [-14, 14], life: [520, 920], emis: .8, occ: .45 });
-  }
-  shock(e, at, s * 2.2, { dur: 420 });
-  shock(e, at, s * 3.9, { dur: 700, delay: 55 });
-  e.shake(.46);
-
-  // Phase 4: 포켓몬 머리 위 빛나는 테라 주얼(왕관) 지속 부착
-  if (a.teraCrown) a.teraCrown.alive = false;
-  const crownHandle = { alive: true };
-  a.teraCrown = crownHandle;
-  e.sprites.push({
-    tex: tex.teraCrown,
-    at: T => {
-      if (!crownHandle.alive || !e.actors.has(key) || a.st.alpha < .05) return null;
-      const top = centre(stage, key, 1.0);
-      const cs = sizeOf(stage, key);
-      const bob = Math.sin(T * .004) * cs * .04;
-      const pulse = 1 + .05 * Math.sin(T * .0065);
-      return { x: top[0], y: top[1] - cs * .22 + bob, w: cs * .62 * pulse, h: cs * .62 * pulse, alpha: .92 * a.st.alpha };
-    },
-  });
-
-  if (e.megaDim) { e.cancel(e.grade); e.megaDim = false; }
-  await Promise.all([
-    e.anim(a, { flash: [.62, .12, 0], rimR: [r, r], rimG: [g, g], rimB: [b, b], rimA: [1, .56], sx: [1.12, 1], sy: [1.12, 1] }, { dur: 820, at: [0, .28, 1], fill: true }),
-    e.anim(e.grade, { dim: [.16, 1] }, { dur: 820 }),
-  ]);
-  a.lit = false;
-  e.wide(.55);
+  const hex = TYPE_COLOR[typeId(type)] || "#FFFFFF", [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), pan = panOf(e, centre(stage, key));
+  sfx("teraStart", { pan });
+  await alone(e, a, key, [r, g, b]);
+  sfx("teraEnd", { pan });
+  await back(e, a, { rimR: [r, r], rimG: [g, g], rimB: [b, b], rimA: [0, .56] });
 }
 // a stat change: arrows rise (warm) or fall (cold) through it in columns, a band of light passing the same way
 export function boost(stage, key, amount) {
@@ -1650,7 +1078,7 @@ function lunge(stage, from, to, type, { quick = false, short = false, wrap = fal
   // the way it goes: a breath back, out of its own frame, into its target's
   const way = ms => (ms < WIND ? 0 : ms < CUT ? mix01(0, .34, (ms - WIND) / (CUT - WIND), 2) : mix01(.34, 1, (ms - CUT) / (HIT - CUT), 1.3)), pos = ms => { const k = way(Math.min(ms, HIT)) * reach; return [ax + ux * k, ay + uy * k]; };
   sfx("dash", { dur: HIT - WIND, pan: panOf(e, [ax, ay]) });
-  e.framed?.user(); e.framed?.to(to, CUT, true);
+  e.framed?.user(); e.framed?.to(to, CUT);
   const T = [0, WIND * .7, WIND, CUT, HIT, HIT + 60, END].map(x => x / END), P = [0, 0, 0, .34, 1, .97, 0].map(k => k * reach);
   e.anim(a, { x: P.map((k, i) => ux * k - (i === 1 || i === 2 ? sg * s * .06 : 0)), y: P.map(k => uy * k), sx: [1, 1, 1, .95, near, near, 1], sy: [1, 1, 1, .95, near, near, 1], bend: [0, -sg * .11, -sg * .08, sg * .15, sg * .05, 0, 0], lean: [0, 0, 0, sg * .15, sg * .12, 0, 0], crouch: [0, .12, .08, 0, .02, 0, 0] }, { dur: END, at: T, eases: ["inout", "linear", "in2", "linear", "linear", "inout"] });
   if (wrap) { const { rim: [r, g, b] } = tintsOf(t); e.anim(a, { rimR: [r, r], rimG: [g, g], rimB: [b, b], rimA: [0, 1, 0], tintR: [r, r], tintG: [g, g], tintB: [b, b], tintA: [0, .4, 0] }, { dur: WIND + 60, at: [0, .8, 1] }); e.anim(a, { alpha: [1, 0] }, { dur: 70, delay: WIND - 20, ease: "linear" }); e.anim(a, { alpha: [0, 0] }, { dur: HIT + 90 - WIND - 50, delay: WIND + 50 }); e.anim(a, { alpha: [0, 1] }, { dur: 90, delay: HIT + 90, ease: "linear" }); }
@@ -1669,7 +1097,6 @@ function quake(stage, from, { big = true } = {}) {
   sfx("quake", { pan: panOf(e, [x, y]) });
   for (let i = 0; i < 7; i++) { const at = [rand(.1, .9) * W, rand(.6, .98) * H], f = clamp(.18 + (at[1] / H - .42) * .55, .16, .5); e.emit({ at, tex: "crack", ramp: e.light ? "scorch" : "ground.m", size: [W * .22 * f, W * .26 * f], aspect: 1 / f, life: 1000, delay: i * 60, occ: e.light ? .9 : .4, emis: e.light ? 0 : .5, alpha: .6, layer: 0, grow: true }); }
   stamp(e, [x, y], s, 1.6);
-  shock(e, [x, y], W * .9, { flat: .35, dur: 700 });
   for (let i = 0; i < 6; i++) dust(e, [(i + rand(.2, .8)) / 6 * W, rand(.55, .98) * H], s * 1.2, 6, 60 + i * 60);
   e.shake(big ? .9 : .55);
 }
@@ -1703,7 +1130,7 @@ export async function move(stageNode, event, keyOf, ahead = {}) {
   const at = (k, lift) => centre(stage, k, lift);
   const c = { stage, e, from, targets, type, id, event, power, missed, blocked, land, at };
   e.moveOf = typeId(type); e.framed?.stop?.();
-  c.frame = framing(e, e.moveOf, { from, spread: Boolean(event.spread) || targets.filter(k => k !== from).length > 1, centre: (k, l) => centre(stage, k, l), sizeOf: k => sizeOf(stage, k), keys: () => [...e.actors.keys()] });
+  c.frame = framing(e, { from, spread: Boolean(event.spread) || targets.filter(k => k !== from).length > 1, centre: k => centre(stage, k) });
   if (c.frame) c.frame.met = k => { const a = blocked(k) && actorOf(stage, k); if (a) { a.guardTill = 0; shield(stage, k, a.guard, 1400); } };
   try { if (recipe && (await playScript(DRAW, c, recipe)) !== false) return; } finally { c.frame?.end(event.category === "Status" ? 160 : 60); }
   if (event.verb === "self" || !targets.length) { await aura(stage, from, type); return; }
@@ -1725,7 +1152,7 @@ function dodge(stage, key) {
 /* the kit every move's recipe (moveFx.js) is drawn with */
 const kit = {
   E, centre, sizeOf, unitOf, actorOf, ownKey, rand, lerp, clamp, times, around, typeId, colorOf,
-  glow, ring, shock, sparks, smoke, dust, fire, splash, glints, stamp, boltStrip, slashStrip, pathStrip, orbs, mat, ofRamp, floorLight, burstAt, cloudAt, plumeAt, beamOf, orbOf, vortexOf, waveOf, gustOf, slashOf, limbOf, bubbleOf, soundOf, spray, cometOf, boltOf, toyOf, isToy, solidOf, coilOf, vineOf, chainOf, webOf, driftOf, leafOf, petalOf, veinOf, gearOf, jawOf, matterOf, DEBRIS, MARK, bladeOf,
+  glow, ring, sparks, smoke, dust, fire, splash, glints, stamp, boltStrip, slashStrip, pathStrip, orbs, mat, ofRamp, floorLight, burstAt, cloudAt, plumeAt, beamOf, orbOf, vortexOf, waveOf, gustOf, slashOf, limbOf, bubbleOf, soundOf, spray, cometOf, boltOf, toyOf, isToy, solidOf, coilOf, vineOf, chainOf, webOf, driftOf, leafOf, petalOf, veinOf, gearOf, jawOf, matterOf, DEBRIS, MARK, bladeOf,
   fxMark, burst, hit, charge, aura, lunge, quake, dodge, flashMon, flashStage, darken, heal, boost, ailment, sway, morph, leave, shake: shakeOf, wait, reduced,
 };
 const DRAW = makeDraw(kit);

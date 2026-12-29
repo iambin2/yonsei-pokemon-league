@@ -145,7 +145,7 @@ export function mat(e, s) {
     }
     return undefined;
   }
-  const kind = MASS[s.tex], of = kind && !s.loop && !s.field && !s.distort && !s.hold ? ofRamp(s.tint || s.ramp) : null;
+  const kind = MASS[s.tex], of = kind && !s.loop && !s.field && !s.hold ? ofRamp(s.tint || s.ramp) : null;
   if (!of || !e.surge) { if (s.tex === "glow" && s.alpha !== 0) s = { ...s, alpha: mean(s.alpha ?? 1) * .55 }; return e.emit(s); }
   const n = Math.max(0, Math.round(s.n ?? 1)); if (!n) return undefined;
   const size = Array.isArray(s.size) ? s.size : [s.size ?? 20, s.size ?? 20], s0 = mean(size[0]), s1 = size[1] === "same" ? s0 : mean(size[1]), over = s.over || 0, layer = s.layer === 0 ? 0 : 1, delay = s.delay || 0, life = mean(s.life ?? 600), al = mean(s.alpha ?? 1);
@@ -165,30 +165,19 @@ export function mat(e, s) {
 }
 
 /* ---------- the frame, the light and the body ---------- */
-export const tintsOf = of => { const c = (MATTER[of] || MATTER.normal).c.map(rgb); return { wash: [0, 1, 2].map(i => mix(c[3][i], c[2][i], .42)), day: c[2], lamp: c[1], rim: [0, 1, 2].map(i => mix(c[1][i], c[2][i], .35)) }; };
-const inkOf = (p, m) => { const [x0, y0, x1, y1] = m.ink || [0, 0, 1, 1]; return [p.w * (x1 - x0), p.h * (y1 - y0)]; };
-/* one move's frame. user(): a cut to the one who acts. to(t, ms): a cut to its target ms later, or at the blow at the latest. wide(): the whole court.
-   end(ms): back to the whole court and the arena's own light */
-export function framing(e, of, { from, spread, centre, sizeOf, keys }) {
-  const A = e.actors.get(from); if (!A || reduced() || !e.surge) return null;
-  const { W, H } = e, tint = tintsOf(of), T0 = e.T; let shot = null, over = false, hidden = [], gone = null;
-  const F = e.framed = { of, on: () => shot };
-  const place = (key, z, fw, fh, ox, oy) => { const m = e.actors.get(key), p = m && e.placed(m); if (!p) return null; const [cx, cy] = centre(key), s = sizeOf(key), own = [...e.actors.values()].filter(a => a.own).map(a => e.placed(a)?.fy || 0), VIS = Math.min(H, Math.max(...own, p.fy) + H * .02), [iw, ih] = inkOf(p, m), zz = Math.max(1, Math.min(z, W * fw / iw, VIS * fh / ih)); return [cx + ox * s, cy + oy * s + (H - VIS) / 2 / zz, zz]; };
-  const apply = () => { e.cut(...(shot || [W / 2, H / 2, 1])); e.hid = shot ? hidden : null; e.blurK = shot ? 1.5 : 0; };
-  const cam = Object.getPrototypeOf(e).camera;
-  e.camera = function (dt) {
-    cam.call(this, dt); if (shot) Object.assign(this.cam, { x: shot[0], y: shot[1], z: shot[2], tx: shot[0], ty: shot[1], tz: shot[2], vx: 0, vy: 0, vz: 0, follow: null });
-    const k = sm(0, 220, this.T - T0) * (gone == null ? 1 : 1 - sm(gone, gone + 420, this.T)); this.washC = [...(this.light ? tint.day : tint.wash), k * (this.light ? .40 : .46)]; this.grade.bg *= 1 - .34 * k; this.grade.lamp = Math.max(this.grade.lamp || 0, k);
-    if (gone != null && this.T > gone + 430) { delete this.camera; this.washC = null; if (this.framed === F) this.framed = null; }
-  };
-  e.lampTo = tint.lamp;
-  const sgn = A.own ? 1 : -1, others = (...keep) => keys().filter(k => !keep.includes(k)).map(k => e.actors.get(k));
-  F.user = () => { if (over || shot && F.at === "user" || F.at === "wide") return; shot = place(from, 1.62, .80, .92, sgn * .16, -.06); hidden = others(from); F.at = "user"; apply(); };
+export const tintsOf = of => { const c = (MATTER[of] || MATTER.normal).c.map(rgb); return { rim: [0, 1, 2].map(i => mix(c[1][i], c[2][i], .35)) }; };
+/* one move's frame: a slow lean toward the one who acts, then toward its target, and back (gl.js leanTo). The whole court stays in sight and
+   nothing cuts. user(): the one who acts. to(t, ms): its target, ms later. wide(): the whole court. end(ms): the move is over */
+export function framing(e, { from, spread, centre }) {
+  if (!e.actors.get(from) || reduced() || !e.surge) return null;
+  let over = false; const F = e.framed = {};
+  const at = key => { const p = centre(key); return p && (F.at = key, e.leanTo(p, 1.05), true); };
+  F.user = () => { if (!over && F.at !== "wide" && F.at !== from) at(from); };
   F.stay = ms => { F.hold = Math.max(F.hold || 0, ms); };
-  F.to = (t, ms = 0, keepUser = false) => { if (over || F.at === "wide") return; if (spread || !t || t === from) { if (spread) F.wide(); return; } const go = () => { if (over || F.at === t) return; const s = place(t, 2.0, .62, .80, -sgn * .30, .04); if (!s) return; shot = s; hidden = keepUser ? others(from, t) : others(t); F.at = t; apply(); F.met?.(t); }; if (ms > 0) e.at(ms, go); else go(); };
-  F.wide = () => { if (over) return; shot = null; F.at = "wide"; apply(); };
-  F.stop = () => { over = true; shot = null; apply(); delete e.camera; e.washC = null; if (e.framed === F) e.framed = null; };
-  F.end = (ms = 0) => { if (over || F.ending) return; F.ending = true; e.at(Math.max(ms, F.hold || 0), () => { if (over) return; over = true; shot = null; gone = e.T; apply(); }); };
+  F.to = (t, ms = 0) => { if (over || F.at === "wide") return; if (spread || !t || t === from) { if (spread) F.wide(); return; } const go = () => { if (!over && F.at !== t && at(t)) F.met?.(t); }; if (ms > 0) e.at(ms, go); else go(); };
+  F.wide = () => { if (!over) { F.at = "wide"; e.wide(); } };
+  F.stop = () => { over = true; if (e.framed === F) { e.framed = null; e.wide(); } };
+  F.end = (ms = 0) => { if (over || F.ending) return; F.ending = true; e.at(Math.max(ms, F.hold || 0), () => { if (!over) F.stop(); }); };
   return F;
 }
 // it draws back and sinks as it gathers, and springs forward as it lets go

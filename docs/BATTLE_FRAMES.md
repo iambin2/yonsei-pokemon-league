@@ -103,6 +103,29 @@ Three alternating runs against `79a1381` (same column order):
 
 Three follow-up `tab-switch` runs recorded 0, 0, 0 freezes.
 
+### The empty court (2026-12-29)
+
+One battle against the computer with the page's random numbers seeded, 390x844, CPU at 4x, five runs of each build in turn. Numbers are the total time of frames over 34 ms (ms).
+
+| | `d5752af` | Empty court |
+|---|---|---|
+| First load of the lobby | 4637 to 4854 | 4254 to 5521 |
+| Team preview | 1184 to 1285 | 1084 to 1184, once 3720 |
+| The way in | 934 to 1351 | 767 to 967, once 3185 |
+| The first three turns | 1135 to 1752 | 450 to 635, once 1485 |
+| Longest frame in those turns | 100 to 367 | 67 to 84, once 100 |
+
+The three values marked "once" are the same run; two more runs of each build after it did not show it again. The computer's own choices are not seeded, so the turns are not the same moves in every run. Not measured on a real phone.
+
+The fields' own grounds (`fieldGL.js`, the same day). GPU time of one frame on the lab's stage, 390x844 at 3x, desktop GPU, the lowest tenth of about 70 frames each (the median moved with the GPU's clock: 1.0 to 7.5 ms for the same empty stage).
+
+| ms | None | Rain | Sun | Sand | Snow | Electric | Grassy | Misty | Psychic | Trick Room | Rain, Grassy and Trick Room |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `d5752af` | 2.05 | 5.41 | 2.69 | 5.06 | 4.59 | 2.71 | 2.51 | 2.47 | 4.09 | 4.51 | 8.12 |
+| Now | 1.05 | 3.09 | 1.52 | 2.48 | 1.87 | 2.05 | 1.88 | 1.59 | 1.48 | 1.28 | 6.66 |
+
+A ground's program is built beside the page the first time its field is up. The seeded battle, both builds in turn: longest frame of the way in 250 to 284 ms (four runs) against 267 to 317 (two runs).
+
 ## 3. Remaining issues
 
 Remaining `stopped` frames after the third pass on 2026-11-18 (2 across 12 runs):

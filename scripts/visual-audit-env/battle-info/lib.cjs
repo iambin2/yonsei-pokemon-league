@@ -12,7 +12,7 @@ const GROUPS = {
   "필드/날씨/벽": ".bt-fieldchips > span", "메시지": ".bt-say p, .bt-say.bt-result", "시계": ".bt-clock",
   "기술 키": ".bt-move", "기술 PP": ".bt-move-pp", "기술 상성": ".bt-move .bt-eff", "교체 키": ".bt-sw", "메가": ".bt-mega", "대상": ".bt-target",
   "선출 카드": ".bt-pick", "선출 확정": ".bt-pickdock button",
-  "파티 정보(옆)": "#bt-read-foe, .bt-side .bt-teaminfo, .bt-side [class*=teaminfo]", "전체 기록": "#bt-read-log, .bt-logbox, .bt-castlog", "메뉴": ".bt-menu", "기권": ".bt-forfeit",
+  "파티 정보": "[role=dialog] [class*=teaminfo]", "전체 기록": "#bt-read-log, .bt-logbox, .bt-castlog", "메뉴": ".bt-menu", "기권": ".bt-forfeit",
   "리플레이 키": ".bt-rkey", "결과": ".bt-end-head, .bt-result, .streak-result",
 };
 

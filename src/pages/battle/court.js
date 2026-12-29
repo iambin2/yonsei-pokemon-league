@@ -1,7 +1,7 @@
 /* The court stands through every change of screen. As one screen leaves, a picture of its court takes the court's place under the page
    (holdCourt) while the words and lists round it go out over it; the next screen says where its own court stands (landCourt), the
    picture goes there while that screen's words arrive, and the real court lights over it, point for point. So the eye always has one
-   thing to follow, and no screen is ever bare: the stadium itself goes along, not a drawing of its floor. Transform and opacity only, every step worked out before it sets off, so the next
+   thing to follow, and no screen is ever bare: the court itself goes along, not a drawing of its floor. Transform and opacity only, every step worked out before it sets off, so the next
    screen can be built meanwhile. 도전의 탑 lays its own slab as the court (towerLand.js); a screen with no court lets the picture go out.
    Reduced motion: nothing is held and the screens change by opacity alone. */
 import { DUR, EASE_IN, EASE_OUT, INOUT, reduced } from "../../components/common/motion.js";
@@ -15,13 +15,13 @@ const seen = r => Boolean(r && r.width > 1 && r.height > 1 && r.bottom > 0 && r.
 const same = (a, b) => ["left", "top", "width", "height"].every(k => Math.abs(a[k] - b[k]) < 1);
 let held = null;
 
-/* the stadium the stage stands in, with nobody and nothing on it: what the arena paints past the stage's sides, and the stage's own part
+/* the court the stage stands on, with nobody and nothing on it: what the arena paints past the stage's sides, and the stage's own part
    drawn again sharp over it. null where the stage has not been drawn */
 const PAST = 1.4;
-function stadium(stage) {
+function emptyCourt(stage) {
   const e = stage?.__gl;
   if (!e?.sceneRT || !e.arena || e.hc || e.gl.isContextLost()) return null;
-  const { W, H, canvas } = e, was = {}, bare = { actors: new Map(), decals: [], strips: [], sprites: [], fieldCount: 0, liveUntil: 0, distUntil: 0, fieldDistort: null, surge: null, washC: null, blurK: 0, bgAt: null, grade: { ...e.grade, dim: 1, bg: 1, flashA: 0, sat: 1, ca: 0 } };
+  const { W, H, canvas } = e, was = {}, bare = { actors: new Map(), decals: [], strips: [], sprites: [], fieldCount: 0, liveUntil: 0, surge: null, grade: { ...e.grade, dim: 1, bg: 1, flashA: 0, sat: 1, ca: 0 } };
   for (const k in bare) was[k] = e[k];
   const c = document.createElement("canvas"), g = c.getContext("2d"), w = canvas.width, h = canvas.height;
   c.width = Math.round(w * PAST); c.height = h;
@@ -74,7 +74,7 @@ export function turnStage(stage, change) {
 function go(c, from, to, duration) {
   const canvas = c.el.firstChild, own = c.shape;
   let W = Math.max(to.width, from.width * to.height / from.height), H = to.height;
-  // the stadium's picture keeps its shape: as tall as the box, and taller only where the box is wider than all it shows
+  // the court's picture keeps its shape: as tall as the box, and taller only where the box is wider than all it shows
   if (own) { W = Math.max(own * H, to.width); H = W / own; }
   Object.assign(c.el.style, { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` });
   Object.assign(canvas.style, { left: `${(to.width - W) / 2}px`, top: `${(to.height - H) / 2}px`, width: `${W}px`, height: `${H}px` });
@@ -96,10 +96,10 @@ export function holdCourt() {
   const stage = document.querySelector("#ypl-main .bs-stage"), r = stage?.getBoundingClientRect();
   if (reduced() || !seen(r) || document.querySelector("#ypl-main .bt-match .streak-break")) return;
   const el = document.createElement("div");
-  const view = stadium(stage);
+  const view = emptyCourt(stage);
   el.className = "bt-carry"; el.setAttribute("aria-hidden", "true"); el.append(view || document.createElement("canvas"));
   document.querySelector(".ypl").prepend(el);
-  // what was on it (its weather, a Pokémon still out) goes out over the empty stadium
+  // what was on it (its weather, a Pokémon still out) goes out over the empty court
   const was = still(stage);
   if (was) { el.append(was); was.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.light, easing: EASE_OUT }).finished.catch(() => {}).then(() => was.remove()); }
   held = { el, stage, shape: view && r.width * PAST / r.height };

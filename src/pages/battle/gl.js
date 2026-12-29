@@ -157,7 +157,7 @@ precision highp float;
 layout(location=0) in vec2 aQ;
 layout(location=1) in vec4 iA; layout(location=2) in vec4 iB; layout(location=3) in vec4 iC;
 layout(location=4) in vec4 iD; layout(location=5) in vec4 iE; layout(location=6) in vec4 iF;
-uniform mat3 uView; uniform float uTime, uLayer, uPass; uniform float uGroups[32]; uniform vec4 uWrap;
+uniform mat3 uView; uniform float uTime, uLayer; uniform float uGroups[32]; uniform vec4 uWrap;
 out vec2 vUv; out vec2 vQ; out float vK; flat out float vRamp; out float vAlpha; flat out vec4 vM; flat out float vField; flat out vec3 vLit;
 void main(){
   int f = int(iE.w + .5);
@@ -165,8 +165,8 @@ void main(){
   // a looping particle's colour starts over each life; a wrapping one keeps travelling (it never jumps back to where it began)
   float age = uTime - iB.w, life = iC.x, run = age;
   if ((f & 1) != 0 && age >= 0.) { age = mod(age, life); if (!wrap) run = age; }
-  float layer = float((f >> 1) & 1); float dist = float((f >> 4) & 1);
-  if (age < 0. || age > life || abs(layer - uLayer) > .5 || abs(dist - uPass) > .5) { gl_Position = vec4(3., 3., 3., 1.); return; }
+  float layer = float((f >> 1) & 1);
+  if (age < 0. || age > life || abs(layer - uLayer) > .5) { gl_Position = vec4(3., 3., 3., 1.); return; }
   float t = run / 1000., k = age / life, d = iB.z;
   vec2 vel = iA.zw, acc = iB.xy, pos;
   if (d > 0. && (f & 128) == 0) { float e = exp(-d * t); pos = iA.xy + vel * (1. - e) / d + .5 * acc * t * t; vel = vel * e + acc * t; }
@@ -194,14 +194,13 @@ void main(){
 const PARTICLE_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; in vec2 vQ; in float vK; flat in float vRamp; in float vAlpha; flat in vec4 vM; flat in float vField; flat in vec3 vLit;
-uniform sampler2D uAtlas, uRamp, uNormal; uniform float uLight, uPass; uniform vec4 uMat[${ROWS * GRID}];
+uniform sampler2D uAtlas, uRamp, uNormal; uniform float uLight; uniform vec4 uMat[${ROWS * GRID}];
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 void main(){
   vec4 a = texture(uAtlas, vUv); vec4 r = texture(uRamp, vec2(vK, vRamp));
   float m = a.r;
   if (vM.z > 0.) { float th = vM.z * pow(vK, 1.3); m *= smoothstep(th, th + .22, a.g * .8 + a.r * .2); }
   float al = m * r.a * vAlpha;
-  if (uPass > .5) { vec2 dir = normalize(vQ + 1e-4); o0 = vec4(max(dir.x, 0.), max(-dir.x, 0.), max(dir.y, 0.), max(-dir.y, 0.)) * al; o1 = vec4(0.); return; }
   vec3 col = r.rgb + a.b * .3;
   if (vLit.z > .5) {
     // lit as the ball is: the light from the upper left in front, a soft fall-off, a highlight, a cool rim; the surface turns with the piece
@@ -264,15 +263,14 @@ const SPRITE_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; in vec2 vW;
 uniform sampler2D uTex; uniform vec2 uTexel; uniform vec4 uUv;
-uniform float uBlur, uSheen; uniform float uAlpha, uFlash, uGray, uBright, uClip, uFloor, uReflect, uDissolve;
+uniform float uSheen, uAlpha, uFlash, uGray, uBright, uClip, uDissolve;
 uniform vec4 uTint, uRim; uniform sampler2D uNoise;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 float A(vec2 p){ return texture(uTex, p).a; }
 void main(){
-  if (vW.y > uClip || vW.y < uFloor) discard;
+  if (vW.y > uClip) discard;
   vec2 uv = uUv.xy + vUv * uUv.zw;
   vec4 c = texture(uTex, uv);
-  if (uBlur > 0.) { c *= .12; for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996, k = sqrt((float(i) + .5) / 16.); c += .055 * texture(uTex, uv + vec2(cos(a), sin(a) * 1.7) * k * uBlur * .0042, uBlur); } }
   float rim = 0.;
   if (uRim.a > 0.) {
     float m = 0.; for (int i = 0; i < 8; i++) { float a = float(i) * .785398; m = max(m, A(uv + vec2(cos(a), sin(a)) * uTexel * 5.)); }
@@ -287,7 +285,6 @@ void main(){
   if (uDissolve > 0.) { float n = texture(uNoise, vUv * 2.).r; float e = smoothstep(uDissolve, uDissolve + .08, n); c *= e; c.rgb += uRim.rgb * (1. - e) * step(n, uDissolve + .08) * c.a; }
   vec4 r = vec4(uRim.rgb, 1.) * rim * uRim.a;
   vec4 col = (c + r * (1. - c.a)) * uAlpha;
-  if (uReflect > 0.) col *= uReflect * smoothstep(.35, 1., vUv.y);
   // the Pokémon covers the glow of what lies behind it, so no field's light blooms through its body
   // the rim lights its outline; its bloom stays a halo at the edge and never washes the body white (2026-11-07)
   o0 = col; o1 = vec4(r.rgb * uAlpha * .3 + c.rgb * min(uFlash, 1.) * .12 * uAlpha, col.a);
@@ -303,14 +300,13 @@ void main(){ vec2 h = uTexel; vec4 s = texture(uTex, vUv + vec2(-h.x * 2., 0.));
   s += texture(uTex, vUv + vec2(h.x * 2., 0.)); s += texture(uTex, vUv + vec2(h.x, -h.y)) * 2.; s += texture(uTex, vUv + vec2(0., -h.y * 2.)); s += texture(uTex, vUv + vec2(-h.x, -h.y)) * 2.; o = s / 12.; }`;
 const COMP_FS = `#version 300 es
 precision highp float; in vec2 vUv;
-uniform sampler2D uScene, uBloom, uDist; uniform float uBloomK, uDistK, uCA, uVig, uSat, uFlashA, uHasDist; uniform vec3 uMul, uAdd, uFlash; uniform vec2 uAspect, uStep;
+uniform sampler2D uScene, uBloom; uniform float uBloomK, uCA, uSat, uFlashA; uniform vec3 uMul, uAdd, uFlash; uniform vec2 uStep;
 out vec4 o;
 // the scene is finer than the screen: four bilinear taps across a screen pixel's footprint average it down (a box filter), so a line's
 // edge is its true coverage, not a sample that steps
 vec4 scene(vec2 p){ return (texture(uScene, p + vec2(-uStep.x, -uStep.y)) + texture(uScene, p + vec2(uStep.x, -uStep.y)) + texture(uScene, p + vec2(-uStep.x, uStep.y)) + texture(uScene, p + uStep)) * .25; }
 void main(){
   vec2 uv = vUv;
-  if (uHasDist > .5) { vec4 d = texture(uDist, vUv); uv += vec2(d.r - d.g, -(d.b - d.a)) * uDistK; }
   vec3 col;
   if (uCA > 0.) { vec2 dir = (uv - .5) * uCA; col = vec3(scene(uv + dir).r, scene(uv).g, scene(uv - dir).b); }
   else col = scene(uv).rgb;
@@ -318,7 +314,6 @@ void main(){
   col = col * uMul + uAdd;
   float l = dot(col, vec3(.299, .587, .114)); col = mix(vec3(l), col, uSat);
   col = mix(col, uFlash, uFlashA);
-  float v = length((vUv - .5) * uAspect); col *= 1. - uVig * smoothstep(.42, 1.05, v);
   o = vec4(col, 1.);
 }`;
 
@@ -360,14 +355,14 @@ function target(gl, w, h, n = 1) {
 const FLOATS = 24, CAP = 32768, FIELD_CAP = 8192;
 // the camera holds the wide shot (2026-11-06: its pushes and pans read as dizzy); the lab can turn them back on to compare
 export const CAMERA_MOVES = false;
-const F = { loop: 1, front: 2, matter: 4, face: 8, distort: 16, wrap: 32, grow: 64, bob: 128, lit: 256 };
+const F = { loop: 1, front: 2, matter: 4, face: 8, wrap: 32, grow: 64, bob: 128, lit: 256 };
 const ACTOR_KEYS = ["x", "y", "rot", "sx", "sy", "alpha", "flash", "gray", "bright", "tintR", "tintG", "tintB", "tintA", "rimR", "rimG", "rimB", "rimA", "clip", "ghost", "dissolve", "bend", "puff", "lean", "crouch", "sheen"];
 const ACTOR_BASE = { x: 0, y: 0, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0, gray: 0, bright: 1, tintR: 1, tintG: 1, tintB: 1, tintA: 0, rimR: 1, rimG: 1, rimB: 1, rimA: 0, clip: 0, ghost: 0, dissolve: 0, bend: 0, puff: 0, lean: 0, crouch: 0, sheen: 0 };
 const MULT = new Set(["alpha", "bright"]);
 // a colour is set, not added (2026-11-07 round 3): added to the base (1, 1, 1) every rim and tint came out above one, white, which is
 // why "tint makes the body white" and the rims read as white outlines; the amount of each stays in tintA and rimA
 const ASSIGN = new Set(["clip", "fR", "fG", "fB", "tintR", "tintG", "tintB", "rimR", "rimG", "rimB"]);
-const GRADE_BASE = { flashA: 0, fR: 1, fG: 1, fB: 1, mR: 1, mG: 1, mB: 1, aR: 0, aG: 0, aB: 0, sat: 1, ca: 0, vig: .55, dim: 1, bloom: 1, dist: 1, bg: 1, lamp: 0 };
+const GRADE_BASE = { flashA: 0, fR: 1, fG: 1, fB: 1, mR: 1, mG: 1, mB: 1, aR: 0, aG: 0, aB: 0, sat: 1, ca: 0, dim: 1, bloom: 1, bg: 1 };
 
 class Engine {
   constructor(stage) {
@@ -386,16 +381,16 @@ class Engine {
     this.moveK = 1; this.lifeK = 1;
     this.light = document.documentElement.dataset.theme === "light" ? 1 : 0;
     this.lightK = this.light;
-    // 고대비 (<html data-contrast="more">): the court is painted black and white (arena.js), with no reflection and no navy night
+    // 고대비 (<html data-contrast="more">): the court is painted black and white (arena.js), with no shadows
     this.hc = document.documentElement.dataset.contrast === "more";
     this.actors = new Map();
     this.warmed = new Map(); // src → a picture already on the GPU, waiting for the actor that shows it (warm)
     this.tweens = []; this.timers = []; this.strips = []; this.sprites = []; this.decals = [];
     this.grade = { ...GRADE_BASE }; this.gradeBase = { ...GRADE_BASE };
     this.groups = new Float32Array(32); this.groups[0] = 1;
-    this.fxData = new Float32Array(CAP * FLOATS); this.head = 0; this.dirty = []; this.liveUntil = -1; this.distUntil = -1;
+    this.fxData = new Float32Array(CAP * FLOATS); this.head = 0; this.dirty = []; this.liveUntil = -1;
     this.fieldData = new Float32Array(FIELD_CAP * FLOATS); this.fieldCount = 0; this.fieldDirty = false;
-    this.cam = { x: 0, y: 0, z: 1, r: 0, vx: 0, vy: 0, vz: 0, vr: 0, tx: 0, ty: 0, tz: 1, tr: 0, smooth: .35, trauma: 0, follow: null };
+    this.cam = { x: 0, y: 0, z: 1, r: 0, vx: 0, vy: 0, vz: 0, vr: 0, tx: 0, ty: 0, tz: 1, tr: 0, smooth: .35, trauma: 0 };
     this.setup();
     this.measure(true);
     this.ro = new ResizeObserver(() => this.measure());
@@ -424,10 +419,10 @@ class Engine {
 
   setup() {
     const gl = this.gl;
-    // what the matter and the hall made on a context that was lost is made again on this one (matter.js, hall.js)
-    this.water = this.hallProg = this.hallTex = this.arena = null;
+    // what the matter and the arena made on a context that was lost is made again on this one (matter.js, arena.js)
+    this.water = this.arena = this.grounds = null;
     // so are the targets: at an unchanged size measure() kept the lost ones, and the stage stayed broken after the loss
-    this.sceneRT = this.distRT = this.mips = null; this.sw = this.sh = 0;
+    this.sceneRT = this.mips = null; this.sw = this.sh = 0;
     const started = {
       particle: compileStart(gl, PARTICLE_VS, PARTICLE_FS), strip: compileStart(gl, STRIP_VS, STRIP_FS), sprite: compileStart(gl, SPRITE_VS, SPRITE_FS),
       down: compileStart(gl, FULL_VS, DOWN_FS), up: compileStart(gl, FULL_VS, UP_FS), comp: compileStart(gl, FULL_VS, COMP_FS),
@@ -504,9 +499,8 @@ class Engine {
       this.canvas.width = ow; this.canvas.height = oh;
       this.sw = pw; this.sh = ph;
       const gl = this.gl;
-      [this.sceneRT, this.distRT, ...(this.mips || [])].forEach(rt => { if (rt) { gl.deleteFramebuffer(rt.fb); rt.tex.forEach(t => gl.deleteTexture(t)); } });
+      [this.sceneRT, ...(this.mips || [])].forEach(rt => { if (rt) { gl.deleteFramebuffer(rt.fb); rt.tex.forEach(t => gl.deleteTexture(t)); } });
       this.sceneRT = target(gl, pw, ph, 2);
-      this.distRT = target(gl, Math.max(2, pw >> 1), Math.max(2, ph >> 1));
       this.mips = [1, 2, 3, 4].map(i => target(gl, Math.max(2, pw >> i), Math.max(2, ph >> i)));
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
@@ -584,6 +578,8 @@ class Engine {
     }
     this.camera(dt / 1000);
     this.fieldTick?.(dt);
+    // while a move plays, the court steps back a little and leaves the move and its two Pokémon (matterFx.js framing)
+    this.calm = (this.calm || 0) + ((this.framed ? 1 : 0) - (this.calm || 0)) * Math.min(1, dt / 160); this.grade.bg *= 1 - .3 * this.calm;
     this.lightK += (this.light - this.lightK) * Math.min(1, dt / 160);
   }
   apply(tw, p) {
@@ -601,18 +597,15 @@ class Engine {
   /* ---------- the camera: a critically damped spring after its shot, a smooth shake over it ---------- */
   shot(x, y, z = 1, { smooth = .38, roll = 0 } = {}) {
     if (reduced() || this.camFixed && (z !== 1 || x !== this.W / 2)) return;
-    Object.assign(this.cam, { tx: x, ty: y, tz: z, tr: roll, smooth, follow: null });
+    Object.assign(this.cam, { tx: x, ty: y, tz: z, tr: roll, smooth });
   }
-  // a cut: the frame is somewhere else at once, nothing travels
-  cut(x, y, z = 1, bg = null) { if (reduced()) return; Object.assign(this.cam, { x, y, z, tx: x, ty: y, tz: z, vx: 0, vy: 0, vz: 0, smooth: .3, follow: null }); this.bgAt = bg; }
-  uncut() { this.cut(this.W / 2, this.H / 2, 1); }
-  wide(smooth = .5) { this.shot(this.W / 2, this.H / 2, 1, { smooth }); }
-  follow(fn, z, smooth = .16) { if (reduced() || this.camFixed) return; Object.assign(this.cam, { follow: fn, tz: z, smooth }); }
+  /* a move's own shot: one slow lean toward the point, never a cut and never close (2026-12-29: the frame jumped to the one who acts, to
+     its target and out again for every move; the eye follows one thing at a time, so the court stays where it is and only leans) */
+  leanTo([x, y], z = 1.06, smooth = .55) { if (reduced()) return; const k = 1 - 1 / z; Object.assign(this.cam, { tx: this.W / 2 + (x - this.W / 2) * k * 2, ty: this.H / 2 + (y - this.H / 2) * k * 2, tz: z, tr: 0, smooth }); }
+  wide(smooth = .5) { this.leanTo([this.W / 2, this.H / 2], 1, smooth); }
   shake(amount = .4) { if (reduced()) return; this.cam.trauma = Math.min(1, this.cam.trauma + amount); }
-  kick(amount = .04) { if (reduced() || this.camFixed) return; this.cam.vz += amount * 6; }
   camera(dt) {
     const c = this.cam;
-    if (c.follow) { const [x, y] = c.follow(); c.tx = x; c.ty = y; }
     const damp = (cur, vel, to, smooth) => { const w = 2 / Math.max(.02, smooth), x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), ch = cur - to, tmp = (vel + w * ch) * dt; return [to + (ch + tmp) * e, (vel - w * tmp) * e]; };
     [c.x, c.vx] = damp(c.x, c.vx, c.tx, c.smooth);
     [c.y, c.vy] = damp(c.y, c.vy, c.ty, c.smooth);
@@ -650,7 +643,7 @@ class Engine {
       if (s.vj) { vx += rand(-s.vj, s.vj); vy += rand(-s.vj, s.vj); }
       const size = Array.isArray(s.size) ? s.size : [s.size ?? 20, s.size ?? 20];
       const s0 = pick(size[0]), s1 = size[1] === "same" ? s0 : pick(size[1]) * (s.keep ? s0 / pick(size[0]) : 1);
-      const flags = (s.loop ? F.loop : 0) | (s.layer === 0 ? 0 : F.front) | (s.occ ? F.matter : 0) | (s.face ? F.face : 0) | (s.distort ? F.distort : 0) | (s.wrap ? F.wrap : 0) | (s.grow ? F.grow : 0) | (s.bob ? F.bob : 0) | (s.lit ? F.lit : 0);
+      const flags = (s.loop ? F.loop : 0) | (s.layer === 0 ? 0 : F.front) | (s.occ ? F.matter : 0) | (s.face ? F.face : 0) | (s.wrap ? F.wrap : 0) | (s.grow ? F.grow : 0) | (s.bob ? F.bob : 0) | (s.lit ? F.lit : 0);
       const lk = s.loop || s.fixed ? 1 : this.lifeK, life = pick(s.life ?? 600) * lk;
       // a looping particle is already part way through its life when it comes, so a field is full from its first frame
       const off = ((s.over ? (s.even ? i / Math.max(1, n - 1) : Math.random()) * s.over : 0) + (s.stagger ? i * s.stagger : 0)) * lk;
@@ -670,7 +663,6 @@ class Engine {
         this.head = (this.head + 1) % CAP;
         const end = s.loop ? Infinity : t0 + life;
         if (end > this.liveUntil) this.liveUntil = end;
-        if (s.distort && end > this.distUntil) this.distUntil = end;
       }
     }
   }
@@ -722,9 +714,8 @@ class Engine {
     for (const t of this.tweens) if (!t.done) { t.done = true; t.resolve(); }
     this.tweens = [];
     this.gradeBase.dim = 1;
-    this.megaDim = false;
-    if (this.mega) { this.mega.burst = this.T; this.mega = null; }
-    for (const a of this.actors.values()) { a.base.alpha = 1; a.lit = false; }
+    if (this.alone) { this.alone.done = this.T; this.alone = null; }
+    for (const a of this.actors.values()) { a.base.alpha = 1; a.base.tintA = 0; a.lit = false; }
     this.wide(.3);
   }
   drop(a) { this.cancel(a); if (a.tex) this.gl.deleteTexture(a.tex); if (a.prev) this.gl.deleteTexture(a.prev); }
@@ -824,17 +815,15 @@ class Engine {
     // 1. the scene: the arena, the floor, the Pokémon and every effect, with what glows written to a second target
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneRT.fb);
     gl.viewport(0, 0, W, H);
-    /* the lamps going down: in the dark theme the court sinks into the page's own ground, so the stage never shows as a darker box on it */
-    const sink = this.light ? null : hex(this.hc ? "#000000" : "#050D1F");
-    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (sink) gl.clearBufferfv(gl.COLOR, 0, sink);
-    if (this.arena) {
-      const [x0, y0, w0, h0] = this.arena.rect, b = this.bgAt || [0, 0, 1], k = b[2], rect = [x0 + b[0] - w0 * (k - 1) / 2, y0 + b[1] - h0 * (k - 1) * .6, w0 * k, h0 * k];
-      this.drawQuad(this.arena.tex, rect, view, { ...(sink ? { alpha: g.dim * g.bg, tint: this.washC } : { bright: g.dim, tint: this.light ? [.20, .44, .80, 1 - g.bg] : [.05, .22, .50, 1 - g.bg] }), blur: this.blurK || 0 });
-      this.drawLamps?.(view, rect, g);
-    }
+    /* what steps back (a move's court, a fall, everything but the one that Mega Evolves) goes to the page's own ground, in either theme */
+    const ground = hex(this.hc ? (this.light ? "#FFFFFF" : "#000000") : this.light ? "#FFFFFF" : "#050D1F");
+    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.clearBufferfv(gl.COLOR, 0, ground); this.away = [...ground.slice(0, 3), 1 - g.dim];
+    if (this.arena) this.drawQuad(this.arena.tex, this.arena.rect, view, { alpha: g.dim * g.bg });
+    // what the field has made of the court and the air over it (fieldGL.js); 고대비 keeps it to a third, so white on black still stands
+    this.grounds?.draw(view, g.dim * g.bg * (this.hc ? .33 : 1));
+    const quiet = this.groups.map((k, i) => (i ? k * g.dim : k));
     const sp = P.sprite;
-    // reflections on the floor
+    // the shadows on the floor
     if (!this.hc) for (const a of this.ordered()) this.drawActor(a, view, true);
     // the field's painted pieces (a web on the floor, caltrops, a wall round a side), crisp at any size, behind the Pokémon;
     // a decal marked front (the foe's wall, glass between them and us) is drawn over them
@@ -842,23 +831,23 @@ class Engine {
       if (Boolean(d.front) !== front) continue;
       // a move's own decal (a stone in flight, a wall going up) ends at its time
       if (d.until && this.T > d.until) { this.dropDecal(d); continue; }
-      const al = (typeof d.alpha === "function" ? d.alpha(this.T) : d.alpha ?? 1) * (d.group ? this.groups[d.group] : 1);
+      const al = (typeof d.alpha === "function" ? d.alpha(this.T) : d.alpha ?? 1) * (d.group ? this.groups[d.group] : 1) * g.dim;
       if (al < .003) continue;
       const r = typeof d.rect === "function" ? d.rect(this.T) : d.rect;
-      this.drawQuad(d.tex, r, view, { alpha: al, bright: g.dim, rot: r[4] || 0 });
+      this.drawQuad(d.tex, r, view, { alpha: al, rot: r[4] || 0 });
     } };
     decals(false);
-    const particles = (layer, pass = 0) => {
+    const particles = layer => {
       const pp = P.particle;
       gl.useProgram(pp.p);
-      gl.uniformMatrix3fv(pp.u.uView, false, view); gl.uniform1f(pp.u.uTime, this.T); gl.uniform1f(pp.u.uLayer, layer); gl.uniform1f(pp.u.uPass, pass);
-      gl.uniform1fv(pp.u.uGroups, this.groups); gl.uniform4f(pp.u.uWrap, -this.W * .1, this.W * 1.2, -this.H * .1, this.H * 1.2); gl.uniform1f(pp.u.uLight, L);
+      gl.uniformMatrix3fv(pp.u.uView, false, view); gl.uniform1f(pp.u.uTime, this.T); gl.uniform1f(pp.u.uLayer, layer);
+      gl.uniform1fv(pp.u.uGroups, quiet); gl.uniform4f(pp.u.uWrap, -this.W * .1, this.W * 1.2, -this.H * .1, this.H * 1.2); gl.uniform1f(pp.u.uLight, L);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.atlas); gl.uniform1i(pp.u.uAtlas, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.ramps); gl.uniform1i(pp.u.uRamp, 1);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.normals); gl.uniform1i(pp.u.uNormal, 2);
       if (pp.u.uMat) gl.uniform4fv(pp.u.uMat, this.mats);
       if (this.fieldCount) { gl.bindVertexArray(this.fieldBuf.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.fieldCount); }
-      if (fxLive || pass) { gl.bindVertexArray(this.fxBuf.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, CAP); }
+      if (fxLive) { gl.bindVertexArray(this.fxBuf.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, CAP); }
       gl.bindVertexArray(null);
     };
     this.surge?.(view, 0);
@@ -873,16 +862,7 @@ class Engine {
     if (this.sprites.length) this.sprites = this.sprites.filter(sp2 => { const o = sp2.at(this.T); if (!o) return false; this.drawQuad(o.tex || sp2.tex, [o.x - o.w / 2, o.y - o.h / 2, o.w, o.h], view, { alpha: o.alpha ?? 1, rot: o.rot || 0, flash: o.flash || 0 }); return true; });
     void sp;
 
-    // 2. distortion: shockwaves and heat bend the picture
-    const hasDist = this.T <= this.distUntil || this.fieldDistort;
-    if (hasDist) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.distRT.fb); gl.viewport(0, 0, this.distRT.w, this.distRT.h);
-      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.blendFunc(gl.ONE, gl.ONE);
-      particles(0, 1); particles(1, 1);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    }
-
-    // 3. bloom from the glow target: halved four times and added back up
+    // 2. bloom from the glow target: halved four times and added back up
     gl.disable(gl.BLEND);
     let src = this.sceneRT.tex[1], sw = W, sh = H;
     for (const m of this.mips) { this.pass(P.down, m, src, [1 / sw, 1 / sh]); src = m.tex[0]; sw = m.w; sh = m.h; }
@@ -890,21 +870,16 @@ class Engine {
     for (let i = this.mips.length - 1; i > 0; i--) this.pass(P.up, this.mips[i - 1], this.mips[i].tex[0], [1 / this.mips[i].w, 1 / this.mips[i].h]);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND);
 
-    // 4. the picture: the scene bent by the distortion, the bloom over it, the grade and the vignette
+    // 3. the picture: the scene, the bloom over it and the grade
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     const c = P.comp; gl.useProgram(c.p);
     // the filter's reach: a screen pixel covers this many scene pixels, sampled across that whole footprint
     gl.uniform2f(c.u.uStep, .25 / this.canvas.width, .25 / this.canvas.height);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sceneRT.tex[0]); gl.uniform1i(c.u.uScene, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.mips[0].tex[0]); gl.uniform1i(c.u.uBloom, 1);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.distRT.tex[0]); gl.uniform1i(c.u.uDist, 2);
-    gl.uniform1f(c.u.uBloomK, g.bloom * lerp(.62, .4, L)); gl.uniform1f(c.u.uDistK, .045 * g.dist); gl.uniform1f(c.u.uHasDist, hasDist ? 1 : 0);
-    gl.uniform1f(c.u.uCA, g.ca); gl.uniform1f(c.u.uVig, 0); gl.uniform1f(c.u.uSat, g.sat);
-    /* a stage with its lamps down goes to the site's navy in the light theme: its pale court times the lamps alone stood as a
-       neutral charcoal box on a white page (2026-11-10). Only under the dim a fall lays (.7), so a faint keeps its colours */
-    const night = this.hc ? 0 : this.lightK * clamp((.7 - g.dim) / .52);
-    gl.uniform3f(c.u.uMul, g.mR * lerp(1, .3, night), g.mG * lerp(1, .75, night), g.mB * lerp(1, 1.45, night)); gl.uniform3f(c.u.uAdd, g.aR, g.aG, g.aB); gl.uniform3f(c.u.uFlash, g.fR, g.fG, g.fB); gl.uniform1f(c.u.uFlashA, clamp(g.flashA));
-    gl.uniform2f(c.u.uAspect, 1, this.H / this.W);
+    gl.uniform1f(c.u.uBloomK, g.bloom * lerp(.2, .08, L));
+    gl.uniform1f(c.u.uCA, g.ca); gl.uniform1f(c.u.uSat, g.sat);
+    gl.uniform3f(c.u.uMul, g.mR, g.mG, g.mB); gl.uniform3f(c.u.uAdd, g.aR, g.aG, g.aB); gl.uniform3f(c.u.uFlash, g.fR, g.fG, g.fB); gl.uniform1f(c.u.uFlashA, clamp(g.flashA));
     gl.bindVertexArray(this.quadVao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null);
     gl.enable(gl.BLEND);
     if (this.onRender) { const f = this.onRender; this.onRender = null; f(this.canvas); }
@@ -921,9 +896,9 @@ class Engine {
   spriteUniforms(o) {
     const gl = this.gl, u = this.prog.sprite.u;
     gl.uniform1f(u.uAlpha, o.alpha ?? 1); gl.uniform1f(u.uFlash, o.flash ?? 0); gl.uniform1f(u.uGray, o.gray ?? 0); gl.uniform1f(u.uBright, o.bright ?? 1);
-    gl.uniform1f(u.uClip, o.clip ?? 1e9); gl.uniform1f(u.uFloor, o.floor ?? -1e9); gl.uniform1f(u.uReflect, o.reflect ?? 0); gl.uniform1f(u.uDissolve, o.dissolve ?? 0);
+    gl.uniform1f(u.uClip, o.clip ?? 1e9); gl.uniform1f(u.uDissolve, o.dissolve ?? 0);
     gl.uniform4fv(u.uTint, o.tint || [1, 1, 1, 0]); gl.uniform4fv(u.uRim, o.rim || [1, 1, 1, 0]);
-    gl.uniform1f(u.uBlur, o.blur || 0); gl.uniform1f(u.uSheen, o.sheen || 0);
+    gl.uniform1f(u.uSheen, o.sheen || 0);
     gl.uniform4fv(u.uWarp, o.warp || [0, 0, 0, 0]);
     gl.uniform4fv(u.uUv, o.uv || [0, 0, 1, 1]); gl.uniform2f(u.uTexel, o.texel?.[0] || .002, o.texel?.[1] || .002);
   }
@@ -937,46 +912,48 @@ class Engine {
     this.spriteUniforms(o);
     gl.bindVertexArray(this.quadVao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null);
   }
-  drawActor(a, view, reflect) {
+  // shadow: its own shape laid along the floor, away from the light at the upper left
+  drawActor(a, view, shadow) {
     const p = this.placed(a);
     if (!p) return;
     const s = a.st, gl = this.gl, sp = this.prog.sprite;
-    if (s.alpha <= .002 || (this.hid === a || this.hid?.includes?.(a))) return;
+    if (s.alpha <= .002) return;
     const breathe = a.breath * .022, flip = a.flipped ? -1 : 1;
     const sway = reduced() ? 0 : Math.sin((this.T / 5200 + a.phase) * 6.283) * .012;
     const warp = [(s.bend + sway) * flip, s.puff + breathe * .8, s.lean * flip, s.crouch];
-    const model = (st, mirror) => {
+    const model = st => {
       // about the feet: push, turn, then scale; the picture's own box is the unit quad
-      const sx = st.sx * (1 - breathe * .35) * flip, sy = st.sy * (1 + breathe) * (mirror ? -1 : 1), c = Math.cos(st.rot), n = Math.sin(st.rot);
+      const sx = st.sx * (1 - breathe * .35) * flip, sy = st.sy * (1 + breathe), c = Math.cos(st.rot), n = Math.sin(st.rot);
       const ox = p.x - p.fx, oy = p.y - p.fy;
       const ax = p.w * sx, by = p.h * sy;
       // columns: x axis, y axis, origin
-      return new Float32Array([c * ax, n * ax, 0, -n * by, c * by, 0, p.fx + st.x + (c * ox * sx - n * oy * sy), p.fy + st.y * (mirror ? -1 : 1) + (n * ox * sx + c * oy * sy), 1]);
+      return new Float32Array([c * ax, n * ax, 0, -n * by, c * by, 0, p.fx + st.x + (c * ox * sx - n * oy * sy), p.fy + st.y + (n * ox * sx + c * oy * sy), 1]);
     };
     gl.useProgram(sp.p); gl.uniformMatrix3fv(sp.u.uView, false, view);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.tex); gl.uniform1i(sp.u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.noise); gl.uniform1i(sp.u.uNoise, 1);
     const texel = [1 / (a.iw || 256), 1 / (a.ih || 256)];
-    const tint = [s.tintR, s.tintG, s.tintB, s.tintA], rim = [s.rimR, s.rimG, s.rimB, s.rimA];
+    const back = a.lit ? 0 : 1 - this.grade.dim, tint = s.tintA > back ? [s.tintR, s.tintG, s.tintB, s.tintA] : [...this.away.slice(0, 3), back], rim = [s.rimR, s.rimG, s.rimB, s.rimA * (1 - back)];
     const clip = s.clip ? p.fy + 1 : 1e9;
     gl.bindVertexArray(this.gridVao);
-    if (reflect) {
-      if (s.y < -p.h * .5) return;
-      gl.uniformMatrix3fv(sp.u.uModel, false, model(s, true));
-      this.spriteUniforms({ alpha: s.alpha * (1 - s.dissolve), flash: s.flash * .5, gray: s.gray, warp, bright: s.bright * this.grade.dim, tint, texel, floor: p.fy - 1, reflect: lerp(.3, .16, this.lightK) * Math.max(0, 1 + s.y / (p.h * .5)) });
+    if (shadow) {
+      // it shortens as its owner sinks into the floor, and slides away and thins as its owner leaves it
+      const lift = Math.max(0, -s.y), kx = .62, ky = .26, w = p.w * s.sx * flip, h = Math.max(0, p.h * s.sy - Math.max(0, s.y)), gx = p.fx + s.x + lift * kx, gy = p.fy - lift * ky, foot = gx + (p.x - p.fx) * s.sx * flip;
+      gl.uniformMatrix3fv(sp.u.uModel, false, new Float32Array([w, 0, 0, -h * kx, h * ky, 0, foot + h * kx, gy - h * ky, 1]));
+      this.spriteUniforms({ alpha: s.alpha * (1 - s.dissolve) * (1 - back) * (this.light ? .3 : .62) * clamp(1 - lift / (p.h * 1.5)), tint: this.light ? [.20, .31, .50, 1] : [.012, .03, .075, 1], texel, warp });
     } else {
       if (s.ghost > 0 && a.hist.length > 4) {
         // (round 3: two copies, fainter; three heavy copies read as a smudge behind every dash)
         for (const [i, k] of [[4, .2], [9, .08]]) {
           const h = a.hist[Math.min(i, a.hist.length - 1)];
-          gl.uniformMatrix3fv(sp.u.uModel, false, model({ ...s, x: h[0], y: h[1], sx: h[2], sy: h[3], rot: h[4] }, false));
+          gl.uniformMatrix3fv(sp.u.uModel, false, model({ ...s, x: h[0], y: h[1], sx: h[2], sy: h[3], rot: h[4] }));
           // the copies a dash leaves are coloured by the move's type and stay dim (pale white copies read as a raw blur, 2026-11-07)
           this.spriteUniforms({ alpha: s.alpha * k * s.ghost * .85, flash: .08, bright: 1, tint: [...hex(a.ghostColor || "#BFD8FF").slice(0, 3), .7], texel, clip, warp });
           gl.drawArrays(gl.TRIANGLES, 0, this.gridN);
         }
       }
-      gl.uniformMatrix3fv(sp.u.uModel, false, model(s, false));
-      this.spriteUniforms({ alpha: s.alpha, flash: s.flash, gray: s.gray, bright: s.bright * (a.lit ? 1 : this.grade.dim), tint, rim, texel, clip, warp, dissolve: s.dissolve, sheen: s.sheen });
+      gl.uniformMatrix3fv(sp.u.uModel, false, model(s));
+      this.spriteUniforms({ alpha: s.alpha, flash: s.flash, gray: s.gray, bright: s.bright, tint, rim, texel, clip, warp, dissolve: s.dissolve, sheen: s.sheen });
     }
     gl.bindVertexArray(this.gridVao); gl.drawArrays(gl.TRIANGLES, 0, this.gridN); gl.bindVertexArray(null);
   }
@@ -1000,8 +977,7 @@ class Engine {
       if (s.quad) {
         const q = s.quad(k, age);
         if (!q) continue;
-        // a weather's air (s.dims) dims with the arena's lamps, as the ground under it does
-        const d = s.dims ? this.grade.dim : 1, [r, g, b] = hex(s.color || "#FFFFFF").map(c => c * d), al = s.alpha ?? 1, v = [q[0], q[1], q[3], q[2]];
+        const [r, g, b] = hex(s.color || "#FFFFFF"), al = s.alpha ?? 1, v = [q[0], q[1], q[3], q[2]];
         if (n) { again(); put(v[0][0], v[0][1], 0, 0, r, g, b, al, 4, s.emis ?? 1, s.occ || 0, 1); }
         for (const [x, y] of v) put(x, y, 0, 0, r, g, b, al, 4, s.emis ?? 1, s.occ || 0, 1);
         again();

@@ -356,14 +356,14 @@ export function DoorPick({ res, doors, value, onChange, at = 0 }) {
    the floor's track joined under it. A floor's gatekeeper is decided: its 2px lit rule draws in from the left as it comes (.inv
    keeps the name). wins: the games won before it */
 // line: beside the stage on a wide window, where it stands as one line and its figure at 32 (streak.css)
-export function StreakStake({ wins, lives = null, line = false }) {
+export function StreakStake({ wins, lives = null }) {
   const master = streakMaster(wins), head = useRef(null);
   heldLives = lives;
   useLayoutEffect(() => { if (master) drawRule(head.current); }, []);
   return <div className="stack streak-stake">
     <div ref={head} className={(master ? "inv" : "pn") + " streak-stake-head"}>
       <span className="t12 dim streak-named">{gameWords(wins)}<RunHearts lives={lives} /></span>
-      <span className="streak-stake-board"><Fig value={String(wins)} h={line ? 32 : 52} label={t("{0}연승||{0} win streak", [wins])} /><span className="t15">{t("연승||win streak")}</span></span>
+      <span className="streak-stake-board"><Fig value={String(wins)} h={52} label={t("{0}연승||{0} win streak", [wins])} /><span className="t15">{t("연승||win streak")}</span></span>
     </div>
     <div className="pn streak-stake-track"><FloorTrack wins={wins} playing /></div>
   </div>;

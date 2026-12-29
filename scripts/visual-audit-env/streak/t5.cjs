@@ -11,7 +11,7 @@ const { launch, context, BASE } = require("./lib.cjs");
       return { beat: document.querySelector(".streak-break")?.className, inner: [innerWidth, innerHeight], scroll: [de.scrollWidth, de.scrollHeight], lowest: low,
         tracks: [...document.querySelectorAll(".streak-track")].map(el => [el.parentElement.className.slice(0, 40), r(el), el.getAttribute("aria-label")]),
         segs: [...document.querySelectorAll(".bt-main [role=img][aria-label*=연승], .bt-head [role=img]")].map(el => [el.getAttribute("aria-label"), r(el)]).slice(0, 8),
-        headClip: [...document.querySelectorAll(".bt-head *, .bt-col *, .bt-side *")].filter(el => !el.children.length && el.scrollWidth > el.clientWidth + 1).map(el => [el.className, el.parentElement.className, el.textContent, el.scrollWidth, el.clientWidth, getComputedStyle(el).maxWidth]),
+        headClip: [...document.querySelectorAll(".bt-head *, .bt-col *")].filter(el => !el.children.length && el.scrollWidth > el.clientWidth + 1).map(el => [el.className, el.parentElement.className, el.textContent, el.scrollWidth, el.clientWidth, getComputedStyle(el).maxWidth]),
         doors: [...document.querySelectorAll(".streak-doors [role=radio]")].map(el => [el.className, el.getAttribute("aria-checked"), getComputedStyle(el).backgroundColor, r(el), getComputedStyle(el.querySelector(".streak-door-six") || el).display, el.querySelectorAll(".streak-door-mon").length]),
         endWords: [...document.querySelectorAll(".streak-result .t15, .bt-end-title, .bt-end-line")].map(el => [el.className, el.textContent, r(el)]),
         gap: (() => { const a = document.querySelector(".streak-break"), c = document.querySelector(".bt-replay, [class*=replay]"); return a && c ? [r(a), String(c.className), r(c)] : null; })() }; });

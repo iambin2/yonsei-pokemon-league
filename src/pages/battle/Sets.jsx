@@ -150,7 +150,7 @@ export function FoeSix({ res, foe, foeName, side = "foe" }) {
 export const pickToggle = (list, i, n, all) => (all ? [i, ...list.filter(x => x !== i)] : list.includes(i) ? list.filter(x => x !== i) : list.length < n ? [...list, i] : list);
 
 // aside: the foe's six stand in the column beside the stage (a short window), not over the court
-export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, locked, picks, setPicks, onInfo = null, onLook = null, stake = null, aside = false, figH = 40 }) {
+export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, locked, picks, setPicks, onInfo = null, stake = null, aside = false, figH = 40 }) {
   const n = Math.min(count, pokemon.length), all = n === pokemon.length;
   const cards = ownCards(res, pokemon);
   const line = picks.map(i => cards[i].species);
@@ -165,7 +165,7 @@ export function TeamPick({ res, foe, foeName, pokemon, count, doubles = false, l
     <div className="stack bt-cards">
       {cards.map((c, i) => {
         const order = picks.indexOf(i) + 1, name = nameOf(res, c.species);
-        return <div key={c.key} className="bt-pick" data-info={`pick:${i}`} onPointerEnter={onLook ? () => onLook(i) : undefined} onFocus={onLook ? () => onLook(i) : undefined}>
+        return <div key={c.key} className="bt-pick" data-info={`pick:${i}`}>
           <button type="button" className={"bt-card bt-pickcard" + (order ? " on" : "") + (!order && picks.length >= n ? " off" : "")} aria-pressed={order > 0} disabled={locked}
             aria-label={name + (order ? t(", {0}번째로 선출", [order]) : "")} onClick={() => setPicks(list => pickToggle(list, i, n, all))}>
             <span className="bt-pickcard-top"><img src={spriteUrl(c.species)} alt="" draggable="false" onError={onSpriteError()} />{order > 0 && <Fig value={String(order)} h={figH} label="" />}</span>
@@ -220,19 +220,14 @@ export function EndSides({ res, sides, onOpen }) {
   })}</div>;
 }
 
-/* a side's party (Showdown's tooltips, laid open): our sets or what the foe has shown. In the sheet they keep the party's own order, as
-   its row on the screen has them; beside the stage the ones out now come first.
-   sheet: in the information sheet, the cards that explain; beside the stage, the compact ones */
-export function PartyCards({ res, cards, sheet = false }) {
-  const list = sheet ? cards : [...cards].sort((a, b) => Number(b.out) - Number(a.out) || Number(a.unseen) - Number(b.unseen));
-  return <div className={"stack bt-cards " + (sheet ? "sheet-cards" : "one")}>
-    {list.map(({ key, ...c }) => <MonCard key={key} res={res} {...c} compact={!sheet} explain={sheet} />)}
+// a side's party in the sheet, in the order its row on the screen has: our sets or what the foe has shown
+export function PartyCards({ res, cards }) {
+  return <div className="stack bt-cards sheet-cards">
+    {cards.map(({ key, ...c }) => <MonCard key={key} res={res} {...c} explain />)}
   </div>;
 }
 
-/* the information column (docs/superpowers/specs/2026-11-30-battle-layout-reform-design.md, 6): the log and both parties, and on a
-   phone the menu, behind one row of chips. The same parts on every layout: laid open beside the stage on a wide window, a sheet from
-   the head's key on a tall or short one. tabs: [{ key, label, body }] */
+/* the information sheet (from the head's key): the log, both parties and the menu behind one row of chips. tabs: [{ key, label, body }] */
 export function InfoPanel({ tabs, tab, onTab }) {
   const shown = tabs.find(t => t.key === tab) || tabs[0];
   const ref = useRef(null);

@@ -52,10 +52,11 @@ Motion explains: where something came from, what changed, what answers the finge
 
 ## Battle
 
-The battle and 도전의 탑 are games inside the almanac. The stage may be as rich as the game asks: weight, light, spectacle, surprise. Three things decide:
+The battle and 도전의 탑 are games inside the almanac. The stage is a court on the page's own ground with the Pokémon on it, and nothing else, so what a move does has the whole stage to itself. Four things decide:
 
 - **The Pokémon and the state of play always read,** whatever the effect. What a move does looks like that move in 포켓몬 챔피언스.
-- **The stadium never goes away.** Lobby, team preview, battle, result and rematch are one place seen in turn.
+- **What a turn is decided on is always in sight, large, and nothing else is.** Who stands there with its types and HP in figures; a move's type, category, power, PP, how it lands and what it is sure to take; who can come in, their HP and how the foe's shown attack lands on them. Subtraction takes the frames, the scenery and what is asked for less often (accuracy, ability, item, the log: a hold or a tap away, never beside the stage), never these. What can be pressed stands on a ground of its own, so it is told from what is only read. ×1 says nothing. A field is told by the ground and the air: rain wets the court, snow and sand lie on it, grass grows, a room closes round it, strong enough to be named at a glance, always behind the Pokémon and fading into the page at its edges; a hazard lies where it waits, whole, its layers countable; a transformation is the one Pokémon with everything else gone; the view leans and never cuts.
+- **The court never goes away.** Lobby, team preview, battle, result and rematch are one place seen in turn.
 - **The player is never lost.** What to do next, what a thing does and how long is left are where the hand and eye already are, on a phone, a phone on its side and a desktop.
 
 ## Voice and tone

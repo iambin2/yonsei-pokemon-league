@@ -23,7 +23,7 @@ export function parse(phase) {
 }
 
 export function makeDraw(k) {
-  const { centre, sizeOf, unitOf, actorOf, rand, lerp, clamp, times, around, typeId, colorOf, glow, ring, shock, sparks, smoke, dust, fire, splash, glints, stamp, boltStrip, slashStrip, pathStrip, orbs, mat, ofRamp, floorLight, burstAt, cloudAt, plumeAt, beamOf, orbOf, vortexOf, waveOf, gustOf, slashOf, limbOf, bubbleOf, soundOf, spray, cometOf, boltOf, toyOf, isToy, solidOf, coilOf, vineOf, chainOf, webOf, driftOf, leafOf, petalOf, veinOf, gearOf, jawOf, matterOf, DEBRIS, MARK, bladeOf, charge: charge0, aura, lunge, quake, flashMon, flashStage, darken, heal, boost, ailment, sway, morph, reduced } = k;
+  const { centre, sizeOf, unitOf, actorOf, rand, lerp, clamp, times, around, typeId, colorOf, glow, ring, sparks, smoke, dust, fire, splash, glints, stamp, boltStrip, slashStrip, pathStrip, orbs, mat, ofRamp, floorLight, burstAt, cloudAt, plumeAt, beamOf, orbOf, vortexOf, waveOf, gustOf, slashOf, limbOf, bubbleOf, soundOf, spray, cometOf, boltOf, toyOf, isToy, solidOf, coilOf, vineOf, chainOf, webOf, driftOf, leafOf, petalOf, veinOf, gearOf, jawOf, matterOf, DEBRIS, MARK, bladeOf, charge: charge0, aura, lunge, quake, flashMon, flashStage, darken, heal, boost, ailment, sway, morph, reduced } = k;
   const D = {};
   // a script that gives its own gathering time (c:) is gathered once before its verb (D.pre), and the verb's own gathering is passed over
   let pre = false;
@@ -183,7 +183,6 @@ export function makeDraw(k) {
     // (2026-11-07 round 3: the star and the debris are the landing's own, burst() in stageFx; drawn here too they stacked two stars and
     // two sprays on one point into a white blob. The contact keeps its converging lines, crescents of force and the bent air)
     // (round 4: no crescent of force; a big C of the type's colour stood round the body after every blow, a sign, not a blow)
-    e.at(90, () => shock(e, at, s * 2.8 * p, { dur: 460 }));
   };
   const MARKS = {
     body: (c, t) => impact(c, t, 1),
@@ -305,7 +304,6 @@ export function makeDraw(k) {
     // Fake Out as Scarlet and Violet draw it: at the clap, a startle of yellow jags bursting out of the point between the palms
     if (hit) for (let i = 0; i < 7; i++) { const a0 = around(7, i, .2), r0 = s * .2, r1 = s * rand(.65, .95); boltStrip(e, [x + Math.cos(a0) * r0, y + Math.sin(a0) * r0], [x + Math.cos(a0) * r1, y + Math.sin(a0) * r1], { color: "#FFE14A", width: 5, dur: 300, depth: .28, forks: 0, delay: i * 6 }); }
     glints(e, [x, y], s, 7, "glint", { r: .6, over: 260 });
-    shock(e, [x, y], s * 1.4);
     e.shake(.25);
     if (c.targets.length) landAll(c, { shards: hit });
   };
@@ -439,7 +437,7 @@ export function makeDraw(k) {
       apple: { tex: "ball", ramp: "apple", size: 70 * U0, type: "grass", n: 1, slant: 0, emis: .2 }, coin: { tex: "coin", ramp: "gold.c", size: 30 * U0, type: "steel", occ: 1, emis: .12, gap: 22, n: n * 5, spread: .8 },
       comet: { tex: "orb", ramp: "dragon.h", size: 26 * U0, type: "dragon", occ: .3, emis: 1, trail: ["billow", "dragon.m"], glowK: 3, slant: .45, dur: 360, gap: 150 },
     }[shape] || { tex: "rock", ramp: "stone", size: 26 * U0, type: "rock" };
-    await Promise.all(list.map((tt, i) => fallOn(c, B(c, tt, .2), { n: look.n || n, ...look, lit: shape !== "comet", land: shape === "comet" ? p => { DEBRIS.fire(e, p, S(c, tt), .6); DEBRIS.dragon(e, p, S(c, tt), .8); shock(e, p, S(c, tt) * 2); e.shake(.35); } : null, gap: (look.gap || 110) + i * 20 })));
+    await Promise.all(list.map((tt, i) => fallOn(c, B(c, tt, .2), { n: look.n || n, ...look, lit: shape !== "comet", land: shape === "comet" ? p => { DEBRIS.fire(e, p, S(c, tt), .6); DEBRIS.dragon(e, p, S(c, tt), .8); e.shake(.35); } : null, gap: (look.gap || 110) + i * 20 })));
     if (a.has("ring")) for (let i = 0; i < 4; i++) { const [x, y] = B(c, t, 0), s = S(c, t), ang = i / 4 * Math.PI * 2; mat(e, { at: [x + Math.cos(ang) * s * .55, y + Math.sin(ang) * s * .2], tex: "rock", ramp: "stone", lit: true, size: [s * .3, s * .3], life: 900, occ: 1, emis: .05, layer: 0 }); }
     if (shape === "coin") for (const tt of list) if (live(c, tt)) burstAt(e, "gold", B(c, tt), S(c, tt) * 1.1, { dur: 620, z: 3 });
     landAll(c, { type: look.type });
@@ -505,7 +503,7 @@ export function makeDraw(k) {
       const rider = { icebeam: ["shard", "ice.h", .45], solarbeam: ["glow", "gold", 1], hyperbeam: ["streak", "fire", 6], gigaimpact: ["streak", "fire", 6] }[id] || ["streak", ty, 6];
       mat(e, { n: 50, at: a0, dir: ang, arc: .12, speed: [len * 2.2, len * 3], tex: rider[0], ramp: rider[1], size: [w * .3, w * .1], aspect: rider[2], face: rider[0] !== "glow", rot: rider[0] === "shard" ? Math.PI / 2 : 0, life: [200, 340], over: dur * .8, delay: dur * .1 + i * 80 });
       if (id === "icebeam") mat(e, { n: 26, at: a0, dir: ang, arc: .4, speed: [len * .6, len * 1.4], tex: "flake", ramp: "snow", size: [w * .25, w * .1], spin: [-3, 3], life: [500, 800], over: dur * .8 });
-      e.at(dur * .14 + i * 80, () => { if (live(c, tt)) splashOn(c, b, tt, dur * .7, wide ? 1.4 : 1); e.shake(wide ? .5 : .25); shock(e, b, S(c, tt) * 2.4, { dur: dur * .7 }); });
+      e.at(dur * .14 + i * 80, () => { if (live(c, tt)) splashOn(c, b, tt, dur * .7, wide ? 1.4 : 1); e.shake(wide ? .5 : .25); });
       reach = Math.max(reach, sec * .14 * 1000 + i * 80);
     }
     await after(c, reach);
@@ -523,7 +521,7 @@ export function makeDraw(k) {
     await after(c, 400);
     camFor(c, .34);
     looks.forEach((of, i) => orbOf(e, of, u => { const rr = r * (1 - u * .75), an = corner(i, u); return [lerp(a0[0], b[0], u) + Math.cos(an) * rr, lerp(a0[1], b[1], u) + Math.sin(an) * rr]; }, s0 * .16, { dur, tail: 5, spin: 5 }));
-    e.at(dur, () => { if (live(c, t)) { DEBRIS.fire(e, b, sT, .7); DEBRIS.ice(e, b, sT, .7); DEBRIS.electric(e, b, sT, .7); shock(e, b, sT * 2.4); e.shake(.3); } });
+    e.at(dur, () => { if (live(c, t)) { DEBRIS.fire(e, b, sT, .7); DEBRIS.ice(e, b, sT, .7); DEBRIS.electric(e, b, sT, .7); e.shake(.3); } });
     await after(c, dur);
     landAll(c);
   }
@@ -602,7 +600,6 @@ export function makeDraw(k) {
     flashStage(c.stage, .5, 360, "#FFF6C0");
     glow(e, [x, y], s * 1.6, "electric", { dur: 480, alpha: .5 });
     stamp(e, B(c, t, 0), s, 1.2); DEBRIS.electric(e, B(c, t, 0), s, 1.2);
-    shock(e, [x, y], s * 3);
     e.shake(.7);
     landAll(c, { power: 1.2 });
   };
@@ -637,7 +634,7 @@ export function makeDraw(k) {
     const at = () => [own ? -W * rand(0, .3) : W * (1 + rand(0, .3)), rand(.08, 1) * H], vel = () => [sg * rand(.8, 1.3) * sp, -sg * rand(.02, .2) * sp];
     e.emit({ n: 70, at, vel, tex: "streak", ramp: ty === "fire" ? "fire" : "white", face: true, size: [2, 2], aspect: [24, 44], life: [600, 900], over: dur * .7, alpha: .45 });
     if (look) e.emit({ n: 80, at, vel: () => { const v = vel(); return [v[0] * .75, v[1] + rand(-60, 60)]; }, tex: look[0], ramp: look[1], lit: true, size: [[look[2][0] * U(c), look[2][1] * U(c)], "same"], spin: [-9, 9], rot: "rand", aspect: look[3], life: [900, 1300], over: dur * .7, occ: 1, emis: .25 });
-    else { e.emit({ n: 90, at, vel, tex: "dot", ramp: "fire.c", size: [[2, 5], .6], life: [600, 1000], over: dur * .8 }); mat(e, { n: 12, at: () => [rand(0, 1) * W, rand(.2, 1) * H], tex: "glow", ramp: "white.h", size: [W * .2, W * .3], life: 800, over: dur, alpha: .5, distort: true }); }
+    else { e.emit({ n: 90, at, vel, tex: "dot", ramp: "fire.c", size: [[2, 5], .6], life: [600, 1000], over: dur * .8 }); }
     e.shake(.25);
     await after(c, O(a, "t", dur * .5));
     c.frame?.stay(dur * .6);
@@ -684,10 +681,9 @@ export function makeDraw(k) {
     for (const tt of c.targets.length ? c.targets : []) {
       const b = endOf(c, tt), sT = S(c, tt);
       soundOf(e, ty, a0, b, sT * (big ? .85 : .68), { n: big ? 5 : 4, dur: 760 });
-      for (let i = 0; i < 4; i++) shock(e, [lerp(a0[0], b[0], .35 + i * .2), lerp(a0[1], b[1], .35 + i * .2)], sT * 1.5, { dur: 380, delay: 60 + i * 80 });
       e.at(340, () => { if (live(c, tt)) { move(c, tt, { x: [0, 3, -3, 3, -3, 0] }, { dur: 420, ease: "linear" }); } });
     }
-    if (big) { shock(e, a0, e.W * 1.2, { dur: 800 }); e.shake(.6); }
+    if (big) e.shake(.6);
     else e.shake(.25);
     await after(c, 360);
     landAll(c);
@@ -719,12 +715,10 @@ export function makeDraw(k) {
         const of = id === "vacuumwave" ? "flying" : ty === "dark" ? "void" : ty;
         beamOf(e, of, a0, b, { width: sT * .20, flare: 1.9, dur: 640, reach: .5, tail: .55 });
         orbOf(e, ty === "dark" ? "dark" : of, q => [lerp(a0[0], b[0], q), lerp(a0[1], b[1], q)], sT * .24, { dur: 380, tail: 3, spin: 5 });
-        for (let i = 0; i < 3; i++) shock(e, [lerp(a0[0], b[0], (i + 1) / 4), lerp(a0[1], b[1], (i + 1) / 4)], sT * 1.3, { dur: 360, delay: i * 90 });
         if (ty === "water") for (let i = 0; i < 6; i++) e.at(i * 60, () => spray(e, "water", [lerp(a0[0], b[0], i / 6), lerp(a0[1], b[1], i / 6)], sT, 12, { p: .5 }));
         if (ty === "dark" || id === "bittermalice") darken(c.stage, .6, 700);
         void d;
       }
-      e.at(380, () => { if (live(c, tt)) shock(e, b, sT * 2); });
     }
     await after(c, a.has("big") ? 460 : 400);
     landAll(c, { power: a.has("big") ? 1.15 : 1 });
@@ -748,13 +742,13 @@ export function makeDraw(k) {
           const reach = sT * (ang === Math.PI || ang === 0 ? 1.15 : 1) * 1.15;
           beamOf(e, "fire", b, [b[0] + Math.cos(ang) * reach, b[1] + Math.sin(ang) * reach], { width: sT * .22, flare: .7, dur: 620, reach: .28, tail: .5, z: 2 });
         }
-        glow(e, b, sT * 1.8, "fire", { dur: 600, ramp: "fire.c" }); shock(e, b, sT * 3, { dur: 600 }); e.shake(.6); DEBRIS.fire(e, b, sT, 1.2);
+        glow(e, b, sT * 1.8, "fire", { dur: 600, ramp: "fire.c" }); e.shake(.6); DEBRIS.fire(e, b, sT, 1.2);
         flashStage(c.stage, .16, 360, "#FFB060");
       } else {
         // a blaze that swallows it (Overheat, Blast Burn, Burn Up)
         darken(c.stage, .5, 1000);
         stream(c, a0, b, { n: 170, over: 700, travel: 260, spread: .2, tex: "billow", lit: true, ramp: "fire.b", size: [16 * U(c), sT * 1.05], erode: .4, life: 1.4, emis: .9, occ: .55 });
-        e.at(260, () => { if (live(c, tt)) { fire(e, b, sT, 26, { r: .45, up: 1.4, size: [.3, .7], over: 600 }); DEBRIS.fire(e, b, sT, 1.4); shock(e, b, sT * 3); e.shake(.7); } });
+        e.at(260, () => { if (live(c, tt)) { fire(e, b, sT, 26, { r: .45, up: 1.4, size: [.3, .7], over: 600 }); DEBRIS.fire(e, b, sT, 1.4); e.shake(.7); } });
         await after(c, 260);
       }
     }
@@ -784,10 +778,8 @@ export function makeDraw(k) {
     glow(e, at, s * 2.4 * (big ? 1.3 : 1), ty, { dur: 500, alpha: .25 });
     mat(e, { at, tex: "spark", ramp: id === "mistyexplosion" ? "fairy" : big ? "fire" : ty, size: [s * .5, s * 3.4 * (big ? 1.3 : 1)], rot: rand(0, Math.PI), life: 380, alpha: .9, grow: true });
     sparks(e, at, 30, big ? "fire" : ty, { speed: [s * 5, s * 11], len: [16, 34], size: 3.4 });
-    shock(e, at, e.W * 1.4, { dur: 800 });
     if (big) flashStage(c.stage, .3, 420, "#FFD8A0");
     e.shake(big ? 1 : .6);
-    e.kick(.05);
     await after(c, 160);
     landAll(c, { power: big ? 1.3 : 1.1 });
   };
@@ -809,11 +801,10 @@ export function makeDraw(k) {
       bubbleOf(e, of, b, sT * .98, { dur: 780, light: 1.1, grow: q => 1.25 - .35 * Math.min(1, q * 1.5) });
       vortexOf(e, of, [b[0], b[1] + sT * .75], sT * .8, sT * 1.7, { dur: 760, top: 1, foot: .7, layer: 0, a: .7 });
       floorLight(e, of, B(c, tt, .02), sT, { dur: 860 });
-      for (let i = 0; i < 4; i++) mat(e, { at: b, tex: "wave", ramp: "white", size: [sT * .2, sT * 2.2], life: 500, delay: i * 130, distort: true, grow: true });
       mat(e, { n: 24, at: b, r: sT * .2, tex: "streak", ramp: rr || `${ty}.h`, speed: [sT * 3, sT * 6], face: true, size: [2.4, 1], aspect: [12, 24], life: [300, 500], over: 400, delay: 200 });
       if (live(c, tt)) move(c, tt, { y: [0, -sT * .18, -sT * .14, 0], x: [0, 4, -4, 0], rot: [0, .08, -.08, 0], tintR: [1, 1], tintG: [.4, .4], tintB: [.8, .8], tintA: [0, .35, .35, 0] }, { dur: 760, ease: "inout" });
     }
-    if (big) { shock(e, [e.W / 2, e.H * .6], e.W, { flat: .35, dur: 700 }); e.shake(.4); }
+    if (big) e.shake(.4);
     await after(c, 460);
     landAll(c);
   };
@@ -836,7 +827,7 @@ export function makeDraw(k) {
     for (const tt of c.targets) {
       const b = endOf(c, tt);
       fly(c, at, b, { tex: "orb", lit: true, size, dur: big ? 460 : 380, ramp: look.ramp });
-      e.at(big ? 460 : 380, () => { if (live(c, tt)) { glow(e, b, S(c, tt) * 1.6, ty, { dur: 420 }); shock(e, b, S(c, tt) * 2.4); if (id === "shadowball") DEBRIS.ghost(e, b, S(c, tt), 1.2); } });
+      e.at(big ? 460 : 380, () => { if (live(c, tt)) { glow(e, b, S(c, tt) * 1.6, ty, { dur: 420 }); if (id === "shadowball") DEBRIS.ghost(e, b, S(c, tt), 1.2); } });
     }
     await after(c, big ? 460 : 380);
     landAll(c, { power: big ? 1.15 : 1 });
@@ -1016,7 +1007,7 @@ export function makeDraw(k) {
     mat(e, { n: 18, at, r: s * .35, tex: "chip", lit: true, ramp: "chip", speed: [s * 1.6, s * 3.4], acc: [0, s * 5], rot: "rand", spin: [-8, 8], size: [[s * .08, s * .15], "same"], life: [600, 900], occ: 1, emis: .2 });
     // (round 3: no flames over its body; the shell bursts, a gold star of the crack, and its power shows as a red-orange rim)
     mat(e, { at, tex: "spark", ramp: "gold", size: [s * .3, s * 1.3], rot: rand(0, 3), life: 240, grow: true });
-    shock(e, at, s * 2.6); e.shake(.35);
+    e.shake(.35);
     move(c, c.from, { rimR: [1, 1], rimG: [.42, .42], rimB: [.15, .15], rimA: [0, .9, 0] }, { dur: 700 });
     await boost(c.stage, c.from, 2);
   };
@@ -1024,7 +1015,7 @@ export function makeDraw(k) {
     // Belly Drum: it beats its belly, each beat a puff of force off it, then red power blazes up
     const e = c.e, at = selfAt(c), s = S(c);
     camUser(c, 1.18, .3);
-    for (let i = 0; i < 4; i++) e.at(i * 160, () => { move(c, c.from, { sx: [1, 1.08, 1], sy: [1, .92, 1] }, { dur: 150 }); mat(e, { at: [at[0], at[1] + s * .1], tex: "spark", ramp: "fire", size: [s * .2, s * .9], rot: rand(0, 3), life: 160, grow: true }); shock(e, at, s * 1.8, { dur: 260 }); e.shake(.14); });
+    for (let i = 0; i < 4; i++) e.at(i * 160, () => { move(c, c.from, { sx: [1, 1.08, 1], sy: [1, .92, 1] }, { dur: 150 }); mat(e, { at: [at[0], at[1] + s * .1], tex: "spark", ramp: "fire", size: [s * .2, s * .9], rot: rand(0, 3), life: 160, grow: true }); e.shake(.14); });
     await after(c, 680);
     fire(e, A(c, .05), s, 22, { r: [.45, .08], up: 1.6, size: [.16, .34], over: 600 });
     await Promise.all([aura(c.stage, c.from, "fire", 2, 700), boost(c.stage, c.from, 6)]);
@@ -1034,7 +1025,6 @@ export function makeDraw(k) {
     const e = c.e, s = S(c), ty = T(c), head = A(c, .82), dark = c.id === "nastyplot";
     camUser(c, 1.16, .3);
     if (dark) darken(c.stage, .35, 1000);
-    for (let i = 0; i < 3; i++) mat(e, { at: head, tex: "wave", ramp: "white", size: [s * 1.6, s * .2], life: 600, delay: i * 200, distort: true, grow: true });
     orbit(c, head, s * .7, { n: 10, r0: 1.1, r1: .2, turns: 1.4, flat: .45, dur: 900, tex: "glint", ramp: `${ty}.h`, sz: s * .12, steps: 12 });
     mat(e, { at: head, tex: "glow", ramp: `${ty}.h`, size: [s * .1, s * .9], life: 900, alpha: .5, grow: true });
     if (dark) mat(e, { at: head, tex: "eye", ramp: "dark.h", size: [s * .1, s * .32], aspect: 1.7, life: 800, emis: .8, grow: true });
@@ -1292,7 +1282,6 @@ export function makeDraw(k) {
     for (const tt of c.targets) {
       const b = B(c, tt, .72), sT = S(c, tt);
       soundOf(e, "psychic", a0, b, sT * .55, { dur: 1050, n: 6 });
-      for (let i = 0; i < 4; i++) mat(e, { at: a0, vel: [(b[0] - a0[0]) / .7, (b[1] - a0[1]) / .7], tex: "wave", ramp: "white", size: [sT * .1, sT * .8], life: 700, delay: i * 170, distort: true, grow: true });
       e.at(560, () => bubbleOf(e, "psychic", b, sT * .52, { dur: 760, light: .9, a: .8, grow: q => 1.25 - .35 * q }));
     }
     await after(c, 1000);
@@ -1473,7 +1462,6 @@ export function makeDraw(k) {
     // (round 4: Tailwind is air alone; leaves only in a Whirlwind or Defog)
     if (c.id === "whirlwind") vortexOf(e, "flying", [W * .5, H * .86], H * .16, H * .72, { dur: 1050, top: 1.35, a: .85, pos: q => [W * (.5 + sg * (q - .45) * .7), H * .9 - q * H * .18] });
     if (c.id !== "tailwind") for (let i = 0; i < 14; i++) { const x0 = W * (own ? -.05 : 1.05), y0 = H * rand(.3, .95), k = rand(.8, 1.2), ph = rand(0, 6.28); leafOf(e, "leaf", "vine", q => [x0 + sg * q * k * W * 1.15, y0 - q * H * .22 + Math.sin(q * 9 + ph) * H * .05], 11 * U(c) * rand(.8, 1.3), q => ph + q * 8, { dur: rand(700, 1000), delay: rand(0, 420), layer: i % 3 ? 1 : 0, face: q => Math.cos(q * 11 + ph) }); }
-    for (let i = 0; i < 4; i++) mat(e, { at: [a0[0] + sg * W * .2 * i, a0[1] - H * .1], vel: [Math.cos(dir) * W, Math.sin(dir) * W], tex: "wave", ramp: "white", size: [W * .1, W * .4], life: 600, delay: i * 120, distort: true, grow: true });
     if (c.id === "tailwind") swish(c, a0, 700, 4, 90);
     e.shake(.15);
     await after(c, 760);
@@ -1512,6 +1500,8 @@ export function makeDraw(k) {
       return settle ? settle(t - delay - dur, cx, cy) : [cx, cy, 1, 0];
     };
     const k0 = far ? 1.5 : .7, lift = e.H * .28;
+    // what was thrown takes hold: the ground under the side lights in its colour
+    const hold = (type, pieces) => { const xs = pieces.map(p => p.shadow.x), x = (Math.min(...xs) + Math.max(...xs)) / 2, y = Math.max(...pieces.map(p => p.shadow.y)), w = Math.max(...xs) - Math.min(...xs); floorLight(e, type, [x, y], w * .6, { dur: 620 }); };
     if (id === "stealthrock") {
       // the stones arc over one after another and settle into the slow bob they keep
       const pieces = rockPieces(e, !own);
@@ -1521,6 +1511,7 @@ export function makeDraw(k) {
         e.at(delay + dur, () => glints(e, mid, 26 * U0, 1, "glint", { r: .2, over: 40 }));
       });
       sfx("shot", { type: "rock", dur: 520, at: 40, pan: panAt(c, a0) });
+      e.at(40 + pieces.length * 45 + 420, () => hold("rock", pieces));
       await after(c, 40 + pieces.length * 45 + 560);
       return;
     }
@@ -1530,7 +1521,7 @@ export function makeDraw(k) {
       const have = mine ? Number(mine.split(":")[2]) || 1 : 0, row = Math.min(have, toxic ? 1 : 2);
       const pieces = spikePieces(e, !own, row + 1, other, toxic, row);
       pieces.forEach((p, i) => {
-        const delay = 60 + i * 110, dur = 460, sh = pieceSheet(e, p), hop = sh.rect[3] * .35;
+        const delay = 60 + i * 65, dur = 460, sh = pieceSheet(e, p), hop = sh.rect[3] * .35;
         thrown(c, sh, arcTo({ delay, dur, lift: lift * .7, spin: 9, k0, settle: (t, cx, cy) => { const u = clamp(t / 240); return [cx, cy - Math.sin(Math.PI * u) * hop * (1 - u * .3), 1, (1 - u) * .5]; } }), { from: delay, end: delay + dur + HANDOFF });
         e.at(delay + dur, () => {
           dust(e, [p.shadow.x, p.shadow.y], p.size * 1.2, 5);
@@ -1539,7 +1530,8 @@ export function makeDraw(k) {
         });
       });
       sfx("shot", { type: "steel", dur: 460, at: 60, pan: panAt(c, a0) });
-      await after(c, 60 + pieces.length * 110 + 500);
+      e.at(60 + pieces.length * 65 + 330, () => hold(toxic ? "poison" : "steel", pieces));
+      await after(c, 60 + pieces.length * 65 + 560);
       return;
     }
     // Sticky Web: a ball of silk arcs over and bursts on the floor, then the web is spun out from it: the spokes run out, the frame
@@ -1579,10 +1571,10 @@ export function makeDraw(k) {
       for (let i = 0; i < 6; i++) cloudAt(e, "storm", [W * (i + .5) / 6, H * rand(-.06, .02)], W * .10, W * .17, { dur: 1100, delay: i % 3 * 60, squash: 1.5, vel: [W * .02, 0], a: .92 });
       mat(e, { n: 90, at: () => [rand(0, 1) * W, -10], vel: [-H * .15, H * 2.6], tex: "streak", ramp: "white.h", face: true, size: [4, 4], aspect: [16, 26], life: 460, over: 900, delay: 160, alpha: e.light ? 1 : .8, occ: e.light ? .7 : 0 });
     } else if (id === "sunnyday") {
-      mat(e, { at: [W * .8, -H * .05], tex: "glow", ramp: "gold", size: [W * .2, W * .9], life: 1000, alpha: .7, grow: true });
+      mat(e, { at: [W * .05, -H * .05], tex: "glow", ramp: "gold", size: [W * .2, W * .9], life: 1000, alpha: .7, grow: true });
       floorLight(e, "fire", [W * .5, H * .75], W * .4, { dur: 1000 });
-      glints(e, [W * .8, H * .02], s, 8, "gold", { r: 1, over: 400 });
-      flashStage(c.stage, .22, 700, "#FFE08A");
+      glints(e, [W * .12, H * .06], s, 8, "gold", { r: 1, over: 400 });
+      flashStage(c.stage, .2, 700, "#FF9A2E");
     } else if (id === "sandstorm") {
       mat(e, { n: 120, at: () => [-.1 * W, rand(.1, 1) * H], vel: () => [W * rand(1.2, 2), rand(-30, 30)], tex: "grain", lit: true, ramp: "sand", size: [4, 4], life: 900, over: 600, occ: .8, emis: .2 });
       gustOf(e, "ground", { dur: 1250, thick: 1.15 });
@@ -1598,10 +1590,11 @@ export function makeDraw(k) {
     // takes it from the user outward
     const e = c.e, [x, y] = A(c, 0), ty = T(c), s = S(c), id = c.id, { W } = e;
     camWide(c, .5);
+    // the ground at its feet takes the colour first, and the terrain comes out of that light (fieldGL.js)
+    floorLight(e, ty, [x, y], W * .42, { dur: 1100, k: 1.2 });
     if (id === "psychicterrain") {
       // a great glowing ellipse opens on the floor, violet in its middle and white-lavender at its rim, light bursting out of its centre
       mat(e, { at: [x, y], tex: "glow", ramp: "psy.wave", size: [W * .1, W * 1.1], aspect: 3.2, life: 1000, alpha: .9, layer: 0, grow: true });
-      for (let i = 0; i < 3; i++) mat(e, { at: [x, y], tex: "wave", ramp: "white", size: [W * .1, W * (.8 + i * .3)], aspect: 1 / .3, life: 900, delay: i * 150, distort: true, layer: 0, grow: true });
       mat(e, { n: 26, at: [x, y - s * .2], tex: "streak", ramp: "white", dir: -Math.PI / 2, arc: 2.2, speed: [s * 3, s * 6], face: true, size: [3, 2], aspect: [12, 24], life: [300, 500] });
       glints(e, [x, y - s * .3], s, 10, "psychic.h", { r: .7 });
     } else if (id === "electricterrain") {
@@ -1632,7 +1625,6 @@ export function makeDraw(k) {
     bubbleOf(e, ofRamp(ramp) || T(c), [x, y - S(c) * .4], W * .75, { dur: 820, grow: q => .08 + .92 * (1 - Math.pow(1 - q, 2)), light: .7, a: .8 });
     floorLight(e, ofRamp(ramp) || T(c), [x, y], W * .4, { dur: 820 });
     glints(e, [W / 2, H * .4], W * .5, 20, "glint", { r: .9, over: 600, size: .06 });
-    shock(e, [W / 2, H * .55], W * 1.2, { dur: 800 });
     if (c.id === "trickroom") await k.flashStage(c.stage, .1, 300, "#B08AFF");
     await after(c, 500);
   };
@@ -1706,7 +1698,7 @@ export function makeDraw(k) {
       const b = B(c, tt), sT = S(c, tt) * (a.has("big") ? 1.3 : 1);
       mat(e, { n: 40, at: b, r: sT * .7, vel: () => [0, 0], tex: "flake", ramp: "snow", size: [0, sT * .14], spin: [-2, 2], life: 700, over: 300 });
       for (let i = 0; i < 12; i++) { const ang = around(12, i, .1); mat(e, { at: [b[0] + Math.cos(ang) * sT * .5, b[1] + Math.sin(ang) * sT * .55], tex: "shard", ramp: "ice.h", size: [sT * .05, sT * .35], aspect: .4, rot: ang + Math.PI / 2, life: 800, delay: 200 + i * 20, emis: .9, occ: .3, grow: true }); }
-      e.at(520, () => { if (live(c, tt)) { DEBRIS.ice(e, b, sT, 1.2); shock(e, b, sT * 2); } });
+      e.at(520, () => { if (live(c, tt)) { DEBRIS.ice(e, b, sT, 1.2); } });
     }
     flashStage(c.stage, .14, 600, "#C0F0FF");
     await after(c, 540);
@@ -1733,7 +1725,7 @@ export function makeDraw(k) {
     camFor(c, .34);
     for (const tt of c.targets) fly(c, at, endOf(c, tt), { tex: "orb", lit: true, occ: .25, core: false, glowK: 2.2, ramp: "fairy.h", size: s * .4, dur: 380 });
     await after(c, 380);
-    for (const tt of c.targets) if (live(c, tt)) { glow(e, B(c, tt), S(c, tt) * 1.8, "fairy", { dur: 500 }); shock(e, B(c, tt), S(c, tt) * 2.6); }
+    for (const tt of c.targets) if (live(c, tt)) { glow(e, B(c, tt), S(c, tt) * 1.8, "fairy", { dur: 500 }); }
     landAll(c, { power: 1.1 });
   };
   D.flash = async c => {

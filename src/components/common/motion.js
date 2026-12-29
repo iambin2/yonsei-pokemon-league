@@ -284,11 +284,10 @@ export function passOn(els, change, into = null) {
 /* the team preview arrives as a scene of its own (DESIGN.md "Battle", Going in): the other side's six switch on one after another,
    62 apart, as a board announces a line-up, then a beat, then ours rise into their places the same way. first, then: the elements in
    the order they light (a place may be empty: what is drawn a moment later takes its turn with elapsed, the time since the scene began).
-   still: one of them that lights without rising (the last part of a column that scrolls: 12 under its place it reaches out of the
-   column and draws its scrollbar). Reduced motion: they stand at once. */
-export function lineup(first, then, elapsed = 0, still = null) {
+   Reduced motion: they stand at once. */
+export function lineup(first, then, elapsed = 0) {
   if (reduced()) return;
-  [...first, ...then].forEach((el, i) => el?.animate?.(el === still ? [{ opacity: 0 }, { opacity: 1 }] : RISE, { duration: DUR.light, delay: Math.max(0, i * STAGGER.display + (i >= first.length ? DUR.tone : 0) - elapsed), easing: EASE_OUT, fill: "backwards" }));
+  [...first, ...then].forEach((el, i) => el?.animate?.(RISE, { duration: DUR.light, delay: Math.max(0, i * STAGGER.display + (i >= first.length ? DUR.tone : 0) - elapsed), easing: EASE_OUT, fill: "backwards" }));
 }
 /* a 도전의 탑 run climbs (Streak.jsx): once the streak's figure has switched (light), the game just won draws its 2px rule in from the
    left over its hairline (the rule is the game's ::after, 420), and then the next game's rule tones to dim (160). A game is a track

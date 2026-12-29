@@ -2,7 +2,7 @@
    "The tower", Going in, 2026-12-26). tower.js brings the slab out and hands over where it stands; from there it is a picture over the
    whole window that outlives the screen it left: it comes on slowly while the next one is made, then flies to that screen's court, thins
    into the floor, cools from amber to the court's own tone and shows its lines. At the end its lines lie on
-   the real court's, point for point, and the stadium lights up round them.
+   the real court's, point for point, and the court lights up round them.
    Its faces are plain planes moved by transform and opacity alone, every step worked out before it sets off: the next screen is mounted
    and its stage built in these same moments, and drawn frame by frame here the slab stopped with them (2026-12-26, measured at a phone's
    speed: 517 ms still, then frames of 67 to 100; docs/BATTLE_TRANSITIONS.md). */

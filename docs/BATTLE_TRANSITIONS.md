@@ -28,7 +28,7 @@ In-run 도전의 탑 flows (draft start, between-match to next match, floor tran
 
 ## 3. Transition rules
 
-The direction is DESIGN.md "Motion" and "Battle": one stadium seen in turn, only what is ready is shown, what stays between two scenes stays in sight. Since 2026-12-27 `src/pages/battle/court.js` carries the court from screen to screen (lobby, team preview, battle, result, rematch), and the sections below are the record of how each scene got there.
+The direction is DESIGN.md "Motion" and "Battle": one court seen in turn, only what is ready is shown, what stays between two scenes stays in sight. Since 2026-12-27 `src/pages/battle/court.js` carries the court from screen to screen (lobby, team preview, battle, result, rematch), and the sections below are the record of how each scene got there.
 
 ## 4. Fixes (2026-11-18)
 
@@ -183,3 +183,27 @@ Between screens the picture that is carried is the stadium itself, not the plain
 Nothing that a stage needs may be waited for as it comes up. The moves' programs are asked of the driver one a frame, 0.9 s after the stage, and each is drawn once with nothing to show while the page stands still (`matter.js`); the lamps are drawn plain until their own is built (`hallLight.js`). A form that was several things in one program (stones and gems, fist and horn, star and sword) is a program to each (`KINDS`): at that empty draw the two largest held a phone for 250 ms each, and now none for more than 67. Each was compared with the one it was cut from, every pixel within 1 of 255. The hall is painted by a worker (`arena.worker.js`), asked for as the battle's file loads, on the CPU: 64 ms, where the GPU took 250 and held up whoever used it next. The page paints it itself only as the theme changes or where a worker cannot, and then leaves it to the GPU. The widest picture is kept, since it serves every narrower stage.
 
 What is left: opening a finished battle by its address is one frame as long as before, but the frames over 34 ms add up to 1.3 to 1.5 s against 0.9 to 1.1. Not recorded: a real phone.
+
+## 13. The stage and the battle screen with only the core left (2026-12-29)
+
+User request: "덜어낼 것은 과감하게 덜어내고 핵심만 남은 저 디자인을 난 매우 높게 평가해", then "핵심은 판을 디자인으로 가져오라는 것이 아니라 그 속의 철학을 녹여달라는 것이었어. 배틀 ui에 이 철학을 녹여줘". The stadium of section 12 (stands, crowd, wall, lamps) is gone: the stage is the court on the page's ground.
+
+| | Before | After |
+|---|---|---|
+| Mega Evolution, Z-Move, Dynamax, Terastallization | Four scenes of their own, rays, shells and cuts | One scene of about 1.5 s: the court steps back to the ground, the one Pokémon stands alone in its light, the court returns |
+| Weather, terrain, room | The whole stage tinted, clouds, glares, walls and a ceiling | The court's ground and its air become the field's, behind the Pokémon, and fade into the page with no box round them (`fieldGL.js`); a terrain spreads from the centre circle behind a bright front, a room's panes light one after another |
+| A hazard being laid | Pieces land and stay | The pieces are larger and never cut by the stage's edge; as the last one lands the ground under that side lights in their type's colour |
+| The camera | Kicked at a landing | Leans only |
+| Each side | Plate, balls, bars and marks in boxes | No box: the name with its types and status, then the HP as one bar and in figures; who the foe brought stands at the end of the name's line, as small pictures |
+| A move key | Filled in its type's colour with type, category, power, PP and the damage in figures | The same facts on a quiet ground of its type's colour, in two lines and a bar: name and matchup, category, power and PP, the damage it is sure to take. Accuracy and the text on a hold |
+| Our party under the moves | Boxes with every mark | One that can come in stands on a ground, with its HP in figures and how the foe's hardest shown attack lands when it is not ×1; the one out and the fallen have none |
+| Beside the stage on a desktop | A column with both parties, the log and the settings | Nothing: the same things in one sheet behind the menu key |
+| A new turn | A line swept the stage | The number in the bar changes |
+
+The first cut of the same day left a key its name and a hairline, and a side one thin number. The owner: "정보가 너무 많이 생략됐고 가시성과 시인성도 안 좋은 것 같아". What a turn is decided on came back, larger than before, and the empty court stayed (DESIGN.md "Battle").
+
+The same cut first left a field as one flat colour on the court. The owner: "날씨나 필드 효과나 장판 기술 연출이 퇴화했는데? 이거 다시 만들어줘". Each weather, terrain and room is now a ground and an air of its own, drawn by one shader in the court's perspective. Subtraction takes what is not the field (the stands, the lamps), never the field.
+
+The lamps and the worker that painted the hall (section 12) went with the hall.
+
+Checked by playing: singles and doubles against the computer, 도전의 탑 (a win, losses, a run's end, a reload in the middle of a game) on the stand-in's real rules, and a first match of 월드 토너먼트 with all four gimmicks. Not recorded: a real phone.
